@@ -128,9 +128,11 @@ svg{flex:none}
 .sai .lg img{height:34px;width:auto;display:block}
 .dk .sai .lg,:root[data-theme=dark] .sai .lg{background:#fff;border:0;border-radius:10px;padding:5px 8px}
 .dk .sai .lg img,:root[data-theme=dark] .sai .lg img{height:28px}
+.sai>div{min-width:0}
 .sai b{display:block;font-size:.875rem;line-height:1.2;font-weight:600}
 .sai span{display:block;font-size:.75rem;line-height:1.2;color:var(--ink-2)}
 .dk .sai span{color:var(--on-hero-2)}
+@media (max-width:400px){.bar .sai span{display:none}.bar .sai b{font-size:.8125rem}}
 .dset{display:inline-flex;align-items:center;gap:8px;font-size:.8125rem;color:var(--ink-2)}
 .dset .mk{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:.5625rem;letter-spacing:-.02em}
 /* hero */
@@ -476,8 +478,8 @@ body.cam .rotate{display:none!important}
         nameEn: "Height", nameHi: "ऊँचाई (Height)",
         minSec: 5, maxSec: 30, minMB: 2, maxMB: 15,
         attempts: 1, unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "SAI Wall Stadiometer: phone 2.5 m from the wall at waist height, level. Teacher locks the wall once (floor line + 150 cm mark + lens height). Athlete stands barefoot with heels, buttocks and shoulders touching the wall, full body (head to heels) in frame.",
-        guideHi: "SAI दीवार स्टेडियोमीटर: फ़ोन दीवार से 2.5 m पर कमर की ऊँचाई पर समतल। शिक्षक एक बार दीवार लॉक करें। एथलीट नंगे पैर, एड़ी-कूल्हे-कंधे दीवार से सटाकर खड़ा हो, सिर से एड़ी तक फ्रेम में।"
+        guideEn: "SAI wall stadiometer method: hold the phone steady about 2.5 m from the wall at waist height, level. The teacher locks the wall once (floor line + 150 cm mark + lens height). The athlete is barefoot and stands straight with heels, buttocks and upper back touching the wall, feet together, arms by the sides with palms facing the thighs. Tell the athlete to stretch up without raising the heels and to hold a full breath. Full body, head to heels, in frame.",
+        guideHi: "SAI दीवार स्टेडियोमीटर: फ़ोन को दीवार से लगभग 2.5 m पर कमर की ऊँचाई पर स्थिर और समतल पकड़ें। शिक्षक एक बार दीवार लॉक करें (फ़र्श की रेखा + 150 cm निशान + कैमरे की ऊँचाई)। एथलीट नंगे पैर सीधा खड़ा हो; एड़ियाँ, नितंब और ऊपरी पीठ दीवार से सटी हों, पैर साथ-साथ, बाँहें बगल में, हथेलियाँ जाँघों की ओर। एथलीट को बिना एड़ियाँ उठाए ऊपर तनने और पूरी साँस रोकने को कहें। सिर से एड़ी तक पूरा शरीर फ्रेम में हो।"
       },
       {
         number: 2, key: "weight",
@@ -492,8 +494,8 @@ body.cam .rotate{display:none!important}
         nameEn: "Sit and Reach", nameHi: "सिट एंड रीच (Sit & Reach)",
         minSec: 5, maxSec: 30, minMB: 2, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "Side view. Floor tape 0–53 cm placed midway between the legs with the 23 cm mark exactly on the heel line. Sit with legs straight in a V, heels about 30 cm apart, knees flat, toes up. Reach slowly with palms down, hands together, and hold the farthest point for 2 seconds. No bouncing. The score is the tape reading, with nothing added or subtracted. Three attempts from the same position, best counts.",
-        guideHi: "साइड व्यू। दोनों पैरों के बीच फ़र्श पर 0–53 cm टेप, 23 cm का निशान एड़ी की रेखा पर। पैर सीधे V आकार में, एड़ियाँ लगभग 30 cm दूर, घुटने ज़मीन पर, पंजे ऊपर। हथेलियाँ नीचे, हाथ साथ रखकर धीरे आगे बढ़ें और सबसे दूर बिंदु पर 2 सेकंड रुकें। झटका नहीं। स्कोर टेप की रीडिंग है, कुछ जोड़ना या घटाना नहीं। एक ही स्थिति से तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
+        guideEn: "Side view; hold the phone steady. Floor tape 0–53 cm placed midway between the legs with the 23 cm mark exactly on the heel line. Sit with legs straight in a V, heels about 30 cm apart, knees flat, toes up. The tester or an assistant may help keep the knees straight. Reach slowly with one hand over the other or both side by side, palms down, fingertips aligned, and hold the farthest point for 2 seconds. No bouncing. The score is the tape reading, with nothing added or subtracted. Three attempts from the same position, best counts.",
+        guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। दोनों पैरों के बीच फ़र्श पर 0–53 cm टेप, 23 cm का निशान एड़ी की रेखा पर। पैर सीधे V आकार में, एड़ियाँ लगभग 30 cm दूर, घुटने ज़मीन पर, पंजे ऊपर। घुटने सीधे रखने में परीक्षक या सहायक मदद कर सकता है। एक हाथ दूसरे के ऊपर या दोनों साथ-साथ, हथेलियाँ नीचे, उँगलियों के सिरे बराबर रखकर धीरे आगे बढ़ें और सबसे दूर बिंदु पर 2 सेकंड रुकें। झटका नहीं। स्कोर टेप की रीडिंग है, कुछ जोड़ना या घटाना नहीं। एक ही स्थिति से तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
       },
       {
         number: 4, key: "vertical_jump",
@@ -508,48 +510,48 @@ body.cam .rotate{display:none!important}
         nameEn: "Standing Broad Jump", nameHi: "स्टैंडिंग ब्रॉड जंप",
         minSec: 5, maxSec: 30, minMB: 3, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "Side profile view. Stand still behind take-off spot with both feet together, then jump forward horizontally using a two-foot take-off and two-foot landing.",
-        guideHi: "बगल से कैमरा रखें। टेक-ऑफ स्थान के पीछे दोनों पैर मिलाकर स्थिर खड़े हों, फिर दोनों पैरों से आगे की ओर कूदें और दोनों पैरों पर उतरें।"
+        guideEn: "Side profile view; hold the phone steady. Stand behind the take-off line with the feet slightly apart. Take off with both feet, swinging the arms and bending the knees, and land on both feet without falling backward. The distance is measured from the take-off line to the back of the heels (the nearest point of contact). Three attempts, one after the other; the greatest distance counts.",
+        guideHi: "बगल से कैमरा रखें; फ़ोन स्थिर पकड़ें। टेक-ऑफ रेखा के पीछे पैर थोड़े खुले रखकर खड़े हों। बाँहें झुलाते और घुटने मोड़ते हुए दोनों पैरों से कूदें और पीछे गिरे बिना दोनों पैरों पर उतरें। दूरी टेक-ऑफ रेखा से एड़ियों के पिछले हिस्से (सबसे नज़दीकी संपर्क बिंदु) तक नापी जाती है। तीन प्रयास, एक के बाद एक; सबसे अधिक दूरी गिनी जाएगी।"
       },
       {
         number: 6, key: "medicine_ball_throw",
         nameEn: "Backward Overhead Medicine Ball Throw", nameHi: "बैकवर्ड ओवरहेड मेडिसिन बॉल थ्रो",
         minSec: 5, maxSec: 30, minMB: 3, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "Backward overhead throw. Mount the phone on a tripod to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
-        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे ट्राइपॉड पर लैंडस्केप में लगाएँ, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
+        guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
+        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
       },
       {
         number: 7, key: "sprint_30m",
         nameEn: "30 m Run", nameHi: "30 मीटर दौड़",
         minSec: 5, maxSec: 45, minMB: 2, maxMB: 25,
         attempts: 2, unit: "s", mode: "AI", isPhoto: false,
-        guideEn: "Mount the phone on a tripod at the side of the track, in landscape and far enough back that the start line and the finish line are both in view. Tap the start line and the finish line on the screen; the lines must be 30 m apart. The athlete stands still behind the start line. Start recording, then give “ready” and “go”. Timing starts at the first visible movement and stops when the torso reaches the finish line. One athlete at a time, two trials, best time counts, in seconds to two decimals.",
-        guideHi: "फ़ोन को ट्रैक के किनारे ट्राइपॉड पर लैंडस्केप में लगाएँ, इतनी दूर कि शुरुआती और फ़िनिश दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती और फ़िनिश रेखा पर टैप करें; दोनों रेखाएँ 30 मीटर दूर होनी चाहिए। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। रिकॉर्डिंग शुरू करें, फिर “रेडी” और “गो” कहें। पहली दिखने वाली हरकत पर समय शुरू और धड़ के फ़िनिश रेखा पर पहुँचने पर रुकेगा। एक समय में एक एथलीट, दो प्रयास, सर्वश्रेष्ठ समय, सेकंड में दो दशमलव तक।"
+        guideEn: "Hold the phone steady (or rest it on a stand) at the side of the track, in landscape and far enough back that the start line and the finish line are both in view. Tap the start line and the finish line on the screen; the lines must be 30 m apart. The athlete stands still behind the start line. Start recording, then give “ready” and “go”. Timing starts at the first visible movement and stops when the torso reaches the finish line. One athlete at a time, two trials, best time counts, in seconds to two decimals.",
+        guideHi: "फ़ोन को ट्रैक के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि शुरुआती और फ़िनिश दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती और फ़िनिश रेखा पर टैप करें; दोनों रेखाएँ 30 मीटर दूर होनी चाहिए। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। रिकॉर्डिंग शुरू करें, फिर “रेडी” और “गो” कहें। पहली दिखने वाली हरकत पर समय शुरू और धड़ के फ़िनिश रेखा पर पहुँचने पर रुकेगा। एक समय में एक एथलीट, दो प्रयास, सर्वश्रेष्ठ समय, सेकंड में दो दशमलव तक।"
       },
       {
         number: 8, key: "shuttle_run",
         nameEn: "4 × 10 m Shuttle Run", nameHi: "4 × 10 मीटर शटल रन",
         minSec: 8, maxSec: 60, minMB: 3, maxMB: 30,
         attempts: 1, unit: "s", mode: "AI", isPhoto: false,
-        guideEn: "Mount the phone on a tripod at the side of the course, in landscape, so both lines 10 m apart are in view. Tap the start line and the far line on the screen. One athlete runs at a time. The athlete stands still behind the start line. On “GO” run to the far line, touch it with one hand, turn, return and touch the start line, repeat for three runs, and on the fourth run cross the start line as fast as possible (40 m in total). One attempt, in seconds to two decimals. Touching the lines cannot be verified from video, so this result is marked amber.",
-        guideHi: "फ़ोन को कोर्स के किनारे ट्राइपॉड पर लैंडस्केप में लगाएँ ताकि 10 मीटर दूर दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती रेखा और दूर वाली रेखा पर टैप करें। एक समय में एक एथलीट दौड़े। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। “गो” पर दूर की रेखा तक दौड़ें, एक हाथ से छुएँ, मुड़ें, लौटकर शुरुआती रेखा छुएँ, तीन बार दोहराएँ और चौथी बार शुरुआती रेखा पार करें (कुल 40 मीटर)। एक प्रयास, सेकंड में दो दशमलव तक। रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए यह परिणाम पीला चिह्नित है।"
+        guideEn: "Hold the phone steady (or rest it on a stand) at the side of the course, in landscape, so both lines 10 m apart are in view. Tap the start line and the far line on the screen. One athlete runs at a time. The athlete stands still behind the start line. On “GO” run to the far line, touch it with one hand, turn, return and touch the start line, repeat for three runs, and on the fourth run cross the start line as fast as possible (40 m in total). One attempt, in seconds to two decimals. Touching the lines cannot be verified from video, so this result is marked amber.",
+        guideHi: "फ़ोन को कोर्स के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में ताकि 10 मीटर दूर दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती रेखा और दूर वाली रेखा पर टैप करें। एक समय में एक एथलीट दौड़े। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। “गो” पर दूर की रेखा तक दौड़ें, एक हाथ से छुएँ, मुड़ें, लौटकर शुरुआती रेखा छुएँ, तीन बार दोहराएँ और चौथी बार शुरुआती रेखा पार करें (कुल 40 मीटर)। एक प्रयास, सेकंड में दो दशमलव तक। रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए यह परिणाम पीला चिह्नित है।"
       },
       {
         number: 9, key: "sit_ups",
         nameEn: "Sit-Ups", nameHi: "सिट-अप्स (Sit-Ups)",
         minSec: 10, maxSec: 60, minMB: 5, maxMB: 30,
         attempts: 1, unit: "reps", mode: "AI", isPhoto: false,
-        guideEn: "Side view. Lie on your back, knees bent below 90°, heels within 30 cm of the buttocks, fingers clasped behind the neck, elbows on the floor. Curl up until the elbows touch the knees, then return with the elbows flat before the next sit-up. 45 seconds, one trial. A sit-up does not count if the fingers come unclasped (2a), an elbow pushes off the floor (2b), or the elbows do not return flat (2c).",
-        guideHi: "साइड व्यू। पीठ के बल लेटें, घुटने 90° से कम मुड़े, एड़ियाँ नितंब से 30 cm के भीतर, उँगलियाँ गर्दन के पीछे जुड़ी, कोहनियाँ ज़मीन पर। कोहनियाँ घुटनों से छूने तक उठें, फिर अगले सिट-अप से पहले कोहनियाँ ज़मीन पर सपाट लाएँ। 45 सेकंड, एक प्रयास। उँगलियाँ खुलें (2a), कोहनी से ज़मीन को धक्का दें (2b), या कोहनियाँ सपाट न लौटें (2c) तो सिट-अप नहीं गिना जाएगा।"
+        guideEn: "Side view; hold the phone steady. Lie on your back, knees bent below 90°, heels within 30 cm of the buttocks, fingers clasped behind the neck, elbows on the floor, feet held by a partner. Curl up until the elbows touch the knees, then return with the elbows flat before the next sit-up. 45 seconds, one trial. A sit-up does not count if the fingers come unclasped (2a), an elbow pushes off the floor (2b), or the elbows do not return flat (2c).",
+        guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। पीठ के बल लेटें, घुटने 90° से कम मुड़े, एड़ियाँ नितंब से 30 cm के भीतर, उँगलियाँ गर्दन के पीछे जुड़ी, कोहनियाँ ज़मीन पर, पैर साथी ने पकड़े हों। कोहनियाँ घुटनों से छूने तक उठें, फिर अगले सिट-अप से पहले कोहनियाँ ज़मीन पर सपाट लाएँ। 45 सेकंड, एक प्रयास। उँगलियाँ खुलें (2a), कोहनी से ज़मीन को धक्का दें (2b), या कोहनियाँ सपाट न लौटें (2c) तो सिट-अप नहीं गिना जाएगा।"
       },
       {
         number: 10, key: "endurance_run",
         nameEn: "800 m Endurance Run", nameHi: "800 मीटर एंड्योरेंस रन",
         minSec: 120, maxSec: 1020, minMB: 20, maxMB: 200,
         attempts: 1, unit: "s", mode: "AI", isPhoto: false,
-        guideEn: "Mount the phone on a tripod beside the start and finish line, in landscape, with the line in view, and tap the line on the screen. Choose the lap length: 400 m (2 laps) or 200 m (4 laps); with no track, mark a 400 m or 200 m loop and check it with a measuring wheel. One athlete runs at a time. The athlete stands still behind the line. On “ready” and the starting signal, run 800 m as fast as possible. Timing starts at the first movement and stops when the torso crosses the line after the last lap. One attempt (the assessor may allow a retake). Recording stops by itself 17 minutes after it starts. The time is recorded in minutes and seconds.",
-        guideHi: "फ़ोन को शुरुआती/फ़िनिश रेखा के पास ट्राइपॉड पर लैंडस्केप में लगाएँ, रेखा फ्रेम में हो, और स्क्रीन पर रेखा पर टैप करें। चक्कर की लंबाई चुनें: 400 मीटर (2 चक्कर) या 200 मीटर (4 चक्कर); ट्रैक न हो तो 400 या 200 मीटर का लूप चिह्नित करें और मेज़रिंग व्हील से जाँचें। एक समय में एक एथलीट दौड़े। एथलीट रेखा के पीछे स्थिर खड़ा हो। “रेडी” और शुरुआती संकेत पर 800 मीटर पूरी गति से दौड़ें। पहली हरकत पर समय शुरू, अंतिम चक्कर के बाद धड़ के रेखा पार करने पर रुकेगा। एक प्रयास (मूल्यांकनकर्ता दोबारा की अनुमति दे सकता है)। रिकॉर्डिंग शुरू होने के 17 मिनट बाद अपने आप रुक जाती है। समय मिनट और सेकंड में दर्ज होता है।"
+        guideEn: "Hold the phone steady (or rest it on a stand) beside the start and finish line, in landscape, with the line in view, and tap the line on the screen. Choose the lap length: 400 m (2 laps) or 200 m (4 laps); with no track, mark a 400 m or 200 m loop and check it with a measuring wheel. One athlete runs at a time. The athlete stands still behind the line. On “ready” and the starting signal, run 800 m as fast as possible. Timing starts at the first movement and stops when the torso crosses the line after the last lap. One attempt (the assessor may allow a retake). Recording stops by itself 17 minutes after it starts. The time is recorded in minutes and seconds.",
+        guideHi: "फ़ोन को शुरुआती/फ़िनिश रेखा के पास स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, रेखा फ्रेम में हो, और स्क्रीन पर रेखा पर टैप करें। चक्कर की लंबाई चुनें: 400 मीटर (2 चक्कर) या 200 मीटर (4 चक्कर); ट्रैक न हो तो 400 या 200 मीटर का लूप चिह्नित करें और मेज़रिंग व्हील से जाँचें। एक समय में एक एथलीट दौड़े। एथलीट रेखा के पीछे स्थिर खड़ा हो। “रेडी” और शुरुआती संकेत पर 800 मीटर पूरी गति से दौड़ें। पहली हरकत पर समय शुरू, अंतिम चक्कर के बाद धड़ के रेखा पार करने पर रुकेगा। एक प्रयास (मूल्यांकनकर्ता दोबारा की अनुमति दे सकता है)। रिकॉर्डिंग शुरू होने के 17 मिनट बाद अपने आप रुक जाती है। समय मिनट और सेकंड में दर्ज होता है।"
       }
     ];
 
@@ -2374,7 +2376,27 @@ body.cam .rotate{display:none!important}
     // percentile range is within tolCm, so one jittery frame at 10-20 fps does not break it. Returns the hold with the
     // highest median, or null. Scoring the best hold (not a percentile of every reaching frame) means the result does
     // not depend on how long the recording ran or how much time was spent moving into position.
-    function sitReachBestHold(t, v, use, holdMs = 1800, tolCm = 3.5) {
+    // Handbook Test 3 lets a tester or assistant hold the knees; Test 9 has a partner hold the feet. So two people are in the
+    // picture by design, and the athlete must be told apart from the helper. The athlete's legs lie along the floor
+    // (hip-to-ankle line close to horizontal); a kneeling or standing helper's legs do not. Pure function, so it can be tested.
+    function pickAthlete(people, W, H, testKey) {
+      if (!people || people.length < 2 || (testKey !== "sit_ups" && testKey !== "sit_and_reach")) return 0;
+      let best = 0, bestScore = Infinity;
+      people.forEach((lm, i) => {
+        let slope = Infinity, hipY = 0;
+        for (const [h, a] of [[23, 27], [24, 28]]) {
+          const ph = lm[h], pa = lm[a];
+          if (!ph || !pa || (ph.visibility ?? 0) < 0.3 || (pa.visibility ?? 0) < 0.3) continue;
+          const dx = Math.abs(pa.x - ph.x) * W, dy = Math.abs(pa.y - ph.y) * H;
+          const deg = Math.atan2(dy, dx + 1e-6) * 180 / Math.PI;
+          if (deg < slope) { slope = deg; hipY = ph.y; }
+        }
+        const score = slope - 5 * hipY;      // lower slope wins; on a tie the lower person in the picture wins
+        if (score < bestScore) { bestScore = score; best = i; }
+      });
+      return best;
+    }
+    function sitReachBestHold(t, v, use, holdMs = 2000, tolCm = 3.5) {
       let best = null;
       for (let i = 0; i < v.length; i++) {
         if (!use[i]) continue;
@@ -2509,7 +2531,7 @@ body.cam .rotate{display:none!important}
         // Audit knee straightness and flatness across ALL reaching frames and especially the peak reach window:
         // If knees bend (<165°) or lift up off the floor (kneeUp / trunk <22°) during the reach, NULLIFY the attempt!
         // Handbook Test III: reach and HOLD for 2 s. Find the farthest steady 2 s hold among the reaching frames
-        // (1.8 s allows for the gap between video frames). Knees are checked during that hold below.
+        // (a hold must last the full 2 s, Handbook Test 3). Knees are checked during that hold below.
         const isReachIdx = new Array(ok.length).fill(false);
         reachingIndices.forEach(i => { isReachIdx[i] = true; });
         const hold = sitReachBestHold(ok.map(f => f.t), rAll, isReachIdx);
@@ -2722,7 +2744,7 @@ body.cam .rotate{display:none!important}
           const ps = [], rs = [];
           for (let k = a; k <= b; k++) { const o = oriAt(k); if (o) { ps.push(o.pitch); rs.push(o.roll); } }
           if (ps.length < 3) return false;          // no tilt sensor data: cannot tell, do not block
-          return (Math.max(...ps) - Math.min(...ps)) > 1.5 || (Math.max(...rs) - Math.min(...rs)) > 1.5;
+          return (Math.max(...ps) - Math.min(...ps)) > 4 || (Math.max(...rs) - Math.min(...rs)) > 4;      // small tilts are corrected frame by frame; a larger one is a bump
         }
         let cameraMoved = false, noDip = false, scaleChanged = false;
 
@@ -3757,11 +3779,15 @@ body.cam .rotate{display:none!important}
       return await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
     }
     const curA = () => ATH.find(a => a.id === state.selectedAthleteId) || ATH[0];
-    const u12 = a => a.age < 12;
     const ageGrp = a => a.g; // gender label; age no longer changes any test rule
     function bandOf(a, tid) { const r = a.r[tid], te = dT(tid); if (te.m === "planned") return "N"; if (r.status === "rejected") return "R"; if (r.status === "notrec") return "P"; return r.band; }
     function tname(a, te) { return tN(te); }
     function tsub(a, te) { if (te.id === "situps") return "45 s " + t("window", "समय"); if (te.id === "mball") return (a.raw.gender === "M" ? 2 : 1) + " kg " + t("ball", "बॉल"); return ""; }
+    // Handbook Test 6: the ball is 2 kg for males and 1 kg for females.
+    function ballWeightHtml(a) {
+      const g = a.raw && a.raw.gender, kg = g === "M" ? "2 kg" : g === "F" ? "1 kg" : null;
+      return `<span class="tag ai" style="align-self:flex-start;margin-top:4px">${kg ? t("Ball for this athlete: ", "इस एथलीट के लिए गेंद: ") + kg : t("Ball: 2 kg male, 1 kg female", "गेंद: पुरुष 2 kg, महिला 1 kg")}</span>`;
+    }
     function fmtV(te, v) {
       if (v == null) return { v: "", u: "" };
       if (te.id === "run") { const s = Math.round(v); return { v: Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"), u: "min" }; }
@@ -4012,7 +4038,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       const histRows = hist.length ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempts so far", "अब तक के प्रयास")} · ${used}/${bt.attempts}</span></div>${hist.map((x, i) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${i + 1}</span>${x.valid && x.value !== null ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`}</div>`).join("")}</div>` : "";
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
- <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${bt.attempts} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span></div>
+ <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${bt.attempts} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
  ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell">${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. If a recording is rejected, fix the reason shown and record another attempt.", "यह टेस्ट केवल कैमरे से मापा जाता है। रिकॉर्डिंग अस्वीकृत हो तो दिखाया गया कारण ठीक करके दूसरा प्रयास रिकॉर्ड करें।")}</span></div>`}
 </main>
@@ -5230,7 +5256,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const mask = people.length ? maskReader(masks[0]) : null;
               const stickyNote = test.key === "height" ? detectWallStickyNote(videoEl, mask, W, H) : null;
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
-              const secondVisible = test.key !== "sit_ups" && people.length > 1 &&
+              if (people.length > 1) { const ai = pickAthlete(people, W, H, test.key); if (ai > 0) people.unshift(people.splice(ai, 1)[0]); }
+              const secondVisible = test.key !== "sit_ups" && test.key !== "sit_and_reach" && people.length > 1 &&
                 [0, 11, 12, 23, 24].reduce((s, i) => s + (people[1][i]?.visibility ?? 0), 0) / 5 > 0.55;
               if (!people.length) {
                 ev = fail(
