@@ -19,7 +19,8 @@ browser, and as the Android app.
 3. **Consent**: the athlete signs on the screen. For anyone under 18 a parent or guardian reads and signs. An athlete without a
    signed consent cannot be assessed. The three first statements are required, the parental-height one is optional.
 4. **Start assessment**: choose **Coach** (many athletes) or **Individual**, and **By test** (one station, everyone) or **By
-   athlete** (everything for one athlete, then the next). Tick the athletes. You can switch order part-way.
+   athlete** (everything for one athlete, then the next). Tick the athletes. You can switch order part-way. The bin button beside a name removes that athlete and everything held for them on the
+   phone (results, consent, videos, photos); it asks first and cannot be undone.
 5. **Session screen**: **Next up** is always at the top. Tap it, or any test in the list.
 6. **Each test**: read the short instruction, tap **Start capture**, confirm the declaration (the athlete, or the parent or
    guardian, and you), set the lines if the test needs them, and record. The attempt is checked on the phone. If it is rejected, the

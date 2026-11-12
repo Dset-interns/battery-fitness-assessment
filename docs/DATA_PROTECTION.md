@@ -11,8 +11,9 @@ Athletes are mostly children. The rules the app follows, and the places where a 
 3. **Data minimisation.** The analytics zone has a pseudonym, age and age band, gender, assessment month, best results and
    confidence. No name, school, ID, signer, assessor, video key, free text or exact date.
 4. **Withdrawal.** `DELETE /v1/athletes/{uid}` (admin) erases the identified record, the signed consent, attempts, uploaded media files
-   and the de-identified subject (unless the same person is still held under another phone's record). On the phone, the athlete's
-   record can be removed by clearing it from the app's storage.
+   and the de-identified subject (unless the same person is still held under another phone's record). On the phone, the bin button next to the
+   athlete on the roster deletes their results, signed consent, videos, scale photo and signature. A copy already sent to the
+   server is not touched by that button; the app says so.
 5. **No commercial cloud.** Inference is on the phone. The sync service is to be hosted by the programme. Tesseract.js (optional OCR)
    and the CDN fallback for the pose files are the only third-party requests, and they carry no athlete data.
 

@@ -90,7 +90,11 @@ svg{flex:none}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
 .list{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e1);overflow:hidden}
 .li{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 12px 10px 16px;width:100%;position:relative;transition:background .12s}
-.li+.li:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.li+.li:before,.lirow+.li:before,.lirow+.lirow:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.lirow{display:flex;align-items:center;position:relative}
+.lirow .li{flex:1;min-width:0}
+.lirow .li:before{display:none}
+.lirow .ib{flex:0 0 auto;margin-right:6px;color:var(--ink-2)}
 .li:active{background:var(--surface-2)}
 .li .t{display:block;font-weight:600;line-height:1.3}
 .li .d{display:block;font-size:.875rem;color:var(--ink-2);line-height:1.4}
@@ -2715,12 +2719,12 @@ body.cam .rotate{display:none!important}
     if (state.session && !state.session.date) state.session.date = todayISO();
     state.athletes.forEach(a => { if (!a.date) a.date = todayISO(); });
 
+    // The Android and iPhone apps show this page in a WebView and hand it a bridge for printing and saving files.
+    const NB = window.NativeBridge || window.AndroidBridge;
     // Ephemeral UI state (never persisted)
     // Offline readiness: the service worker is registered and the app plus the pose files are in its cache.
     async function checkOfflineReady() {
       try {
-    // The Android and iPhone apps show this page in a WebView and hand it a bridge for printing and saving files.
-    const NB = window.NativeBridge || window.AndroidBridge;
         if (NB) return true;      // the apps carry the page and the pose-AI files inside them
         if (!("serviceWorker" in navigator) || !("caches" in window) || !(await navigator.serviceWorker.getRegistration())) return false;
         for (const u of ["index.html", "vendor/mediapipe/vision_bundle.mjs", "vendor/mediapipe/wasm/vision_wasm_internal.wasm", "vendor/mediapipe/pose_landmarker_full.task"])
@@ -2924,7 +2928,14 @@ body.cam .rotate{display:none!important}
         const t = db.transaction("media", mode), rq = fn(t.objectStore("media"));
         t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
       }));
-      return { put: (k, v) => tx("readwrite", st => st.put(v, k)), get: k => tx("readonly", st => st.get(k)) };
+      return {
+        put: (k, v) => tx("readwrite", st => st.put(v, k)), get: k => tx("readonly", st => st.get(k)),
+        removeFor: athleteId => open().then(db => new Promise((res, rej) => {
+          const trx = db.transaction("media", "readwrite"), cur = trx.objectStore("media").openCursor();
+          cur.onsuccess = () => { const c = cur.result; if (!c) return; if (c.value && c.value.athleteId === athleteId) c.delete(); c.continue(); };
+          trx.oncomplete = () => res(); trx.onerror = trx.onabort = () => rej(trx.error);
+        }))
+      };
     })();
 
     // ---- 30 m run: timing from video motion ------------------------------------------------------------------
@@ -3257,7 +3268,7 @@ body.cam .rotate{display:none!important}
     function nav(route, extra = {}, replace = false) {
       if (extra.aid != null) state.selectedAthleteId = Number(extra.aid);
       if (extra.key) state.selectedTestKey = extra.key;
-      state.route = route; VW.sheet = VW.modal = null; _replaceNext = replace;
+      state.route = route; VW.sheet = VW.modal = null; VW.rm = null; _replaceNext = replace;
       render(); window.scrollTo(0, 0);
     }
     function overlay(k, v) { VW[k] = v; render(); }
@@ -3287,6 +3298,7 @@ body.cam .rotate{display:none!important}
 
     // ---- Screens ---------------------------------------------------------------
     const SCR = {};
+IC.trash = sv('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 12.2a1 1 0 001 .8h7.2a1 1 0 001-.8L17.5 7M10 11v6M14 11v6"/>', 22);
 IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     SCR.home = () => {
       const s = sess(), has = !!state.session;
@@ -3369,7 +3381,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
  ${VW.mode === "coach" ? `<div class="stack" style="gap:8px"><span class="eyebrow">${t("Run the session", "सत्र का क्रम")}</span><div class="seg"><button aria-pressed="${order === "test"}" data-act="order" data-v="TEST_WISE">${t("By test", "टेस्ट के अनुसार")}<small>${t("One station, everyone", "एक स्टेशन, सब एथलीट")}</small></button><button aria-pressed="${order === "ath"}" data-act="order" data-v="ATHLETE_WISE">${t("By athlete", "एथलीट के अनुसार")}<small>${t("One athlete, all tests", "एक एथलीट, सभी टेस्ट")}</small></button></div></div>` : ""}
  <div class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("Roster", "सूची")}</span><span class="small num">${n} ${t("selected", "चुने गए")}</span></div>
- <div class="list">${state.athletes.map(a => `<button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button>`).join("")}
+ <div class="list">${state.athletes.map(a => `<div class="lirow"><button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button><button class="ib" data-act="rmath" data-a="${a.id}" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}">${IC.trash}</button></div>`).join("")}
  <button class="li" data-act="addath" style="color:var(--primary);font-weight:600">${IC.plus}<span>${t("Add athlete", "एथलीट जोड़ें")}</span></button></div></div>
  ${state.athletes.some(a => !a.consent) ? `<div class="note am">${IC.info}<span>${t("An athlete can be assessed only after the athlete (or a parent or guardian for under-18s) has signed the consent form. Tap a name marked “Consent needed”.", "एथलीट का मूल्यांकन तभी हो सकता है जब एथलीट (18 से कम हो तो माता-पिता या अभिभावक) सहमति फ़ॉर्म पर हस्ताक्षर कर दे। “सहमति चाहिए” वाले नाम पर दबाएँ।")}</span></div>` : ""}
  <div class="note">${IC.info}<span>${TESTS.filter(x => x.m !== "planned").length} ${t("of 10 tests are ready. 30 m Sprint and Shuttle Run are planned and will show “Not available yet” on reports.", "/10 टेस्ट तैयार हैं। 30 मी स्प्रिंट और शटल रन प्रस्तावित हैं और रिपोर्ट में “अभी उपलब्ध नहीं” दिखेंगे।")}</span></div>
@@ -4850,8 +4862,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
    <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>`).join("")}</div></div>` : ""}
   ${(() => {
       const rows = [];
-      r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes ? `<button class="btn q" style="flex:0 0 auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
-      if (r.photo && r.photo.sizeBytes) rows.push(`<div class="att"><span class="k">${t("Photo", "फोटो")}</span><span class="grow small">${t("Scale display", "मशीन का डिस्प्ले")} · ${fmtMB(r.photo.sizeBytes)}</span><button class="btn q" style="flex:0 0 auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(r.photo.key)}" data-n="${esc(safeName(a.name) + "_weight_photo")}">${IC.dl}</button></div>`);
+      r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
+      if (r.photo && r.photo.sizeBytes) rows.push(`<div class="att"><span class="k">${t("Photo", "फोटो")}</span><span class="grow small">${t("Scale display", "मशीन का डिस्प्ले")} · ${fmtMB(r.photo.sizeBytes)}</span><button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(r.photo.key)}" data-n="${esc(safeName(a.name) + "_weight_photo")}">${IC.dl}</button></div>`);
       return rows.length ? `<div class="sec"><span class="eyebrow">${t("Recordings kept on this phone", "इस फ़ोन पर रखी रिकॉर्डिंग")}</span><div>${rows.join("")}</div></div>` : "";
     })()}
   ${te.id === "situps" && r.status === "rec" ? `<div class="sec"><span class="eyebrow">${t("Rule audit", "नियम ऑडिट")}</span><div style="font-weight:600">${Math.round(r.best) + fouls.length} ${t("reps detected", "रेप मिले")} · ${Math.round(r.best)} ${t("counted", "गिने गए")} · ${fouls.length} ${t("not counted", "नहीं गिने")}</div>${ticks}
@@ -4929,7 +4941,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <div class="field"><label for="cn-name">${minor ? t("Name of parent or guardian", "माता-पिता या अभिभावक का नाम") : t("Name", "नाम")}</label><input id="cn-name" value="${esc(C.signer)}" autocomplete="name"></div>
  ${minor ? `<div class="field"><span class="lab">${t("Relationship to the athlete", "एथलीट से संबंध")}</span><div class="seg">${rels.map(r => `<button data-rel="${r}" aria-pressed="${C.rel === r}">${relLabel(r)}</button>`).join("")}</div></div>` : ""}
  <div class="field"><span class="lab">${t("Signature", "हस्ताक्षर")}</span><canvas id="sigpad" class="sigpad" aria-label="${t("Signature area", "हस्ताक्षर क्षेत्र")}"></canvas>
-  <div class="row" style="justify-content:space-between"><span class="hint">${t("Sign with a finger", "उँगली से हस्ताक्षर करें")}</span><button class="btn q" id="sigClear" style="flex:0 0 auto;min-height:40px">${t("Clear", "मिटाएँ")}</button></div></div>
+  <div class="row" style="justify-content:space-between"><span class="hint">${t("Sign with a finger", "उँगली से हस्ताक्षर करें")}</span><button class="btn q" id="sigClear" style="flex:0 0 auto;width:auto;min-height:40px">${t("Clear", "मिटाएँ")}</button></div></div>
  <span class="small" id="consHint" style="color:var(--amber)"></span>
 </main>
 <div class="bb"><button class="btn p" id="btnConsent" data-act="consentsave" disabled>${t("Agree and sign", "सहमत हूँ और हस्ताक्षर करता/करती हूँ")}</button></div></div>`;
@@ -4987,14 +4999,36 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const root = document.getElementById("app");
       const cam = state.route === "capture";
       document.body.classList.toggle("cam", cam);
-      document.body.style.overflow = (VW.sheet || VW.modal || state.route === "saved") ? "hidden" : "";
+      document.body.style.overflow = (VW.sheet || VW.modal || VW.rm != null || state.route === "saved") ? "hidden" : "";
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
       const fn = SCR[state.route] || SCR.home;
-      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "");
+      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "");
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn your phone upright", "फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "consent") bindConsent();
+    }
+    // Removes an athlete and everything held for them on this phone: results, the signed consent (part of the athlete),
+    // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.
+    async function removeAthlete(id) {
+      const a = state.athletes.find(x => x.id === id); if (!a) return;
+      try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so nothing was removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए कुछ नहीं हटाया गया")); }
+      state.athletes = state.athletes.filter(x => x.id !== id);
+      Object.keys(state.results).forEach(k => { if (k.startsWith(id + ":")) delete state.results[k]; });
+      if (state.session && state.session.athleteIds) state.session.athleteIds = state.session.athleteIds.filter(x => x !== id);
+      if (state.sync && state.sync.uids) delete state.sync.uids[id];
+      if (VW.picked) delete VW.picked[id];
+      if (state.selectedAthleteId === id) state.selectedAthleteId = state.athletes.length ? state.athletes[0].id : null;
+      persist();
+      toast(a.name + " " + t("removed", "हटाया गया"));
+    }
+    function removeModal() {
+      const a = state.athletes.find(x => x.id === VW.rm); if (!a) return "";
+      const sent = !!(state.sync && state.sync.uids && state.sync.uids[a.id]);
+      return `<div class="scrim" data-act="rmcancel"></div><div class="sheet" role="alertdialog" aria-modal="true" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}"><div class="grab"></div><div class="shd"><h2 class="grow" style="font-size:1.25rem;padding-top:10px;font-weight:700">${t("Remove", "हटाएँ")} ${esc(a.name)}?</h2></div><div class="sbody">
+ <p class="sub">${t("This deletes the athlete's results, signed consent, videos and photos from this phone. It cannot be undone.", "इससे इस फ़ोन से एथलीट के परिणाम, हस्ताक्षरित सहमति, वीडियो और फ़ोटो हट जाएँगे। इसे वापस नहीं किया जा सकता।")}</p>
+ ${sent ? `<div class="note am">${IC.info}<span>${t("This athlete was already sent to the server. The server's copy is not deleted from here; ask the programme administrator to withdraw it.", "यह एथलीट सर्वर पर भेजा जा चुका है। सर्वर की प्रति यहाँ से नहीं हटती; कार्यक्रम प्रशासक से उसे हटाने को कहें।")}</span></div>` : ""}
+ <div class="row" style="gap:10px;margin-top:12px"><button class="btn q" data-act="rmcancel">${t("Cancel", "रद्द करें")}</button><button class="btn p" data-act="rmconfirm" style="background:var(--red);color:#fff">${t("Remove", "हटाएँ")}</button></div></div></div>`;
     }
     function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { VW.toast = null; if (state.route !== "capture") render(); }, 2200); }
     const ACT = {
@@ -5003,6 +5037,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       lang: () => { state.lang = state.lang === "en" ? "hi" : "en"; render(); },
       theme: () => { state.theme = { auto: "light", light: "dark", dark: "auto" }[state.theme] || "auto"; render(); },
       reg: el => { VW.reg[el.dataset.k] = el.dataset.v; render(); },
+      rmath: el => { VW.rm = Number(el.dataset.a); render(); },
+      rmcancel: () => { VW.rm = null; render(); },
+      rmconfirm: async () => { const id = VW.rm; VW.rm = null; await removeAthlete(id); render(); },
       saveath: () => {
         const R = VW.reg; if (!regOK()) return;
         const id = Date.now();
