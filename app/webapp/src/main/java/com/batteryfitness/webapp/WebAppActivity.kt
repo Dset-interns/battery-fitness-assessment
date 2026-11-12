@@ -5,13 +5,18 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -45,6 +50,7 @@ class WebAppActivity : Activity() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this)
         setContentView(web)
+        fitSystemBars()
 
         with(web.settings) {
             javaScriptEnabled = true
@@ -90,6 +96,23 @@ class WebAppActivity : Activity() {
         }
 
         if (savedInstanceState == null) web.loadUrl("https://$HOST/index.html") else web.restoreState(savedInstanceState)
+    }
+
+    /**
+     * Android 15 and later draw apps edge to edge, so without this the page runs under the status bar, the navigation bar and
+     * the keyboard. The page is inset by the size of each, and the bars take the page's own background.
+     */
+    private fun fitSystemBars() {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        window.setBackgroundDrawable(ColorDrawable(if (night) 0xFF0A0E15.toInt() else 0xFFF4F3EF.toInt()))
+        if (Build.VERSION.SDK_INT < 30) return          // before Android 11 the system already keeps apps clear of the bars
+        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+        web.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsets.CONSUMED
+        }
     }
 
     /** Answers a request for the app's own files from assets/www, with the types a module script and WebAssembly need. */
