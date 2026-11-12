@@ -13,7 +13,7 @@ fi
 
 mkdir -p "${DEST}"
 rsync -a --delete \
-  --include='index.html' --include='manifest.json' --include='sai-logo.png' --include='dset_logo.png' \
+  --include='index.html' --include='a4_marker.html' --include='manifest.json' --include='sai-logo.png' --include='dset_logo.png' \
   --include='vendor/' --include='vendor/**' \
   --exclude='*' \
   "${SRC}/" "${DEST}/"

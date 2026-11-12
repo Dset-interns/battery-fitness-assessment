@@ -20,6 +20,7 @@
 # DSeT logo shipped with the web app
 !ios/iphone-pwa/dset_logo.png
 !ios/iphone-pwa/sai-logo.png
+!ios/iphone-pwa/apple-touch-icon.png
 lab/clips/
 lab/out/
 **/footage/

@@ -48,6 +48,7 @@ error rather than a pass or fail.
 
 - The start of the timed tests being seen a frame or two late, so times read slightly short.
 - The ball test when the ball is hard to see, or lands off the tape.
+- The vertical jump's rejection limits (1.5° tilt, 10% size change, 4 cm knee bend, standing reach within 6 s) and the Sit & Reach hands limit (5 cm): set by reasoning and synthetic tests, they could reject real attempts.
 - The sit-up knee limit (100°) and the count window, which start at the first valid frame rather than at "go".
 - The vertical jump fingertip at the top of the jump with the far-side arm hidden.
 - Children, whose proportions differ from adults for the segment-based fallbacks.
