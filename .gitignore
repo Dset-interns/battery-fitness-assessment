@@ -70,3 +70,11 @@ HANDOFF.md
 ios/iphone-pwa/.certs/
 *.crt
 *.key
+
+# --- iPhone app (ios/webapp): the Xcode project is generated from project.yml ---
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+!ios/webapp/Resources/**/*.png
+ios/webapp/Info.plist

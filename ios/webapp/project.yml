@@ -1,0 +1,52 @@
+# XcodeGen spec for the iPhone app: the web app (ios/iphone-pwa) shown in a web view, from files inside the app.
+# Generate the Xcode project with `xcodegen` (brew install xcodegen), then open BatteryFitness.xcodeproj. See BUILD.md.
+name: BatteryFitness
+
+options:
+  bundleIdPrefix: com.batteryfitness
+  deploymentTarget:
+    iOS: "15.0"          # camera permission for a web view (WKUIDelegate) needs iOS 15
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO     # the copy script reads ../iphone-pwa, outside the project folder
+
+targets:
+  BatteryFitness:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.batteryfitness.app
+        PRODUCT_NAME: BatteryFitness
+        TARGETED_DEVICE_FAMILY: "1"            # iPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        # Set your Apple team in Xcode (Signing & Capabilities) or here: DEVELOPMENT_TEAM: ABCDE12345
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Battery Fitness
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Battery Fitness uses the camera to record each test attempt and to photograph the scale display. Video stays on this phone unless the assessor chooses to sync it.
+        NSPhotoLibraryUsageDescription: Battery Fitness lets you choose a photo of the scale display or the wall reference.
+    preBuildScripts:
+      - name: Copy web app
+        script: '"${SRCROOT}/scripts/copy-web.sh"'
+        basedOnDependencyAnalysis: false

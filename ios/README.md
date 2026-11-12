@@ -16,6 +16,10 @@ This directory contains the iOS implementation of the **Sports Authority of Indi
    - [`index.html`](./iphone-pwa/index.html) & [`manifest.json`](./iphone-pwa/manifest.json): Standalone iOS WebKit app (`apple-mobile-web-app-capable`) matching Slide 7 of the DSeT submission deck (`Battery Assessment`, `New session`, `Athletes`, `Assessments`, `10-Test Battery Reference` with `AI` / `Planned` / `Manual` badges, `Athlete-wise` & `Test-wise` sequencing, live iPhone camera capture with MediaPipe Pose 33-point skeleton overlay, §6.3.1 duration gate, all 4 AI analyzers, manual entry for the remaining 6 tests, bilingual English/Hindi toggle, and full SAI Report Card).
    - [`serve_iphone.py`](./iphone-pwa/serve_iphone.py): Zero-dependency Python HTTPS server that generates a local self-signed TLS certificate so iOS Safari grants camera access over local Wi-Fi.
 
+3. **[`webapp/`](./webapp/BUILD.md) — iPhone app (web view)**
+   - The same `iphone-pwa` page shown in a `WKWebView` from files inside the app, with the pose-AI files bundled, so it works with no
+     network. Written for Xcode (generated with XcodeGen); not yet built or run: see [`webapp/BUILD.md`](./webapp/BUILD.md).
+
 ## Working with no internet
 
 The pose tests (height, Sit & Reach, Vertical Jump, Broad Jump, sit-ups) need the MediaPipe runtime and pose models

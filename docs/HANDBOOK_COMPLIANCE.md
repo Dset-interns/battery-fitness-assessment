@@ -28,7 +28,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 
 | Ruling | Status | Notes |
 |---|---|---|
-| C01 iOS build mandatory | ⚠️ | The iPhone app is the web app added to the Home Screen. No native iOS project: Xcode was not available. The old Swift package predates the handbook and is not part of the app |
+| C01 iOS build mandatory | ⚠️ | The web app runs on an iPhone added to the Home Screen. A native iPhone app is written in `ios/webapp/` (the same page in a web view, pose files inside, as the Android app does) but has not been built: Xcode is not on the build machine. See [`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md). The old Swift package predates the handbook and is not part of the app |
 | C02 backend, API spec, DB schema | ✅ | `backend/`, `openapi.json`, `schema.sql`. Other "handover document" artefacts: not known |
 | C03 AI measures all tests (height, weight optional) | ✅ | Eight tests plus height are measured by AI; weight is typed with a photo |
 | C04 production architecture: sync, de-identification gateway, 10,000+ users | ⚠️ | Sync and gateway built; stateless, scales by replicas. Not tested on PostgreSQL, behind a load balancer or at 10,000 users |
@@ -72,7 +72,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 ## Open items, most important first
 
 1. Validate on real footage (C16, C32, C53): none of the camera-based measurements has been run on a real athlete except by simulation.
-2. Run the APK on a real phone; build an iOS project where Xcode is available (C01, C57).
+2. Run the APK on a real phone; generate, build and run the iPhone app in `ios/webapp/` on a Mac with Xcode (C01, C57).
 3. Load-test on PostgreSQL behind a load balancer (C04).
 4. Make the demo video and narration with consents (C06, C59); obtain and complete the 22-item checklist (C07, C47).
 5. Settle with SAI: the video retention period, the consent and declaration wording, the BMI reference for under-18s, and whether the

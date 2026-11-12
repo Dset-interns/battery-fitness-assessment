@@ -76,6 +76,7 @@ a PDF, and take the weight photo. The page itself has been tested in a desktop b
 
 ## iPhone
 
-The iPhone build is the web app added to the Home Screen from Safari. A native iOS project could not be built here: Xcode is not
-installed on the build machine (only the command-line tools). The Swift package in `ios/BatteryFitnessIOS/` predates the revised
-handbook and is not part of the app.
+The iPhone build lives in `ios/webapp/` (the same web app in a `WKWebView`, with the pose-AI files inside the app); see
+[`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md). It needs Xcode, which is not on this build machine, so it is written but has not
+been built or run. The web app also works on an iPhone added to the Home Screen from Safari. The Swift package in
+`ios/BatteryFitnessIOS/` predates the revised handbook and is not part of the app.
