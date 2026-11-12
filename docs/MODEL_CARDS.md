@@ -26,7 +26,7 @@ of the landmarks.
 
 Not a learned model. Frame differencing: the share of pixels that changed against the previous frame, and their centre of mass.
 The start is the first sustained rise above the noise floor near the start line, the finish a crossing of a line by that centre.
-Parameters are in [LLD.md](LLD.md). Needs a fixed phone, one athlete in view, and a scene where nothing else moves.
+Parameters are in [LLD.md](LLD.md). Works with the phone on a stand or held in the hand (the camera's own movement is measured against a reference frame and removed; see LLD), with one athlete in view and a scene where nothing else moves. A scene with no texture (a plain wall) gives no camera estimate and is treated as a fixed phone.
 
 Checked on: simulated runs with known times (within about one frame, with the start picked up up to one or two frames late), and one
 synthetic run encoded to video and decoded as the camera would be. **Not checked on real runs.** Expected weaknesses: another person

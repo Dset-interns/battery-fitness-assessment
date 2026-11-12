@@ -9,7 +9,7 @@ footage, each test must be confirmed against offline reference data, and there m
 - At least 50, and enough in each group to say something: both sexes, and children (under 12), adolescents (12 to 17) and adults.
   Suggested minimum of 8 per sex per age group, 50 in total as the floor.
 - Indian athletes, recorded in the conditions the programme will use: a school ground, a mat or floor indoors, a field, a phone on a
-  tripod, a budget Android phone and an iPhone.
+  a stand or held in the hand, a budget Android phone and an iPhone.
 - Written consent before recording: the athlete, or a parent or guardian for any minor. Use the app's consent screen so the same
   record travels with the data. Demo footage needs the same consents (ruling C06).
 

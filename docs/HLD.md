@@ -42,11 +42,11 @@ It works with no network once installed.
 | 3 Sit & Reach | Pose model: fingertip against the heel line, 23 cm tape zero | Tape on the floor, side view |
 | 4 Vertical jump | Pose model: fingertip at standing reach and at the top of the jump | Wall scale, side on |
 | 5 Broad jump | Pose model: take-off line to back of the heels | Floor tape, side view |
-| 6 Ball throw | Video: background model, ball flight, first ground contact against a marker of known distance | Tripod, tape, marker |
-| 7 30 m run | Video motion: first movement to torso at the finish line | Tripod, two lines 30 m apart |
-| 8 Shuttle | Video motion: four lengths, torso over the start line at the end | Tripod, two lines 10 m apart |
+| 6 Ball throw | Video: background model, ball flight, first ground contact against a marker of known distance | Stand or steady hands, tape, marker |
+| 7 30 m run | Video motion: first movement to torso at the finish line | Stand or steady hands, two lines 30 m apart |
+| 8 Shuttle | Video motion: four lengths, torso over the start line at the end | Stand or steady hands, two lines 10 m apart |
 | 9 Sit-ups | Pose model: state machine with the three handbook fouls | Side view |
-| 10 Endurance | Video motion: lap crossings of one line | Tripod, a 400 m or 200 m loop |
+| 10 Endurance | Video motion: lap crossings of one line | Stand or steady hands, a 400 m or 200 m loop |
 
 Every result carries a confidence band (green, amber, red) and a reason. A rejected attempt is shown as rejected with why;
 it is never turned into zero.
@@ -73,6 +73,6 @@ sync. See [DATA_PROTECTION.md](DATA_PROTECTION.md) and [`../backend/README.md`](
 
 ## Known limits of the design
 
-- The video methods assume one athlete in view, a fixed phone, and a clear scene.
+- The video methods assume one athlete in view and a clear scene. A phone held in the hand is allowed: its movement is measured and removed, and a result taken that way is rated amber (see LLD).
 - The shuttle result is always amber: a hand touching the line cannot be seen from video.
 - The 10,000-user target is a design aim, not a measurement; see [VALIDATION.md](VALIDATION.md).
