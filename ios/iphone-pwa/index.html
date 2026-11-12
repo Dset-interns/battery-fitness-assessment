@@ -851,6 +851,19 @@ body.cam .rotate{display:none!important}
       return H / 2 - f * Math.tan(elev);
     }
 
+    // A hand-held phone moves a little during a recording and the whole picture moves with it. The jump tests compare positions
+    // taken at different moments (standing reach then jump reach; take-off then landing), so each recorded frame is put back on
+    // the first frame's grid using the shift measured from the picture itself (sprShift). An axis with too little texture to
+    // measure is left as it is. Pure function.
+    function alignPose(rec, G, W, H, w, h) {
+      if (!G) return rec;
+      const dx = G.x * W / w, dy = G.y * H / h;
+      if (G.okx && dx) for (const k of ["toeX", "heelX", "toeLX", "toeRX", "heelLX", "heelRX", "hipX", "ankX", "tipX"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dx;
+      if (G.oky && dy) for (const k of ["tipY", "shY", "hipY", "footY", "ankleMidY"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dy;
+      rec.camShift = { x: dx, y: dy };
+      return rec;
+    }
+
     // Used ONLY as Rung 3b fallback for Sit & Reach / Vertical Jump when the user
     // has NOT yet run Test 1 (Height) and has NOT tapped a ruler in frame.
     // (Test 1 Height itself NEVER uses this — it measures purely from camera pixels!)
@@ -1731,8 +1744,8 @@ body.cam .rotate{display:none!important}
         if (sticky.confirmedThisSession && sticky.orientAtLock) {
           const o0 = sticky.orientAtLock, o1 = currentOrientation();
           if (o1) {
-            phoneMoved = Math.abs(o1.pitch - o0.pitch) > 3 || Math.abs(o1.roll - o0.roll) > 3 ||
-              (o0.yaw != null && o1.yaw != null && yawDiffDeg(o1.yaw, o0.yaw) > 5);
+            phoneMoved = Math.abs(o1.pitch - o0.pitch) > 6 || Math.abs(o1.roll - o0.roll) > 6 ||
+              (o0.yaw != null && o1.yaw != null && yawDiffDeg(o1.yaw, o0.yaw) > 12);   // the rows are tilt-corrected, so only a real move or turn counts
           }
         }
         const markConfirmed = seenLive || (!!sticky.confirmedThisSession && !phoneMoved);
@@ -2601,18 +2614,18 @@ body.cam .rotate{display:none!important}
         const R = (m, d) => rejected(test, m, d);
         if (an.err === "lines") return R(t("Start and finish lines not set", "शुरू और फ़िनिश रेखा तय नहीं"), t("Tap the start line and the finish line on the video before recording. They must be 30 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती और फ़िनिश रेखा पर टैप करें। दोनों 30 मीटर दूर हों।"));
         if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has crossed the finish line.", "एथलीट के फ़िनिश रेखा पार करने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Fix it on a tripod and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। ट्राइपॉड पर लगाकर फिर रिकॉर्ड करें।"));
+        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
         if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the start line. The athlete stands still behind the start line, then runs after recording begins. Keep the start line in view.", "शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"));
         if (an.err === "nofinish") return R(t("Finish line not crossed", "फ़िनिश रेखा पार नहीं हुई"), t("The athlete's torso was not seen reaching the finish line. Keep the finish line in view and record until the athlete is past it.", "एथलीट का धड़ फ़िनिश रेखा तक पहुँचता नहीं दिखा। फ़िनिश रेखा फ्रेम में रखें और एथलीट के पार जाने तक रिकॉर्ड करें।"));
         if (an.time < 2.5 || an.time > 20) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${an.time.toFixed(2)} s. Check that the two lines are 30 m apart and that only the athlete moved.`, `मापा गया समय ${an.time.toFixed(2)} s था। जाँचें कि दोनों रेखाएँ 30 मीटर दूर हैं और केवल एथलीट हिला।`));
-        const good = an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5;
+        const cam = camMove(ok), good = an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
-          method: `AI motion timing · first movement → torso at the finish line · ${Math.round(an.frameMs)} ms per frame`,
-          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · ${an.i1 - an.s0 + 1} frames · ${an.gaps} tracking gaps · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
+          method: `AI motion timing · first movement → torso at the finish line · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
+          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · ${an.i1 - an.s0 + 1} frames · ${an.gaps} tracking gaps · start signal ${an.ratio.toFixed(1)}× noise${handNote(cam)}`, valid: true }]
         };
       }
 
@@ -2622,7 +2635,7 @@ body.cam .rotate{display:none!important}
         const R = (m, d) => rejected(test, m, d);
         if (an.err === "lines") return R(t("Start and far lines not set", "शुरुआती और दूर की रेखा तय नहीं"), t("Tap the start line and the far line on the video before recording. They must be 10 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती रेखा और दूर की रेखा पर टैप करें। दोनों 10 मीटर दूर हों।"));
         if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has crossed the start line on the fourth run.", "चौथी दौड़ में एथलीट के शुरुआती रेखा पार करने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Fix it on a tripod and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। ट्राइपॉड पर लगाकर फिर रिकॉर्ड करें।"));
+        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
         if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the start line. The athlete stands still behind it, then runs after recording begins. Keep the start line in view.", "शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट उसके पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"));
         if (an.err === "turns") return R(t(`Only ${an.lengths} of 4 lengths seen`, `4 में से केवल ${an.lengths} चरण दिखे`), t("The course must be covered four times: out, back, out, then back over the start line. Keep both lines in view and make sure the athlete reaches the far line each time.", "कोर्स चार बार पूरा होना चाहिए: जाना, लौटना, जाना, फिर शुरुआती रेखा के पार लौटना। दोनों रेखाएँ फ्रेम में रखें और एथलीट हर बार दूर की रेखा तक पहुँचे।"));
         if (an.time < 7 || an.time > 30) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${an.time.toFixed(2)} s. Check that the two lines are 10 m apart and that only the athlete moved.`, `मापा गया समय ${an.time.toFixed(2)} s था। जाँचें कि दोनों रेखाएँ 10 मीटर दूर हैं और केवल एथलीट हिला।`));
@@ -2631,7 +2644,7 @@ body.cam .rotate{display:none!important}
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: "AMBER", // touching the lines cannot be verified from video
-          method: `AI motion timing · first movement → torso over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame`,
+          method: `AI motion timing · first movement → torso over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame${handNote(camMove(ok))}`,
           audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · turns at ${an.splits.map(x => x.toFixed(2)).join(" · ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
         };
       }
@@ -2642,7 +2655,7 @@ body.cam .rotate{display:none!important}
         const R = (m, d) => rejected(test, m, d);
         if (an.err === "lines") return R(t("Throw line and marker not set", "थ्रो रेखा और मार्कर तय नहीं"), t("Tap the throw line and the marker on the ground in the video, and choose the marker distance, before recording.", "रिकॉर्डिंग से पहले वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें।"));
         if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the ball has landed.", "गेंद के गिरने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone or lighting changed", "फ़ोन या रोशनी बदली"), t("The scene changed before the throw. Fix the phone on a tripod, keep the lane clear and record again.", "थ्रो से पहले दृश्य बदल गया। फ़ोन ट्राइपॉड पर लगाएँ, लेन खाली रखें और फिर रिकॉर्ड करें।"));
+        if (an.err === "shake") return R(t("Phone or lighting changed", "फ़ोन या रोशनी बदली"), t("The scene changed before the throw. Hold the phone still (or rest it on something steady), keep the lane clear and record again.", "थ्रो से पहले दृश्य बदल गया। फ़ोन स्थिर पकड़ें, लेन खाली रखें और फिर रिकॉर्ड करें।"));
         if (an.err === "noball") return R(t("Ball not seen in flight", "उड़ान में गेंद नहीं दिखी"), t("The ball was not tracked beyond 1.2 m from the line. Make sure the camera sees the whole flight and landing, the ball stands out from the ground and sky, and nobody else moves in the lane.", "गेंद रेखा से 1.2 मी के आगे ट्रैक नहीं हुई। कैमरे को पूरी उड़ान और गिरने की जगह दिखे, गेंद ज़मीन और आसमान से अलग दिखे, और लेन में कोई और न हिले।"));
         if (an.err === "noland") return R(t("Landing not seen", "गिरने की जगह नहीं दिखी"), t("The ball was followed in the air but its first contact with the ground was not seen. Keep the landing area in view and make sure the marker and line are tapped on the ground.", "गेंद हवा में दिखी पर ज़मीन से पहला संपर्क नहीं दिखा। गिरने की जगह फ्रेम में रखें और रेखा तथा मार्कर ज़मीन पर टैप किए हों।"));
         if (an.err === "range") return R(t("Distance not realistic", "दूरी यथार्थ नहीं"), t(`The distance read was ${an.m.toFixed(2)} m. Check the marker distance and that both taps are on the ground along the lane.`, `पढ़ी गई दूरी ${an.m.toFixed(2)} m थी। मार्कर की दूरी जाँचें और कि दोनों टैप लेन में ज़मीन पर हैं।`));
@@ -2650,8 +2663,8 @@ body.cam .rotate{display:none!important}
           valid: true,
           value: Math.round(an.m * 100),
           unit: "cm",
-          confidence: an.amber ? "AMBER" : "GREEN",
-          method: `AI ball tracking · first ground contact ${an.m.toFixed(2)} m from the line · scale from the marker at ${(calib.trackLines.refM)} m`,
+          confidence: (an.amber || camMove(ok) > HANDHELD_PCT) ? "AMBER" : "GREEN",
+          method: `AI ball tracking · first ground contact ${an.m.toFixed(2)} m from the line · scale from the marker at ${(calib.trackLines.refM)} m${handNote(camMove(ok))}`,
           audit: [{ label: "Landing", detail: `${an.m.toFixed(2)} m · ${an.airPoints} tracked points in flight${an.beyond ? " · beyond the marker, scale extended" : ""}${an.sparse ? " · sparse tracking near the landing" : ""}`, valid: true }]
         };
       }
@@ -2663,17 +2676,17 @@ body.cam .rotate{display:none!important}
         const mmss = x => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
         if (an.err === "lines") return R(t("Start and finish line not set", "शुरुआती और फ़िनिश रेखा तय नहीं"), t("Tap the line on the video and choose the lap length before recording.", "रिकॉर्डिंग से पहले वीडियो पर रेखा पर टैप करें और चक्कर की लंबाई चुनें।"));
         if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has finished the last lap.", "अंतिम चक्कर पूरा होने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Fix it on a tripod and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। ट्राइपॉड पर लगाकर फिर रिकॉर्ड करें।"));
+        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
         if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the line. The athlete stands still behind the line, then runs after recording begins. Keep the line in view.", "रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। रेखा फ्रेम में रखें।"));
         if (an.err === "laps") return R(t(`${an.seen} of ${an.laps} laps seen`, `${an.laps} में से ${an.seen} चक्कर दिखे`), t(`The athlete was seen crossing the line ${an.seen} time(s) after the start, ${an.laps} are needed for 800 m. Keep the line in view and record until the athlete finishes (the recording stops itself at 17 minutes).`, `एथलीट शुरुआत के बाद रेखा ${an.seen} बार पार करता दिखा, 800 मीटर के लिए ${an.laps} चाहिए। रेखा फ्रेम में रखें और एथलीट के पूरा करने तक रिकॉर्ड करें (17 मिनट पर रिकॉर्डिंग अपने आप रुकती है)।`));
         if (an.time < 80 || an.time > 1020) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${mmss(an.time)}. Check the lap length, that the line is the start and finish line, and that only the athlete moved.`, `मापा गया समय ${mmss(an.time)} था। चक्कर की लंबाई, कि रेखा शुरुआती और फ़िनिश रेखा है, और केवल एथलीट हिला, यह जाँचें।`));
-        const good = !an.uneven && an.frameMs <= 40 && an.ratio >= 1.5;
+        const cam = camMove(ok), good = !an.uneven && an.frameMs <= 40 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
-          method: `AI lap timing · ${an.laps} crossings of the line over 800 m (${an.lapM} m laps) · ${Math.round(an.frameMs)} ms per frame`,
+          method: `AI lap timing · ${an.laps} crossings of the line over 800 m (${an.lapM} m laps) · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
           audit: [{ label: "Timing", detail: `${mmss(an.time)} · laps ${an.lapTimes.map(x => mmss(x)).join(" · ")} · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
         };
       }
@@ -2733,7 +2746,7 @@ body.cam .rotate{display:none!important}
         }
 
         // Checks that tell a real jump from the same picture made by something else (all measured, not assumed):
-        //  - phoneMovedAround: the phone tilted while "airborne", so the whole picture shifted (e.g. adjusting the
+        //  - phoneMovedAround: the phone tilted by more than 4 degrees while "airborne", so the whole picture shifted (e.g. adjusting the
         //    camera), which moves feet, hips, shoulders and fingertip up together exactly like a jump
         //  - dip: a real jump starts with a knee bend, so the hips drop before take-off; a camera shift or a step does not
         //  - scale: walking toward or away from the camera changes the body's size in the picture; a jump does not
@@ -3365,7 +3378,7 @@ body.cam .rotate{display:none!important}
       limRun: ["Laps are counted from crossings of the line, so the distance is right only if the lap length was set correctly and the course was measured. Resolution is one video frame.", "चक्कर रेखा पार करने से गिने जाते हैं, इसलिए दूरी तभी सही है जब चक्कर की लंबाई सही रखी गई और कोर्स नापा गया। रिज़ॉल्यूशन एक वीडियो फ़्रेम है।"],
       shuttleA: ["Timed from video over four lengths of 10 m; touching the lines cannot be verified", "वीडियो से 10 मीटर के चार चरणों का समय; रेखाओं को छूना जाँचा नहीं जा सकता"],
       limShuttle: ["Touching the lines with the hand cannot be verified from video, so a turn is counted when the athlete reaches the line. Resolution is one video frame and the start can be picked up one or two frames late.", "रेखाओं को हाथ से छूना वीडियो से जाँचा नहीं जा सकता, इसलिए एथलीट के रेखा तक पहुँचने पर मोड़ गिना जाता है। रिज़ॉल्यूशन एक फ़्रेम है और शुरुआत एक-दो फ़्रेम देर से पकड़ी जा सकती है।"],
-      retSprint: ["Re-run with the phone steady on a tripod, both lines in view, and at least 30 fps", "फ़ोन को ट्राइपॉड पर स्थिर रखकर, दोनों रेखाएँ दिखाते हुए, कम से कम 30 fps पर दोबारा चलाएँ"]
+      retSprint: ["Re-run with the phone held steady, both lines in view, and at least 30 fps", "फ़ोन को स्थिर पकड़कर, दोनों रेखाएँ दिखाते हुए, कम से कम 30 fps पर दोबारा चलाएँ"]
     };
     const X = k => t(TX[k][0], TX[k][1]);
     const BW = () => ({ G: t("Green", "हरा"), A: t("Amber", "पीला"), R: t("Rejected", "अस्वीकृत"), P: t("Not recorded", "दर्ज नहीं"), N: t("Not available yet", "अभी उपलब्ध नहीं") });
@@ -3537,6 +3550,16 @@ body.cam .rotate{display:none!important}
     // depend on a scale: the two lines the coach taps define the course.
     const SPR_W = 256;
     let _sprCv = null;
+    // The reference frame saved with a test's lines: a gray picture, stored once when the lines are tapped.
+    function trackRefSave(key, f) {
+      try { let s = ""; for (let i = 0; i < f.g.length; i += 8192) s += String.fromCharCode.apply(null, f.g.subarray(i, i + 8192));
+        localStorage.setItem("sai_trackref_" + key, JSON.stringify({ w: f.w, h: f.h, d: btoa(s) })); } catch (e) { }
+    }
+    function trackRefLoad(key, w, h) {
+      try { const o = JSON.parse(localStorage.getItem("sai_trackref_" + key) || "null"); if (!o || o.w !== w || o.h !== h) return null;
+        const bin = atob(o.d), g = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) g[i] = bin.charCodeAt(i); return { g, w, h }; } catch (e) { return null; }
+    }
+    function trackRefDrop(key) { try { localStorage.removeItem("sai_trackref_" + key); } catch (e) { } }
     function sprGray(video, wd) {
       const W = video.videoWidth || video.width, H = video.videoHeight || video.height, w = wd || SPR_W, h = Math.max(8, Math.round(w * H / W));
       if (!_sprCv || _sprCv.width !== w || _sprCv.height !== h) { _sprCv = document.createElement("canvas"); _sprCv.width = w; _sprCv.height = h; _sprCv._c = _sprCv.getContext("2d", { willReadFrequently: true }); }
@@ -3545,15 +3568,88 @@ body.cam .rotate{display:none!important}
       for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
       return { g, w, h };
     }
-    function sprMotion(prev, cur, thr = 22) {
+    // ---- Camera motion ----------------------------------------------------------------------------------------------
+    // These tests look for what moves in the picture. A phone held in the hand makes the whole picture move. The shift of each
+    // frame against a reference frame is found from row and column brightness profiles (eight bands per axis, and the median of
+    // the bands, so a runner covering one or two bands does not fool it). The frame is aligned before it is compared, and positions are
+    // reported in the reference frame's coordinates, so the lines the coach tapped stay on the ground where they were tapped.
+    function sprBands(f) {
+      if (f._bands) return f._bands;
+      const { g, w, h } = f, B = 8, hz = [], vt = [], hc = new Array(B).fill(0), vc = new Array(B).fill(0);
+      for (let k = 0; k < B; k++) { hz.push(new Float32Array(w)); vt.push(new Float32Array(h)); }
+      for (let y = 0; y < h; y++) hc[Math.min(B - 1, (y * B / h) | 0)]++;
+      for (let x = 0; x < w; x++) vc[Math.min(B - 1, (x * B / w) | 0)]++;
+      for (let y = 0; y < h; y++) {
+        const hb = hz[Math.min(B - 1, (y * B / h) | 0)], row = y * w;
+        for (let x = 0; x < w; x++) { const v = g[row + x]; hb[x] += v; vt[Math.min(B - 1, (x * B / w) | 0)][y] += v; }
+      }
+      const norm = (arr, cnt) => { let m = 0; for (let i = 0; i < arr.length; i++) { arr[i] /= cnt || 1; m += arr[i]; } m /= arr.length; for (let i = 0; i < arr.length; i++) arr[i] -= m; };   // zero mean: a change of exposure does not move the match
+      hz.forEach((a, k) => norm(a, hc[k])); vt.forEach((a, k) => norm(a, vc[k]));
+      return (f._bands = { hz, vt });
+    }
+    // Shift of `cur` against `ref` in analysis pixels (to a fraction of a pixel), such that cur(x) is about ref(x - shift). Zero when the scene has too little texture.
+    function sprShift(ref, cur, S) {
+      S = S || Math.round(cur.w * 0.09);
+      const A = sprBands(ref), B = sprBands(cur);
+      const axis = (pa, pb) => {
+        const votes = [];
+        for (let k = 0; k < pa.length; k++) {
+          const a = pa[k], b = pb[k], n = a.length, Sk = Math.min(S, (n >> 1) - 1);
+          let best = 0, bc = Infinity, c0 = 0; const cs = new Float32Array(2 * Sk + 1);
+          for (let s = -Sk; s <= Sk; s++) {
+            const lo = s > 0 ? s : 0, hi = s < 0 ? n + s : n; let c = 0;
+            for (let x = lo; x < hi; x++) c += Math.abs(b[x] - a[x - s]);
+            c = c / (hi - lo) + 0.004 * Math.abs(s); cs[s + Sk] = c;
+            if (s === 0) c0 = c;
+            if (c < bc) { bc = c; best = s; }
+          }
+          if (c0 - bc > 0.25) {
+            let sub = 0;                                   // a fraction of a pixel, from the parabola through the neighbours of the best shift
+            if (best > -Sk && best < Sk) { const l = cs[best + Sk - 1], r = cs[best + Sk + 1], den = l - 2 * bc + r; if (den > 1e-6) sub = Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / den)); }
+            votes.push(best + sub);
+          }
+        }
+        return votes.length >= 3 ? { v: median(votes), ok: true } : { v: 0, ok: false };
+      };
+      const ax = axis(A.hz, B.hz), ay = axis(A.vt, B.vt);
+      return { x: ax.v, y: ay.v, okx: ax.ok, oky: ay.ok };
+    }
+    // Brightness of a gray frame at a fractional position (bilinear); NaN outside the picture.
+    function sprAt(g, w, h, x, y) {
+      if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return NaN;
+      const ix = x | 0, iy = y | 0, fx = x - ix, fy = y - iy, i = iy * w + ix, jx = ix + 1 < w ? 1 : 0, jy = iy + 1 < h ? w : 0;
+      return (g[i] * (1 - fx) + g[i + jx] * fx) * (1 - fy) + (g[i + jy] * (1 - fx) + g[i + jy + jx] * fx) * fy;
+    }
+    // prev, cur: gray frames. ref (optional): the reference frame; when given, cur is aligned to it first.
+    // Returns the share of pixels that changed (e), where (cx, in the reference frame's 0..1 coordinates) and the mean change (gm).
+    function sprMotion(prev, cur, thr = 22, ref = null) {
       if (!prev || prev.w !== cur.w || prev.h !== cur.h) return null;
-      const a = prev.g, b = cur.g, w = cur.w, n = b.length;
-      let cnt = 0, sx = 0, tot = 0;
-      for (let i = 0; i < n; i++) { const d = a[i] > b[i] ? a[i] - b[i] : b[i] - a[i]; tot += d; if (d > thr) { cnt++; sx += i % w; } }
-      return { e: cnt / n, n: cnt, cx: cnt >= 4 ? (sx / cnt) / w : null, gm: tot / n };
+      const { w, h } = cur, a = prev.g, b = cur.g;
+      if (!cur.G) cur.G = (ref && ref.w === w && ref.h === h) ? sprShift(ref, cur) : { x: 0, y: 0 };
+      const pg = prev.G || { x: 0, y: 0 }, dx = cur.G.x - pg.x, dy = cur.G.y - pg.y, still = dx === 0 && dy === 0;
+      let cnt = 0, sx = 0, tot = 0, n = 0;
+      // The previous frame is brought to the position of this one (interpolated to a fraction of a pixel) before the two are compared.
+      for (let y = 0; y < h; y++) {
+        const rc = y * w, py = y - dy;
+        for (let x = 0; x < w; x++) {
+          const v = still ? a[rc + x] : sprAt(a, w, h, x - dx, py);
+          if (v !== v) continue;
+          const u = b[rc + x], d = u > v ? u - v : v - u; tot += d; n++; if (d > thr) { cnt++; sx += x; }
+        }
+      }
+      if (!n) return null;
+      return { e: cnt / n, n: cnt, cx: cnt >= 4 ? ((sx / cnt) - cur.G.x) / w : null, gm: tot / n, gx: cur.G.x / w, gy: cur.G.y / w };
     }
     // fr: [{t (ms), e, n, cx (0..1 or null), gm}], L: {startX, finishX} as fractions of the frame width
     // Shared first half: validate the lines, find the noise floor and the first movement near the start line.
+    // How much the camera moved during the recording, as the spread of the per-frame shift, in per cent of the frame width.
+    // A phone on a stand gives about 0; a phone held in the hand gives a few tenths of a per cent or more.
+    function camMove(fr) {
+      const v = fr.map(f => f.gx).filter(x => x != null && isFinite(x)); if (v.length < 5) return 0;
+      const m = v.reduce((a, b) => a + b, 0) / v.length; return 100 * Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length);
+    }
+    const HANDHELD_PCT = 0.4;   // above this the phone was clearly moving; the result is rated amber and says so
+    const handNote = cam => cam > HANDHELD_PCT ? ` · hand-held: the camera moved ${cam.toFixed(1)}% of the frame, so the time can be off by a few tenths of a second` : "";
     function sprPrelude(fr, L, oneLine) {
       if (oneLine) { if (!L || L.lineX == null) return { err: "lines" }; L = { startX: L.lineX, finishX: L.lineX }; }
       if (!L || L.startX == null || L.finishX == null) return { err: "lines" };
@@ -3661,20 +3757,26 @@ body.cam .rotate{display:none!important}
     // distance between them gives the scale along the lane. A background model (frozen when recording starts) makes the
     // flying ball the only small moving object beyond the thrower's zone; its path ends where it first reaches the
     // ground, and that point's distance from the line is the throw. All coordinates are fractions of the frame width.
+    // Idle: let the background model follow slow changes, with the picture aligned to the reference frame.
+    function ballBgUpdate(bg, cur) {
+      const { g, w, h } = cur, gx = cur.G ? cur.G.x : 0, gy = cur.G ? cur.G.y : 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = sprAt(g, w, h, x + gx, y + gy); if (v === v) { const i = y * w + x; bg[i] += (v - bg[i]) * 0.05; } }
+    }
     function ballGeom(L, w) {
       const dir = Math.sign(L.refX - L.lineX) || 1, pxm = Math.abs(L.refX - L.lineX) * w / L.refM;   // analysis pixels per metre
       const A = Math.PI / 4 * (0.22 * pxm) ** 2, zone = L.lineX + dir * 1.2 * pxm / w;                 // thrower's zone: 1.2 m past the line
       return { dir, x0: Math.max(0, Math.min(w, Math.round(zone * w))), aMin: Math.max(4, 0.2 * A), aMax: Math.max(40, 4 * A), thr: 28 };
     }
     function ballBlobs(cur, bg, geo) {
-      const { g, w, h } = cur, xs = geo.dir > 0 ? geo.x0 : 0, xe = geo.dir > 0 ? w : geo.x0, rw = xe - xs;
+      const { g, w, h } = cur, xs = geo.dir > 0 ? geo.x0 : 0, xe = geo.dir > 0 ? w : geo.x0, rw = xe - xs, gx = cur.G ? cur.G.x : 0, gy = cur.G ? cur.G.y : 0;
       if (rw < 8) return { blobs: [], fg: 0 };
       const lab = new Int32Array(rw * h), par = [0]; let next = 1, fgN = 0;
       const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
       for (let y = 0; y < h; y++) {
-        const row = y * w + xs, lr = y * rw;
+        const row = y * w + xs, lr = y * rw, sy = y + gy;
         for (let x = 0; x < rw; x++) {
-          const d = g[row + x] - bg[row + x];
+          const cv = sprAt(g, w, h, xs + x + gx, sy); if (cv !== cv) continue;
+          const d = cv - bg[row + x];
           if (d <= geo.thr && -d <= geo.thr) continue;
           fgN++;
           const left = x ? lab[lr + x - 1] : 0, up = y ? lab[lr - rw + x] : 0;
@@ -4314,6 +4416,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const trackL = () => (state.trackLines || {})[test.key];
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
+      let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
+      let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
       const cal = { mode: null, pts: [], active: 0 };
       let frameW = 0, frameH = 0;
       let latestValidEv = null;
@@ -4326,7 +4430,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ${isSprint ? `
           <details class="card stack" style="gap:8px" ${(trackL() && trackL().startX != null && trackL().finishX != null) ? "" : "open"}>
             <summary>${isBall ? t("Set up the throw", "थ्रो सेट करें") : isEndurance ? t("Set up the line", "रेखा सेट करें") : isShuttle ? t("Set up the course", "कोर्स सेट करें") : t("Set up the track", "ट्रैक सेट करें")}</summary>
-            <span class="small">${isBall ? t("Phone on a tripod to the side of the throwing lane, in landscape, seeing the line, the whole flight and the landing. Tap the throw line, then a marker of known distance on the tape, both on the ground in the video.", "फ़ोन थ्रो लेन के किनारे ट्राइपॉड पर, लैंडस्केप में, रेखा, पूरी उड़ान और गिरने की जगह दिखे। वीडियो में ज़मीन पर थ्रो रेखा पर, फिर टेप पर ज्ञात दूरी के मार्कर पर टैप करें।") : isEndurance ? t("Phone on a tripod beside the start and finish line, in landscape, one athlete at a time. Tap the button, then tap the line on the video, and choose the lap length of the course.", "फ़ोन शुरुआती और फ़िनिश रेखा के पास ट्राइपॉड पर, लैंडस्केप में, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर रेखा पर टैप करें, और कोर्स के चक्कर की लंबाई चुनें।") : isShuttle ? t("Phone on a tripod, in landscape, both lines in view, one athlete at a time. Tap a button, then tap that line on the video. The lines must be 10 m apart.", "फ़ोन ट्राइपॉड पर, लैंडस्केप में, दोनों रेखाएँ दिखें, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 10 मीटर दूर हों।") : t("Phone on a tripod, in landscape, both lines in view. Tap a button, then tap that line on the video. The lines must be 30 m apart.", "फ़ोन ट्राइपॉड पर, लैंडस्केप में, दोनों रेखाएँ दिखें। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 30 मीटर दूर हों।")}</span>
+            <span class="small">${isBall ? t("Phone held steady to the side of the throwing lane, in landscape, seeing the line, the whole flight and the landing. Tap the throw line, then a marker of known distance on the tape, both on the ground in the video.", "फ़ोन थ्रो लेन के किनारे स्थिर पकड़ें, लैंडस्केप में, रेखा, पूरी उड़ान और गिरने की जगह दिखे। वीडियो में ज़मीन पर थ्रो रेखा पर, फिर टेप पर ज्ञात दूरी के मार्कर पर टैप करें।") : isEndurance ? t("Phone held steady beside the start and finish line, in landscape, one athlete at a time. Tap the button, then tap the line on the video, and choose the lap length of the course.", "फ़ोन शुरुआती और फ़िनिश रेखा के पास स्थिर पकड़ें, लैंडस्केप में, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर रेखा पर टैप करें, और कोर्स के चक्कर की लंबाई चुनें।") : isShuttle ? t("Phone held steady, in landscape, both lines in view, one athlete at a time. Tap a button, then tap that line on the video. The lines must be 10 m apart.", "फ़ोन स्थिर पकड़ें, लैंडस्केप में, दोनों रेखाएँ दिखें, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 10 मीटर दूर हों।") : t("Phone held steady, in landscape, both lines in view. Tap a button, then tap that line on the video. The lines must be 30 m apart.", "फ़ोन स्थिर पकड़ें, लैंडस्केप में, दोनों रेखाएँ दिखें। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 30 मीटर दूर हों।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${isBall ? t("Set throw line", "थ्रो रेखा") : isEndurance ? t("Set start / finish line", "शुरू / फ़िनिश रेखा") : t("Set start line", "शुरुआती रेखा")}</button><button class="btn s" id="btnSetFinish" style="min-height:48px;${isEndurance ? "display:none" : ""}">${isBall ? t("Set marker", "मार्कर") : isShuttle ? t("Set far line", "दूर की रेखा") : t("Set finish line", "फ़िनिश रेखा")}</button></div>
             ${isBall ? `<div class="field"><label for="markSel">${t("Distance from the throw line to the marker", "थ्रो रेखा से मार्कर की दूरी")}</label><select id="markSel" style="min-height:48px;border:0;border-radius:12px;padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:1rem">${[3, 4, 5, 6, 8, 10, 12, 15].map(m => `<option value="${m}" ${((trackL() || {}).refM || 5) === m ? "selected" : ""}>${m} m</option>`).join("")}</select></div>` : ""}
             ${isEndurance ? `<div class="seg" id="lapSeg">${[[400, t("400 m laps · 2 laps", "400 मी चक्कर · 2 चक्कर")], [200, t("200 m laps · 4 laps", "200 मी चक्कर · 4 चक्कर")]].map(([m, l]) => `<button data-lap="${m}" aria-pressed="${((trackL() || {}).lapM || 400) === m}">${l}</button>`).join("")}</div>` : ""}
@@ -4356,7 +4460,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 <summary style="font-weight:800;cursor:pointer;">📋 ${t("Teacher setup — SAI Wall Stadiometer (do once per station)", "शिक्षक सेटअप — SAI दीवार स्टेडियोमीटर (प्रति स्टेशन एक बार)")}</summary>
                 <ol style="margin:6px 0 0 18px;padding:0;">
                   <li>${t("Stick a measuring tape (or two marks) on a flat wall: one at the floor (0 cm) and one at <b>150 cm</b>.", "समतल दीवार पर टेप लगाएँ: एक निशान फ़र्श (0 cm) पर और एक <b>150 cm</b> पर।")}</li>
-                  <li>${t("Mark a spot on the floor <b>2.5 m</b> from the wall. Put the phone there on a stool/tripod at about <b>waist height (≈100 cm)</b>, upright and level (Tilt ≈ 0°).", "दीवार से <b>2.5 m</b> पर फ़र्श पर निशान लगाएँ। फ़ोन को वहाँ स्टूल/ट्राइपॉड पर <b>कमर की ऊँचाई (≈100 cm)</b> पर सीधा और समतल रखें।")}</li>
+                  <li>${t("Mark a spot on the floor <b>2.5 m</b> from the wall. Hold the phone there (or rest it on a stool or stand) at about <b>waist height (≈100 cm)</b>, upright and level (Tilt ≈ 0°).", "दीवार से <b>2.5 m</b> पर फ़र्श पर निशान लगाएँ। फ़ोन को वहाँ स्थिर पकड़कर (या स्टूल/स्टैंड पर) <b>कमर की ऊँचाई (≈100 cm)</b> पर सीधा और समतल रखें।")}</li>
                   <li>${t("Measure the phone lens height from the floor with the tape.", "टेप से फ़र्श से फ़ोन लेंस की ऊँचाई मापें।")}</li>
                   <li>${t("Tap <b>🧱 Lock SAI Wall Stadiometer</b>, tap the floor-line mark, then the 150 cm mark, enter the lens height, Save.", "<b>🧱 SAI दीवार स्टेडियोमीटर लॉक</b> दबाएँ, फ़र्श-रेखा और फिर 150 cm निशान पर टैप करें, लेंस ऊँचाई डालें, सहेजें।")}</li>
                   <li>${t("Do not move the phone again. Each athlete stands barefoot, <b>heels, buttocks and shoulders touching the wall</b>, beside the tape, looking straight ahead.", "फ़ोन को फिर न हिलाएँ। हर एथलीट नंगे पैर, <b>एड़ी, कूल्हे और कंधे दीवार से सटाकर</b>, टेप के बगल में सीधा देखते हुए खड़ा हो।")}</li>
@@ -4721,15 +4825,17 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const markSel = document.getElementById("markSel"); if (markSel) markSel.onchange = () => { setTrackL({ ...(trackL() || {}), refM: +markSel.value }); refreshSprintStatus(); syncDecl(); };
         document.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { setTrackL({ lapM: 400, ...(trackL() || {}), lapM: +b.dataset.lap }); document.querySelectorAll("[data-lap]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); refreshSprintStatus(); });
         document.getElementById("btnSetFinish").onclick = () => armSet("finish");
-        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
+        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
         canvasEl.addEventListener("pointerdown", (e) => {
           if (!sprintSet || !frameW) return;
           const rect = canvasEl.getBoundingClientRect();
           const sc = Math.min(rect.width / frameW, rect.height / frameH), ox = (rect.width - frameW * sc) / 2;
           const x = (e.clientX - rect.left - ox) / sc / frameW, oy = (rect.height - frameH * sc) / 2, yw = (e.clientY - rect.top - oy) / sc / frameW;
           if (x < 0 || x > 1) return;
-          if (isBall) setTrackL({ refM: 5, ...(trackL() || {}), ...(sprintSet === "start" ? { lineX: x, lineY: yw } : { refX: x, refY: yw }) });
-          else setTrackL({ ...(isEndurance ? { lapM: 400 } : {}), ...(trackL() || {}), [isEndurance ? "lineX" : (sprintSet === "start" ? "startX" : "finishX")]: x });
+          const gxr = sprLast && sprLast.G ? sprLast.G.x / sprLast.w : 0, gyr = sprLast && sprLast.G ? sprLast.G.y / sprLast.w : 0, xr = x - gxr, ywr = yw - gyr;   // where the tap is on the ground, not on the screen
+          if (sprRef) trackRefSave(test.key, sprRef);
+          if (isBall) setTrackL({ refM: 5, ...(trackL() || {}), ...(sprintSet === "start" ? { lineX: xr, lineY: ywr } : { refX: xr, refY: ywr }) });
+          else setTrackL({ ...(isEndurance ? { lapM: 400 } : {}), ...(trackL() || {}), [isEndurance ? "lineX" : (sprintSet === "start" ? "startX" : "finishX")]: xr });
           sprintSet = null; canvasEl.style.pointerEvents = "none"; refreshSprintStatus(); syncDecl();
         });
         refreshSprintStatus();
@@ -4923,7 +5029,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
 
       function drawSprintLines(W, H, cx) {
-        const L = trackL() || {}, fs = Math.max(14, Math.round(W / 40));
+        const L0 = trackL() || {}, fs = Math.max(14, Math.round(W / 40));
+        const gx = sprLast && sprLast.G ? sprLast.G.x / sprLast.w : 0, gy = sprLast && sprLast.G ? sprLast.G.y / sprLast.w : 0;   // the picture has moved by this much since the reference
+        const L = { ...L0 }; for (const k of ["lineX", "startX", "finishX", "refX"]) if (L[k] != null) L[k] += gx; for (const k of ["lineY", "refY"]) if (L[k] != null) L[k] += gy;
+        if (cx != null) cx += gx;
         ctx.lineWidth = Math.max(2, W / 320); ctx.font = `700 ${fs}px sans-serif`;
         const line = (x, color, label) => { ctx.strokeStyle = color; ctx.fillStyle = color; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.moveTo(x * W, 0); ctx.lineTo(x * W, H); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(label, Math.min(W - fs * 6, x * W + 6), fs * 1.6); };
         if (isBall) {
@@ -5217,17 +5326,21 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (isSprint) {
             const wrap = document.querySelector(".cam-wrap"); if (wrap && wrap.dataset.ar !== `${W}x${H}`) { wrap.dataset.ar = `${W}x${H}`; wrap.style.aspectRatio = `${W} / ${H}`; wrap.style.maxHeight = "none"; }
             const cur = sprGray(videoEl, isBall ? 512 : 0), ft = meta && meta.mediaTime ? meta.mediaTime * 1000 : now;
+            // The reference frame travels with the lines, so a phone moved between athletes still finds them.
+            if (!sprRef || sprRef.w !== cur.w || sprRef.h !== cur.h) { sprRef = trackRefLoad(test.key, cur.w, cur.h) || cur; ballBg = null; }
+            cur.G = sprRef === cur ? { x: 0, y: 0 } : sprShift(sprRef, cur);
+            sprLast = cur;
             if (isBall) {
               // The background is learned while idle and frozen when recording starts, so the thrown ball is the new small object.
-              if (!ballBg || ballBg.length !== cur.g.length) ballBg = Float32Array.from(cur.g);
+              if (!ballBg || ballBg.length !== cur.g.length) ballBg = Float32Array.from(sprRef.g);
               let blobs = [], fg = 0;
               if (linesOk()) { const r = ballBlobs(cur, ballBg, ballGeom(trackL(), cur.w)); blobs = r.blobs; fg = r.fg; }
-              if (!isRecording) { const gg = cur.g; for (let i = 0; i < ballBg.length; i++) ballBg[i] += (gg[i] - ballBg[i]) * 0.05; }
-              else recordedFrames.push({ postureOk: true, t: ft, blobs, fg });
+              if (!isRecording) ballBgUpdate(ballBg, cur);
+              else recordedFrames.push({ postureOk: true, t: ft, blobs, fg, gx: cur.G.x / cur.w });
               lastBlobs = blobs;
               drawSprintLines(W, H, null);
             } else {
-              const f = sprMotion(sprintPrev, cur); sprintPrev = cur;
+              const f = sprMotion(sprintPrev, cur, 22, sprRef); sprintPrev = cur;
               if (f && isRecording) recordedFrames.push({ postureOk: true, t: ft, ...f });
               drawSprintLines(W, H, f && f.cx);
             }
@@ -5284,7 +5397,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               latestLiveEv = ev;
               showEval(ev);
               // The phone's tilt is kept with each frame so a result can be rejected when the phone itself moved
-              if (isRecording) recordedFrames.push({ ...ev, t: tFrame, ori: currentOrientation() });
+              if (isRecording) {
+                const rec = { ...ev, t: tFrame, ori: currentOrientation() };
+                if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
+                  const gc = sprGray(videoEl);
+                  if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) { poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true }; } else gc.G = sprShift(poseRef, gc);
+                  alignPose(rec, gc.G, W, H, gc.w, gc.h);
+                }
+                recordedFrames.push(rec);
+              }
               // Sit & Reach auto-stop: once a steady 2 s hold with straight knees has been seen, finish when the athlete
               // clearly sits back, or 4 s after the farthest hold so far, instead of recording on to the 30 s limit.
               // Live values are not smoothed, so the steadiness tolerance here is 1 cm looser than in scoring.
