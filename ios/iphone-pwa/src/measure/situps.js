@@ -195,7 +195,6 @@ export function scoreSitUps(ok, windowSec) {
   // UP          -> completes rep when returning shoulder blades & elbows flat to floor (torsoSm <= 28° AND hipSm >= 104°)
   let phase = "WAIT_SUPINE";
   let down = [], up = [];
-  let prevRepEndTimeMs = null;
   let riseStartTimeMs = null;
   let riseMinElbowY = Infinity;
   let elbowPushoffDetected = false;
@@ -247,15 +246,9 @@ export function scoreSitUps(ok, windowSec) {
         const minHipInUp = Math.min(...up.map(x => x.hipSm));
         const maxTorsoInUp = Math.max(...up.map(x => x.torsoSm));
         const minTorsoInDown = Math.min(...down.map(x => x.torsoSm));
-        const restSec = (prevRepEndTimeMs !== null && riseStartTimeMs !== null)
-          ? Math.max(0, (riseStartTimeMs - prevRepEndTimeMs) / 1000.0)
-          : 0;
 
         const fouls = [];
-        // Setup: knees must stay bent (<= SITUP_KNEE_MAX). The no-resting rule was removed in the revised handbook.
-        if (false && restSec > 3.0) { // 'no resting' rule removed in the revised handbook
-          fouls.push(`resting ${restSec.toFixed(1)}s between sit-ups`);
-        }
+        // Setup: knees must stay bent (<= SITUP_KNEE_MAX). The revised handbook has no resting rule.
         if (maxKneeInRep > SITUP_KNEE_MAX || straightFramesInRep > repFrames.length * 0.30) {
           fouls.push(`Setup: knees straight (${maxKneeInRep.toFixed(0)}° > ${SITUP_KNEE_MAX}°)`);
         }
@@ -267,7 +260,7 @@ export function scoreSitUps(ok, windowSec) {
         if (elbowPushoffDetected) {
           fouls.push("Rule 2b: pushed off the floor with elbow during rise");
         }
-        if (maxTorsoInUp < 46 || (maxTorsoInUp - minTorsoInDown) < 24) {
+        if ((maxTorsoInUp - minTorsoInDown) < 24) {      // (a curl under 46 degrees cannot get here: the top is only entered at 46)
           fouls.push(`Rule 2b: partial curl (torso ${maxTorsoInUp.toFixed(0)}° < 46°)`);
         }
         if (ek.length && Math.min(...ek) > 0.68) {
@@ -287,7 +280,6 @@ export function scoreSitUps(ok, windowSec) {
             : `🚫 FOUL — ${fouls.join(" · ")}`,
           valid: repOk
         });
-        prevRepEndTimeMs = f.t;
         phase = "DOWN";
         down = [f];
         riseStartTimeMs = null;
