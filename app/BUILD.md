@@ -54,6 +54,21 @@ cd app && ./gradlew :webapp:assembleRelease
 # app/webapp/build/outputs/apk/release/DSeT_BatteryTest_v0.2.apk
 ```
 
+### Only the approved key may use the official name
+
+The file name `DSeT_BatteryTest_vX.Y.apk` is given **only** to a build signed with the approved release key. The approved key is
+identified by the SHA-256 fingerprint of its certificate, kept in `app/release-cert.sha256` (the fingerprint is public, not a secret).
+After the team creates the real keystore, record its fingerprint once and commit the file:
+
+```bash
+export BFA_KEYSTORE_FILE=... BFA_KEY_ALIAS=... BFA_KEYSTORE_PASSWORD=...
+tools/release/print_cert_fingerprint.sh > app/release-cert.sha256     # the password is read from the environment, never printed
+```
+
+A release signed with any other key, and any release built while `release-cert.sha256` is missing, is named
+`NOT-FOR-SUBMISSION_DSeT_BatteryTest_vX.Y.apk`, and the build says so at the end. A test-key APK therefore can never carry the
+official name. Build the submission APK with `--no-configuration-cache`, as in the reproducibility section below.
+
 `keystore.properties` and `*.jks` are ignored by git. `-PkeystoreProps=path` reads the properties from another file. Without any
 keystore, or with a keystore file that does not exist, the build fails in the first task (`checkReleaseSigning`), before R8 or lint run.
 

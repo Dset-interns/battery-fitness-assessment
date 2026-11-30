@@ -5,6 +5,8 @@
 // Debug APK:       ./gradlew :webapp:assembleDebug
 // Signed release:  see BUILD.md
 
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -27,6 +29,23 @@ val signStorePassword = signingValue("BFA_KEYSTORE_PASSWORD", "storePassword")
 val signKeyAlias = signingValue("BFA_KEY_ALIAS", "keyAlias")
 val signKeyPassword = signingValue("BFA_KEY_PASSWORD", "keyPassword")
 val releaseSigningConfigured = listOf(signStoreFile, signStorePassword, signKeyAlias, signKeyPassword).all { it != null }
+
+// The official file name goes only to a build signed with the APPROVED release key. The approved key is identified by the SHA-256
+// fingerprint of its certificate in app/release-cert.sha256 (public, not a secret; print it with tools/release/print_cert_fingerprint.sh).
+// A build signed with any other key (a test key, a colleague's key) is named NOT-FOR-SUBMISSION_..., and a build with no approved
+// fingerprint on file is too, so a test-key APK can never carry the DSeT_BatteryTest name.
+val approvedFingerprint: String? = rootProject.file("release-cert.sha256").takeIf { it.isFile }?.readText()
+    ?.trim()?.replace(":", "")?.uppercase()?.takeIf { Regex("[0-9A-F]{64}").matches(it) }
+fun signingCertFingerprint(): String? {
+    if (!releaseSigningConfigured || !File(signStoreFile!!).isFile) return null
+    return try {
+        val ks = KeyStore.getInstance(File(signStoreFile), signStorePassword!!.toCharArray())
+        val cert = ks.getCertificate(signKeyAlias) ?: return null
+        MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02X".format(it) }
+    } catch (e: Exception) { null }
+}
+val approvedKey = approvedFingerprint != null && signingCertFingerprint() == approvedFingerprint
+val releaseOutputName = if (approvedKey) releaseApkName else "NOT-FOR-SUBMISSION_$releaseApkName"
 
 android {
     namespace = "com.batteryfitness.webapp"
@@ -113,6 +132,16 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkR
 // Name the release APK DSeT_BatteryTest_vX.Y.apk.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-        variant.outputs.forEach { it.outputFileName.set(releaseApkName) }
+        variant.outputs.forEach { it.outputFileName.set(releaseOutputName) }
+    }
+}
+
+// Say plainly, at the end of every release build, whether the APK may be submitted.
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    val ok = approvedKey; val file = releaseOutputName
+    doLast {
+        if (ok) logger.lifecycle("Release APK signed with the approved key: $file")
+        else logger.warn("NOT FOR SUBMISSION: $file is signed with a key that is not the approved release key " +
+            "(app/release-cert.sha256 is missing or does not match this keystore). See app/BUILD.md.")
     }
 }
