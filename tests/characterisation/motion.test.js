@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { loadLegacy, tEn } from "../helpers/legacy.js";
+import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { motionFrames, sprintAt, shuttleAt, lapsAt } from "../helpers/gen.js";
 
 let L;
-beforeAll(() => { L = loadLegacy({ t: tEn }); });
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn }); });
 const FRAME = 1000 / 30;
 
 describe("30 m run (sprintAnalyze) on a runner with a known time", () => {

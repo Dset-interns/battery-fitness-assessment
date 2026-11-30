@@ -9,8 +9,13 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v2";
+const CACHE = "bfa-shell-v3";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
+// The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
+const MODULES = [
+  "src/core/numeric.js", "src/core/geometry.js", "src/core/result.js", "src/core/i18n.js",
+  "src/measure/situps.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/targets.js"
+];
 const VENDOR = [
   "vendor/mediapipe/vision_bundle.mjs",
   "vendor/mediapipe/wasm/vision_wasm_internal.js",
@@ -25,7 +30,7 @@ self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     // A missing vendor file (fetch_vendor.py not run yet) must not stop the app itself from being cached.
-    await Promise.all([...SHELL, ...VENDOR].map(u => c.add(new Request(u, { cache: "reload" })).catch(() => null)));
+    await Promise.all([...SHELL, ...MODULES, ...VENDOR].map(u => c.add(new Request(u, { cache: "reload" })).catch(() => null)));
     await self.skipWaiting();
   })());
 });
