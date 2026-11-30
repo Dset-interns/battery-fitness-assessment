@@ -2283,6 +2283,39 @@ body.cam .rotate{display:none!important}
       };
     }
 
+    // Live sit-up counter for the capture screen. It follows the same cycle as the final analysis (flat on the back, curl to
+    // 46° or more with the hip at 90° or less, back flat again) and applies the fouls that one rep's frames can show: bent
+    // knees, hands clasped, a full curl, elbows to the knees. The count is provisional: the result after the recording is the one
+    // that counts, because it also checks the elbow push-off (2b) and the elbows returning flat (2c) over the whole attempt.
+    function newLiveSit() { return { phase: "WAIT", t0: null, lastT: 0, buf: [], down: [], up: [], reps: 0, fouls: 0, flash: null, flashAt: 0, done: false }; }
+    function liveSitStep(S, f) {
+      if (S.done || !f.postureOk || typeof f.torsoDeg !== "number" || typeof f.hipDeg !== "number") return S;
+      if (S.t0 === null) S.t0 = f.t;
+      S.lastT = f.t;
+      if (f.t > S.t0 + 45000) { S.done = true; return S; }      // the count stops at 45 s for everyone
+      S.buf.push(f); if (S.buf.length > 3) S.buf.shift();
+      const med3 = (k) => median(S.buf.map(x => x[k]));
+      const tor = med3("torsoDeg"), hip = med3("hipDeg");
+      const g = { ...f, torsoSm: tor, hipSm: hip };
+      const flat = tor <= 28 && hip >= 104;
+      if (S.phase === "WAIT") { if (flat) { S.phase = "DOWN"; S.down = [g]; } return S; }
+      if (S.phase === "DOWN") { S.down.push(g); if (tor >= 46 && hip <= 90) { S.phase = "UP"; S.up = [g]; } return S; }
+      S.up.push(g);
+      if (!flat) return S;
+      const rep = S.down.concat(S.up), fouls = [];
+      const kn = rep.map(x => x.kneeDeg).filter(v => typeof v === "number");
+      if ((kn.length && pct(kn, 0.85) > SITUP_KNEE_MAX) || rep.filter(x => x.kneeBentOk === false).length > rep.length * 0.30) fouls.push(["knees straight", "घुटने सीधे"]);
+      const we = rep.map(x => x.wristEar).filter(v => typeof v === "number");
+      if (we.length && median(we) > 0.85) fouls.push(["hands off the neck", "हाथ गर्दन से हटे"]);
+      if (Math.max(...S.up.map(x => x.torsoSm)) - Math.min(...S.down.map(x => x.torsoSm)) < 24) fouls.push(["partial curl", "अधूरा कर्ल"]);
+      const ek = S.up.map(x => x.elbowKnee).filter(v => typeof v === "number");
+      if (ek.length && Math.min(...ek) > 0.68) fouls.push(["elbows did not reach knees", "कोहनी घुटनों तक नहीं पहुँची"]);
+      if (fouls.length) { S.fouls++; S.flash = { ok: false, why: fouls[0] }; } else { S.reps++; S.flash = { ok: true }; }
+      S.flashAt = performance.now();
+      S.phase = "DOWN"; S.down = [g]; S.up = [];
+      return S;
+    }
+
     // TEST 5 — STANDING BROAD JUMP (Side-Profile Horizontal Two-Foot Jump: Take-Off Toe to Nearest Landing Heel)
     function evalBroadJump(lm, mask, W, H, calib, athlete) {
       const s = sideChain(lm);
@@ -4409,6 +4442,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let isRecording = false;
       let finishedOnce = false;   // the attempt is scored once, whichever of timer, Stop button or auto-stop gets there first
       let srHold = null;          // Sit & Reach: { value (cm), at (ms) } of the farthest 2 s hold seen live in this recording
+      let liveSit = null;         // Sit-ups: the live rep counter of this recording (provisional; the result decides)
       let recorder = null;
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump";
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
@@ -5155,7 +5189,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const bw = Math.min(frameW - 20, 660);
             const bh = Math.round(fontMain * 3.2);
             const bx = (frameW - bw) / 2;
-            const by = Math.max(68, frameH * 0.08);
+            const by = Math.max(68, frameH * 0.08, Math.round(Math.max(18, Math.round(Math.min(frameW, frameH) * 0.05)) * 2.4) + 16);   // below the rep counter
             ctx.fillStyle = "rgba(210, 25, 35, 0.92)";
             ctx.fillRect(bx, by, bw, bh);
             ctx.strokeStyle = "#FFFFFF";
@@ -5291,8 +5325,42 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ctx.restore();
       }
 
+      // Sit-ups: a bar at the top with the live count, fouls and time left, and a flash on every completed rep.
+      function drawLiveReps(S) {
+        ctx.save();
+        const fs = Math.max(18, Math.round(Math.min(frameW, frameH) * 0.05));   // sized to the frame so it reads in a screen recording
+        const left = S.t0 === null ? 45 : Math.max(0, 45 - (S.lastT - S.t0) / 1000);
+        const bh = Math.round(fs * 2.4), cy = 8 + bh / 2, F = (k) => `bold ${Math.round(fs * k)}px -apple-system, sans-serif`;
+        const parts = [
+          { txt: t("REPS", "सिट-अप"), font: F(0.8), color: "#9FB2D8", gap: 0.8 },
+          { txt: String(S.reps), font: F(2.1), color: "#00E6A8", gap: 0.9 },
+          { txt: `${t("FOULS", "फाउल")} ${S.fouls}`, font: F(0.95), color: S.fouls ? "#FF6B6B" : "#9FB2D8", gap: 0.9 },
+          { txt: S.done ? t("TIME UP", "समय पूरा") : `${Math.ceil(left)} s`, font: F(0.95), color: S.done ? "#FFD166" : "#FFFFFF", gap: 0 }
+        ];
+        ctx.textBaseline = "middle"; ctx.textAlign = "left";
+        let bw = Math.round(fs * 0.8);
+        for (const q of parts) { ctx.font = q.font; q.w = ctx.measureText(q.txt).width; bw += q.w + fs * q.gap; }
+        ctx.fillStyle = "rgba(10, 18, 40, 0.86)";
+        ctx.fillRect(10, 8, bw, bh);
+        let x = 10 + Math.round(fs * 0.4);
+        for (const q of parts) { ctx.font = q.font; ctx.fillStyle = q.color; ctx.fillText(q.txt, x, cy); x += q.w + fs * q.gap; }
+        const age = performance.now() - S.flashAt;
+        if (S.flash && age < 1100) {
+          ctx.globalAlpha = 1 - age / 1100;
+          ctx.textAlign = "center";
+          if (S.flash.ok) {
+            ctx.fillStyle = "#00E6A8"; ctx.font = `bold ${Math.round(fs * 4.2)}px -apple-system, sans-serif`;
+            ctx.fillText("+1", frameW / 2, frameH * 0.2);
+          } else {
+            ctx.fillStyle = "#FF4D4F"; ctx.font = `bold ${Math.round(fs * 1.5)}px -apple-system, sans-serif`;
+            ctx.fillText(`✗ ${t("NOT COUNTED", "गिना नहीं गया")}: ${t(S.flash.why[0], S.flash.why[1])}`, frameW / 2, frameH * 0.2);
+          }
+        }
+        ctx.restore();
+      }
+
       function showEval(ev) {
-        const isFoul = !ev.postureOk || ev.kneeBentOk === false || ev.kneeOk === false;
+        const isFoul =!ev.postureOk || ev.kneeBentOk === false || ev.kneeOk === false;
         hudFps.textContent = `${Math.round(fps)} fps · ${!isFoul ? t("POSE VALID", "पोज़ मान्य") : t("FOUL / GATE BLOCKED", "फाउल / गेट अवरुद्ध")}`;
         hudMetric.className = `hud-live-metric ${!isFoul ? "" : "bad"}`;
         const camWrapEl = document.querySelector(".cam-wrap");
@@ -5404,7 +5472,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   alignPose(rec, gc.G, W, H, gc.w, gc.h);
                 }
                 recordedFrames.push(rec);
+                if (liveSit) liveSitStep(liveSit, rec);
               }
+              if (liveSit) drawLiveReps(liveSit);
               // Sit & Reach auto-stop: once a steady 2 s hold with straight knees has been seen, finish when the athlete
               // clearly sits back, or 4 s after the farthest hold so far, instead of recording on to the 30 s limit.
               // Live values are not smoothed, so the steadiness tolerance here is 1 cm looser than in scoring.
@@ -5524,6 +5594,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           captureElapsed = 0;
           let validSec = 0;
           recordedFrames.length = 0;
+          liveSit = test.key === "sit_ups" ? newLiveSit() : null;
           startRecorder();
           btnRec.disabled = true;
           btnRec.textContent = `${t("Recording...", "रिकॉर्डिंग...")} (${test.minSec}s min)`;
