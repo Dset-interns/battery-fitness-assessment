@@ -79,3 +79,7 @@ xcuserdata/
 DerivedData/
 !ios/webapp/Resources/**/*.png
 ios/webapp/Info.plist
+
+# Node tooling
+node_modules/
+coverage/

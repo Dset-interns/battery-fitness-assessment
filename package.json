@@ -1,0 +1,16 @@
+{
+  "name": "athleteiq-battery-test",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Test suite for the measurement logic of the SAI battery test app (ios/iphone-pwa/index.html and src/).",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "4.1.12",
+    "vitest": "4.1.12"
+  }
+}
