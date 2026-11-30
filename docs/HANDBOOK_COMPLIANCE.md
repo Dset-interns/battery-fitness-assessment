@@ -11,7 +11,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 | # | Handbook | Status | What is built, and any difference |
 |---|---|---|---|
 | 1 | Height, cm; wall stadiometer, ruler or tape; bare feet, heels, buttocks, upper back to the wall | ✅ | Measured from video against a wall reference: a sticky note, a tapped 150 cm line (scaled from the floor or the heels), or an optional printed A4 marker. Corrects for phone tilt, blocks the attempt if the phone moved after the mark was set, and rejects a height outside 85 to 215 cm. Corrected after testing on real people; the accuracy is not yet measured |
-| 2 | Weight, kg, rounded to the nearest kg | ✅ | Typed from the scale, rounded to a whole kg, with a required photo of the display |
+| 2 | Weight, kg, rounded to the nearest kg | ✅ | Typed from the scale, rounded to a whole kg; a photo of the display can be added but is optional |
 | 3 | Sit & Reach: tape 0 to 53 cm, 23 cm at the heel line, V position, hold 2 s, three attempts, score is the tape reading | ⚠️ | Score = 23 cm + reach measured from the heel; hold 2 s, found as the farthest steady hold in the recording, and the recording stops itself after it; an assistant holding the knees is accepted; hands within 5 cm; three attempts. The tape is not read: the reading is computed from a scale. The V position and the 30 cm heel gap are not checked from the side view |
 | 4 | Vertical jump: standing reach, then jump reach, score is the difference; dominant arm, from the spot, no shuffling or approach steps, three attempts | ✅ | The index fingertip is tracked for both readings; drift over 30 cm from the spot is a foul. Ankle lift is a cross-check. A camera bump, walking toward or away from the phone, or no knee bend before take-off is rejected as a retake, not a foul; the standing reach must come within 6 s before the jump |
 | 5 | Standing broad jump: two-foot take-off and landing, no falling backward, line to the back of the heels, three attempts | ✅ | Lead toe at take-off to the rear-most heel at landing; green only when the body's travel agrees |
@@ -30,7 +30,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 |---|---|---|
 | C01 iOS build mandatory | ⚠️ | The web app runs on an iPhone added to the Home Screen. A native iPhone app is written in `ios/webapp/` (the same page in a web view, pose files inside, as the Android app does) but has not been built: Xcode is not on the build machine. See [`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md). The old Swift package predates the handbook and is not part of the app |
 | C02 backend, API spec, DB schema | ✅ | `backend/`, `openapi.json`, `schema.sql`. Other "handover document" artefacts: not known |
-| C03 AI measures all tests (height, weight optional) | ✅ | Eight tests plus height are measured by AI; weight is typed with a photo |
+| C03 AI measures all tests (height, weight optional) | ✅ | Eight tests plus height are measured by AI; weight is typed from the scale (display photo optional) |
 | C04 production architecture: sync, de-identification gateway, 10,000+ users | ⚠️ | Sync and gateway built; stateless, scales by replicas. Not tested on PostgreSQL, behind a load balancer or at 10,000 users |
 | C05, C33 Round 1 on 13 November 2026 | ➖ | |
 | C06 demo video with consent forms | ❌ | Not made. The app can produce the signed consent PDF |
@@ -58,7 +58,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 | C38 endurance: record start and finish, hard stop at 17 minutes | ✅ | |
 | C39 no manual fallback except height and weight | ✅ | |
 | C41 OpenAPI mandatory | ✅ | `backend/openapi.json` |
-| C42 9 videos and 1 photo per athlete, no override | ✅ | One video per attempt, a photo for the weight, no manual override |
+| C42 9 videos and 1 photo per athlete, no override | ✅ | One video per attempt, an optional photo for the weight, no manual override |
 | C43 athlete and coach authenticity declaration on each video | ⚠️ | Built with draft wording; official wording would replace it |
 | C44 BMI scale in the report | ⚠️ | Adult bands from 18; under 18 shows the number only until an age-based reference is confirmed |
 | C45 test order per the latest document | ✅ | |

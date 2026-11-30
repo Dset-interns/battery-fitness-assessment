@@ -64,7 +64,7 @@ or OPEN. Nothing here has been validated on real people, so a tick is not an acc
   Check: 31.6 is stored and shown as 32 kg.
 - [x] **H2.4** (C39) Manual entry allowed (with height, the only two).
 - [ ] **H2.5** (C42) "9 videos 1 photo acceptable": one photo per athlete is expected. The sources do not say what the photo is. **DECISION 4**
-  Status: OPEN (decision 4). A photo of the scale display is required before a weight is saved.
+  Status: OPEN (decision 4). The photo of the scale display is optional (changed 18 Nov): a weight saves with or without it.
 
 ## 4. Test 3: Sit and Reach (H, pages 4 to 5; C31)
 

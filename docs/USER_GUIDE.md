@@ -29,14 +29,14 @@ browser, and as the Android app.
    print screen: choose **Save as PDF**. **All athletes** makes one page each plus a roster page.
 8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**, **Sync now**.
 
-Height and weight are the only results you can type in. Weight needs a photo of the display.
+Height and weight are the only results you can type in. A photo of the weight display is optional.
 
 ## What each test needs
 
 **1 Height.** Bare feet, heels, buttocks and upper back against the wall, feet together, arms by the sides, stretch up without
 raising the heels. Phone about 2.5 m away at waist height. Use the saved wall reference photo or the sticky note.
 
-**2 Weight.** Bare feet in the middle of the scale, still. Type the weight rounded to the nearest kg and photograph the display.
+**2 Weight.** Bare feet in the middle of the scale, still. Type the weight rounded to the nearest kg. A photo of the display is optional.
 
 **3 Sit and Reach.** Floor tape from 0 to 53 cm between the legs, the 23 cm mark exactly on the heel line, taped down. Legs straight
 in a V, heels about 30 cm apart, knees flat, toes up. Palms down, hands together, reach slowly and hold the farthest point for 2

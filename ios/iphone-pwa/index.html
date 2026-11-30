@@ -4162,8 +4162,8 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
         ? `<div class="kv"><div><input data-f2="m" value="${esc(E.m)}" inputmode="numeric" maxlength="2" aria-label="${t("Minutes", "मिनट")}" placeholder="0"><label>${t("min", "मिनट")}</label></div><span>:</span><div><input data-f2="s" value="${esc(E.s)}" inputmode="numeric" maxlength="2" aria-label="${t("Seconds", "सेकंड")}" placeholder="00"><label>${t("sec", "सेकंड")}</label></div></div>`
         : `<div class="kv"><div><input data-f2="val" value="${esc(E.val)}" inputmode="decimal" style="width:5.2ch" aria-label="${te.u}" placeholder="0"><label>${UNIT[te.u] || te.u}</label></div></div>`;
       const hint = isRun ? t("Enter the time from the stopwatch.", "स्टॉपवॉच का समय दर्ज करें।") : te.id === "weight" ? t("Enter weight to the nearest kg.", "नज़दीकी किग्रा तक वज़न दर्ज करें।") : t(`Enter the measured value in ${te.u}.`, `मापा गया मान ${te.u} में दर्ज करें।`);
-      const photoBlock = te.id === "weight" ? `<div class="card stack" style="gap:10px"><span class="eyebrow">${t("Photo of the scale display", "मशीन के डिस्प्ले की फोटो")}</span>
-  ${E.photoUrl ? `<img src="${E.photoUrl}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:var(--surface-2)">` : `<span class="small">${t("Required. Photograph the weight shown on the display so it can be checked later.", "आवश्यक। डिस्प्ले पर दिख रहे वज़न की फोटो लें ताकि बाद में जाँच हो सके।")}</span>`}
+      const photoBlock = te.id === "weight" ? `<div class="card stack" style="gap:10px"><span class="eyebrow">${t("Photo of the scale display (optional)", "मशीन के डिस्प्ले की फोटो (वैकल्पिक)")}</span>
+  ${E.photoUrl ? `<img src="${E.photoUrl}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:var(--surface-2)">` : `<span class="small">${t("Optional. Photograph the weight shown on the display if you want it kept so it can be checked later.", "वैकल्पिक। चाहें तो डिस्प्ले पर दिख रहे वज़न की फोटो लें, ताकि बाद में जाँच हो सके।")}</span>`}
   <label class="btn s" for="inp-photo" style="cursor:pointer">${IC.cam}${E.photoUrl ? t("Retake photo", "फोटो दोबारा लें") : t("Take photo", "फोटो लें")}</label><input id="inp-photo" type="file" accept="image/*" capture="environment" hidden></div>` : "";
       return `<div class="scr">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
 <main class="main" style="gap:18px">
@@ -4177,7 +4177,6 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], E = VW.entry;
       if (!canManual(te)) return toast(t("This test is measured by the camera only", "यह टेस्ट केवल कैमरे से मापा जाता है"));
       const prevPhoto = state.results[cellKey(a.id, te.key)]?.photo;
-      if (te.id === "weight" && !E.photoBlob && !prevPhoto) return toast(t("Take a photo of the scale display first", "पहले मशीन के डिस्प्ले की फोटो लें"));
       let val;
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
       else { val = parseFloat(String(E.val).replace(",", ".")); if (te.id === "weight") val = Math.round(val); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
