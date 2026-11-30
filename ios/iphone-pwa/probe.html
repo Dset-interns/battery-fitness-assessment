@@ -48,26 +48,30 @@ function recorderSupport() {
 }
 
 // Opens the rear camera with the app's constraints, reports what was delivered, and counts frames for `seconds` without reading any pixel.
-async function cameraRun(label, ideal, seconds) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: ideal } } });
+async function cameraRun(label, W, H, ideal, seconds) {
+  const tCall = performance.now();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: W }, height: { ideal: H }, frameRate: { ideal: ideal } } });
+  const openMs = performance.now() - tCall;
   const track = stream.getVideoTracks()[0], s = track.getSettings(), c = track.getCapabilities ? track.getCapabilities() : {};
   const v = document.getElementById("v"); v.srcObject = stream; await v.play();
-  const stamps = []; let frames = 0, presented0 = null, presented1 = null, use = typeof v.requestVideoFrameCallback === "function";
+  const stamps = []; let frames = 0, firstFrameMs = null, presented0 = null, presented1 = null, use = typeof v.requestVideoFrameCallback === "function";
   const t0 = performance.now();
   if (use) {
     await new Promise(res => {
-      const cb = (now, md) => { frames++; stamps.push(now); if (presented0 === null) presented0 = md.presentedFrames; presented1 = md.presentedFrames;
+      const cb = (now, md) => { frames++; stamps.push(now); if (firstFrameMs === null) firstFrameMs = performance.now() - tCall; if (presented0 === null) presented0 = md.presentedFrames; presented1 = md.presentedFrames;
         if (performance.now() - t0 < seconds * 1000) v.requestVideoFrameCallback(cb); else res(); };
       v.requestVideoFrameCallback(cb);
     });
   } else { await sleep(seconds * 1000); }
   const dur = (performance.now() - t0) / 1000;
   const gaps = []; for (let i = 1; i < stamps.length; i++) gaps.push(stamps[i] - stamps[i - 1]);
-  const res = { requestedFps: ideal, delivered: { width: s.width, height: s.height, frameRate: s.frameRate ?? null, facingMode: s.facingMode ?? null },
+  const big = (s.width >= 1920 && s.height >= 1080) || (s.width >= 1080 && s.height >= 1920), hd = (s.width >= 1280 && s.height >= 720) || (s.width >= 720 && s.height >= 1280), fps = use ? frames / dur : null;
+  const res = { requested: { width: W, height: H, fps: ideal }, requestedFps: ideal, timeToOpenMs: Math.round(openMs), timeToFirstFrameMs: firstFrameMs === null ? null : Math.round(firstFrameMs), delivered: { width: s.width, height: s.height, frameRate: s.frameRate ?? null, facingMode: s.facingMode ?? null },
     capabilities: { width: c.width || null, height: c.height || null, frameRate: c.frameRate || null },
     method: use ? "requestVideoFrameCallback" : "none", seconds: r2(dur), frameCallbacks: frames,
     measuredFps: use ? r2(frames / dur) : null, frameGapMs: { median: r2(med(gaps)), p95: r2(pctl(gaps, 0.95)), max: r2(Math.max(0, ...gaps)) },
-    meets720p30: (s.width >= 1280 && s.height >= 720) || (s.width >= 720 && s.height >= 1280) ? (use ? frames / dur >= 28.5 : null) : false };
+    // 28.5 and 55 allow for the frame counter missing a frame or two over 5 s; the numbers above are the evidence.
+    meets720p30: hd ? (fps === null ? null : fps >= 28.5) : false, meets1080p30: big ? (fps === null ? null : fps >= 28.5) : false, meets720p60: hd ? (fps === null ? null : fps >= 55) : false };
   res._stream = stream; return res;
 }
 
@@ -135,17 +139,18 @@ async function run() {
   out.recorder = recorderSupport();
   status("camera…"); out.camera = {};
   let lastStream = null;
-  for (const [label, fps] of [["fps30", 30], ["fps60", 60]]) {
-    status("camera " + fps + " fps (5 s)…");
-    const r = await guard(() => cameraRun(label, fps, 5));
+  for (const [label, W, H, fps] of [["p720_30", 1280, 720, 30], ["p1080_30", 1920, 1080, 30], ["p720_60", 1280, 720, 60]]) {
+    status("camera " + H + "p " + fps + " fps (5 s)…");
+    const r = await guard(() => cameraRun(label, W, H, fps, 5));
     if (r._stream) { lastStream = r._stream; delete r._stream; }
     out.camera[label] = r;
-    if (label === "fps30" && r.delivered && lastStream && out.recorder.available) {
+    if (label === "p720_30" && r.delivered && lastStream && out.recorder.available) {
       out.recorder.trials = [];
       const mimes = APP_MIMES.filter(m => out.recorder.types[m]).slice(0, 3);
       for (const m of mimes) { status("recorder " + m + "…"); out.recorder.trials.push(await guard(() => recorderTrial(lastStream, m))); }
     }
-    if (label === "fps30" && lastStream) { lastStream.getTracks().forEach(t => t.stop()); lastStream = null; }
+    if (lastStream) { lastStream.getTracks().forEach(t => t.stop()); lastStream = null; }
+    await sleep(400);
   }
   if (lastStream) lastStream.getTracks().forEach(t => t.stop());
   status("storage…"); out.storage = await storage();

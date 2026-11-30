@@ -44,9 +44,11 @@ json.dump(data, open(out, "w"), indent=1)
 e, c, r, s, p = data.get("environment", {}), data.get("camera", {}), data.get("recorder", {}), data.get("storage", {}), data.get("pose", {})
 print("\nSaved", out)
 print(f"WebView Chrome {e.get('webviewChrome')} | memory {e.get('deviceMemoryGB')} GB | cores {e.get('cores')} | WebGL2 {e.get('webgl2')}")
-for k in ("fps30", "fps60"):
+for k, name in (("p720_30", "720p30 (the app)"), ("p1080_30", "1080p30"), ("p720_60", "720p60")):
     d = c.get(k, {}); dv = d.get("delivered") or {}
-    print(f"camera ask {d.get('requestedFps')} fps -> {dv.get('width')}x{dv.get('height')} @ {dv.get('frameRate')} setting, measured {d.get('measuredFps')} fps, meets 720p30: {d.get('meets720p30')}" if "delivered" in d else f"camera {k}: {d.get('error')}")
+    if "delivered" not in d: print(f"camera {name}: {d.get('error')}"); continue
+    print(f"camera {name}: delivered {dv.get('width')}x{dv.get('height')} setting {dv.get('frameRate')} fps, measured {d.get('measuredFps')} fps, "
+          f"open {d.get('timeToOpenMs')} ms, first frame {d.get('timeToFirstFrameMs')} ms | 720p30 {d.get('meets720p30')} 1080p30 {d.get('meets1080p30')} 720p60 {d.get('meets720p60')}")
 print("recorder: app would pick", repr(r.get("chosenByApp")), "| containers:", [(t.get("mime"), t.get("container")) for t in r.get("trials", []) if "mime" in t])
 ls = (s.get("localStorage") or {}).get("writableChars")
 print("storage: localStorage writable chars", ls, "| quota", (s.get("estimate") or {}).get("quotaMB"), "MB")
