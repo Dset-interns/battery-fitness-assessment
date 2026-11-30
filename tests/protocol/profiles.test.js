@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { rulesFor, compareProfiles, PROFILE_NAMES } from "../../src/protocol/profiles.js";
-import { ACTIVE_PROFILE, rules } from "../../src/protocol/active.js";
+import { rulesFor, compareProfiles, PROFILE_NAMES } from "@src/protocol/profiles.js";
+import { ACTIVE_PROFILE, rules } from "@src/protocol/active.js";
 
 const A = (age, gender) => ({ age, gender });
 
