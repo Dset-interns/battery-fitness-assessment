@@ -92,9 +92,13 @@ from one phone that collide on a first insert are retried by the server.
 
 `scripts/load_test.py` sends many phones' batches (each athlete with all ten tests and two attempts). On a laptop with
 **SQLite**, which allows one writer at a time, it stored 15,000 athletes (300,000 attempts) with no failures at about 60 to
-70 athletes per second. That is the floor, not a result for production: it has **not** been run against PostgreSQL, behind a
-load balancer, or at the scale of the rulings (10,000 or more users). Do that before relying on it. For many replicas put
-PgBouncer in front of PostgreSQL.
+70 athletes per second. A second run on 17 Nov (10,000 athletes, 200,000 attempts, 200 phones, 16 at a time, one
+server process) took 146 s, 68 athletes per second, with a median batch latency of 3 s and a 95th percentile of 47 s.
+Two of the 200 batches (1%) were answered `503 Database busy, try again` with `Retry-After: 2`, because the single SQLite
+writer stayed locked past three attempts; a repeat run gave 3 of 200. Nothing was stored for a refused batch, and sending it again is
+safe because a sync is idempotent, but **the app does not retry by itself**. That is the floor, not a result for
+production: it has **not** been run against PostgreSQL, behind a load balancer, or with 10,000 phones at once. Do that
+before relying on it. For many replicas put PgBouncer in front of PostgreSQL.
 
 Not built: rate limiting and TLS (do both at the proxy), per-assessor accounts (the rulings ask for no live login, so a
 phone holds a scoped key), and object storage for media (files go to `BFA_MEDIA_DIR`).
