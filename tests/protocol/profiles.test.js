@@ -41,20 +41,36 @@ describe("CONCEPT_NOTE_V3: age at registration decides, and age 12 follows the 1
       expect([m.sitUpWindowSec, m.enduranceMeters, m.ballKg, f.ballKg]).toEqual([sit, run, boy, girl]);
     });
   }
-  it("ball is best of 2 and the 30 m run is best of 2", () => {
+  it("ball is best of 2 (5.6) and the 30 m run is best of 2 (5.7)", () => {
     const r = rulesFor("CONCEPT_NOTE_V3", A(14, "M"));
     expect(r.attempts.medicine_ball_throw).toBe(2);
     expect(r.attempts.sprint_30m).toBe(2);
   });
+  it("Sit and Reach, Vertical Jump and Broad Jump are 'best of multiple attempts': no number is given, so none is invented", () => {
+    const r = rulesFor("CONCEPT_NOTE_V3", A(14, "M"));
+    expect([r.attempts.sit_and_reach, r.attempts.vertical_jump, r.attempts.broad_jump]).toEqual([null, null, null]);
+  });
   it("says so when the age is missing, instead of picking a rule", () => {
-    for (const bad of [undefined, null, NaN, "abc"]) {
+    for (const bad of [undefined, null, NaN, "abc", ""]) {
       const r = rulesFor("CONCEPT_NOTE_V3", { age: bad, gender: "M" });
       expect([r.sitUpWindowSec, r.enduranceMeters, r.ballKg]).toEqual([null, null, null]);
     }
   });
-  it("lists what has not yet been checked against the Concept Note text", () => {
-    expect(rulesFor("CONCEPT_NOTE_V3", A(14, "M")).unverified.length).toBeGreaterThan(0);
-    expect(rulesFor("KHOJ_2026", A(14, "M")).unverified).toEqual([]);
+  it("a girl's ball weight does not need an age", () => {
+    expect(rulesFor("CONCEPT_NOTE_V3", { gender: "F" }).ballKg).toBe(1);
+  });
+  it("cites the clause for every verified value", () => {
+    const s = rulesFor("CONCEPT_NOTE_V3", A(14, "M")).sources;
+    expect(s.sitUpWindowSec).toMatch(/5\.9/);
+    expect(s.enduranceMeters).toMatch(/5\.10/);
+    expect(s.ballKg).toMatch(/5\.6/);
+    expect(s.attempts).toMatch(/5\.7/);
+  });
+  it("lists only what is genuinely unchecked: attempt counts the clauses do not give", () => {
+    const u = rulesFor("CONCEPT_NOTE_V3", A(14, "M")).unverified;
+    expect(u).toHaveLength(1);
+    expect(u[0]).toMatch(/height, weight, shuttle_run, sit_ups, endurance_run/);
+    expect(rulesFor("KHOJ_2026", A(14, "M")).unverified).toHaveLength(1);       // KHOJ gives no number for Height and Weight
   });
 });
 

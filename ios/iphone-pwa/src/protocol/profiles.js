@@ -2,63 +2,32 @@
 //
 //   KHOJ_2026        the revised SAI handbook "Talent Hunt - KHOJ, October 2026" (SAI guidance of 4 Nov: it must be followed).
 //   CONCEPT_NOTE_V3  the Concept Note & Participant Guide v3.0, July 2026 (ruling C24 says it prevails, so the organisers may
-//                    still choose it). Draft question to the organisers: see docs/ORGANISER_QUESTIONS.md.
+//                    still choose it). The question to the organisers is in docs/ORGANISER_QUESTIONS.md.
 //
 // Switching is a one-line change in active.js. Nothing else in the code may hard-code a sit-up window, an endurance distance, a
 // ball weight or an attempt count: it asks rulesFor(profile, athlete).
 //
 // Age is the age in whole years TAKEN AT REGISTRATION and stored on the athlete (ruling C30). An athlete aged 12 follows the
 // "12 and over" rules (C30).
+//
+// Each value carries the clause it comes from (`sources`), and anything not yet checked against the document text is listed in
+// `unverified`, so a reviewer can see at a glance what rests on what.
 
 /** @typedef {"M"|"F"|"O"|string} Gender */
 /** @typedef {{ age?: number, gender?: Gender }} AthleteLike */
 
 const AGE_12_PLUS = 12;
+const KHOJ = "KHOJ Oct 2026";
+const CN = "Concept Note v3.0 (Jul 2026)";
 
-// Attempts per test. KHOJ: Height 1, Weight 1, Sit and Reach 3, Vertical Jump 3, Broad Jump 3, Ball 3, 30 m 2, Shuttle 1,
-// Sit-ups 1, 800 m 1.
+// Attempts per test under KHOJ: Sit and Reach 3, Vertical Jump 3, Broad Jump 3, Ball 3, 30 m 2, Shuttle 1, Sit-ups 1, 800 m 1.
+// KHOJ states no number for Height and Weight; 1 is the app's choice and is listed as unverified.
 const KHOJ_ATTEMPTS = Object.freeze({
   height: 1, weight: 1, sit_and_reach: 3, vertical_jump: 3, broad_jump: 3, medicine_ball_throw: 3,
   sprint_30m: 2, shuttle_run: 1, sit_ups: 1, endurance_run: 1,
 });
 
 export const PROFILE_NAMES = Object.freeze(["KHOJ_2026", "CONCEPT_NOTE_V3"]);
-
-/**
- * Each profile is a set of small functions of the athlete, so the age rule is written once and tested once.
- * `unverified` lists values taken from a summary of the document that have not yet been checked against its text.
- */
-const PROFILES = {
-  KHOJ_2026: {
-    label: "KHOJ (SAI revised handbook, Oct 2026)",
-    unverified: [],
-    attempts: () => KHOJ_ATTEMPTS,
-    // 45 s for every athlete.
-    sitUpWindowSec: () => 45,
-    // 800 m for every athlete.
-    enduranceMeters: () => 800,
-    // 2 kg male, 1 kg female. The handbook says nothing about other genders, so no weight is assumed for them.
-    ballKg: a => (a.gender === "M" ? 2 : a.gender === "F" ? 1 : null),
-  },
-  CONCEPT_NOTE_V3: {
-    label: "Concept Note v3.0 (July 2026)",
-    // The differences below come from the organiser's summary of the Concept Note. Every other attempt count is inherited from
-    // KHOJ until the Concept Note text is on hand and mapped clause by clause.
-    unverified: ["attempts (other than ball and 30 m)", "sitUpWindowSec", "enduranceMeters", "ballKg"],
-    attempts: () => ({ ...KHOJ_ATTEMPTS, medicine_ball_throw: 2, sprint_30m: 2 }),
-    // 30 s under 12, 45 s from 12.
-    sitUpWindowSec: a => (isTwelvePlus(a) === null ? null : isTwelvePlus(a) ? 45 : 30),
-    // 800 m under 12, 1.6 km from 12.
-    enduranceMeters: a => (isTwelvePlus(a) === null ? null : isTwelvePlus(a) ? 1600 : 800),
-    // 1 kg for girls and for boys under 12, 2 kg for boys from 12.
-    ballKg: a => {
-      if (a.gender === "F") return 1;
-      if (a.gender !== "M") return null;
-      const old = isTwelvePlus(a);
-      return old === null ? null : old ? 2 : 1;
-    },
-  },
-};
 
 /** true from age 12 (C30), false below, null when the age is missing or not a number. */
 function isTwelvePlus(a) {
@@ -67,6 +36,50 @@ function isTwelvePlus(a) {
   const age = Number(raw);
   return Number.isFinite(age) && age >= 0 ? age >= AGE_12_PLUS : null;
 }
+
+/**
+ * Each profile is a set of small functions of the athlete, so the age rule is written once and tested once.
+ * A `null` attempt count means "best of multiple attempts, no number given".
+ */
+const PROFILES = {
+  KHOJ_2026: {
+    label: "KHOJ (SAI revised handbook, Oct 2026)",
+    unverified: ["attempts: height, weight (KHOJ gives no number; the app uses 1)"],
+    sources: {
+      sitUpWindowSec: `${KHOJ}, Test 9 (45 s for everyone)`,
+      enduranceMeters: `${KHOJ}, Test 10 (800 m for everyone)`,
+      ballKg: `${KHOJ}, Test 6 (male 2 kg, female 1 kg)`,
+      attempts: `${KHOJ}, Tests 3 to 10`,
+    },
+    attempts: () => KHOJ_ATTEMPTS,
+    sitUpWindowSec: () => 45,
+    enduranceMeters: () => 800,
+    // The handbook says nothing about other genders, so no weight is assumed for them.
+    ballKg: a => (a.gender === "M" ? 2 : a.gender === "F" ? 1 : null),
+  },
+  CONCEPT_NOTE_V3: {
+    label: "Concept Note v3.0 (July 2026)",
+    // Sit-ups, endurance, ball weight, ball attempts and 30 m attempts are checked against the clauses below. The Concept Note
+    // gives no attempt number for Height, Weight, Shuttle, Sit-ups or Endurance in the clauses supplied, so those are inherited
+    // from KHOJ and listed here until the full text is mapped.
+    unverified: ["attempts: height, weight, shuttle_run, sit_ups, endurance_run (not in the clauses supplied; inherited from KHOJ)"],
+    sources: {
+      sitUpWindowSec: `${CN}, section 2 and 5.9 (30 s under 12, 45 s for 12+)`,
+      enduranceMeters: `${CN}, section 2 and 5.10 (800 m under 12, 1.6 km for 12+)`,
+      ballKg: `${CN}, section 2 and 5.6 (1 kg for girls and boys under 12, 2 kg for boys above 12)`,
+      attempts: `${CN}, section 2 and 5.6 (ball best of 2), 5.7 (30 m best of 2); Sit and Reach, Vertical Jump, Broad Jump: best of multiple attempts`,
+    },
+    attempts: () => ({ ...KHOJ_ATTEMPTS, medicine_ball_throw: 2, sprint_30m: 2, sit_and_reach: null, vertical_jump: null, broad_jump: null }),
+    sitUpWindowSec: a => (isTwelvePlus(a) === null ? null : isTwelvePlus(a) ? 45 : 30),
+    enduranceMeters: a => (isTwelvePlus(a) === null ? null : isTwelvePlus(a) ? 1600 : 800),
+    ballKg: a => {
+      if (a.gender === "F") return 1;
+      if (a.gender !== "M") return null;
+      const old = isTwelvePlus(a);
+      return old === null ? null : old ? 2 : 1;
+    },
+  },
+};
 
 /**
  * The rules that apply to one athlete under one profile.
@@ -79,13 +92,12 @@ export function rulesFor(profile, athlete) {
   const p = PROFILES[profile];
   if (!p) throw new Error(`Unknown protocol profile "${profile}". Use one of: ${PROFILE_NAMES.join(", ")}`);
   const a = athlete || {};
-  const attempts = Object.freeze({ ...p.attempts(a) });
   return Object.freeze({
-    profile, label: p.label, unverified: p.unverified,
+    profile, label: p.label, unverified: Object.freeze([...p.unverified]), sources: Object.freeze({ ...p.sources }),
     sitUpWindowSec: p.sitUpWindowSec(a),
     enduranceMeters: p.enduranceMeters(a),
     ballKg: p.ballKg(a),
-    attempts,
+    attempts: Object.freeze({ ...p.attempts(a) }),
   });
 }
 
