@@ -479,6 +479,7 @@ body.cam .rotate{display:none!important}
     import { t, bindLang } from "./src/core/i18n.js";
     import { SITUP_KNEE_MAX, evalSitUps, newLiveSit, liveSitStep, scoreSitUps } from "./src/measure/situps.js";
     import { rules } from "./src/protocol/active.js";
+    import { BUILD_INFO } from "./src/core/build-info.js";
     const BATTERY_TESTS = [
       {
         number: 1, key: "height",
@@ -644,7 +645,7 @@ body.cam .rotate{display:none!important}
 
     // Shown on the home screen and in the Height audit line so it is obvious which code the phone is running
     // (an already-open Safari tab keeps running the old JavaScript until it is reloaded).
-    const BUILD_ID = "2026-11-11 vjump-false-jump-fix";
+    const BUILD_ID = BUILD_INFO.buildId;     // version and build date, from version.json
     const MP_VERSION = "0.10.14";
     const POSE_MODEL_FULL_CDN = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task";
     const POSE_MODEL_LITE_CDN = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
@@ -3155,7 +3156,7 @@ body.cam .rotate{display:none!important}
             video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null })) });
         }
       }
-      return { device_id: state.deviceId, assessor: state.assessor || "", app_version: "web-1", sent_at: new Date().toISOString(), athletes, results };
+      return { device_id: state.deviceId, assessor: state.assessor || "", app_version: BUILD_INFO.version, sent_at: new Date().toISOString(), athletes, results };
     }
     async function uploadMedia(url, headers, list) {
       let done = 0, total = 0; const jobs = [];
@@ -3690,7 +3691,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  ${VW.offlineReady
   ? `<div class="note gr" style="align-items:flex-start"><span style="color:var(--green)">${IC.shield}</span><span><b style="color:var(--green)">${t("Works offline.", "ऑफ़लाइन काम करता है।")}</b> ${t("Video is processed on this phone and never uploaded.", "वीडियो इसी फ़ोन पर प्रोसेस होता है और कभी अपलोड नहीं होता।")}</span></div>`
   : `<div class="note am" style="align-items:flex-start"><span style="color:var(--amber)">${IC.info}</span><span><b>${t("One-time setup for offline use.", "ऑफ़लाइन उपयोग के लिए एक बार का सेटअप।")}</b> ${t("Open the app once with internet so the pose models are saved on this phone. The 30 m, shuttle, endurance and ball tests already work without internet. Video is processed on this phone and never uploaded.", "ऑफ़लाइन उपयोग के लिए एक बार इंटरनेट के साथ ऐप खोलें ताकि पोज़ मॉडल इस फ़ोन पर सहेजे जाएँ। 30 मी, शटल, सहनशक्ति और गेंद टेस्ट बिना इंटरनेट के पहले से चलते हैं। वीडियो इसी फ़ोन पर प्रोसेस होता है और कभी अपलोड नहीं होता।")}</span></div>`}
- <div class="stack" style="gap:8px;padding:4px 4px 0">${LOGO.dset()}<span class="small" style="font-size:.75rem;line-height:1.45">${t("National Hackathon on AI-Powered Battery Fitness Assessment · NeGD · MeitY · MYAS", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन · NeGD · MeitY · MYAS")}</span></div>
+ <div class="stack" style="gap:8px;padding:4px 4px 0">${LOGO.dset()}<span class="small" style="font-size:.75rem;line-height:1.45">${t("National Hackathon on AI-Powered Battery Fitness Assessment · NeGD · MeitY · MYAS", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन · NeGD · MeitY · MYAS")}</span><span class="small" style="font-size:.75rem;line-height:1.45">${t("Version", "संस्करण")} ${BUILD_INFO.version} · ${t("built", "निर्माण")} ${BUILD_INFO.buildDate} · ${BUILD_INFO.team}</span></div>
 </main></div>`;
     };
 

@@ -5,6 +5,7 @@
 // Debug APK:       ./gradlew :webapp:assembleDebug
 // Signed release:  see BUILD.md
 
+import groovy.json.JsonSlurper
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
@@ -13,7 +14,12 @@ plugins {
     id("com.android.application")
 }
 
-val versionNameValue = "0.2.0"
+// The version comes from version.json at the repository root: the one source for the Android version, the iOS version, the page and the About line.
+@Suppress("UNCHECKED_CAST")
+val versionInfo = JsonSlurper().parse(rootProject.file("../version.json")) as Map<String, String>
+val versionNameValue = versionInfo.getValue("version")
+val versionParts = versionNameValue.split(".").map { it.toInt() }
+val versionCodeValue = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 base.archivesName.set("DSeT_BatteryTest_v$versionNameValue")
 // The release APK is named DSeT_BatteryTest_vX.Y.apk, with X.Y the first two parts of the version name.
 val releaseApkName = "DSeT_BatteryTest_v" + versionNameValue.split(".").take(2).joinToString(".") + ".apk"
@@ -55,7 +61,7 @@ android {
         applicationId = "com.batteryfitness.app"
         minSdk = 29          // Android 10, the device floor in the Concept Note
         targetSdk = 35
-        versionCode = 2
+        versionCode = versionCodeValue
         versionName = versionNameValue
     }
 
