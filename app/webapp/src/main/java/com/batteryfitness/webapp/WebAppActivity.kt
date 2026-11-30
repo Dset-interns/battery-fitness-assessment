@@ -27,6 +27,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
@@ -49,8 +50,10 @@ class WebAppActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // an 800 m run is minutes of filming
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this)
-        setContentView(web)
-        fitSystemBars()
+        val frame = FrameLayout(this)       // a WebView ignores its own padding, so the insets go on this frame around it
+        frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(frame)
+        fitSystemBars(frame)
 
         with(web.settings) {
             javaScriptEnabled = true
@@ -102,13 +105,13 @@ class WebAppActivity : Activity() {
      * Android 15 and later draw apps edge to edge, so without this the page runs under the status bar, the navigation bar and
      * the keyboard. The page is inset by the size of each, and the bars take the page's own background.
      */
-    private fun fitSystemBars() {
+    private fun fitSystemBars(frame: FrameLayout) {
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         window.setBackgroundDrawable(ColorDrawable(if (night) 0xFF0A0E15.toInt() else 0xFFF4F3EF.toInt()))
         if (Build.VERSION.SDK_INT < 30) return          // before Android 11 the system already keeps apps clear of the bars
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
-        web.setOnApplyWindowInsetsListener { view, insets ->
+        frame.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsets.CONSUMED
