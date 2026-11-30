@@ -5562,7 +5562,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (validAttempts.length > 0) {
           const best = test.key === "height"
             ? validAttempts[validAttempts.length - 1]
-            : (test.key === "sprint_30m" || test.key === "shuttle_run")
+            : (test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run")   // times: the lowest is the best
               ? validAttempts.reduce((b, c) => (c.value < b.value ? c : b), validAttempts[0])
               : validAttempts.reduce((b, c) => (c.value > b.value ? c : b), validAttempts[0]);
           state.results[key] = { ...best, attemptsHistory: newHistory };
