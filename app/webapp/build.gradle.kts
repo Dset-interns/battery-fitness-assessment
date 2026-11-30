@@ -12,7 +12,21 @@ plugins {
 }
 
 val versionNameValue = "0.2.0"
-base.archivesName.set("DSeTConsultancy_BatteryFitness_v$versionNameValue")
+base.archivesName.set("DSeT_BatteryTest_v$versionNameValue")
+// The release APK is named DSeT_BatteryTest_vX.Y.apk, with X.Y the first two parts of the version name.
+val releaseApkName = "DSeT_BatteryTest_v" + versionNameValue.split(".").take(2).joinToString(".") + ".apk"
+
+// Release signing. The keystore lives outside the repository. Each value is read from an environment variable first, then
+// from the gitignored file app/keystore.properties (or the file named by -PkeystoreProps=path). See BUILD.md.
+val keystoreProps: Properties? = rootProject.file((findProperty("keystoreProps") as String?) ?: "keystore.properties")
+    .takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+fun signingValue(env: String, key: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProps?.getProperty(key)?.takeIf { it.isNotBlank() }
+val signStoreFile = signingValue("BFA_KEYSTORE_FILE", "storeFile")
+val signStorePassword = signingValue("BFA_KEYSTORE_PASSWORD", "storePassword")
+val signKeyAlias = signingValue("BFA_KEY_ALIAS", "keyAlias")
+val signKeyPassword = signingValue("BFA_KEY_PASSWORD", "keyPassword")
+val releaseSigningConfigured = listOf(signStoreFile, signStorePassword, signKeyAlias, signKeyPassword).all { it != null }
 
 android {
     namespace = "com.batteryfitness.webapp"
@@ -27,15 +41,12 @@ android {
     }
 
     signingConfigs {
-        // Release signing comes from keystore.properties (not committed); see BUILD.md.
-        val props = rootProject.file("keystore.properties")
-        if (props.exists()) {
+        if (releaseSigningConfigured) {
             create("release") {
-                val p = Properties().apply { props.inputStream().use { load(it) } }
-                storeFile = rootProject.file(p.getProperty("storeFile"))
-                storePassword = p.getProperty("storePassword")
-                keyAlias = p.getProperty("keyAlias")
-                keyPassword = p.getProperty("keyPassword")
+                storeFile = rootProject.file(signStoreFile!!)
+                storePassword = signStorePassword
+                keyAlias = signKeyAlias
+                keyPassword = signKeyPassword
             }
         }
     }
@@ -79,3 +90,29 @@ val copyWebApp = tasks.register<Copy>("copyWebApp") {
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyWebApp) }
 // Lint reads the assets directory too, so it must wait for the copy.
 tasks.configureEach { if (name.contains("lint", ignoreCase = true)) dependsOn(copyWebApp) }
+
+// A release build must never come out unsigned or debug-signed: stop before any work is done, with the reason.
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    val configured = releaseSigningConfigured
+    val storePath = signStoreFile
+    doLast {
+        if (!configured) {
+            throw GradleException(
+                "Release signing is not configured. Give the keystore as the environment variables BFA_KEYSTORE_FILE, " +
+                    "BFA_KEYSTORE_PASSWORD, BFA_KEY_ALIAS and BFA_KEY_PASSWORD, or in the gitignored file app/keystore.properties " +
+                    "(storeFile, storePassword, keyAlias, keyPassword). See app/BUILD.md. A debug or unsigned APK is not accepted for submission."
+            )
+        }
+        if (!File(storePath!!).isFile) {
+            throw GradleException("The release keystore file was not found: $storePath. Check BFA_KEYSTORE_FILE or storeFile in keystore.properties (see app/BUILD.md).")
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseSigning) }
+
+// Name the release APK DSeT_BatteryTest_vX.Y.apk.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { it.outputFileName.set(releaseApkName) }
+    }
+}

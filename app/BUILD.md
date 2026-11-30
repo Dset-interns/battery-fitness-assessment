@@ -18,26 +18,44 @@ revised handbook and does not compile at the moment, so it is not part of the de
 python3 ios/iphone-pwa/fetch_vendor.py          # pose runtime and models, about 34 MB, not committed
 cd app
 ./gradlew :webapp:assembleDebug
-# app/webapp/build/outputs/apk/debug/DSeTConsultancy_BatteryFitness_v0.2.0-debug.apk
+# app/webapp/build/outputs/apk/debug/DSeT_BatteryTest_v0.2.0-debug.apk
 ```
 
 ## Signed release APK
 
-Make a keystore once and keep it safe; every update of the app must be signed with the same one.
+The release APK is named `DSeT_BatteryTest_vX.Y.apk` (X.Y are the first two parts of `versionName`, so 0.2.0 gives `DSeT_BatteryTest_v0.2.apk`).
+A release build is **never** unsigned or debug-signed: without a keystore it stops at once with a message saying what is missing.
+
+Make the keystore once, keep it outside the repository and back it up. Every update of the app must be signed with the same one,
+and a lost keystore cannot be replaced.
 
 ```bash
-keytool -genkeypair -keystore ~/bfa-release.jks -alias bfa -keyalg RSA -keysize 2048 -validity 10000
-cat > app/keystore.properties <<'PROPS'
-storeFile=/Users/you/bfa-release.jks
-storePassword=...
-keyAlias=bfa
-keyPassword=...
-PROPS
-cd app && ./gradlew :webapp:assembleRelease
-# app/webapp/build/outputs/apk/release/DSeTConsultancy_BatteryFitness_v0.2.0-release.apk
+keytool -genkeypair -keystore ~/dset-release.jks -alias dset -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-`keystore.properties` and `*.jks` are ignored by git. Without `keystore.properties` the release build is produced unsigned.
+Give the build the keystore in one of two ways. Environment variables win over the file.
+
+```bash
+# 1. environment variables (nothing is written to disk)
+export BFA_KEYSTORE_FILE=~/dset-release.jks BFA_KEY_ALIAS=dset
+export BFA_KEYSTORE_PASSWORD=... BFA_KEY_PASSWORD=...
+
+# 2. or the gitignored file app/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
+cat > app/keystore.properties <<'PROPS'
+storeFile=/Users/you/dset-release.jks
+storePassword=...
+keyAlias=dset
+keyPassword=...
+PROPS
+```
+
+```bash
+cd app && ./gradlew :webapp:assembleRelease
+# app/webapp/build/outputs/apk/release/DSeT_BatteryTest_v0.2.apk
+```
+
+`keystore.properties` and `*.jks` are ignored by git. `-PkeystoreProps=path` reads the properties from another file. Without any
+keystore, or with a keystore file that does not exist, the build fails in the first task (`checkReleaseSigning`), before R8 or lint run.
 
 Check it:
 
@@ -45,6 +63,8 @@ Check it:
 $ANDROID_HOME/build-tools/<version>/apksigner verify --verbose app/webapp/build/outputs/apk/release/*.apk
 $ANDROID_HOME/build-tools/<version>/aapt2 dump badging app/webapp/build/outputs/apk/release/*.apk | head
 ```
+
+The debug APK is `DSeT_BatteryTest_v0.2.0-debug.apk`. It is signed with the Android debug key and is not for submission.
 
 ## Reproducing it (ruling C57)
 
