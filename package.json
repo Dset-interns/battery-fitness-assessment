@@ -7,10 +7,13 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "lint": "eslint ios/iphone-pwa/src"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",
+    "eslint": "9.39.5",
+    "globals": "17.14.0",
     "vitest": "4.1.12"
   }
 }

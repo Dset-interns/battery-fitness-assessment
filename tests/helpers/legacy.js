@@ -55,3 +55,16 @@ export function loadLegacy(globals = {}) {
 
 /** The English-only translation function the page calls as t(en, hi). */
 export const tEn = (en) => en;
+
+/**
+ * Everything the page imports from ios/iphone-pwa/src, as one object, for the sandbox. After task A1 the page no longer defines
+ * these functions itself, it imports them; the functions that stay in the page (computeAttemptResult, fmtV, ...) call them.
+ */
+export async function moduleGlobals() {
+  const mods = await Promise.all([
+    import("../../ios/iphone-pwa/src/core/numeric.js"), import("../../ios/iphone-pwa/src/core/geometry.js"),
+    import("../../ios/iphone-pwa/src/core/result.js"), import("../../ios/iphone-pwa/src/core/i18n.js"),
+    import("../../ios/iphone-pwa/src/measure/situps.js"), import("../../ios/iphone-pwa/src/protocol/active.js"),
+  ]);
+  return Object.assign({}, ...mods);
+}

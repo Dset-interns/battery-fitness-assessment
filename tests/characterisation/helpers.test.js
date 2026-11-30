@@ -1,29 +1,31 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { loadLegacy, tEn, pageScript } from "../helpers/legacy.js";
+import { loadLegacy, tEn, pageScript, moduleGlobals } from "../helpers/legacy.js";
+import { median, pct, medianFilter } from "@src/core/numeric.js";
+import { angleDeg } from "@src/core/geometry.js";
 
 let L;
-beforeAll(() => { L = loadLegacy({ t: tEn }); });
+beforeAll(async () => { L = loadLegacy({ t: tEn, ...(await moduleGlobals()) }); });
 
 describe("numeric helpers (characterisation of the shipped code)", () => {
   it("median handles odd, even and empty input", () => {
-    expect(L.median([3, 1, 2])).toBe(2);
-    expect(L.median([4, 1, 3, 2])).toBe(2.5);
-    expect(L.median([])).toBeNaN();
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([])).toBeNaN();
   });
   it("pct picks by rounded rank", () => {
-    expect(L.pct([10, 20, 30, 40, 50], 0)).toBe(10);
-    expect(L.pct([10, 20, 30, 40, 50], 0.5)).toBe(30);
-    expect(L.pct([10, 20, 30, 40, 50], 1)).toBe(50);
-    expect(L.pct([], 0.5)).toBeNaN();
+    expect(pct([10, 20, 30, 40, 50], 0)).toBe(10);
+    expect(pct([10, 20, 30, 40, 50], 0.5)).toBe(30);
+    expect(pct([10, 20, 30, 40, 50], 1)).toBe(50);
+    expect(pct([], 0.5)).toBeNaN();
   });
   it("medianFilter(k=3) removes a single-frame spike and keeps the ends", () => {
-    expect(L.medianFilter([1, 1, 9, 1, 1], 3)).toEqual([1, 1, 1, 1, 1]);
-    expect(L.medianFilter([5, 6, 7], 3)).toEqual([5.5, 6, 6.5]);
+    expect(medianFilter([1, 1, 9, 1, 1], 3)).toEqual([1, 1, 1, 1, 1]);
+    expect(medianFilter([5, 6, 7], 3)).toEqual([5.5, 6, 6.5]);
   });
   it("angleDeg returns the angle at the middle point", () => {
-    expect(L.angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 1 })).toBeCloseTo(90, 6);
-    expect(L.angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: -1, y: 0 })).toBeCloseTo(180, 6);
-    expect(L.angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 })).toBeCloseTo(0, 6);
+    expect(angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 1 })).toBeCloseTo(90, 6);
+    expect(angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: -1, y: 0 })).toBeCloseTo(180, 6);
+    expect(angleDeg({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 })).toBeCloseTo(0, 6);
   });
 });
 

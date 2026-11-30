@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { loadLegacy, tEn } from "../helpers/legacy.js";
+import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
+import { evalSitUps, newLiveSit, liveSitStep, scoreSitUps } from "@src/measure/situps.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP, STANDING, SITTING_LEGS_OUT, LYING_LEGS_STRAIGHT, LYING_PICTURE_ROTATED } from "../helpers/gen.js";
 
 let L;
-beforeAll(() => { L = loadLegacy({ t: tEn, performance: { now: () => 0 }, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" };
 const ATH = { id: 1, age: 16, gender: "M" };
 const score = frames => L.computeAttemptResult(TEST, ATH, frames, 30, null);
@@ -19,13 +20,13 @@ describe("sit-up posture gate per frame (evalSitUps)", () => {
   ];
   for (const [name, pts, ok, text] of cases) {
     it(name, () => {
-      const r = L.evalSitUps(pose(pts), null, 720, 1280);
+      const r = evalSitUps(pose(pts), null, 720, 1280);
       expect(r.postureOk).toBe(ok);
       expect(r.liveMetric).toContain(text);
     });
   }
   it("asks for a side view when the leg points are not visible", () => {
-    const r = L.evalSitUps(pose([[11, .2, .6], [23, .4, .6]]), null, 720, 1280);
+    const r = evalSitUps(pose([[11, .2, .6], [23, .4, .6]]), null, 720, 1280);
     expect(r.postureOk).toBe(false);
     expect(r.liveMetric).toContain("Side profile needed");
   });
@@ -34,8 +35,8 @@ describe("sit-up posture gate per frame (evalSitUps)", () => {
 describe("live rep counter (newLiveSit / liveSitStep)", () => {
   // The generated 2.0 s rep gives 22 whole reps in the 45 s window.
   const run = o => {
-    const S = L.newLiveSit();
-    for (const f of situpFrames({ seconds: 50, ...o })) L.liveSitStep(S, f);
+    const S = newLiveSit();
+    for (const f of situpFrames({ seconds: 50, ...o })) liveSitStep(S, f);
     return S;
   };
   it("counts 22 clean reps and stops at 45 s", () => { const S = run({}); expect([S.reps, S.fouls, S.done]).toEqual([22, 0, true]); });
@@ -47,8 +48,8 @@ describe("live rep counter (newLiveSit / liveSitStep)", () => {
   it("flags a partial curl", () => { const S = run({ torsoLo: 27, torsoHi: 47, hipTop: 88 }); expect([S.reps, S.fouls]).toEqual([0, 22]); });
   it("flags elbows that never reach the knees", () => { const S = run({ elbowKneeTop: 0.9 }); expect([S.reps, S.fouls]).toEqual([0, 22]); });
   it("ignores frames where the athlete is out of view", () => {
-    const S = L.newLiveSit();
-    for (const f of situpFrames({ seconds: 50 })) { if (f.t > 10000 && f.t < 16000) f.postureOk = false; L.liveSitStep(S, f); }
+    const S = newLiveSit();
+    for (const f of situpFrames({ seconds: 50 })) { if (f.t > 10000 && f.t < 16000) f.postureOk = false; liveSitStep(S, f); }
     expect(S.reps).toBe(19);
   });
 });
@@ -61,8 +62,8 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
   it("scores 37 for the fast 1.2 s set", () => { expect(score(situpFrames({ seconds: 50, period: 1.2 })).value).toBe(37); });
   it("the live and the final count agree on clean sets", () => {
     for (const o of [{}, { period: 1.2 }, { period: 3.0 }]) {
-      const S = L.newLiveSit(); const fr = situpFrames({ seconds: 50, ...o });
-      for (const f of fr) L.liveSitStep(S, f);
+      const S = newLiveSit(); const fr = situpFrames({ seconds: 50, ...o });
+      for (const f of fr) liveSitStep(S, f);
       expect(S.reps).toBe(score(fr).value);
     }
   });
@@ -99,5 +100,28 @@ describe("known defect, pinned so the fix (task A5) shows up as a deliberate cha
     const r = score(situpFrames({ seconds: 11, wOf }));
     expect(r.valid).toBe(false);
     expect(r.audit.some(a => /2b/.test(a.detail) && a.valid === false)).toBe(true);
+  });
+});
+
+describe("the counting window comes from the protocol profile (task G7)", () => {
+  const ok = frames => frames.filter(f => f.postureOk);
+  it("a 45 s window (KHOJ) scores 22 reps of the 2.0 s set", () => { expect(scoreSitUps(ok(situpFrames({ seconds: 50 })), 45).value).toBe(22); });
+  it("a 30 s window (Concept Note, under 12) scores 15 reps of the same set (the 15th ends exactly at 30 s and counts)", () => {
+    const r = scoreSitUps(ok(situpFrames({ seconds: 50 })), 30);
+    expect(r.value).toBe(15);
+    expect(r.method).toContain("30s window");
+  });
+  it("the live counter stops at the same window", () => {
+    const S = newLiveSit(30);
+    for (const f of situpFrames({ seconds: 50 })) liveSitStep(S, f);
+    expect([S.reps, S.done]).toEqual([15, true]);
+  });
+  it("the live counter defaults to 45 s", () => { expect(newLiveSit().windowSec).toBe(45); });
+  it("the final score and the live count agree for each window", () => {
+    for (const w of [30, 45]) {
+      const fr = situpFrames({ seconds: 50 }), S = newLiveSit(w);
+      for (const f of fr) liveSitStep(S, f);
+      expect(S.reps).toBe(scoreSitUps(ok(fr), w).value);
+    }
   });
 });
