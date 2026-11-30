@@ -98,7 +98,10 @@ class WebAppActivity : Activity() {
             }
         }
 
-        if (savedInstanceState == null) web.loadUrl("https://$HOST/index.html") else web.restoreState(savedInstanceState)
+        // tools/probe/run_probe.sh opens the device probe in this same WebView:  --es page probe.html. Debug builds only, so a
+        // release build cannot be sent anywhere but the app itself.
+        val page = if (BuildConfig.DEBUG && intent.getStringExtra("page") == "probe.html") "probe.html" else "index.html"
+        if (savedInstanceState == null) web.loadUrl("https://$HOST/$page") else web.restoreState(savedInstanceState)
     }
 
     /**

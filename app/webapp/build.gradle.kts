@@ -78,7 +78,7 @@ android {
 val copyWebApp = tasks.register<Copy>("copyWebApp") {
     val src = rootProject.file("../ios/iphone-pwa")
     from(src) {
-        include("index.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "vendor/**")
+        include("index.html", "probe.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "vendor/**")
     }
     into(layout.buildDirectory.dir("generated/web/www"))
     doFirst {

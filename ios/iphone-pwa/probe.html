@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device probe</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 12px; background: #fff; color: #111; }
+  button { font-size: 16px; padding: 8px 16px; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #f3f3f3; padding: 8px; }
+  video { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>Device probe</h1>
+<p>Measures what this phone and this WebView can do for the battery-test app. It saves nothing to disk, uploads nothing and never
+looks at the picture: the camera is used only to read its settings and to <b>count frames</b>, and the pose model is timed on a blank
+image. Allow the camera when asked. The result is shown below, and printed to the log as <code>PROBE_B64</code> lines for
+<code>tools/probe/run_probe.sh</code>.</p>
+<button id="go">Run probe</button> <span id="status"></span>
+<pre id="out"></pre>
+<video id="v" muted playsinline></video>
+
+<script type="module">
+// Same choices as the capture screen in index.html (recorder mime order, camera constraints, pose options), so the numbers
+// describe what the app will actually get on this phone.
+const APP_MIMES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+const pctl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
+const r2 = x => (x == null ? null : Math.round(x * 100) / 100);
+const statusEl = document.getElementById("status"), outEl = document.getElementById("out");
+const status = t => { statusEl.textContent = t; };
+const guard = async (fn) => { try { return await fn(); } catch (e) { return { error: String(e && e.message || e) }; } };
+
+async function environment() {
+  const ua = navigator.userAgent, m = ua.match(/Chrome\/([\d.]+)/);
+  let webgl2 = false; try { webgl2 = !!document.createElement("canvas").getContext("webgl2"); } catch (e) {}
+  const mem = performance.memory ? { jsHeapLimitMB: Math.round(performance.memory.jsHeapSizeLimit / 1048576), jsHeapUsedMB: Math.round(performance.memory.usedJSHeapSize / 1048576) } : null;
+  return { userAgent: ua, webviewChrome: m ? m[1] : null, deviceMemoryGB: navigator.deviceMemory ?? null, cores: navigator.hardwareConcurrency ?? null,
+    screen: [screen.width, screen.height], dpr: devicePixelRatio, secureContext: isSecureContext, webgl2, wasm: typeof WebAssembly === "object",
+    rVFC: "requestVideoFrameCallback" in HTMLVideoElement.prototype, inAndroidApp: !!window.AndroidBridge, jsHeap: mem };
+}
+
+function recorderSupport() {
+  const types = {}; for (const m of APP_MIMES) types[m] = typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m);
+  return { available: typeof MediaRecorder !== "undefined", types, chosenByApp: APP_MIMES.find(m => types[m]) || "" };
+}
+
+// Opens the rear camera with the app's constraints, reports what was delivered, and counts frames for `seconds` without reading any pixel.
+async function cameraRun(label, ideal, seconds) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: ideal } } });
+  const track = stream.getVideoTracks()[0], s = track.getSettings(), c = track.getCapabilities ? track.getCapabilities() : {};
+  const v = document.getElementById("v"); v.srcObject = stream; await v.play();
+  const stamps = []; let frames = 0, presented0 = null, presented1 = null, use = typeof v.requestVideoFrameCallback === "function";
+  const t0 = performance.now();
+  if (use) {
+    await new Promise(res => {
+      const cb = (now, md) => { frames++; stamps.push(now); if (presented0 === null) presented0 = md.presentedFrames; presented1 = md.presentedFrames;
+        if (performance.now() - t0 < seconds * 1000) v.requestVideoFrameCallback(cb); else res(); };
+      v.requestVideoFrameCallback(cb);
+    });
+  } else { await sleep(seconds * 1000); }
+  const dur = (performance.now() - t0) / 1000;
+  const gaps = []; for (let i = 1; i < stamps.length; i++) gaps.push(stamps[i] - stamps[i - 1]);
+  const res = { requestedFps: ideal, delivered: { width: s.width, height: s.height, frameRate: s.frameRate ?? null, facingMode: s.facingMode ?? null },
+    capabilities: { width: c.width || null, height: c.height || null, frameRate: c.frameRate || null },
+    method: use ? "requestVideoFrameCallback" : "none", seconds: r2(dur), frameCallbacks: frames,
+    measuredFps: use ? r2(frames / dur) : null, frameGapMs: { median: r2(med(gaps)), p95: r2(pctl(gaps, 0.95)), max: r2(Math.max(0, ...gaps)) },
+    meets720p30: (s.width >= 1280 && s.height >= 720) || (s.width >= 720 && s.height >= 1280) ? (use ? frames / dur >= 28.5 : null) : false };
+  res._stream = stream; return res;
+}
+
+// Records 2 s per supported container to find out what the recorder really produces, then throws the data away.
+async function recorderTrial(stream, mime) {
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => { rec.onstop = r; });
+  rec.start(); await sleep(2000); rec.stop(); await done;
+  const blob = new Blob(chunks), head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const ascii = [...head.slice(4, 12)].map(b => String.fromCharCode(b)).join("");
+  const container = ascii.startsWith("ftyp") ? "mp4 (" + ascii.slice(4, 8).trim() + ")" : (head[0] === 0x1A && head[1] === 0x45 && head[2] === 0xDF && head[3] === 0xA3 ? "webm" : "unknown");
+  return { mime, recorderMimeType: rec.mimeType, container, bytes: blob.size, kbpsMeasured: Math.round(blob.size * 8 / 2 / 1000) };
+}
+
+async function storage() {
+  const out = {};
+  out.estimate = await guard(async () => { const e = await navigator.storage.estimate(); return { quotaMB: Math.round(e.quota / 1048576), usageMB: Math.round(e.usage / 1048576) }; });
+  out.persisted = await guard(() => navigator.storage.persisted());
+  // localStorage: how many characters can be written before the browser refuses (shared with the app, so only our own keys are touched)
+  out.localStorage = await guard(async () => {
+    const chunk = "x".repeat(262144); let n = 0, ok = true;
+    try { for (; n < 40; n++) localStorage.setItem("__probe_" + n, chunk); } catch (e) { ok = false; }
+    const chars = n * 262144; for (let i = 0; i <= n; i++) localStorage.removeItem("__probe_" + i);
+    return { writableChars: chars, reachedCapOf10M: ok, appStateChars: (localStorage.getItem("sai_ios_state_v5") || "").length };
+  });
+  out.indexedDB = await guard(async () => {
+    const t0 = performance.now();
+    const db = await new Promise((res, rej) => { const q = indexedDB.open("probe_db", 1); q.onupgradeneeded = () => q.result.createObjectStore("b"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    const blob = new Blob([new Uint8Array(2 * 1048576)]);
+    for (let i = 0; i < 3; i++) await new Promise((res, rej) => { const tx = db.transaction("b", "readwrite"); tx.objectStore("b").put(blob, "k" + i); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    const wrote = performance.now() - t0; db.close();
+    await new Promise(res => { const d = indexedDB.deleteDatabase("probe_db"); d.onsuccess = d.onerror = d.onblocked = res; });
+    return { wrote3x2MB_ms: Math.round(wrote) };
+  });
+  return out;
+}
+
+// Times the same pose model the app uses, from the bundled files only (no CDN), on a blank canvas.
+async function poseTiming() {
+  const base = new URL("vendor/mediapipe/", location.href).href;
+  let vision; try { vision = await import(base + "vision_bundle.mjs"); } catch (e) { return { available: false, error: String(e.message || e) }; }
+  const fileset = await vision.FilesetResolver.forVisionTasks(base + "wasm");
+  const mk = (model, delegate) => ({ baseOptions: { modelAssetPath: base + model, delegate }, runningMode: "VIDEO", numPoses: 2,
+    minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55, outputSegmentationMasks: true });
+  const tries = [["pose_landmarker_full.task", "GPU"], ["pose_landmarker_lite.task", "GPU"], ["pose_landmarker_lite.task", "CPU"]], log = [];
+  for (const [model, delegate] of tries) {
+    const t0 = performance.now(); let lm;
+    try { lm = await vision.PoseLandmarker.createFromOptions(fileset, mk(model, delegate)); } catch (e) { log.push({ model, delegate, failed: String(e.message || e).slice(0, 120) }); continue; }
+    const loadMs = performance.now() - t0, cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
+    const g = cv.getContext("2d"); g.fillStyle = "#888"; g.fillRect(0, 0, 720, 1280);
+    const times = []; let ts = 1000;
+    for (let i = 0; i < 33; i++) { const a = performance.now(); lm.detectForVideo(cv, ts += 33); if (i >= 3) times.push(performance.now() - a); }
+    try { lm.close(); } catch (e) {}
+    log.push({ model, delegate, loadMs: Math.round(loadMs), msPerFrameMedian: r2(med(times)), msPerFrameP95: r2(pctl(times, 0.95)) });
+    return { available: true, usedFirst: { model, delegate }, attempts: log };
+  }
+  return { available: true, usedFirst: null, attempts: log };
+}
+
+async function run() {
+  document.getElementById("go").disabled = true;
+  const out = { schema: 1, probe: "battery-test device probe", when: new Date().toISOString() };
+  status("environment…"); out.environment = await guard(environment);
+  out.recorder = recorderSupport();
+  status("camera…"); out.camera = {};
+  let lastStream = null;
+  for (const [label, fps] of [["fps30", 30], ["fps60", 60]]) {
+    status("camera " + fps + " fps (5 s)…");
+    const r = await guard(() => cameraRun(label, fps, 5));
+    if (r._stream) { lastStream = r._stream; delete r._stream; }
+    out.camera[label] = r;
+    if (label === "fps30" && r.delivered && lastStream && out.recorder.available) {
+      out.recorder.trials = [];
+      const mimes = APP_MIMES.filter(m => out.recorder.types[m]).slice(0, 3);
+      for (const m of mimes) { status("recorder " + m + "…"); out.recorder.trials.push(await guard(() => recorderTrial(lastStream, m))); }
+    }
+    if (label === "fps30" && lastStream) { lastStream.getTracks().forEach(t => t.stop()); lastStream = null; }
+  }
+  if (lastStream) lastStream.getTracks().forEach(t => t.stop());
+  status("storage…"); out.storage = await storage();
+  status("pose model (blank image)…"); out.pose = await guard(poseTiming);
+  status("done");
+  const json = JSON.stringify(out, null, 1); outEl.textContent = json;
+  // The log lines are what tools/probe/run_probe.sh collects from `adb logcat`.
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(out)))), parts = Math.ceil(b64.length / 2000);
+  for (let i = 0; i < parts; i++) console.log("PROBE_B64 " + (i + 1) + "/" + parts + " " + b64.slice(i * 2000, (i + 1) * 2000));
+  console.log("PROBE_DONE");
+  window.__probe = out; window.__probe_done = true;
+  document.getElementById("go").disabled = false;
+}
+document.getElementById("go").onclick = () => run();
+if (window.AndroidBridge || new URLSearchParams(location.search).has("auto")) setTimeout(run, 800);
+</script>
+</body>
+</html>
