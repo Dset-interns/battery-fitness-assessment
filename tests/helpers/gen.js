@@ -1,0 +1,91 @@
+// Synthetic data with a known true answer. No camera, no footage, no person: only numbers shaped like what the capture loop records.
+
+// Small deterministic pseudo-random generator, so every run sees the same noise.
+export function rng(seed = 7) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; }
+
+/**
+ * Frames as the motion analysers read them: { t (ms), e (motion energy), n (changed cells), cx (0..1 or null), gm (global motion) }.
+ * `at(tSec)` returns { cx, active } for the athlete: active frames carry energy well above the noise floor.
+ */
+export function motionFrames({ fps = 30, seconds, at, seed = 3 }) {
+  const r = rng(seed), out = [], dt = 1000 / fps, N = Math.round(seconds * fps);
+  for (let i = 0; i < N; i++) {
+    const tSec = (i * dt) / 1000, s = at(tSec);
+    out.push({
+      t: i * dt,
+      e: s.active ? 0.012 + 0.002 * r() : 0.0001 + 0.00003 * r(),
+      n: s.active ? 60 : (s.cx == null ? 0 : 2),
+      cx: s.cx,
+      gm: 1 + 0.2 * r(),
+    });
+  }
+  return out;
+}
+
+/** A runner who stands still on the start line, then moves from startX to finishX in `T` seconds starting at t0. */
+export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
+  return tSec => {
+    if (tSec < t0) return { cx: startX, active: false };
+    const u = Math.min(1, (tSec - t0) / T);
+    return { cx: startX + (finishX - startX) * u, active: tSec < t0 + T + 0.3 };
+  };
+}
+
+/** Four runs of the shuttle, `leg` seconds each: out to the far line, back, out, back. p=0 start line, p=1 far line. */
+export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7 }) {
+  return tSec => {
+    if (tSec < t0) return { cx: startX, active: false };
+    const k = (tSec - t0) / leg, run = Math.floor(k), u = k - run;
+    if (run >= 4) return { cx: startX, active: false };
+    const p = run % 2 === 0 ? u : 1 - u;
+    return { cx: startX + (finishX - startX) * p, active: true };
+  };
+}
+
+/** One fixed phone watching a line at X=0.5. The athlete is only in view for ~4 s around each pass of the line. */
+export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
+  return tSec => {
+    const dep = tSec - t0;
+    if (dep < 0) return { cx: 0.42, active: false };
+    if (dep < 1.5) return { cx: 0.42 + 0.16 * (dep / 1.5), active: true };         // departure: crosses the line within 8 s, dropped
+    const k = Math.round(dep / lapSeconds), d = dep - k * lapSeconds;               // k-th pass of the line
+    if (k >= 1 && Math.abs(d) <= 2) return { cx: X + 0.15 * (d / 2), active: true };
+    return { cx: null, active: false };
+  };
+}
+
+/**
+ * Sit-up frames as the live loop records them (the result of evalSitUps plus a time). One rep every `period` s:
+ * flat on the back, curl up, back down. `fouls` switches a rule off for every rep.
+ */
+export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8, torsoHi = 62, hipTop = 70, knee = 80, wrist = 0.4,
+  elbowKneeTop = 0.4, noise = 0, seed = 11, startAt = 0, wOf = null }) {
+  const r = rng(seed), out = [], dt = 1000 / fps, N = Math.round(seconds * fps);
+  for (let i = 0; i < N; i++) {
+    const tMs = i * dt, tSec = tMs / 1000;
+    const ph = tSec < startAt ? 0 : (((tSec - startAt) % period) / period), w = wOf ? wOf(tSec) : 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);   // 0 flat .. 1 curled
+    out.push({
+      postureOk: true, t: tMs,
+      torsoDeg: torsoLo + (torsoHi - torsoLo) * w + noise * r(), hipDeg: 130 - (130 - hipTop) * w + noise * r(),
+      kneeDeg: knee, kneeBentOk: knee <= 100, kneeApexRiseRatio: 0.3,
+      isSupineFlat: w < 0.05, isCurledUp: w > 0.95,
+      elbowKnee: 0.9 - (0.9 - elbowKneeTop) * w, elbowY: 600 - 250 * w, torsoPx: 300, wristEar: wrist,
+      shX: 100, shY: 500, hipX: 260, hipY: 520, knX: 320, knY: 420, anX: 380, anY: 540,
+    });
+  }
+  return out;
+}
+
+/** 33 pose landmarks (normalised); only the listed [index, x, y] points are visible. y grows downward. */
+export function pose(points) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.05 }));
+  for (const [i, x, y] of points) lm[i] = { x, y, visibility: 0.95 };
+  return lm;
+}
+// Left-side chain: 11 shoulder, 13 elbow, 15 wrist, 7 ear, 23 hip, 25 knee, 27 ankle.
+export const LYING_FLAT = [[11, .22, .66], [23, .40, .66], [25, .52, .54], [27, .60, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+export const CURLED_UP = [[11, .34, .50], [23, .40, .62], [25, .52, .52], [27, .60, .66], [13, .44, .52], [15, .38, .44], [7, .30, .46]];
+export const STANDING = [[11, .50, .28], [23, .50, .52], [25, .50, .70], [27, .50, .88], [13, .50, .38], [15, .50, .46], [7, .50, .22]];
+export const SITTING_LEGS_OUT = [[11, .30, .40], [23, .32, .62], [25, .55, .62], [27, .78, .62], [13, .36, .50], [15, .40, .44], [7, .28, .34]];
+export const LYING_LEGS_STRAIGHT = [[11, .22, .66], [23, .42, .66], [25, .62, .66], [27, .82, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, .52], [27, .66, .60], [13, .66, .30], [15, .66, .26], [7, .66, .14]];
