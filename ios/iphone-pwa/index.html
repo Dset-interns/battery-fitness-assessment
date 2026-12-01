@@ -492,6 +492,8 @@ body.cam .rotate{display:none!important}
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds } from "./src/protocol/limits.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
+    import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
+    import { torsoMidX, pickAthleteByMotion, wantPose, finishNote } from "./src/measure/sprintFinish.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
@@ -2460,14 +2462,16 @@ body.cam .rotate{display:none!important}
         if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the start line. The athlete stands still behind the start line, then runs after recording begins. Keep the start line in view.", "शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"));
         if (an.err === "nofinish") return R(t("Finish line not crossed", "फ़िनिश रेखा पार नहीं हुई"), t("The athlete's torso was not seen reaching the finish line. Keep the finish line in view and record until the athlete is past it.", "एथलीट का धड़ फ़िनिश रेखा तक पहुँचता नहीं दिखा। फ़िनिश रेखा फ्रेम में रखें और एथलीट के पार जाने तक रिकॉर्ड करें।"));
         if (an.time < 2.5 || an.time > 20) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${an.time.toFixed(2)} s. Check that the two lines are 30 m apart and that only the athlete moved.`, `मापा गया समय ${an.time.toFixed(2)} s था। जाँचें कि दोनों रेखाएँ 30 मीटर दूर हैं और केवल एथलीट हिला।`));
-        const cam = camMove(ok), good = an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
+        // The clock stops at the torso midpoint (C48). Without a pose reading at the line the motion centre stands in and the result is capped at amber.
+        const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
-          method: `AI motion timing · first movement → torso at the finish line · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
-          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · ${an.i1 - an.s0 + 1} frames · ${an.gaps} tracking gaps · start signal ${an.ratio.toFixed(1)}× noise${handNote(cam)}`, valid: true }]
+          method: `AI motion timing · first movement → ${an.finishSource === "pose" ? "torso at the finish line" : "motion centre at the finish line (torso not read)"} · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
+          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · ${an.i1 - an.s0 + 1} frames · ${an.gaps} tracking gaps · start signal ${an.ratio.toFixed(1)}× noise${handNote(cam)}`, valid: true },
+            { label: "Finish", detail: finishNote(an), valid: an.finishSource === "pose" }]
         };
       }
 
@@ -2487,8 +2491,9 @@ body.cam .rotate{display:none!important}
           unit: "s",
           legs: an.legs.map(x => Number(x.toFixed(2))),       // the four runs, each ending at the turn (the last at the start line)
           confidence: "AMBER", // touching the lines cannot be verified from video
-          method: `AI motion timing · first movement → torso over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame${handNote(camMove(ok))}`,
-          audit: [{ label: "Timing", detail: `Total ${an.time.toFixed(2)} s · legs ${an.legs.map(x => x.toFixed(2)).join(" + ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
+          method: `AI motion timing · first movement → ${an.finishSource === "pose" ? "torso" : "motion centre"} over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame${handNote(camMove(ok))}`,
+          audit: [{ label: "Timing", detail: `Total ${an.time.toFixed(2)} s · legs ${an.legs.map(x => x.toFixed(2)).join(" + ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true },
+            { label: "Finish", detail: finishNote(an), valid: an.finishSource === "pose" }]
         };
       }
 
@@ -3195,8 +3200,6 @@ body.cam .rotate{display:none!important}
     // vertical line of the finish line. A fixed phone sees both lines. Per frame we measure how many pixels changed
     // against the previous frame and where they are, so no pose model is needed at 20 m range, and the result does not
     // depend on a scale: the two lines the coach taps define the course.
-    const SPR_W = 256;
-    let _sprCv = null;
     // The reference frame saved with a test's lines: a gray picture, stored once when the lines are tapped.
     function trackRefSave(key, f) {
       try { let s = ""; for (let i = 0; i < f.g.length; i += 8192) s += String.fromCharCode.apply(null, f.g.subarray(i, i + 8192));
@@ -3207,86 +3210,6 @@ body.cam .rotate{display:none!important}
         const bin = atob(o.d), g = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) g[i] = bin.charCodeAt(i); return { g, w, h }; } catch (e) { return null; }
     }
     function trackRefDrop(key) { try { localStorage.removeItem("sai_trackref_" + key); } catch (e) { } }
-    function sprGray(video, wd) {
-      const W = video.videoWidth || video.width, H = video.videoHeight || video.height, w = wd || SPR_W, h = Math.max(8, Math.round(w * H / W));
-      if (!_sprCv || _sprCv.width !== w || _sprCv.height !== h) { _sprCv = document.createElement("canvas"); _sprCv.width = w; _sprCv.height = h; _sprCv._c = _sprCv.getContext("2d", { willReadFrequently: true }); }
-      _sprCv._c.drawImage(video, 0, 0, w, h);
-      const d = _sprCv._c.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
-      for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-      return { g, w, h };
-    }
-    // ---- Camera motion ----------------------------------------------------------------------------------------------
-    // These tests look for what moves in the picture. A phone held in the hand makes the whole picture move. The shift of each
-    // frame against a reference frame is found from row and column brightness profiles (eight bands per axis, and the median of
-    // the bands, so a runner covering one or two bands does not fool it). The frame is aligned before it is compared, and positions are
-    // reported in the reference frame's coordinates, so the lines the coach tapped stay on the ground where they were tapped.
-    function sprBands(f) {
-      if (f._bands) return f._bands;
-      const { g, w, h } = f, B = 8, hz = [], vt = [], hc = new Array(B).fill(0), vc = new Array(B).fill(0);
-      for (let k = 0; k < B; k++) { hz.push(new Float32Array(w)); vt.push(new Float32Array(h)); }
-      for (let y = 0; y < h; y++) hc[Math.min(B - 1, (y * B / h) | 0)]++;
-      for (let x = 0; x < w; x++) vc[Math.min(B - 1, (x * B / w) | 0)]++;
-      for (let y = 0; y < h; y++) {
-        const hb = hz[Math.min(B - 1, (y * B / h) | 0)], row = y * w;
-        for (let x = 0; x < w; x++) { const v = g[row + x]; hb[x] += v; vt[Math.min(B - 1, (x * B / w) | 0)][y] += v; }
-      }
-      const norm = (arr, cnt) => { let m = 0; for (let i = 0; i < arr.length; i++) { arr[i] /= cnt || 1; m += arr[i]; } m /= arr.length; for (let i = 0; i < arr.length; i++) arr[i] -= m; };   // zero mean: a change of exposure does not move the match
-      hz.forEach((a, k) => norm(a, hc[k])); vt.forEach((a, k) => norm(a, vc[k]));
-      return (f._bands = { hz, vt });
-    }
-    // Shift of `cur` against `ref` in analysis pixels (to a fraction of a pixel), such that cur(x) is about ref(x - shift). Zero when the scene has too little texture.
-    function sprShift(ref, cur, S) {
-      S = S || Math.round(cur.w * 0.09);
-      const A = sprBands(ref), B = sprBands(cur);
-      const axis = (pa, pb) => {
-        const votes = [];
-        for (let k = 0; k < pa.length; k++) {
-          const a = pa[k], b = pb[k], n = a.length, Sk = Math.min(S, (n >> 1) - 1);
-          let best = 0, bc = Infinity, c0 = 0; const cs = new Float32Array(2 * Sk + 1);
-          for (let s = -Sk; s <= Sk; s++) {
-            const lo = s > 0 ? s : 0, hi = s < 0 ? n + s : n; let c = 0;
-            for (let x = lo; x < hi; x++) c += Math.abs(b[x] - a[x - s]);
-            c = c / (hi - lo) + 0.004 * Math.abs(s); cs[s + Sk] = c;
-            if (s === 0) c0 = c;
-            if (c < bc) { bc = c; best = s; }
-          }
-          if (c0 - bc > 0.25) {
-            let sub = 0;                                   // a fraction of a pixel, from the parabola through the neighbours of the best shift
-            if (best > -Sk && best < Sk) { const l = cs[best + Sk - 1], r = cs[best + Sk + 1], den = l - 2 * bc + r; if (den > 1e-6) sub = Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / den)); }
-            votes.push(best + sub);
-          }
-        }
-        return votes.length >= 3 ? { v: median(votes), ok: true } : { v: 0, ok: false };
-      };
-      const ax = axis(A.hz, B.hz), ay = axis(A.vt, B.vt);
-      return { x: ax.v, y: ay.v, okx: ax.ok, oky: ay.ok };
-    }
-    // Brightness of a gray frame at a fractional position (bilinear); NaN outside the picture.
-    function sprAt(g, w, h, x, y) {
-      if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return NaN;
-      const ix = x | 0, iy = y | 0, fx = x - ix, fy = y - iy, i = iy * w + ix, jx = ix + 1 < w ? 1 : 0, jy = iy + 1 < h ? w : 0;
-      return (g[i] * (1 - fx) + g[i + jx] * fx) * (1 - fy) + (g[i + jy] * (1 - fx) + g[i + jy + jx] * fx) * fy;
-    }
-    // prev, cur: gray frames. ref (optional): the reference frame; when given, cur is aligned to it first.
-    // Returns the share of pixels that changed (e), where (cx, in the reference frame's 0..1 coordinates) and the mean change (gm).
-    function sprMotion(prev, cur, thr = 22, ref = null) {
-      if (!prev || prev.w !== cur.w || prev.h !== cur.h) return null;
-      const { w, h } = cur, a = prev.g, b = cur.g;
-      if (!cur.G) cur.G = (ref && ref.w === w && ref.h === h) ? sprShift(ref, cur) : { x: 0, y: 0 };
-      const pg = prev.G || { x: 0, y: 0 }, dx = cur.G.x - pg.x, dy = cur.G.y - pg.y, still = dx === 0 && dy === 0;
-      let cnt = 0, sx = 0, tot = 0, n = 0;
-      // The previous frame is brought to the position of this one (interpolated to a fraction of a pixel) before the two are compared.
-      for (let y = 0; y < h; y++) {
-        const rc = y * w, py = y - dy;
-        for (let x = 0; x < w; x++) {
-          const v = still ? a[rc + x] : sprAt(a, w, h, x - dx, py);
-          if (v !== v) continue;
-          const u = b[rc + x], d = u > v ? u - v : v - u; tot += d; n++; if (d > thr) { cnt++; sx += x; }
-        }
-      }
-      if (!n) return null;
-      return { e: cnt / n, n: cnt, cx: cnt >= 4 ? ((sx / cnt) - cur.G.x) / w : null, gm: tot / n, gx: cur.G.x / w, gy: cur.G.y / w };
-    }
     const handNote = cam => cam > HANDHELD_PCT ? ` · hand-held: the camera moved ${cam.toFixed(1)}% of the frame, so the time can be off by a few tenths of a second` : "";
     // ---- Medicine ball throw: where the ball first lands, read against a marker of known distance -----------------
     // A fixed phone sees the throw line and the lane. The coach taps the throw line and a marker on the ground; the
@@ -3949,6 +3872,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
       const trackL = () => (state.trackLines || {})[test.key];
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
+      const torsoFinish = test.key === "sprint_30m" || test.key === "shuttle_run";   // the finish is read from the torso with the pose (C48)
+      let poseForFinish = false;   // the pose model is loaded and may be read near the finish line
+      let shuttleLengths = 0;      // shuttle: lengths seen so far, from the live analysis (the pose is read only on the last run)
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
@@ -4548,7 +4474,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (token === captureToken && state.route === "capture") render();
           return;
         }
-        if (isSprint) { hudFps.textContent = t("Motion timing ready", "मोशन टाइमिंग तैयार"); schedule(); return; }
+        if (isSprint) {
+          hudFps.textContent = t("Motion timing ready", "मोशन टाइमिंग तैयार");
+          // The 30 m run and the shuttle stop the clock when the torso crosses the line (C48): the pose model is loaded in the background and
+          // read only near the finish. Without it the timing still works from the motion alone and is rated amber with the reason.
+          if (torsoFinish) ensureMediaPipeLoaded().then(() => { poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
+          schedule(); return;
+        }
         try {
           await ensureMediaPipeLoaded();
           hudFps.textContent = t("Pose AI ready", "पोज़ AI तैयार");
@@ -4884,6 +4816,29 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         hudLive.textContent = ev.reason;
       }
 
+      // The torso midpoint of the athlete on the current video frame, in the reference frame's 0..1 coordinates (the same as the motion centre
+      // and the lines), or null when the pose model found no usable torso. The athlete is the person nearest the motion.
+      let poseFrameWarned = false;
+      function readTorsoX(cx, cur, now) {
+        const tsMs = Math.max(lastMpTimestampMs + 1, Math.round(now));
+        lastMpTimestampMs = tsMs;
+        let res = null;
+        try {
+          const t0 = performance.now();
+          res = poseLandmarker.detectForVideo(videoEl, tsMs);
+          const ms = performance.now() - t0; poseMsAvg = poseMsAvg === null ? ms : 0.9 * poseMsAvg + 0.1 * ms;
+        } catch (err) {
+          if (!poseFrameWarned) { poseFrameWarned = true; logEvent("warn", "POSE_FINISH_FRAME_FAILED", { message: String(err && err.message) }); }
+          return null;
+        }
+        if (!res) return null;
+        for (const m of res.segmentationMasks || []) { try { m.close(); } catch (err) { logEvent("warn", "POSE_MASK_CLOSE_FAILED", { message: String(err && err.message) }); } }
+        const people = res.landmarks || [], i = pickAthleteByMotion(people, cx);
+        if (i < 0) return null;
+        const x = torsoMidX(people[i]);
+        return x == null ? null : x - (cur.G ? cur.G.x / cur.w : 0);
+      }
+
       function onFrame(nowArg, meta) {
         if (token !== captureToken) return;
         const now = performance.now();
@@ -4922,7 +4877,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               drawSprintLines(W, H, null);
             } else {
               const f = sprMotion(sprintPrev, cur, 22, sprRef); sprintPrev = cur;
-              if (f && isRecording) recordedFrames.push({ postureOk: true, t: ft, ...f });
+              if (f && isRecording) {
+                const rec = { postureOk: true, t: ft, ...f };
+                // Near the finish line the pose is read on this frame too, so the clock can stop at the torso (C48). Elsewhere no pose is run.
+                if (torsoFinish && poseForFinish && linesOk() && (!isShuttle || shuttleLengths >= 3)) {
+                  const L = trackL(), lineX = isShuttle ? L.startX : L.finishX, dir = Math.sign(isShuttle ? L.startX - L.finishX : L.finishX - L.startX);
+                  if (wantPose(recordedFrames, lineX, dir)) { const tx = readTorsoX(f.cx, cur, now); if (tx != null) rec.tx = tx; }
+                }
+                recordedFrames.push(rec);
+              }
               drawSprintLines(W, H, f && f.cx);
             }
             if (now - sprintLastHud > 400) {
@@ -5114,7 +5077,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recStartedAt = performance.now();
           captureElapsed = 0;
           let validSec = 0;
-          recordedFrames.length = 0;
+          recordedFrames.length = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           startRecorder();
           btnRec.disabled = true;
@@ -5134,6 +5097,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             if (isSprint && recordedFrames.length > 20 && (!isEndurance || captureElapsed % 3 === 0)) {
               const an = (isBall ? ballAnalyze : isEndurance ? enduranceAnalyze : isShuttle ? shuttleAnalyze : sprintAnalyze)(recordedFrames, trackL());
               if (isEndurance) enduranceLive = an;
+              if (isShuttle) shuttleLengths = an.err === "turns" ? an.lengths : an.err ? 0 : 4;
               const doneT = an && (an.finishT || an.landT);
               if (doneT && captureElapsed >= test.minSec && recordedFrames[recordedFrames.length - 1].t - doneT > (isEndurance ? 2500 : isBall ? 3000 : 1500)) { finishRecording(); return; }
             }

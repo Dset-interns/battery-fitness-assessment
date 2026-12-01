@@ -896,17 +896,18 @@
   "text": "Sprint start is whenever body movement starts; sprint end is when the torso reaches the vertical line of the finish line.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3286",
-   "ios/iphone-pwa/index.html:3312"
+   "ios/iphone-pwa/src/measure/sprintFinish.js",
+   "ios/iphone-pwa/src/measure/motionTiming.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "30 m run (sprintAnalyze) on a runner with a known time",
-   "to within a few frames",
-   "reports no start when nothing moves near the start line",
-   "reports no finish when the runner never reaches the line"
+   "sprintFinish",
+   "stops the clock when the torso crosses the line",
+   "falls back to the motion time with a reason when the pose was never read",
+   "is within a frame of the truth for any speed"
   ],
-  "status": "Done",
-  "evidence": "Start is the first movement above the noise floor near the start line (walked back to onset); end is the interpolated crossing of the finish line by the body's motion centre, which stands in for the torso. Tested on synthetic runners only; not compared with gates on real footage.",
+  "status": "Partly",
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that.",
   "see": [
    "R-C19",
    "R-C20"
@@ -2302,15 +2303,18 @@
   "text": "Timing ends when the athlete's torso reaches the vertical line of the finish line.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3312",
-   "ios/iphone-pwa/index.html:3315"
+   "ios/iphone-pwa/src/measure/sprintFinish.js",
+   "ios/iphone-pwa/src/measure/motionTiming.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "30 m run (sprintAnalyze) on a runner with a known time",
-   "reports no finish when the runner never reaches the line"
+   "sprintFinish",
+   "stops the clock when the torso crosses the line",
+   "falls back to the motion time with a reason when the pose was never read",
+   "is within a frame of the truth for any speed"
   ],
   "status": "Partly",
-  "evidence": "The clock stops when the motion centre of the moving pixels crosses the finish line, not the torso; tested on synthetic runners only."
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
  },
  {
   "id": "K-7.9",
@@ -6202,15 +6206,18 @@
   "text": "30 m sprint is timed from first movement to the torso at the line (C48).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3312"
+   "ios/iphone-pwa/src/measure/sprintFinish.js",
+   "ios/iphone-pwa/src/measure/motionTiming.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "pinned value for the 5.0 s case",
-   "reports no start when nothing moves near the start line",
-   "reports no finish when the runner never reaches the line"
+   "sprintFinish",
+   "stops the clock when the torso crosses the line",
+   "falls back to the motion time with a reason when the pose was never read",
+   "is within a frame of the truth for any speed"
   ],
-  "status": "Done",
-  "evidence": "Frame-difference analysis starts at first movement and stops when the torso crosses the finish line; the known-answer test passes within a few frames; synthetic runner only."
+  "status": "Partly",
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
  },
  {
   "id": "U-AI.22",
@@ -7664,7 +7671,7 @@
   "text": "The app launches in under 3 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5642",
+   "ios/iphone-pwa/index.html:5616",
    "ios/iphone-pwa/sw.js:12"
   ],
   "tests": [],
@@ -9322,7 +9329,7 @@
   "text": "Budget: launch under 3 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5642"
+   "ios/iphone-pwa/index.html:5616"
   ],
   "tests": [],
   "status": "Missing",
@@ -9864,7 +9871,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/index.html:5633",
+   "ios/iphone-pwa/index.html:5312",
    "ios/iphone-pwa/index.html:3515"
   ],
   "tests": [

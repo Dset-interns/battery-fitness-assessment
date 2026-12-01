@@ -7,6 +7,7 @@
 //
 // Moved unchanged from ios/iphone-pwa/index.html (task A1).
 import { median } from "../core/numeric.js";
+import { refineFinish } from "./sprintFinish.js";
 
 // How much the camera moved during the recording, as the spread of the per-frame shift, in per cent of the frame width.
 // A phone on a stand gives about 0; a phone held in the hand gives a few tenths of a per cent or more.
@@ -53,10 +54,12 @@ export function sprintAnalyze(fr, L) {
   }
   if (i1 < 0) return { err: "nofinish", frameMs, shake, s0, i0 };
   const cp = c(prev), ci = c(i1), frac = Math.min(1, Math.max(0, (L.finishX - cp) / (ci - cp || 1e-9)));
-  const finishT = fr[prev].t + frac * (fr[i1].t - fr[prev].t), startT = fr[s0].t;
+  const motionFinishT = fr[prev].t + frac * (fr[i1].t - fr[prev].t), startT = fr[s0].t;
+  const R = refineFinish(fr, L.finishX, dir, motionFinishT), finishT = R.finishT;       // the torso crossing, when the pose was read there (C48)
   let gaps = 0; for (let i = s0; i <= i1; i++) if (fr[i].n < 4) gaps++;
   let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
-  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, gaps, shake, ratio: peak / hi, s0, i0, i1 };
+  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, gaps, shake, ratio: peak / hi, s0, i0, i1,
+    finishSource: R.source, finishReason: R.reason, finishDeltaMs: R.deltaMs, poseFrames: R.poseFrames, motionFinishT };
 }
 // 4 x 10 m shuttle: start line (startX) and far line (finishX). Out, back, out, back over the start line (KHOJ Test 8).
 // p = 0 at the start line and 1 at the far line. The athlete is followed by the motion centre. The course is covered four times;
@@ -95,9 +98,13 @@ export function shuttleAnalyze(fr, L) {
   if (finishT == null) return { err: "turns", frameMs, shake, lengths: [0, 1, 1, 2, 2, 3, 3, 4][phase] };
   const startT = fr[s0].t;
   let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
+  // The clock stops when the torso crosses the start line on the last run: the pose refines that one crossing, as in the 30 m run.
+  const R = refineFinish(fr, L.startX, Math.sign(L.startX - L.finishX), finishT), motionFinishT = finishT;
+  finishT = R.finishT;
   const edges = [startT, ...marks, finishT];
   const legs = edges.slice(1).map((e, k) => (e - edges[k]) / 1000);
-  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, legs, splits: edges.slice(1).map(e => (e - startT) / 1000) };
+  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, legs, splits: edges.slice(1).map(e => (e - startT) / 1000),
+    finishSource: R.source, finishReason: R.reason, finishDeltaMs: R.deltaMs, poseFrames: R.poseFrames, motionFinishT };
 }
 // 800 m endurance run: one line (start and finish) seen by a fixed phone, laps of 400 m (2) or 200 m (4).
 // The athlete is tracked by the motion centre, and each pass of the line in the running direction is a crossing.

@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sprint check harness</title>
+<!-- Local only. Reads a video file frame by frame, runs the app's own motion functions and (near the finish line) the pose model, and hands back
+     numbers: one record of numbers per frame. It draws nothing, saves no picture and sends nothing anywhere. -->
+<video id="v" muted playsinline preload="auto" style="display:none"></video>
+<script type="module">
+import { sprGray, sprShift, sprMotion } from "/app/src/measure/frameMotion.js";
+import { wantPose, pickAthleteByMotion, torsoMidX } from "/app/src/measure/sprintFinish.js";
+
+const v = document.getElementById("v");
+const seek = t => new Promise((res, rej) => { const ok = () => { v.removeEventListener("error", bad); res(); }, bad = () => { v.removeEventListener("seeked", ok); rej(new Error("video error")); };
+  v.addEventListener("seeked", ok, { once: true }); v.addEventListener("error", bad, { once: true }); v.currentTime = t; });
+
+async function loadPose(model) {
+  const base = "/app/vendor/mediapipe/", vision = await import(base + "vision_bundle.mjs");
+  const files = await vision.FilesetResolver.forVisionTasks(base + "wasm");
+  const bytes = new Uint8Array(await (await fetch(`/app/models/pose_landmarker_${model}.task`)).arrayBuffer());
+  let last = null;
+  for (const delegate of ["GPU", "CPU"]) {
+    try { return { lm: await vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: bytes, delegate }, runningMode: "VIDEO", numPoses: 2, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55 }), delegate }; }
+    catch (e) { last = e; }
+  }
+  throw last;
+}
+
+// opt: { fps, startX, finishX, shuttle, model (lite|full|none), poseEvery }
+window.runCheck = async opt => {
+  v.src = "/clip";
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("The video could not be opened by this browser (codec?)")); });
+  const dur = v.duration, dt = 1 / opt.fps, N = Math.floor(dur * opt.fps) - 1;
+  let pose = null, poseDelegate = null, poseMsSum = 0, poseN = 0;
+  if (opt.model !== "none") { try { const p = await loadPose(opt.model); pose = p.lm; poseDelegate = p.delegate; } catch (e) { return { error: "pose model: " + e.message }; } }
+  const lineX = opt.shuttle ? opt.startX : opt.finishX, dir = Math.sign(opt.shuttle ? opt.startX - opt.finishX : opt.finishX - opt.startX);
+  const records = []; let ref = null, prev = null, sincePose = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = i * dt; await seek(Math.min(dur - 0.001, t + dt / 2));
+    const cur = sprGray(v);
+    if (!ref || ref.w !== cur.w || ref.h !== cur.h) ref = cur;
+    cur.G = ref === cur ? { x: 0, y: 0 } : sprShift(ref, cur);
+    const f = sprMotion(prev, cur, 22, ref); prev = cur;
+    if (!f) continue;
+    const rec = { t: t * 1000, e: f.e, n: f.n, cx: f.cx, gm: f.gm, gx: f.gx, gy: f.gy };
+    // As in the app: the pose is read only when the motion says the athlete is near the line, and (as the phone's pose is slower than its camera) not on every frame.
+    if (pose && wantPose(records, lineX, dir) && (sincePose++ % opt.poseEvery === 0)) {
+      const t0 = performance.now(), res = pose.detectForVideo(v, Math.round(t * 1000) + 1);
+      poseMsSum += performance.now() - t0; poseN++;
+      for (const m of res.segmentationMasks || []) m.close();
+      const people = res.landmarks || [], k = pickAthleteByMotion(people, f.cx), x = k < 0 ? null : torsoMidX(people[k]);
+      if (x != null) rec.tx = x - cur.G.x / cur.w;
+    }
+    records.push(rec);
+  }
+  return { records, poseMs: poseN ? poseMsSum / poseN : null, poseDelegate, width: v.videoWidth, height: v.videoHeight, duration: dur };
+};
+window.harnessReady = true;
+</script>

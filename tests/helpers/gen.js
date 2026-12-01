@@ -118,3 +118,30 @@ export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec 
   }
   return out;
 }
+
+/**
+ * Puts a torso position (`tx`, 0..1 across the frame) on the frames the live loop would have run the pose on: those between `from` and
+ * `to` (ms), every `every`-th frame (the pose is slower than the camera). `torsoAt(tSec)` is the true torso x. `jitter` adds a small
+ * deterministic error. The input frames are not changed.
+ */
+export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, seed = 5 }) {
+  const r = rng(seed); let k = 0;
+  return frames.map(f => {
+    if (f.t < from || f.t > to) return f;
+    const use = k++ % every === 0;
+    return use ? { ...f, tx: torsoAt(f.t / 1000) + jitter * r() } : f;
+  });
+}
+
+/** The true torso x of a straight run: it keeps going past finishX, as a runner does (it is not clamped at the line). */
+export const linearTorso = ({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) => tSec => startX + (finishX - startX) * Math.max(0, (tSec - t0) / T);
+
+/** Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping; `lead` shifts the motion centre ahead of the torso. */
+export function overrunAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5, overrun = 0.06, lead = 0 }) {
+  const torso = linearTorso({ startX, finishX, t0, T }), dir = Math.sign(finishX - startX), stop = finishX + dir * overrun;
+  return tSec => {
+    if (tSec < t0) return { cx: startX, active: false };
+    const x = torso(tSec), over = (x - stop) * dir >= 0;
+    return { cx: (over ? stop : x) + lead, active: !over };
+  };
+}
