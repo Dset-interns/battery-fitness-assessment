@@ -1,0 +1,118 @@
+// Sit-ups end to end with a scripted skeleton. The camera is Chrome's fake camera (1280x720, 30 fps: the video-quality rule allows recording);
+// the pose comes from the test (helpers/fakePose.mjs): the app's request for the pose runtime is answered with a fake module whose detector
+// returns the scripted landmarks of a side-view synthetic figure. The app has no test hook; nothing in ios/ was changed.
+// The whole 45 s window runs (about 50 s per test).
+import { test, expect } from "../helpers/fixtures.mjs";
+import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
+import { STATE_KEY } from "../helpers/app.mjs";
+import { seedState, loadState, storedVideoSize } from "../helpers/seed.mjs";
+import { installFakePose, sitUpScenario, readInjectionLog } from "../helpers/fakePose.mjs";
+
+const { idle } = ensureFakeCameras();
+test.use({
+  permissions: ["camera"],
+  serviceWorkers: "block",      // a service worker would answer the request for the pose runtime before the test's route sees it
+  launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${idle}`, "--autoplay-policy=no-user-gesture-required"] },
+});
+test.setTimeout(150_000);
+
+const WORDS = { en: { reps: "REPS", knees: "Knees", cues: ["Ready", "Go", "Stop"] }, hi: { reps: "सिट-अप", knees: "घुटने", cues: ["तैयार", "शुरू", "रुकिए"] } };
+
+/**
+ * Plays one set from the capture screen to the saved result.
+ * @param {import("@playwright/test").Page} page
+ * @param {"en"|"hi"} lang
+ * @param {import("../helpers/fakePose.mjs").SitUpScenario} scenario
+ */
+async function playSet(page, lang, scenario) {
+  await installFakePose(page, scenario, { repsLabel: WORDS[lang].reps });
+  await loadState(page, seedState({ lang, testKey: "sit_ups" }));
+  await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
+  await expect(page.locator("#btnRecToggle")).toBeVisible();
+  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
+  await expect(page.locator("#vidQuality")).not.toContainText(/cannot record|रिकॉर्ड नहीं कर सकता/);
+  // the pose runtime is the fake one and the model verified; wait until frames are being analysed
+  await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
+  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
+  await expect(page.locator("#btnRecToggle")).toBeEnabled();
+  await expect(page.locator("#btnRecToggle")).toContainText(lang === "hi" ? /सिट-अप/ : /sit-ups/i);
+  await page.locator("#btnRecToggle").click();
+  // the set stops by itself 45 s after "go"; the capture screen is then replaced by the result
+  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 90_000 });
+}
+
+/** @param {import("@playwright/test").Page} page */
+async function storedSitUps(page) {
+  const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
+  return state.results["1:sit_ups"];
+}
+
+/**
+ * The live counter's readings, against the scripted rep ends: each reading is one more than the one before, first seen between the top of the
+ * rep and a moment after the athlete is flat again; a fouled rep adds nothing.
+ * @param {{n: number, s: number|null}[]} seen @param {import("../helpers/fakePose.mjs").SitUpScenario} sc
+ */
+function expectLiveCount(seen, sc) {
+  const clean = sc.reps.filter(r => !r.handsOff);
+  expect(seen.map(x => x.n), "the live REPS number goes 0, 1, 2, ... one step per clean rep").toEqual(clean.map((_, i) => i + 1).reduce((a, n) => [...a, n], [0]));
+  clean.forEach((r, i) => {
+    const at = /** @type {number} */ (seen[i + 1].s);
+    expect(at, `rep ${i + 1} shows up after the top of the curl`).toBeGreaterThan(r.start + r.dur * 0.7);
+    expect(at, `rep ${i + 1} shows up when the athlete is flat again`).toBeLessThan(r.start + r.dur + 0.5);
+  });
+}
+
+for (const lang of /** @type {const} */ (["en", "hi"])) {
+  test(`sit-ups: ${lang === "en" ? 10 : 7} clean reps are counted exactly, live and in the result (${lang})`, async ({ page, watch }) => {
+    const N = lang === "en" ? 10 : 7;
+    const sc = sitUpScenario({ reps: N });
+    await playSet(page, lang, sc);
+
+    const r = await storedSitUps(page);
+    expect(r.valid, "attempt accepted").toBe(true);
+    expect(r.value, "stored value = the number of clean reps").toBe(N);
+    expect(r.unit).toBe("reps");
+    expect(r.confidence, "knee angle of the figure is 75 degrees (under 90), 30 fps, 49 s clip: nothing caps it").toBe("GREEN");
+    expect(r.method).toContain(`${N}/${N} valid reps`);
+    expect(r.method, "the method text is in the language the app was in").toContain(`${WORDS[lang].knees} 75° ✓`);
+    expect(r.audit.filter((/** @type {any} */ a) => a.valid).length).toBe(N);
+    expect(r.attemptsHistory).toHaveLength(1);
+    expect(r.meta.camW).toBeGreaterThanOrEqual(1280);
+    expect(r.meta.clipSec, "the clip is longer than the 30 s minimum").toBeGreaterThan(45);
+    expect(await storedVideoSize(page, r.video.key), "the attempt's video is in the media store, whole").toBe(r.video.sizeBytes);
+
+    // what the app said and showed while it ran
+    const log = await readInjectionLog(page);
+    expect(log.cues.map(c => c.text), "ready, go, stop in the page's language").toEqual(WORDS[lang].cues);
+    expectLiveCount(log.reps, sc);
+
+    // the saved screen and the report card show the count
+    const saved = await page.evaluate(() => document.body.innerText);
+    expect(saved, "the attempt must not be rejected").not.toMatch(/ATTEMPT REJECTED|अस्वीकृत/i);
+    expect(saved).toMatch(new RegExp(`\\b${N}\\b`));
+    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || "{}"); s.route = "report"; localStorage.setItem(k, JSON.stringify(s)); }, STATE_KEY);
+    await page.reload();
+    await expect(page.locator(".recsheet")).toBeVisible();
+    const row = await page.locator(".recsheet .rec-r", { hasText: lang === "hi" ? /सिट-अप/ : /Sit-ups/i }).first().innerText();
+    expect(row, "the report row shows the count with its unit").toMatch(new RegExp(`\\b${N}\\b[\\s\\S]*(reps|रेप|सिट-अप)`));
+    expect(watch.errors).toEqual([]);
+  });
+}
+
+test("sit-ups: reps with the hands off the neck are not counted, the clean ones are (en)", async ({ page, watch }) => {
+  const sc = sitUpScenario({ reps: 10, fouls: [3, 7] });
+  await playSet(page, "en", sc);
+
+  const r = await storedSitUps(page);
+  expect(r.valid).toBe(true);
+  expect(r.value, "10 reps done, 2 with the hands off the neck: 8 count").toBe(8);
+  expect(r.confidence).toBe("GREEN");
+  expect(r.method).toContain("8/10 valid reps");
+  const fouled = r.audit.filter((/** @type {any} */ a) => !a.valid);
+  expect(fouled.map((/** @type {any} */ a) => a.label)).toEqual(["Rep #3", "Rep #7"]);
+  for (const a of fouled) expect(a.detail).toContain("Rule 2a: hands unclasped from neck/head");
+  expect(r.audit.filter((/** @type {any} */ a) => a.valid)).toHaveLength(8);
+
+  expectLiveCount((await readInjectionLog(page)).reps, sc);
+  expect(watch.errors).toEqual([]);
+});

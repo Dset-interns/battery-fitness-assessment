@@ -10154,7 +10154,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Playwright end-to-end tests exist (npm run e2e, 10 tests, both languages and both coach orders). They do not use a fake camera: the camera screens are checked by the puppeteer evidence scripts. Widen after the pilot.",
+  "evidence": "Playwright end-to-end tests (npm run e2e), both languages and both coach orders; the 30 m run through Chrome's fake camera with a synthetic clip; the camera-quality block; a kill of the page's process mid-recording; the signed declaration and the location sidecar through real recordings; and, with a test-side landmark injection that lives only under e2e/ (a fake vision_bundle.mjs served by the test; no hook in the app, proved absent from the web code and the APK by the hygiene check), sit-ups (exact count, a foul run, live count) and the vertical jump (within 1 cm of a known rise; amber without a tape reference or when not side-on). See E2E-001.",
   "manual": "docs/test-evidence/E2E-001.md"
  },
  {

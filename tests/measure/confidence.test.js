@@ -35,6 +35,10 @@ describe("what the phone does to a green result", () => {
     expect(r.audit).toEqual([{ label: "Phone limits", detail: expect.stringContaining("capped at amber"), valid: true }]);
   });
   it("the same jump at 30 fps on a good phone stays green", () => { expect(applyPhoneLimits(green, { testKey: "vertical_jump", fps: 30, tier: "high" })).toBe(green); });
+  it("a nominal 30 fps camera that measures 29.9 is a 30 fps camera: the same one-fps tolerance as the video-quality rule (found by the pose end-to-end test)", () => {
+    for (const fps of [29.9, 29.5, 29]) expect(applyPhoneLimits(green, { testKey: "vertical_jump", fps, tier: "high" }), String(fps)).toBe(green);
+    expect(applyPhoneLimits(green, { testKey: "vertical_jump", fps: 28.9, tier: "high" }).confidence).toBe("AMBER");
+  });
   it("the same jump at 30 fps on a CPU-only phone is capped for the tier", () => {
     const r = applyPhoneLimits(green, { testKey: "vertical_jump", fps: 30, tier: "low" });
     expect([r.confidence, r.method]).toEqual(["AMBER", expect.stringContaining("CPU")]);

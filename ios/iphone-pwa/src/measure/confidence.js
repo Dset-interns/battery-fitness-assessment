@@ -32,6 +32,9 @@ export const MIN_FPS_FOR_GREEN = Object.freeze({
   height: 5, sit_and_reach: 8, vertical_jump: 30, broad_jump: 30, medicine_ball_throw: 25, sprint_30m: 25, shuttle_run: 25, sit_ups: 10, endurance_run: 15,
 });
 
+/** A camera that is nominally at the needed rate measures a little under it (29.9 for 30): this much below the need is still the need. The same one-fps tolerance as the video-quality rule (FULL_FPS_FROM 29). */
+export const FPS_TOLERANCE = 1;
+
 /** The tests whose reading needs the pose model to keep up with the camera; on a CPU-only phone they are capped at amber. */
 const DYNAMIC_POSE_TESTS = Object.freeze(["vertical_jump", "broad_jump"]);
 
@@ -60,7 +63,7 @@ export function deviceTier(d) {
 export function applyPhoneLimits(result, { testKey, fps, tier }) {
   if (!result || !result.valid || result.confidence !== "GREEN") return /** @type {R} */ (result);      // null or undefined comes back as it came
   const need = /** @type {Readonly<Record<string, number|undefined>>} */ (MIN_FPS_FOR_GREEN)[testKey], reasons = [];
-  if (fps !== null && need !== undefined && fps < need) reasons.push(`frame rate ${fps.toFixed(0)} fps is under the ${need} fps this test needs for a green result`);
+  if (fps !== null && need !== undefined && fps < need - FPS_TOLERANCE) reasons.push(`frame rate ${fps.toFixed(0)} fps is under the ${need} fps this test needs for a green result`);
   if (tier === "low" && DYNAMIC_POSE_TESTS.includes(testKey)) reasons.push("this phone ran the pose model on the CPU, which is too slow to follow a jump closely");
   if (!reasons.length) return result;
   const why = `Reduced accuracy: ${reasons.join("; ")}, so the result is capped at amber`;

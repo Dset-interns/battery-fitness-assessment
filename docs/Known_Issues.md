@@ -29,3 +29,14 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 ## KI-005: Hindi wording has not been checked by a native speaker
 - **Status:** open (team task).
 - **What is seen:** the Hindi messages written for the new screens (video quality, scale reference expiry, the shuttle legs, the pilot checklist) are mine, not reviewed.
+
+## KI-006: The vertical jump without a tape reference is always amber and does not say why
+- **Status:** open (found 2 Dec by the pose end-to-end test).
+- **What is seen:** with no scale reference the jump uses the athlete's height and is rated amber; the broad jump explains this in its method text, the vertical jump does not.
+- **What we do:** the reason is to be added to the result text.
+
+## KI-007: The stored method text is in the language of the screen it was made on
+- **Status:** open (found 2 Dec). The English text of a result is therefore not stable data: a Hindi session stores Hindi words in `method` and `audit`. Reports and exports that need stable text should read the codes and numbers, not the text; the pilot CSV already exports numbers and the reject reason as written.
+
+## KI-008: The sit-up live count is drawn only on the canvas
+- **Status:** accepted. A text element with the count (an aria-live region) would help screen readers and tests; the end-to-end test reads it by matching glyphs.
