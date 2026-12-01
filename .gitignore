@@ -93,3 +93,6 @@ playwright-report/
 
 # Generated test footage (synthetic, never a person)
 .cache/
+
+.coverage
+htmlcov/
