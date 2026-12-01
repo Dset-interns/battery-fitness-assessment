@@ -6,13 +6,15 @@ PostgreSQL in production, SQLite for development.
 
 | File | What it is |
 |---|---|
-| [`openapi.json`](openapi.json) | The API contract (OpenAPI 3.1), generated from the code. Interactive docs at `/docs` when the service runs. |
-| [`schema.sql`](schema.sql) | The PostgreSQL schema, generated from `app/models.py`. |
+| [`openapi.json`](openapi.json), [`../docs/API_Spec.yaml`](../docs/API_Spec.yaml) | The API contract (OpenAPI 3.1, with the `ApiKeyAuth` security scheme and each operation's scope), generated from the code. Interactive docs at `/docs` when the service runs. |
+| [`schema.sql`](schema.sql), [`../docs/DB_Schema.sql`](../docs/DB_Schema.sql) | The PostgreSQL schema, generated from `app/models.py` (the second is a copy). |
 | `app/` | The service. `deid.py` is the de-identification gateway. |
-| `tests/` | 20 tests: sync, consent rules, result rules, de-identification, auth, media, withdrawal. |
+| `migrations/`, `alembic.ini` | The Alembic migration that creates the schema in production. |
+| `tests/` | Sync, consent rules, result rules, de-identification, auth, media, withdrawal, per-device credentials, resumable uploads, migrations and the generated contract. |
+| `mypy.ini` | Strict type checking of `app`, `scripts`, `tests` and `migrations`: `python -m mypy`. |
 | `Dockerfile`, `docker-compose.yml` | The service, and the service with PostgreSQL. |
 
-Regenerate the contract after changing the code: `python backend/scripts/export_contract.py`.
+Regenerate the contract after changing the code: `python backend/scripts/export_contract.py` (writes `openapi.json`, `docs/API_Spec.yaml`, `schema.sql` and `docs/DB_Schema.sql`; `--check` only reports whether they are out of date, and a test fails when they are).
 
 ## Two zones
 
@@ -83,6 +85,45 @@ refuses to send to a plain `http://` server from an `https://` page.
 | `BFA_RETENTION_DAYS` | 0 | Audit retention for media; the real period is SAI's SLA (rulings C14, C36). 0 keeps until purged |
 | `BFA_CORS_ORIGINS` | `*` | Restrict to the app's origin in production |
 | `BFA_MAX_BATCH_ATHLETES` | 500 | Per sync request |
+
+## Database migrations
+
+The service creates missing tables itself on start-up (`Base.metadata.create_all`), which is what the tests and
+development use. **Production creates and changes the schema with Alembic**, so a schema change is a reviewed, versioned
+step and never a side effect of a deployment:
+
+```bash
+cd backend
+export DATABASE_URL=postgresql+psycopg://user:pass@db:5432/bfa     # the same setting the service reads
+alembic upgrade head                                               # create or bring the schema up to date
+alembic current                                                    # which revision the database is at
+alembic upgrade head --sql > schema_upgrade.sql                    # or: write the SQL for a DBA to review and run
+alembic downgrade base                                             # drops every table (destroys data): rehearsal only
+```
+
+`migrations/env.py` reads the URL from the same settings as the service (`DATABASE_URL`), never from `alembic.ini`. There
+is one revision so far, `0001`, written by hand from `app/models.py`: all twelve tables (identified zone: `devices`,
+`device_keys`, `device_tokens`, `athletes`, `uploads`, `consents`, `attempts`, `results`, `media`, `sync_log`;
+de-identified zone: `deid_subjects`, `deid_results`), their indexes, unique constraints and foreign keys. Its
+`downgrade()` drops them children first.
+
+When you change `app/models.py`, add a revision (`alembic revision -m "what changed"`, then write the `op.` calls; `alembic revision
+--autogenerate` is a good first draft to check by hand) and regenerate the contract. `tests/test_migrations.py` fails if
+the models and the migration disagree (columns, types, nullability, indexes, unique constraints, foreign keys), and
+`alembic check` reports the same.
+
+**Not verified on PostgreSQL.** There is no PostgreSQL in the development environment, so the migration has been run and
+tested on SQLite only. The PostgreSQL SQL it emits (`alembic upgrade head --sql`) was compared with `schema.sql` and has the same
+columns, indexes and constraints, but run it against a scratch PostgreSQL database (`alembic upgrade head`, then `alembic
+downgrade base`, then `alembic upgrade head` again) before the first real deployment. The foreign keys and unique constraints are
+unnamed, as in the models, so PostgreSQL names them itself; name them (a `naming_convention` on `Base.metadata`) in the
+first revision that has to drop one.
+
+## Type checking
+
+`python -m mypy` (from `backend/`, configuration in `mypy.ini`) runs `--strict` over `app`, `scripts`, `tests` and `migrations`
+and must report no errors. The same check from the command line is
+`python -m mypy app scripts --strict --ignore-missing-imports`.
 
 ## Scale, and what has and has not been measured
 

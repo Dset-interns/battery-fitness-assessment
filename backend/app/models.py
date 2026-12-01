@@ -15,6 +15,7 @@ In PostgreSQL the two zones are best given separate schemas and separate databas
 from __future__ import annotations
 
 import datetime as dt
+from typing import Any, Literal
 
 from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String,
                         Text, UniqueConstraint)
@@ -37,6 +38,51 @@ class Device(Base):
     app_version: Mapped[str] = mapped_column(String(32), default="")
     first_seen: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DeviceKey(Base):
+    """The signing public key a phone registered (ECDSA P-256, held in its Android Keystore). The server verifies declarations against it."""
+    __tablename__ = "device_keys"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    public_key_raw: Mapped[str] = mapped_column(String(100))                 # base64 of the 65-byte uncompressed point
+    alias: Mapped[str] = mapped_column(String(60), default="")
+    hardware_backed: Mapped[bool] = mapped_column(Boolean, default=False)
+    registered_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    revoked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (UniqueConstraint("device_id", "public_key_raw", name="uq_device_key"),)
+
+
+class DeviceToken(Base):
+    """A per-device API token. Only its SHA-256 is stored; the token itself is shown once, when the admin issues it."""
+    __tablename__ = "device_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    token_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    label: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    revoked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Upload(Base):
+    """A resumable upload of one video or photo. The bytes arrive in order; the file is checked against the declared size and SHA-256 at the end."""
+    __tablename__ = "uploads"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    device_id: Mapped[str] = mapped_column(String(64), index=True)
+    athlete_uid: Mapped[str] = mapped_column(ForeignKey("athletes.uid", ondelete="CASCADE"), index=True)
+    test_key: Mapped[str] = mapped_column(String(32))
+    attempt_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    key: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[Literal["video", "photo"]] = mapped_column(String(10))
+    mime: Mapped[str] = mapped_column(String(60), default="")
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    offset: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[Literal["open", "complete"]] = mapped_column(String(10), default="open")           # open | complete
+    part_path: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    __table_args__ = (UniqueConstraint("athlete_uid", "key", name="uq_upload_key"),)
 
 
 class Athlete(Base):
@@ -98,11 +144,15 @@ class Attempt(Base):
     unit: Mapped[str] = mapped_column(String(10), default="")
     confidence: Mapped[str] = mapped_column(String(5))                       # GREEN | AMBER | RED
     method: Mapped[str] = mapped_column(Text, default="")
-    audit: Mapped[list] = mapped_column(JSON, default=list)                  # rule audit: fouls, rejected reps, splits
+    audit: Mapped[list[Any]] = mapped_column(JSON, default=list)                  # rule audit: fouls, rejected reps, splits
     video_key: Mapped[str | None] = mapped_column(String(120), nullable=True)
     video_duration_s: Mapped[float | None] = mapped_column(Float, nullable=True)
     video_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    declaration: Mapped[dict | None] = mapped_column(JSON, nullable=True)    # athlete and coach authenticity declaration
+    declaration: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)    # the signed declaration as received (canonical text, signature, key)
+    declaration_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)   # verified against the device's registered key; None = none sent
+    declaration_reason: Mapped[str] = mapped_column(String(60), default="")  # why it is not ok (stable code), empty when ok
+    video_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)   # the hash inside the verified declaration
+    reasons: Mapped[list[Any]] = mapped_column(JSON, default=list)                # structured reasons for an amber or red result (codes and parameters)
     received_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     athlete: Mapped[Athlete] = relationship(back_populates="attempts")
     __table_args__ = (UniqueConstraint("athlete_uid", "test_key", "attempt_id", name="uq_attempt"),
@@ -132,7 +182,7 @@ class Media(Base):
     athlete_uid: Mapped[str] = mapped_column(ForeignKey("athletes.uid", ondelete="CASCADE"), index=True)
     test_key: Mapped[str] = mapped_column(String(32))
     attempt_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    kind: Mapped[str] = mapped_column(String(10))                             # video | photo
+    kind: Mapped[Literal["video", "photo"]] = mapped_column(String(10))        # video | photo
     key: Mapped[str] = mapped_column(String(120))
     mime: Mapped[str] = mapped_column(String(60), default="")
     size_bytes: Mapped[int] = mapped_column(Integer)

@@ -6002,12 +6002,13 @@
   "text": "Mandatory artifact 7 of 22 (API_Spec): API_Spec.yaml in docs/",
   "secondHand": true,
   "code": [
-   "backend/openapi.json"
+   "docs/API_Spec.yaml"
   ],
   "tests": [],
-  "status": "Partly",
+  "status": "Done",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. backend/openapi.json exists, not as API_Spec.yaml in docs/."
+  "evidence": "SECOND-HAND (document not available): docs/API_Spec.yaml exists, generated, with securitySchemes.",
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "FSR-12.8",
@@ -6016,12 +6017,12 @@
   "text": "Mandatory artifact 8 of 22 (DB_Schema): DB_Schema.sql in docs/",
   "secondHand": true,
   "code": [
-   "backend/schema.sql"
+   "docs/DB_Schema.sql"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. backend/schema.sql exists, not as DB_Schema.sql in docs/."
+  "evidence": "SECOND-HAND (document not available): docs/DB_Schema.sql is generated from the models (PostgreSQL) and kept equal to backend/schema.sql by a test; the ER diagram is part of the LLD (not yet drawn)."
  },
  {
   "id": "FSR-12.9",
@@ -6846,7 +6847,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Server-side verifier built and tested (backend/app/declaration.py, interop with the phone's code); the upload endpoint, the per-device public key registry and the stored verification result are block D.",
+  "evidence": "The server verifies every signed declaration at sync against the key the device registered, stores the verdict with a stable reason, and accepts a video only if the declaration verified and names its exact hash and size; tested in pytest and against the phone's own code. The Keystore signature itself is not yet from a real phone.",
   "see": [
    "S-TEST.12"
   ]
@@ -8597,9 +8598,9 @@
    "ios/iphone-pwa/index.html:3128"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "/v1/media takes one multipart POST per file (the server reads it in 1 MB chunks, but the client cannot resume); no chunk protocol."
+  "evidence": "Server side built and tested: POST /v1/uploads, PUT with Content-Range, GET for the offset, POST complete (backend/app/uploads.py); the phone's uploader (src/sync/uploader.js) is tested against it end to end. Not yet wired into the page."
  },
  {
   "id": "U-SYNC.2",
@@ -8611,9 +8612,9 @@
    "backend/app/main.py"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "No Range or Content-Range handling in the media endpoint."
+  "evidence": "Byte ranges: each chunk is a Content-Range request that must start at the server's offset (409 with the offset otherwise); a chunk already received is answered harmlessly. Tested; not yet used by the page."
  },
  {
   "id": "U-SYNC.3",
@@ -8811,13 +8812,14 @@
   "text": "An OpenAPI specification.",
   "secondHand": false,
   "code": [
-   "backend/openapi.json",
+   "docs/API_Spec.yaml",
    "backend/scripts/export_contract.py"
   ],
   "tests": [],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "openapi.json is generated from the code; no test checks that it is current."
+  "evidence": "OpenAPI 3.1 generated from the code as JSON and YAML (docs/API_Spec.yaml) with securitySchemes (ApiKeyAuth, scopes device, export, admin, per-device tokens); a test keeps it equal to the live service and fails if it is out of date.",
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "U-SYNC.15",
@@ -8841,15 +8843,17 @@
   "text": "Database migrations.",
   "secondHand": false,
   "code": [
-   "backend/app/db.py"
+   "backend/migrations/versions/0001_initial_schema.py",
+   "backend/tests/test_migrations.py"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "The schema is created with Base.metadata.create_all at start-up; there is no migration tool or up/down scripts.",
+  "evidence": "Alembic migrations: one hand-written initial revision for all tables; upgrade, downgrade, upgrade tested; the migration and the models are compared and drift is detected. PostgreSQL itself was not available here: the PostgreSQL SQL was checked against schema.sql, not run. See BACKEND-001.",
   "see": [
    "S-TEST.11"
-  ]
+  ],
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "U-SYNC.17",
@@ -10180,20 +10184,16 @@
   "text": "Backend tests with pytest.",
   "secondHand": false,
   "code": [
-   "backend/tests/test_api.py",
-   "backend/tests/conftest.py"
+   "backend/tests"
   ],
-  "tests": [
-   "test_sync_stores_athlete_consent_and_results",
-   "test_authentication_and_scopes",
-   "test_deidentified_export_has_no_personal_data"
-  ],
-  "status": "Partly",
+  "tests": [],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "21 tests cover sync, consent rules (including the optional location item), result rules, de-identification, auth, media and withdrawal; there is no migration, signature or concurrency test yet.",
+  "evidence": "106 backend tests with pytest.",
   "see": [
    "S-TEST.7"
-  ]
+  ],
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "S-TEST.7",
@@ -10202,12 +10202,13 @@
   "text": "Backend line coverage of at least 90 percent.",
   "secondHand": false,
   "code": [
-   "backend/requirements-dev.txt"
+   "package.json"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "pytest-cov is not installed; coverage has never been measured and no gate exists."
+  "evidence": "Backend coverage 97 percent; npm run backend:test fails below 90.",
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "S-TEST.8",
@@ -10272,15 +10273,16 @@
   "text": "Migration up and down tests.",
   "secondHand": false,
   "code": [
-   "backend/app/db.py"
+   "backend/tests/test_migrations.py"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "No migrations exist, so none can be tested.",
+  "evidence": "Migration up and down tests on SQLite (including a downgrade of a database holding rows); not run on PostgreSQL.",
   "see": [
    "U-SYNC.16"
-  ]
+  ],
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "S-TEST.12",
@@ -10297,7 +10299,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Tamper tests exist for the declaration (every field changed after signing, a flipped signature bit, another key, another record) on the phone side and on the server side, and for sealed storage. An altered upload through the API is block D.",
+  "evidence": "Tamper tests: the declaration (every field changed after signing, a flipped signature bit, another key) on the phone and on the server; the upload (a flipped byte in a chunk is caught at the end and nothing is stored, a swapped file, a video with an unverified or mismatched declaration, a rogue key, an unsigned video, another device's token), also with the phone's own code against the real backend; sealed storage. Not yet on a real device.",
   "see": [
    "U-ANS.10"
   ]
@@ -10472,14 +10474,13 @@
   "text": "The Python backend is annotated.",
   "secondHand": false,
   "code": [
-   "backend/app/main.py",
-   "backend/app/deid.py",
-   "backend/app/schemas.py"
+   "backend/app"
   ],
   "tests": [],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Functions use annotations in most places (create_app, pseudonym, best_attempt); some are untyped (deidentify_subject athlete and consent_items)."
+  "evidence": "The Python backend is fully annotated (mypy strict, zero errors).",
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "S-TYPE.5",
@@ -10488,15 +10489,16 @@
   "text": "mypy passes on the backend.",
   "secondHand": false,
   "code": [
-   "backend/requirements-dev.txt"
+   "backend/mypy.ini"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "mypy is not in requirements-dev.txt and has no configuration.",
+  "evidence": "mypy --strict passes on backend/app, scripts and tests (npm run backend:types, part of verify).",
   "see": [
    "S-TEST.17"
-  ]
+  ],
+  "manual": "docs/test-evidence/BACKEND-001.md"
  },
  {
   "id": "S-WORK.1",

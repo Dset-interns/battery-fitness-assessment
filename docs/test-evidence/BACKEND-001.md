@@ -1,0 +1,7 @@
+# BACKEND-001: block D (a) and backend standards
+
+**Date:** 3 Dec 2026. **Method:** `cd backend && .venv/bin/python -m pytest --cov=app tests` (106 tests, 97 % coverage), `python -m mypy app scripts --strict` (zero errors), `python scripts/export_contract.py --check` (the OpenAPI JSON and YAML, schema.sql and docs/DB_Schema.sql equal what the code generates), and `npx vitest run tests/sync/uploader_backend.test.js` (the phone's own signer and uploader against the real backend started as a child process, 7 tests). All part of `npm run verify`.
+
+**Covered:** per-device tokens (hashed, device-bound, revocable, only an admin issues one); registration of the signing public key (pinned on first registration, replacement needs an admin, a bad point refused); verification of every signed declaration at sync with stored verdicts and reason codes; the resumable upload with byte ranges, resume, out-of-order refusal, hash and size recomputed at the end, a confirmation that names the same hash and size, and every tamper case; Alembic migrations up, down and up again, and equality of the migration with the models; OpenAPI 3.1 with `securitySchemes` and per-operation scopes.
+
+**Not covered, said plainly:** PostgreSQL was not available on this machine: the migration's PostgreSQL SQL was compared with `schema.sql` but never run, and the load test (p50, p95, p99 against 500 ms) is not done. The two-device conflict policy and the Dockerfile test are not done.

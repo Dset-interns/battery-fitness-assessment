@@ -29,6 +29,8 @@ class Settings:
     # Audit retention for videos and photos. The real period is set by SAI's service level agreement;
     # 0 means keep until it is purged by hand.
     retention_days: int = field(default_factory=lambda: _int("BFA_RETENTION_DAYS", 0))
+    # The chunk size the phone is told to use for resumable uploads (the server accepts any chunk up to 8 MiB).
+    chunk_bytes: int = field(default_factory=lambda: _int("BFA_CHUNK_BYTES", 1048576))
     cors_origins: str = field(default_factory=lambda: os.environ.get("BFA_CORS_ORIGINS", "*"))
     max_batch_athletes: int = field(default_factory=lambda: _int("BFA_MAX_BATCH_ATHLETES", 500))
 

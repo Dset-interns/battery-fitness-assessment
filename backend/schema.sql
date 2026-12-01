@@ -1,6 +1,7 @@
 -- PostgreSQL schema, generated from app/models.py by scripts/export_contract.py. Do not edit by hand.
--- Identified zone: devices, athletes, consents, attempts, results, media, sync_log.
+-- Identified zone: devices, device_keys, device_tokens, athletes, uploads, consents, attempts, results, media, sync_log.
 -- De-identified zone: deid_subjects, deid_results. See README.md for giving each zone its own schema and role.
+-- Production applies the same schema with `alembic upgrade head` (backend/migrations); this file is the readable reference.
 
 CREATE TABLE deid_subjects (
 	pseudonym VARCHAR(32) NOT NULL, 
@@ -74,6 +75,33 @@ CREATE TABLE deid_results (
 );
 CREATE INDEX ix_deid_results_pseudonym ON deid_results (pseudonym);
 
+CREATE TABLE device_keys (
+	id SERIAL NOT NULL, 
+	device_id VARCHAR(64) NOT NULL, 
+	public_key_raw VARCHAR(100) NOT NULL, 
+	alias VARCHAR(60) NOT NULL, 
+	hardware_backed BOOLEAN NOT NULL, 
+	registered_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	revoked_at TIMESTAMP WITH TIME ZONE, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_device_key UNIQUE (device_id, public_key_raw), 
+	FOREIGN KEY(device_id) REFERENCES devices (id) ON DELETE CASCADE
+);
+CREATE INDEX ix_device_keys_device_id ON device_keys (device_id);
+
+CREATE TABLE device_tokens (
+	id SERIAL NOT NULL, 
+	device_id VARCHAR(64) NOT NULL, 
+	token_sha256 VARCHAR(64) NOT NULL, 
+	label VARCHAR(80) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	revoked_at TIMESTAMP WITH TIME ZONE, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(device_id) REFERENCES devices (id) ON DELETE CASCADE, 
+	UNIQUE (token_sha256)
+);
+CREATE INDEX ix_device_tokens_device_id ON device_tokens (device_id);
+
 CREATE TABLE attempts (
 	id SERIAL NOT NULL, 
 	athlete_uid VARCHAR(36) NOT NULL, 
@@ -90,6 +118,10 @@ CREATE TABLE attempts (
 	video_duration_s FLOAT, 
 	video_size_bytes INTEGER, 
 	declaration JSON, 
+	declaration_ok BOOLEAN, 
+	declaration_reason VARCHAR(60) NOT NULL, 
+	video_sha256 VARCHAR(64), 
+	reasons JSON NOT NULL, 
 	received_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	PRIMARY KEY (id), 
 	CONSTRAINT uq_attempt UNIQUE (athlete_uid, test_key, attempt_id), 
@@ -154,3 +186,26 @@ CREATE TABLE results (
 	FOREIGN KEY(athlete_uid) REFERENCES athletes (uid) ON DELETE CASCADE
 );
 CREATE INDEX ix_results_athlete_uid ON results (athlete_uid);
+
+CREATE TABLE uploads (
+	id VARCHAR(36) NOT NULL, 
+	device_id VARCHAR(64) NOT NULL, 
+	athlete_uid VARCHAR(36) NOT NULL, 
+	test_key VARCHAR(32) NOT NULL, 
+	attempt_id VARCHAR(120), 
+	key VARCHAR(120) NOT NULL, 
+	kind VARCHAR(10) NOT NULL, 
+	mime VARCHAR(60) NOT NULL, 
+	size_bytes INTEGER NOT NULL, 
+	sha256 VARCHAR(64) NOT NULL, 
+	"offset" INTEGER NOT NULL, 
+	status VARCHAR(10) NOT NULL, 
+	part_path TEXT NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_upload_key UNIQUE (athlete_uid, key), 
+	FOREIGN KEY(athlete_uid) REFERENCES athletes (uid) ON DELETE CASCADE
+);
+CREATE INDEX ix_uploads_athlete_uid ON uploads (athlete_uid);
+CREATE INDEX ix_uploads_device_id ON uploads (device_id);

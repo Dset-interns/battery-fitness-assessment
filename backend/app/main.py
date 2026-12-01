@@ -12,19 +12,26 @@ import os
 import re
 import time
 import uuid
+from collections.abc import Iterator
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from . import __version__, schemas
 from .config import Settings, get_settings
 from .db import Database
+from .declaration import check_attempt_declaration
 from .deid import best_attempt, deidentify_subject, pseudonym
-from .models import (Athlete, Attempt, Consent, DeidResult, DeidSubject, Device, Media, Result, SyncLog, utcnow)
+from .devices import active_keys, check_bound
+from .devices import router as devices_router
+from .uploads import router as uploads_router
+from .models import (Athlete, Attempt, Consent, DeidResult, DeidSubject, Device, DeviceKey, Media, Result, SyncLog, utcnow)
+from .openapi_security import BfaApi
 from .security import require
 
 CONSENT_VERSION = 1
@@ -37,13 +44,14 @@ TAGS = [
     {"name": "media", "description": "Videos and the scale photo kept for audit."},
     {"name": "export", "description": "De-identified data for the programme (scope export)."},
     {"name": "admin", "description": "Identified data, withdrawal of consent and retention (scope admin)."},
-    {"name": "ops", "description": "Health and configuration."},
+    {"name": "devices", "description": "Per-device credentials: the phone's signing key, and the API tokens an admin issues for each phone."},
+    {"name": "ops", "description": "Health and configuration. No key needed."},
 ]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(
+    app = BfaApi(
         title="Battery Fitness Assessment sync service",
         version=__version__,
         description=(
@@ -56,11 +64,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = Database(settings)
     origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-                       allow_headers=["X-API-Key", "Content-Type"])
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+                       allow_headers=["X-API-Key", "Content-Type", "Content-Range"], expose_headers=["Upload-Offset"])
 
-    def get_session(request: Request):
+    def get_session(request: Request) -> Iterator[Session]:
         yield from request.app.state.db.session()
+
+    app.include_router(devices_router)
+    app.include_router(uploads_router)
 
     def secret() -> str:
         if settings.pseudonym_secret:
@@ -71,12 +82,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ------------------------------------------------------------------------------------------------ ops
     @app.get("/healthz", response_model=schemas.Health, tags=["ops"], summary="Liveness and database check")
-    def healthz(s: Session = Depends(get_session)):
+    def healthz(s: Session = Depends(get_session)) -> schemas.Health:
         s.execute(select(1))
         return schemas.Health(status="ok", version=__version__, database="up")
 
     @app.get("/v1/config", response_model=schemas.ServerConfig, tags=["ops"], summary="Limits the app should respect")
-    def config():
+    def config() -> schemas.ServerConfig:
         return schemas.ServerConfig(version=__version__, max_batch_athletes=settings.max_batch_athletes,
                                     max_media_mb=settings.max_media_mb, retention_days=settings.retention_days,
                                     consent_version=CONSENT_VERSION)
@@ -84,13 +95,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------------------------------------ sync
     @app.post("/v1/sync", response_model=schemas.SyncResponse, tags=["sync"], dependencies=[require("device")],
               summary="Send athletes, signed consent and attempts")
-    def sync(batch: schemas.SyncBatch, s: Session = Depends(get_session)):
+    def sync(batch: schemas.SyncBatch, request: Request, s: Session = Depends(get_session)) -> schemas.SyncResponse:
         """Safe to repeat: athletes, consents (by signing time), attempts (by attempt id) and results are upserted.
 
         An athlete without a complete consent is rejected, with a reason, and none of that athlete's data is stored.
         Two requests from the same phone arriving together can collide on a first insert; the batch is simply
         applied again, which is safe because it is idempotent.
         """
+        check_bound(request, batch.device_id)
         for n in range(3):
             try:
                 return _sync_once(batch, s)
@@ -99,8 +111,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if n == 2:
                     raise HTTPException(503, "Database busy, try again", headers={"Retry-After": "2"})
                 time.sleep(0.2 * (n + 1))
+        raise AssertionError("unreachable: the third failed attempt raises above")
 
-    def _sync_once(batch: schemas.SyncBatch, s: Session):
+    def _sync_once(batch: schemas.SyncBatch, s: Session) -> schemas.SyncResponse:
         if len(batch.athletes) > settings.max_batch_athletes:
             raise HTTPException(413, f"At most {settings.max_batch_athletes} athletes per batch")
         sec = secret()
@@ -157,6 +170,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     setattr(sub, k, v)
             uids[a.local_id] = uid
 
+        _keys: dict[str, list[DeviceKey]] = {}
+
+        def keys_for(device_id: str) -> list[DeviceKey]:
+            if device_id not in _keys:
+                _keys[device_id] = active_keys(s, device_id)
+            return _keys[device_id]
+
         attempts_n = results_n = 0
         for r in batch.results:
             uid = uids.get(r.athlete_local_id) or str(uuid.uuid5(NAMESPACE, f"{batch.device_id}:{r.athlete_local_id}"))
@@ -166,17 +186,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 continue
             known = {x.attempt_id: x for x in s.scalars(select(Attempt).where(Attempt.athlete_uid == uid, Attempt.test_key == r.test_key))}
             for at in r.attempts:
-                row = known.get(at.attempt_id)
-                if row is None:
-                    row = known[at.attempt_id] = Attempt(athlete_uid=uid, test_key=r.test_key, attempt_id=at.attempt_id)
-                    s.add(row)
-                row.attempt_no, row.valid, row.value, row.unit = at.attempt_no, at.valid, at.value, at.unit
-                row.confidence, row.method = at.confidence, at.method
-                row.audit = [x.model_dump() for x in at.audit]
-                row.video_key = at.video.key if at.video else None
-                row.video_duration_s = at.video.duration_s if at.video else None
-                row.video_size_bytes = at.video.size_bytes if at.video else None
-                row.declaration = at.video.declaration if at.video else None
+                att = known.get(at.attempt_id)
+                if att is None:
+                    att = known[at.attempt_id] = Attempt(athlete_uid=uid, test_key=r.test_key, attempt_id=at.attempt_id)
+                    s.add(att)
+                att.attempt_no, att.valid, att.value, att.unit = at.attempt_no, at.valid, at.value, at.unit
+                att.confidence, att.method = at.confidence, at.method
+                att.audit = [x.model_dump() for x in at.audit]
+                att.video_key = at.video.key if at.video else None
+                att.video_duration_s = at.video.duration_s if at.video else None
+                att.video_size_bytes = at.video.size_bytes if at.video else None
+                att.reasons = at.reasons
+                # The signed declaration is verified HERE, against the key this device registered; the verdict is stored with the attempt and a video
+                # is only accepted later if the verdict is ok and the declaration names exactly its bytes and hash.
+                ok, why, doc = check_attempt_declaration(
+                    at.declaration.model_dump() if at.declaration else None, local_id=r.athlete_local_id, test_key=r.test_key, attempt_no=at.attempt_no,
+                    video_bytes=at.video.size_bytes if at.video else None, registered_keys=[k.public_key_raw for k in keys_for(batch.device_id)])
+                att.declaration_ok, att.declaration_reason = ok, why
+                att.video_sha256 = doc["video"]["sha256"] if doc else None
+                att.declaration = ({**at.declaration.model_dump(), "video_bytes": doc["video"]["bytes"]} if doc and at.declaration
+                                   else (at.declaration.model_dump() if at.declaration else (at.video.declaration if at.video else None)))
                 attempts_n += 1
             allv = [{"attempt_no": x.attempt_no, "valid": x.valid, "value": x.value, "unit": x.unit, "confidence": x.confidence}
                     for x in known.values()]
@@ -212,9 +241,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ----------------------------------------------------------------------------------------------- media
     @app.post("/v1/media", response_model=schemas.MediaOut, tags=["media"], dependencies=[require("device")],
               summary="Upload one video or the scale photo for an athlete")
-    async def upload_media(athlete_uid: str = Form(...), test_key: str = Form(...), kind: str = Form(..., pattern="^(video|photo)$"),
+    async def upload_media(athlete_uid: str = Form(...), test_key: str = Form(...), kind: Literal["video", "photo"] = Form(...),
                            key: str = Form(..., max_length=120), attempt_id: str | None = Form(None), sha256: str | None = Form(None),
-                           file: UploadFile = File(...), s: Session = Depends(get_session)):
+                           file: UploadFile = File(...), s: Session = Depends(get_session)) -> schemas.MediaOut:
         ath = s.get(Athlete, athlete_uid)
         if ath is None:
             raise HTTPException(404, "Unknown athlete: sync the athlete first")
@@ -248,7 +277,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return schemas.MediaOut(key=key, kind=kind, size_bytes=size, sha256=h.hexdigest(), retain_until=until)
 
     # ----------------------------------------------------------------------------------------------- export
-    def _subjects(s: Session, age_band: str | None, gender: str | None):
+    def _subjects(s: Session, age_band: str | None, gender: str | None) -> Select[tuple[DeidSubject]]:
         q = select(DeidSubject)
         if age_band:
             q = q.where(DeidSubject.age_band == age_band)
@@ -259,7 +288,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/deidentified/subjects", response_model=schemas.DeidPage, tags=["export"], dependencies=[require("export")],
              summary="De-identified subjects with their results")
     def deid_subjects(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), age_band: str | None = None,
-                      gender: str | None = Query(None, pattern="^[FMO]$"), s: Session = Depends(get_session)):
+                      gender: str | None = Query(None, pattern="^[FMO]$"), s: Session = Depends(get_session)) -> schemas.DeidPage:
         q = _subjects(s, age_band, gender)
         total = s.scalar(select(func.count()).select_from(q.subquery()))
         rows = s.scalars(q.order_by(DeidSubject.pseudonym).limit(limit).offset(offset)).all()
@@ -274,7 +303,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/deidentified/results.csv", tags=["export"], dependencies=[require("export")],
              summary="Every de-identified result as CSV", response_class=StreamingResponse)
-    def deid_csv(s: Session = Depends(get_session)):
+    def deid_csv(s: Session = Depends(get_session)) -> StreamingResponse:
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["pseudonym", "age_years", "age_band", "gender", "assessment_month", "test_key", "status", "best_value", "unit", "confidence", "attempts_count"])
@@ -287,13 +316,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                  headers={"Content-Disposition": 'attachment; filename="bfa_deidentified_results.csv"'})
 
     @app.get("/v1/stats", response_model=schemas.Stats, tags=["export"], dependencies=[require("export")], summary="Counts")
-    def stats(s: Session = Depends(get_session)):
-        n = lambda m: s.scalar(select(func.count()).select_from(m)) or 0  # noqa: E731
+    def stats(s: Session = Depends(get_session)) -> schemas.Stats:
+        def n(m: type[Any]) -> int:
+            return s.scalar(select(func.count()).select_from(m)) or 0
+
         return schemas.Stats(devices=n(Device), athletes=n(Athlete), attempts=n(Attempt), media_files=n(Media), deidentified_subjects=n(DeidSubject))
 
     # ------------------------------------------------------------------------------------------------ admin
     @app.get("/v1/athletes/{athlete_uid}", tags=["admin"], dependencies=[require()], summary="One athlete with identity, consent and media (identified)")
-    def athlete_detail(athlete_uid: str, s: Session = Depends(get_session)):
+    def athlete_detail(athlete_uid: str, s: Session = Depends(get_session)) -> dict[str, Any]:
         a = s.get(Athlete, athlete_uid)
         if a is None:
             raise HTTPException(404, "Unknown athlete")
@@ -307,7 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "media": [{"key": m.key, "kind": m.kind, "size_bytes": m.size_bytes, "retain_until": m.retain_until.isoformat() if m.retain_until else None} for m in media]}
 
     @app.delete("/v1/athletes/{athlete_uid}", tags=["admin"], dependencies=[require()], summary="Withdraw consent: erase the athlete everywhere")
-    def withdraw(athlete_uid: str, s: Session = Depends(get_session)):
+    def withdraw(athlete_uid: str, s: Session = Depends(get_session)) -> dict[str, Any]:
         """Removes the identified record, signed consent, attempts, media files and the de-identified subject."""
         a = s.get(Athlete, athlete_uid)
         if a is None:
@@ -330,7 +361,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"erased": True, "media_files_removed": files}
 
     @app.post("/v1/admin/purge-expired", tags=["admin"], dependencies=[require()], summary="Delete videos and photos past their retention date")
-    def purge(s: Session = Depends(get_session)):
+    def purge(s: Session = Depends(get_session)) -> dict[str, int]:
         n = 0
         for m in s.scalars(select(Media).where(Media.retain_until.is_not(None), Media.retain_until < utcnow())):
             try:

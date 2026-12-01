@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,7 +58,16 @@ class VideoMeta(BaseModel):
     key: str = Field(max_length=120)
     duration_s: float | None = None
     size_bytes: int | None = None
-    declaration: dict | None = Field(None, description="Athlete and coach authenticity declaration (ruling C43)")
+    declaration: dict[str, Any] | None = Field(None, description="Athlete and coach authenticity declaration (ruling C43)")
+
+
+class SignedDeclaration(BaseModel):
+    """What the phone sends for each recording (src/integrity/signer.js). The server verifies `canonical` with the device's registered public key."""
+    signed: bool
+    reason: str = Field("", max_length=60, description="When unsigned: why (NO_BRIDGE, KEY_INVALIDATED, ...)")
+    canonical: str | None = Field(None, max_length=8192, description="The exact bytes that were signed, as UTF-8 text")
+    signature_der: str | None = Field(None, max_length=200, description="Base64 of the ASN.1 DER ECDSA signature")
+    public_key_raw: str | None = Field(None, max_length=100, description="Base64 of the 65-byte uncompressed P-256 point that signed")
 
 
 class AttemptIn(BaseModel):
@@ -70,7 +79,9 @@ class AttemptIn(BaseModel):
     confidence: Confidence
     method: str = ""
     audit: list[AuditItem] = []
+    reasons: list[dict[str, Any]] = Field([], max_length=20, description="Structured reasons for an amber or red result: {code, params}")
     video: VideoMeta | None = None
+    declaration: SignedDeclaration | None = None
 
 
 class ResultIn(BaseModel):
@@ -157,3 +168,55 @@ class ServerConfig(BaseModel):
     max_media_mb: int
     retention_days: int = Field(description="0 means kept until purged by hand")
     consent_version: int
+
+
+class SigningKeyIn(BaseModel):
+    public_key_raw: str = Field(max_length=100, description="Base64 of the 65-byte uncompressed P-256 point from the Android Keystore")
+    alias: str = Field("", max_length=60)
+    hardware_backed: bool = False
+
+
+class SigningKeyOut(BaseModel):
+    device_id: str
+    public_key_raw: str
+    alias: str
+    hardware_backed: bool
+    registered_at: dt.datetime
+
+
+class DeviceIssue(BaseModel):
+    device_id: str = Field(min_length=8, max_length=64)
+    label: str = Field("", max_length=80)
+
+
+class DeviceTokenOut(BaseModel):
+    device_id: str
+    token: str = Field(description="Shown once. Store it on the phone; the server keeps only its SHA-256.")
+
+
+class UploadStart(BaseModel):
+    athlete_uid: str
+    test_key: TestKey
+    kind: Literal["video", "photo"]
+    key: str = Field(max_length=120)
+    attempt_id: str | None = Field(None, max_length=120, description="Required for a video: the attempt whose signed declaration covers it")
+    mime: str = Field("", max_length=60)
+    size_bytes: int = Field(ge=1)
+    sha256: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+class UploadState(BaseModel):
+    upload_id: str
+    status: Literal["open", "complete"]
+    offset: int = Field(description="Bytes received so far: the next chunk must start here")
+    size_bytes: int
+    chunk_bytes: int = Field(description="The size the phone should send per request (the server accepts any size up to 8 MiB)")
+
+
+class UploadConfirmation(BaseModel):
+    """The server's confirmation that it holds exactly the bytes the signed declaration describes. The phone may delete its copy only on this."""
+    key: str
+    kind: Literal["video", "photo"]
+    size_bytes: int
+    sha256: str
+    confirmed: bool

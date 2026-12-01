@@ -6,6 +6,502 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/devices/{device_id}/signing-key": {
+      "put": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Register the public half of the phone's signing key",
+        "description": "Trust on first registration: the first key is pinned; the same key again is a no-op; a different key is refused (409) until an admin replaces it.\n\n**Access:** scope `device` (or `admin`). A per-device token works here only for its own device.",
+        "operationId": "register_signing_key_v1_devices__device_id__signing_key_put",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigningKeyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SigningKeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        }
+      }
+    },
+    "/v1/admin/devices": {
+      "post": {
+        "tags": [
+          "devices",
+          "admin"
+        ],
+        "summary": "Issue a per-device API token (shown once)",
+        "operationId": "issue_token_v1_admin_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceIssue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTokenOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `admin` only."
+      }
+    },
+    "/v1/admin/devices/{device_id}/tokens": {
+      "delete": {
+        "tags": [
+          "devices",
+          "admin"
+        ],
+        "summary": "Revoke every token of a device",
+        "operationId": "revoke_tokens_v1_admin_devices__device_id__tokens_delete",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Revoke Tokens V1 Admin Devices  Device Id  Tokens Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "description": "**Access:** scope `admin` only."
+      }
+    },
+    "/v1/admin/devices/{device_id}/signing-key": {
+      "post": {
+        "tags": [
+          "devices",
+          "admin"
+        ],
+        "summary": "Replace a device's signing key (revokes the old one)",
+        "operationId": "replace_signing_key_v1_admin_devices__device_id__signing_key_post",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigningKeyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SigningKeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "description": "**Access:** scope `admin` only."
+      }
+    },
+    "/v1/uploads": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Start (or resume) an upload",
+        "operationId": "start_upload_v1_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
+      }
+    },
+    "/v1/uploads/{upload_id}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Where an upload stands (for resuming)",
+        "operationId": "get_upload_v1_uploads__upload_id__get",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
+      },
+      "put": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Send the next bytes (Content-Range)",
+        "operationId": "put_chunk_v1_uploads__upload_id__put",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
+      }
+    },
+    "/v1/uploads/{upload_id}/complete": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Finish: check size and SHA-256, and confirm",
+        "operationId": "complete_upload_v1_uploads__upload_id__complete_post",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadConfirmation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
+          }
+        },
+        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -24,7 +520,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/v1/config": {
@@ -45,7 +542,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/v1/sync": {
@@ -54,35 +552,17 @@
           "sync"
         ],
         "summary": "Send athletes, signed consent and attempts",
-        "description": "Safe to repeat: athletes, consents (by signing time), attempts (by attempt id) and results are upserted.\n\nAn athlete without a complete consent is rejected, with a reason, and none of that athlete's data is stored.\nTwo requests from the same phone arriving together can collide on a first insert; the batch is simply\napplied again, which is safe because it is idempotent.",
+        "description": "Safe to repeat: athletes, consents (by signing time), attempts (by attempt id) and results are upserted.\n\nAn athlete without a complete consent is rejected, with a reason, and none of that athlete's data is stored.\nTwo requests from the same phone arriving together can collide on a first insert; the batch is simply\napplied again, which is safe because it is idempotent.\n\n**Access:** scope `device` (or `admin`). A per-device token works here only for its own device.",
         "operationId": "sync_v1_sync_post",
-        "parameters": [
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SyncBatch"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -104,8 +584,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ]
       }
     },
     "/v1/media": {
@@ -115,33 +613,15 @@
         ],
         "summary": "Upload one video or the scale photo for an athlete",
         "operationId": "upload_media_v1_media_post",
-        "parameters": [
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_upload_media_v1_media_post"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -163,8 +643,27 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "device"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
       }
     },
     "/v1/deidentified/subjects": {
@@ -174,6 +673,18 @@
         ],
         "summary": "De-identified subjects with their results",
         "operationId": "deid_subjects_v1_deidentified_subjects_get",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "export"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -230,22 +741,6 @@
               ],
               "title": "Gender"
             }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
           }
         ],
         "responses": {
@@ -268,8 +763,15 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "description": "**Access:** scope `export` (or `admin`). Reads the de-identified zone only."
       }
     },
     "/v1/deidentified/results.csv": {
@@ -279,39 +781,30 @@
         ],
         "summary": "Every de-identified result as CSV",
         "operationId": "deid_csv_v1_deidentified_results_csv_get",
-        "parameters": [
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "export"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `export` (or `admin`). Reads the de-identified zone only."
       }
     },
     "/v1/stats": {
@@ -321,24 +814,6 @@
         ],
         "summary": "Counts",
         "operationId": "stats_v1_stats_get",
-        "parameters": [
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -350,17 +825,26 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "export"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `export` (or `admin`). Reads the de-identified zone only."
       }
     },
     "/v1/athletes/{athlete_uid}": {
@@ -370,6 +854,13 @@
         ],
         "summary": "One athlete with identity, consent and media (identified)",
         "operationId": "athlete_detail_v1_athletes__athlete_uid__get",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
         "parameters": [
           {
             "name": "athlete_uid",
@@ -379,22 +870,6 @@
               "type": "string",
               "title": "Athlete Uid"
             }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
           }
         ],
         "responses": {
@@ -402,7 +877,11 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Athlete Detail V1 Athletes  Athlete Uid  Get"
+                }
               }
             }
           },
@@ -415,16 +894,30 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "description": "**Access:** scope `admin` only."
       },
       "delete": {
         "tags": [
           "admin"
         ],
         "summary": "Withdraw consent: erase the athlete everywhere",
-        "description": "Removes the identified record, signed consent, attempts, media files and the de-identified subject.",
+        "description": "Removes the identified record, signed consent, attempts, media files and the de-identified subject.\n\n**Access:** scope `admin` only.",
         "operationId": "withdraw_v1_athletes__athlete_uid__delete",
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
         "parameters": [
           {
             "name": "athlete_uid",
@@ -434,22 +927,6 @@
               "type": "string",
               "title": "Athlete Uid"
             }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
           }
         ],
         "responses": {
@@ -457,7 +934,11 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Withdraw V1 Athletes  Athlete Uid  Delete"
+                }
               }
             }
           },
@@ -470,6 +951,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
         }
       }
@@ -481,44 +968,36 @@
         ],
         "summary": "Delete videos and photos past their retention date",
         "operationId": "purge_v1_admin_purge_expired_post",
-        "parameters": [
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object",
+                  "title": "Response Purge V1 Admin Purge Expired Post"
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The key's scope does not allow this operation, or a device token was used for another device"
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "admin"
+            ]
+          }
+        ],
+        "description": "**Access:** scope `admin` only."
       }
     }
   },
@@ -700,10 +1179,31 @@
             "title": "Audit",
             "default": []
           },
+          "reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reasons",
+            "description": "Structured reasons for an amber or red result: {code, params}",
+            "default": []
+          },
           "video": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/VideoMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "declaration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedDeclaration"
               },
               {
                 "type": "null"
@@ -760,7 +1260,10 @@
           },
           "kind": {
             "type": "string",
-            "pattern": "^(video|photo)$",
+            "enum": [
+              "video",
+              "photo"
+            ],
             "title": "Kind"
           },
           "key": {
@@ -1047,6 +1550,46 @@
         ],
         "title": "DeidSubjectOut"
       },
+      "DeviceIssue": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Device Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id"
+        ],
+        "title": "DeviceIssue"
+      },
+      "DeviceTokenOut": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Shown once. Store it on the phone; the server keeps only its SHA-256."
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "token"
+        ],
+        "title": "DeviceTokenOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1221,6 +1764,126 @@
         ],
         "title": "ServerConfig"
       },
+      "SignedDeclaration": {
+        "properties": {
+          "signed": {
+            "type": "boolean",
+            "title": "Signed"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Reason",
+            "description": "When unsigned: why (NO_BRIDGE, KEY_INVALIDATED, ...)",
+            "default": ""
+          },
+          "canonical": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical",
+            "description": "The exact bytes that were signed, as UTF-8 text"
+          },
+          "signature_der": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Der",
+            "description": "Base64 of the ASN.1 DER ECDSA signature"
+          },
+          "public_key_raw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key Raw",
+            "description": "Base64 of the 65-byte uncompressed P-256 point that signed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signed"
+        ],
+        "title": "SignedDeclaration",
+        "description": "What the phone sends for each recording (src/integrity/signer.js). The server verifies `canonical` with the device's registered public key."
+      },
+      "SigningKeyIn": {
+        "properties": {
+          "public_key_raw": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Public Key Raw",
+            "description": "Base64 of the 65-byte uncompressed P-256 point from the Android Keystore"
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Alias",
+            "default": ""
+          },
+          "hardware_backed": {
+            "type": "boolean",
+            "title": "Hardware Backed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "public_key_raw"
+        ],
+        "title": "SigningKeyIn"
+      },
+      "SigningKeyOut": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "public_key_raw": {
+            "type": "string",
+            "title": "Public Key Raw"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "hardware_backed": {
+            "type": "boolean",
+            "title": "Hardware Backed"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "public_key_raw",
+          "alias",
+          "hardware_backed",
+          "registered_at"
+        ],
+        "title": "SigningKeyOut"
+      },
       "Stats": {
         "properties": {
           "devices": {
@@ -1350,6 +2013,159 @@
         ],
         "title": "SyncResponse"
       },
+      "UploadConfirmation": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "photo"
+            ],
+            "title": "Kind"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "size_bytes",
+          "sha256",
+          "confirmed"
+        ],
+        "title": "UploadConfirmation",
+        "description": "The server's confirmation that it holds exactly the bytes the signed declaration describes. The phone may delete its copy only on this."
+      },
+      "UploadStart": {
+        "properties": {
+          "athlete_uid": {
+            "type": "string",
+            "title": "Athlete Uid"
+          },
+          "test_key": {
+            "type": "string",
+            "enum": [
+              "height",
+              "weight",
+              "sit_and_reach",
+              "vertical_jump",
+              "broad_jump",
+              "medicine_ball_throw",
+              "sprint_30m",
+              "shuttle_run",
+              "sit_ups",
+              "endurance_run"
+            ],
+            "title": "Test Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "photo"
+            ],
+            "title": "Kind"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Key"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id",
+            "description": "Required for a video: the attempt whose signed declaration covers it"
+          },
+          "mime": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Mime",
+            "default": ""
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "athlete_uid",
+          "test_key",
+          "kind",
+          "key",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "UploadStart"
+      },
+      "UploadState": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "title": "Upload Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "complete"
+            ],
+            "title": "Status"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Bytes received so far: the next chunk must start here"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "chunk_bytes": {
+            "type": "integer",
+            "title": "Chunk Bytes",
+            "description": "The size the phone should send per request (the server accepts any size up to 8 MiB)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "status",
+          "offset",
+          "size_bytes",
+          "chunk_bytes"
+        ],
+        "title": "UploadState"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1439,6 +2255,14 @@
         ],
         "title": "VideoMeta"
       }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "description": "Send the key in the `X-API-Key` header. Two kinds of key are accepted.\n\n* **Shared scoped keys**, configured on the server (`BFA_KEYS=key:scope,...`). Scopes: `device` (the assessor's app: sync, media, resumable uploads, registering the phone's signing key), `export` (read the de-identified zone only) and `admin` (everything, including identified data, withdrawal of consent, retention purge, issuing and revoking device tokens and replacing a signing key). `admin` passes every scope check.\n* **Per-device tokens**, issued once by an admin (`POST /v1/admin/devices`, shown once, stored only as a SHA-256). A token has scope `device` and is bound to one device: using it for another device's id is refused with 403. Revoking a device's tokens (`DELETE /v1/admin/devices/{device_id}/tokens`) stops them at once.\n\nResponses: 401 key missing or not valid; 403 the key's scope does not allow this operation, or a device token was used for another device; 503 the server has no keys configured.",
+        "in": "header",
+        "name": "X-API-Key"
+      }
     }
   },
   "tags": [
@@ -1459,8 +2283,17 @@
       "description": "Identified data, withdrawal of consent and retention (scope admin)."
     },
     {
+      "name": "devices",
+      "description": "Per-device credentials: the phone's signing key, and the API tokens an admin issues for each phone."
+    },
+    {
       "name": "ops",
-      "description": "Health and configuration."
+      "description": "Health and configuration. No key needed."
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
     }
   ]
 }

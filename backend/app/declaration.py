@@ -7,6 +7,8 @@ not a valid signature by the registered key over bytes that parse into a well-fo
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import re
@@ -107,3 +109,35 @@ def check_binding(doc: dict[str, Any], video_sha256: str, video_bytes: int, gps_
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def check_attempt_declaration(
+    declaration: dict[str, Any] | None, *, local_id: str, test_key: str, attempt_no: int, video_bytes: Optional[int], registered_keys: list[str],
+) -> tuple[Optional[bool], str, Optional[dict[str, Any]]]:
+    """The verdict on the declaration that came with one attempt: (ok, reason, parsed document).
+
+    ok is None when there is nothing to check (an attempt with no video and no declaration); False with a stable reason when the declaration is
+    missing, unsigned, signed by a key the device did not register, does not verify, or describes a different athlete, test, attempt or video size.
+    """
+    if not declaration:
+        return (None, "", None) if video_bytes is None else (False, "NO_DECLARATION", None)
+    if not declaration.get("signed"):
+        return False, ("UNSIGNED_" + str(declaration.get("reason") or "UNKNOWN"))[:60], None
+    try:
+        canonical = str(declaration["canonical"]).encode("utf-8")
+        sig = base64.b64decode(str(declaration["signature_der"]), validate=True)
+        pub_b64 = str(declaration["public_key_raw"])
+        pub = base64.b64decode(pub_b64, validate=True)
+    except (KeyError, binascii.Error, ValueError):
+        return False, "MALFORMED_DECLARATION", None
+    if pub_b64 not in registered_keys:
+        return False, "KEY_NOT_REGISTERED", None
+    v = verify_declaration(canonical, sig, pub)
+    if not v.ok or v.declaration is None:
+        return False, ("SIGNATURE_" + str(v.reason or "INVALID")).upper()[:60], None
+    d = v.declaration
+    if d.get("athlete") != local_id or d.get("test") != test_key or d.get("attempt") != attempt_no:
+        return False, "DECLARATION_MISMATCH", None
+    if video_bytes is not None and d["video"]["bytes"] != video_bytes:
+        return False, "DECLARATION_MISMATCH", None
+    return True, "", d

@@ -14,6 +14,7 @@ import concurrent.futures as cf
 import statistics
 import time
 import uuid
+from typing import Any
 
 import httpx
 
@@ -21,7 +22,7 @@ TESTS = [("height", "cm"), ("weight", "kg"), ("sit_and_reach", "cm"), ("vertical
          ("medicine_ball_throw", "cm"), ("sprint_30m", "s"), ("shuttle_run", "s"), ("sit_ups", "reps"), ("endurance_run", "s")]
 
 
-def make_batch(phone: int, athletes: int) -> dict:
+def make_batch(phone: int, athletes: int) -> dict[str, Any]:
     dev = f"load-{phone:06d}-{uuid.uuid4().hex[:6]}"
     ath, res = [], []
     for i in range(athletes):

@@ -16,7 +16,7 @@
     "models:manifest": "node tools/models/make_manifest.mjs",
     "evidence:offline": "node tools/evidence/offline_check.mjs",
     "backend:setup": "python3 -m venv backend/.venv && backend/.venv/bin/python -m pip install -q -r backend/requirements-dev.txt",
-    "backend:test": "cd backend && .venv/bin/python -m pytest -q -p no:cacheprovider",
+    "backend:test": "cd backend && .venv/bin/python -m pytest -q -p no:cacheprovider --cov=app --cov-fail-under=90 tests",
     "evidence:privacy": "node tools/evidence/privacy_check.mjs",
     "evidence:situps": "node tools/evidence/situp_flow_check.mjs",
     "evidence:csv": "node tools/evidence/csv_export_check.mjs",
@@ -30,7 +30,9 @@
     "smoke:adb": "bash tools/adb/smoke.sh",
     "hygiene": "node tools/release/hygiene.mjs",
     "backend:ready": "test -x backend/.venv/bin/python || npm run backend:setup",
-    "verify": "npm run lint && npm run types && npm run coverage:gate && npm run hygiene && npm run matrix:check && npm run backend:ready && npm run backend:test"
+    "verify": "npm run lint && npm run types && npm run coverage:gate && npm run hygiene && npm run matrix:check && npm run backend:ready && npm run backend:types && npm run backend:contract && npm run backend:test",
+    "backend:types": "cd backend && .venv/bin/python -m mypy app scripts --strict --ignore-missing-imports",
+    "backend:contract": "cd backend && .venv/bin/python scripts/export_contract.py --check"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

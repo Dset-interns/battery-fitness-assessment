@@ -19,6 +19,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+from typing import Any
+
+from .schemas import AthleteIn, ConsentItems
 
 # Results where the lowest value is the best (times), and where the latest valid attempt counts (height).
 LOWER_IS_BETTER = {"sprint_30m", "shuttle_run", "endurance_run"}
@@ -44,7 +47,7 @@ def age_band(age: int) -> str:
     return "5-8" if age <= 8 else "9-11" if age <= 11 else "12-14" if age <= 14 else "15-17" if age <= 17 else "18+"
 
 
-def best_attempt(test_key: str, attempts: list[dict]) -> dict | None:
+def best_attempt(test_key: str, attempts: list[dict[str, Any]]) -> dict[str, Any] | None:
     """The attempt that counts for the test, from the valid ones; None when none is valid."""
     valid = [a for a in attempts if a["valid"] and a["value"] is not None]
     if not valid:
@@ -56,7 +59,7 @@ def best_attempt(test_key: str, attempts: list[dict]) -> dict | None:
     return max(valid, key=lambda a: a["value"])
 
 
-def deidentify_subject(pseud: str, athlete, consent_items) -> dict:
+def deidentify_subject(pseud: str, athlete: AthleteIn, consent_items: ConsentItems) -> dict[str, Any]:
     """athlete: AthleteIn-like. Returns only the fields allowed in the de-identified zone."""
     share_parents = bool(consent_items.parent_height)
     return {
