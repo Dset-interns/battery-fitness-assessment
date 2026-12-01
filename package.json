@@ -13,7 +13,10 @@
     "matrix": "node tools/matrix/matrix.mjs render",
     "matrix:check": "node tools/matrix/matrix.mjs check",
     "models:manifest": "node tools/models/make_manifest.mjs",
-    "evidence:offline": "node tools/evidence/offline_check.mjs"
+    "evidence:offline": "node tools/evidence/offline_check.mjs",
+    "backend:setup": "python3 -m venv backend/.venv && backend/.venv/bin/python -m pip install -q -r backend/requirements-dev.txt",
+    "backend:test": "cd backend && .venv/bin/python -m pytest -q -p no:cacheprovider",
+    "evidence:privacy": "node tools/evidence/privacy_check.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",

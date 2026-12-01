@@ -46,3 +46,35 @@ describe("nothing the app ships can load from the network (Concept Note 7.1 and 
     expect(fs.existsSync(path.join(WEB, "fetch_vendor.py"))).toBe(false);
   });
 });
+
+describe("privacy statements match behaviour (FSR 9, Concept Note 7.1)", () => {
+  const html = () => read("ios/iphone-pwa/index.html");
+  it("no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists", () => {
+    expect(html()).not.toMatch(/never uploaded|not uploaded|कभी अपलोड नहीं|अपलोड नहीं हुआ/);
+  });
+  it("the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload", () => {
+    const h = html();
+    expect((h.match(/stays on this phone unless you choose to upload it to the SAI or NeGD servers/g) || []).length).toBeGreaterThanOrEqual(3);
+    expect(h).toContain("leaves the phone only if the assessor chooses to upload it to the SAI or NeGD servers");
+    expect(h).toContain("It stays on that phone unless the assessor chooses to upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.");
+  });
+  it("the consent names the location, its purpose and its retention, in both languages, and the version was raised", () => {
+    const h = html();
+    expect(h).toContain('{ k: "location", req: false, en: "Optional: the phone\'s location (GPS)');
+    expect(h).toContain("same audit period");                        // retention
+    expect(h).toContain("to show where the test was done");        // purpose
+    expect(h).toContain("लोकेशन (GPS)");                             // Hindi
+    expect(h).toContain("const CONSENT_V = 2;");
+  });
+  it("the location choice is stored with the consent and sent to the server, which accepts it", () => {
+    const h = html();
+    expect(h).toContain("location: !!C.location }");
+    expect(h).toContain("location: !!c.items.location }");
+    expect(read("backend/app/schemas.py")).toMatch(/location: bool = Field\(False/);
+  });
+  it("the consent text in the docs is the text the app shows", () => {
+    const doc = read("docs/DATA_PROTECTION.md");
+    expect(doc).toContain("It stays on that phone unless the assessor chooses to");
+    expect(doc).toContain("Optional: the phone's location (GPS)");
+  });
+});

@@ -481,9 +481,11 @@ body.cam .rotate{display:none!important}
     import { SITUP_KNEE_MAX, evalSitUps, newLiveSit, liveSitStep, scoreSitUps } from "./src/measure/situps.js";
     import { rules } from "./src/protocol/active.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
-    import { logEvent } from "./src/core/log.js";
+    import { logEvent, getLog } from "./src/core/log.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
+    import { aboutModel } from "./src/about/about.js";
+    
     const BATTERY_TESTS = [
       {
         number: 1, key: "height",
@@ -2953,7 +2955,7 @@ body.cam .rotate{display:none!important}
     if (!state.deviceId) state.deviceId = (crypto.randomUUID ? crypto.randomUUID() : "dev-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
     if (!state.sync) state.sync = { url: "", key: "", media: false, last: null, uids: {} };
     if (state.sprintLines) { state.trackLines = { ...(state.trackLines || {}), sprint_30m: state.sprintLines }; delete state.sprintLines; }
-    if (!["home", "login", "register", "consent", "setup", "session", "cell", "manual", "saved", "reports", "report", "roster"].includes(state.route)) state.route = "home";
+    if (!["home", "login", "register", "consent", "setup", "session", "cell", "manual", "saved", "reports", "report", "roster", "about"].includes(state.route)) state.route = "home";
     if (state.session && !state.session.date) state.session.date = todayISO();
     state.athletes.forEach(a => { if (!a.date) a.date = todayISO(); });
 
@@ -3111,7 +3113,7 @@ body.cam .rotate{display:none!important}
           local_id: String(a.id), name: a.name, age_years: a.age, gender: a.gender, school: a.school || "", id_type: idTypeOut(a.idType), id_number: a.externalId || "",
           assessment_date: a.date || todayISO(), mother_cm: a.motherCm || null, mother_source: a.motherCm ? (a.motherSrc || "self") : "", father_cm: a.fatherCm || null, father_source: a.fatherCm ? (a.fatherSrc || "self") : "",
           consent: { version: c.v || 1, signed_at: new Date(c.at).toISOString(), signer_name: c.signer, relationship: c.rel, minor: !!c.minor,
-            items: { assess: !!c.items.assess, video: !!c.items.video, data: !!c.items.data, parent_height: !!c.items.parentHeight }, assessor: c.assessor || "", signature_png_base64: sig }
+            items: { assess: !!c.items.assess, video: !!c.items.video, data: !!c.items.data, parent_height: !!c.items.parentHeight, location: !!c.items.location }, assessor: c.assessor || "", signature_png_base64: sig }
         });
         for (const te of BATTERY_TESTS) {
           const r = state.results[cellKey(a.id, te.key)]; if (!r) continue;
@@ -3594,7 +3596,7 @@ body.cam .rotate{display:none!important}
     }
 
     // ---- Navigation + history (Android back button / iOS swipe-back) ----------
-    const PARENT = { consent: "setup", login: "home", register: "home", setup: "home", session: "home", cell: "session", manual: "cell", capture: "cell", saved: "session", reports: "session", report: "reports", roster: "reports" };
+    const PARENT = { about: "home", consent: "setup", login: "home", register: "home", setup: "home", session: "home", cell: "session", manual: "cell", capture: "cell", saved: "session", reports: "session", report: "reports", roster: "reports" };
     let _lastKey = null, _popping = false, _replaceNext = false, _lastRoute = null;
     function nav(route, extra = {}, replace = false) {
       if (extra.aid != null) state.selectedAthleteId = Number(extra.aid);
@@ -3656,9 +3658,9 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  <section class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("The ten tests", "दस टेस्ट")}</span><span class="small num">${TESTS.filter(x => x.m === "ai").length} ${t("measured by AI", "AI से मापे")}</span></div>
   <div class="list">${TESTS.map(te => `<div class="li" style="min-height:52px"><span class="num" style="font-weight:700;color:var(--muted);min-width:1.3em">${te.n}</span><span class="grow"><span class="t" ${te.m === "planned" ? 'style="color:var(--ink-2)"' : ""}>${tN(te)}</span></span>${tagOf(te)}</div>`).join("")}</div></section>
  ${VW.offlineReady
-  ? `<div class="note gr" style="align-items:flex-start"><span style="color:var(--green)">${IC.shield}</span><span><b style="color:var(--green)">${t("Works offline.", "ऑफ़लाइन काम करता है।")}</b> ${t("Video is processed on this phone and never uploaded.", "वीडियो इसी फ़ोन पर प्रोसेस होता है और कभी अपलोड नहीं होता।")}</span></div>`
-  : `<div class="note am" style="align-items:flex-start"><span style="color:var(--amber)">${IC.info}</span><span><b>${t("One-time setup for offline use.", "ऑफ़लाइन उपयोग के लिए एक बार का सेटअप।")}</b> ${t("Open the app once with internet so the pose models are saved on this phone. The 30 m, shuttle, endurance and ball tests already work without internet. Video is processed on this phone and never uploaded.", "ऑफ़लाइन उपयोग के लिए एक बार इंटरनेट के साथ ऐप खोलें ताकि पोज़ मॉडल इस फ़ोन पर सहेजे जाएँ। 30 मी, शटल, सहनशक्ति और गेंद टेस्ट बिना इंटरनेट के पहले से चलते हैं। वीडियो इसी फ़ोन पर प्रोसेस होता है और कभी अपलोड नहीं होता।")}</span></div>`}
- <div class="stack" style="gap:8px;padding:4px 4px 0">${LOGO.dset()}<span class="small" style="font-size:.75rem;line-height:1.45">${t("National Hackathon on AI-Powered Battery Fitness Assessment · NeGD · MeitY · MYAS", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन · NeGD · MeitY · MYAS")}</span><span class="small" style="font-size:.75rem;line-height:1.45">${t("Version", "संस्करण")} ${BUILD_INFO.version} · ${t("built", "निर्माण")} ${BUILD_INFO.buildDate} · ${BUILD_INFO.team}</span></div>
+  ? `<div class="note gr" style="align-items:flex-start"><span style="color:var(--green)">${IC.shield}</span><span><b style="color:var(--green)">${t("Works offline.", "ऑफ़लाइन काम करता है।")}</b> ${t("Video is processed on this phone. It stays on this phone unless you choose to upload it to the SAI or NeGD servers.", "वीडियो इसी फ़ोन पर प्रोसेस होता है। जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें, वह इसी फ़ोन पर रहता है।")}</span></div>`
+  : `<div class="note am" style="align-items:flex-start"><span style="color:var(--amber)">${IC.info}</span><span><b>${t("One-time setup for offline use.", "ऑफ़लाइन उपयोग के लिए एक बार का सेटअप।")}</b> ${t("Open the app once with internet so the app files, including the pose models, are saved on this phone. The 30 m, shuttle, endurance and ball tests already work without internet. Video is processed on this phone. It stays on this phone unless you choose to upload it to the SAI or NeGD servers.", "ऑफ़लाइन उपयोग के लिए एक बार इंटरनेट के साथ ऐप खोलें ताकि ऐप की फ़ाइलें, पोज़ मॉडल सहित, इस फ़ोन पर सहेजी जाएँ। 30 मी, शटल, सहनशक्ति और गेंद टेस्ट बिना इंटरनेट के पहले से चलते हैं। वीडियो इसी फ़ोन पर प्रोसेस होता है। जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें, वह इसी फ़ोन पर रहता है।")}</span></div>`}
+ <div class="stack" style="gap:8px;padding:4px 4px 0">${LOGO.dset()}<span class="small" style="font-size:.75rem;line-height:1.45">${t("National Hackathon on AI-Powered Battery Fitness Assessment · NeGD · MeitY · MYAS", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन · NeGD · MeitY · MYAS")}</span><button class="lang-btn" data-act="go" data-s="about" style="align-self:flex-start;font-size:.75rem;line-height:1.45">${t("About", "ऐप के बारे में")} · ${t("Version", "संस्करण")} ${BUILD_INFO.version} · ${t("built", "निर्माण")} ${BUILD_INFO.buildDate} · ${BUILD_INFO.team} ›</button></div>
 </main></div>`;
     };
 
@@ -5370,6 +5372,23 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <div class="bb">${canRetest ? `<button class="btn s" data-act="back">${t("Close", "बंद करें")}</button><button class="btn p" data-act="retest" data-t="${te.key}">${t("Re-test now", "अभी दोबारा टेस्ट")}</button>` : `<button class="btn s" data-act="back">${t("Close", "बंद करें")}</button>`}</div></div>`;
     }
 
+    SCR.about = () => {
+      const m = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log: getLog() });
+      const kv = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span class="small">${k}</span><b style="text-align:right;word-break:break-word">${esc(v)}</b></div>`;
+      const hhmm = at => { const d = new Date(at); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+      return `<div class="scr">${barH(t("About", "ऐप के बारे में"), esc(m.team))}
+<main class="main" style="gap:16px">
+ <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("This app", "यह ऐप")}</span>
+  ${kv(t("Version", "संस्करण"), m.version)}${kv(t("Build date", "निर्माण तिथि"), m.buildDate)}${kv(t("Team", "टीम"), m.team)}${kv(t("Build", "बिल्ड"), m.buildId)}</div>
+ <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Pose-AI models", "पोज़ AI मॉडल")}</span>
+  ${m.models.map(x => kv(x.file, `${x.megabytes} MB · ${x.shaShort}…`)).join("")}
+  <p class="small">${t("MediaPipe Pose Landmarker, used as published by Google, from this app's own files. Nothing is downloaded, and the video is analysed on this phone.", "MediaPipe Pose Landmarker, Google द्वारा प्रकाशित रूप में, इस ऐप की अपनी फ़ाइलों से। कुछ भी डाउनलोड नहीं होता, और वीडियो इसी फ़ोन पर जाँचा जाता है।")}</p></div>
+ <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Your data", "आपका डेटा")}</span>
+  <p class="small">${t("Video stays on this phone unless you choose to upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.", "वीडियो इसी फ़ोन पर रहता है, जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें। उसे किसी व्यावसायिक क्लाउड सेवा को कभी नहीं भेजा जाता।")}</p></div>
+ <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Recent problems", "हाल की समस्याएँ")}</span>
+  ${m.problems.length ? m.problems.map(p => kv(p.code, `${p.level} · ${hhmm(p.at)}`)).join("") : `<p class="small">${t("None since this app was opened.", "ऐप खुलने के बाद से कोई नहीं।")}</p>`}</div>
+</main></div>`;
+    };
     SCR.roster = () => {
       const s = sess(); let rec = 0, ai = 0; ATH.forEach(a => { const m = athSummary(a); rec += m.rec; ai += m.ai; });
       const bw = BW();
@@ -5386,7 +5405,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
 
     // ---- A4 PDF pages (print-root) -----------------------------------------------
     function pdfHead(title) { return `<div class="ph"><img class="lg" src="sai-logo.png" alt="SAI"><div class="org"><b>Sports Authority of India</b><span>${t("National Hackathon on AI-Powered Battery Fitness Assessment", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन")}</span></div><div class="ti"><b>${title}</b><div class="ptri"><i></i><i></i><i></i></div></div></div>`; }
-    function pdfFoot(i, n, guardian = true) { return `<div class="pf"><div class="sig"><div>${t("Assessor", "मूल्यांकनकर्ता")}: ${esc(state.assessor) || "&nbsp;"}<span>${t("Signature and date", "हस्ताक्षर और तिथि")}</span></div>${guardian ? `<div>${t("Parent / guardian", "अभिभावक")}<span>${t("Signature and date", "हस्ताक्षर और तिथि")}</span></div>` : '<div style="border:0"></div>'}</div><div class="fl"><span>${t("Video was processed on the assessor's phone, is kept there for audit and is not uploaded. Share this report only with the athlete, guardian, school and SAI officials.", "वीडियो मूल्यांकनकर्ता के फ़ोन पर प्रोसेस हुआ, ऑडिट के लिए वहीं रखा है और अपलोड नहीं हुआ। यह रिपोर्ट केवल एथलीट, अभिभावक, स्कूल और SAI अधिकारियों के साथ साझा करें।")}</span><span class="ds"><img src="dset_logo.png" alt="">DSeT Consulting</span><span style="white-space:nowrap;font-weight:700;color:#0B0F14">${t("Page", "पृष्ठ")} ${i} ${t("of", "/")} ${n}</span></div></div>`; }
+    function pdfFoot(i, n, guardian = true) { return `<div class="pf"><div class="sig"><div>${t("Assessor", "मूल्यांकनकर्ता")}: ${esc(state.assessor) || "&nbsp;"}<span>${t("Signature and date", "हस्ताक्षर और तिथि")}</span></div>${guardian ? `<div>${t("Parent / guardian", "अभिभावक")}<span>${t("Signature and date", "हस्ताक्षर और तिथि")}</span></div>` : '<div style="border:0"></div>'}</div><div class="fl"><span>${t("Video was processed on the assessor's phone and is kept there for audit. It leaves the phone only if the assessor chooses to upload it to the SAI or NeGD servers. Share this report only with the athlete, guardian, school and SAI officials.", "वीडियो मूल्यांकनकर्ता के फ़ोन पर प्रोसेस हुआ और ऑडिट के लिए वहीं रखा है। वह फ़ोन से तभी बाहर जाता है जब मूल्यांकनकर्ता उसे SAI या NeGD सर्वर पर अपलोड करना चुने। यह रिपोर्ट केवल एथलीट, अभिभावक, स्कूल और SAI अधिकारियों के साथ साझा करें।")}</span><span class="ds"><img src="dset_logo.png" alt="">DSeT Consulting</span><span style="white-space:nowrap;font-weight:700;color:#0B0F14">${t("Page", "पृष्ठ")} ${i} ${t("of", "/")} ${n}</span></div></div>`; }
     function pdfAthlete(a, i, n) {
       return `<section class="page">${pdfHead(t("Battery Fitness Report Card", "बैटरी फिटनेस रिपोर्ट कार्ड"))}<div class="pb">${recordBody(a, false)}</div>${pdfFoot(i, n)}</section>`;
     }
@@ -5406,12 +5425,13 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
 
     // ---- Consent (rulings C06, C10, C35) ---------------------------------------------------
     // DRAFT WORDING: for review by the programme's legal and data-protection owners before use.
-    const CONSENT_V = 1;
+    const CONSENT_V = 2;      // 2: wording of the video and data items corrected to match behaviour, and the optional location item added
     const consentItems = (a) => [
       { k: "assess", req: true, en: `${esc(a.name)} may take part in the SAI Battery Fitness Assessment (ten physical fitness tests) and the results may be recorded.`, hi: `${esc(a.name)} SAI बैटरी फिटनेस मूल्यांकन (दस शारीरिक फिटनेस टेस्ट) में भाग ले सकता/सकती है और परिणाम दर्ज किए जा सकते हैं।` },
-      { k: "video", req: true, en: "Each test attempt is recorded on video, and the weight display is photographed, on the assessor's phone. The video is analysed on that phone and kept there for audit for the period set by SAI's service level agreement. It is not uploaded to any commercial cloud service.", hi: "हर टेस्ट प्रयास का वीडियो और वज़न के डिस्प्ले की फोटो मूल्यांकनकर्ता के फ़ोन पर ली जाती है। वीडियो उसी फ़ोन पर जाँचा जाता है और SAI के सेवा समझौते में तय अवधि तक ऑडिट के लिए वहीं रखा जाता है। इसे किसी व्यावसायिक क्लाउड सेवा पर अपलोड नहीं किया जाता।" },
-      { k: "data", req: true, en: "Name, age, gender, school, programme ID and test results may be shared with SAI and NeGD for the programme through its secure sync after de-identification, and with the athlete, guardian and school.", hi: "नाम, आयु, लिंग, स्कूल, कार्यक्रम ID और टेस्ट परिणाम कार्यक्रम के लिए, पहचान हटाकर, सुरक्षित सिंक के ज़रिए SAI और NeGD के साथ, तथा एथलीट, अभिभावक और स्कूल के साथ साझा किए जा सकते हैं।" },
-      { k: "parentHeight", req: false, en: "Optional: the heights of the biological mother and father may be recorded, only as an indicative input for estimating expected adult height. If this is not ticked, any parental height already entered is removed.", hi: "वैकल्पिक: जैविक माँ और पिता की ऊँचाई केवल वयस्क ऊँचाई के संकेतात्मक अनुमान के लिए दर्ज की जा सकती है। टिक न करने पर पहले दर्ज माता-पिता की ऊँचाई हटा दी जाएगी।" }
+      { k: "video", req: true, en: "Each test attempt is recorded on video on the assessor's phone, and the weight display may be photographed. The video is analysed on that phone and kept there for audit for the period set by SAI's service level agreement. It stays on that phone unless the assessor chooses to upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.", hi: "हर टेस्ट प्रयास का वीडियो मूल्यांकनकर्ता के फ़ोन पर रिकॉर्ड होता है, और वज़न के डिस्प्ले की फोटो ली जा सकती है। वीडियो उसी फ़ोन पर जाँचा जाता है और SAI के सेवा समझौते में तय अवधि तक ऑडिट के लिए वहीं रखा जाता है। जब तक मूल्यांकनकर्ता उसे SAI या NeGD सर्वर पर अपलोड करना न चुने, वह उसी फ़ोन पर रहता है। उसे किसी व्यावसायिक क्लाउड सेवा को कभी नहीं भेजा जाता।" },
+      { k: "data", req: true, en: "Name, age, gender, school, programme ID, test results and this signed consent may be sent to the programme's secure server (SAI and NeGD). There the identifying details are kept apart from the de-identified data used for analysis. Results may also be shared with the athlete, guardian and school.", hi: "नाम, आयु, लिंग, स्कूल, कार्यक्रम ID, टेस्ट परिणाम और यह हस्ताक्षरित सहमति कार्यक्रम के सुरक्षित सर्वर (SAI और NeGD) को भेजी जा सकती है। वहाँ पहचान संबंधी विवरण विश्लेषण के लिए उपयोग होने वाले पहचान-रहित डेटा से अलग रखे जाते हैं। परिणाम एथलीट, अभिभावक और स्कूल के साथ भी साझा किए जा सकते हैं।" },
+      { k: "parentHeight", req: false, en: "Optional: the heights of the biological mother and father may be recorded, only as an indicative input for estimating expected adult height. If this is not ticked, any parental height already entered is removed.", hi: "वैकल्पिक: जैविक माँ और पिता की ऊँचाई केवल वयस्क ऊँचाई के संकेतात्मक अनुमान के लिए दर्ज की जा सकती है। टिक न करने पर पहले दर्ज माता-पिता की ऊँचाई हटा दी जाएगी।" },
+      { k: "location", req: false, en: "Optional: the phone's location (GPS) at the time of each test recording may be saved with the video, to show where the test was done. It is kept with the video on the assessor's phone for the same audit period, and goes to SAI and NeGD only if the video is uploaded. If this is not ticked, or the location is not available, the test goes on and the record says that no location was saved.", hi: "वैकल्पिक: हर टेस्ट रिकॉर्डिंग के समय फ़ोन की लोकेशन (GPS) वीडियो के साथ सहेजी जा सकती है, ताकि पता रहे कि टेस्ट कहाँ हुआ। यह उसी ऑडिट अवधि तक वीडियो के साथ मूल्यांकनकर्ता के फ़ोन पर रहती है, और SAI व NeGD को तभी जाती है जब वीडियो अपलोड किया जाए। टिक न करने पर, या लोकेशन उपलब्ध न होने पर, टेस्ट चलता रहता है और रिकॉर्ड में लिखा जाता है कि लोकेशन सहेजी नहीं गई।" }
     ];
     const relLabel = r => r === "parent" ? t("Parent", "माता-पिता") : r === "guardian" ? t("Guardian", "अभिभावक") : t("Self", "स्वयं");
     SCR.consent = () => {
@@ -5428,7 +5448,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
 </main>
 <div class="bb"><button class="btn p" data-act="go" data-s="${back}">${t("Continue", "आगे बढ़ें")}</button></div></div>`;
       }
-      const C = (VW.consent && VW.consent.aid === a.id) ? VW.consent : (VW.consent = { aid: a.id, assess: false, video: false, data: false, parentHeight: false, signer: minor ? "" : a.name, rel: minor ? "parent" : "self", drawn: false, resign: !!a.consent });
+      const C = (VW.consent && VW.consent.aid === a.id) ? VW.consent : (VW.consent = { aid: a.id, assess: false, video: false, data: false, parentHeight: false, location: false, signer: minor ? "" : a.name, rel: minor ? "parent" : "self", drawn: false, resign: !!a.consent });
       const rels = minor ? ["parent", "guardian"] : ["self"];
       return `<div class="scr">${barH(t("Consent", "सहमति"), esc(a.name))}
 <main class="main">
@@ -5560,7 +5580,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       list: el => { VW.list = el.dataset.v; if (state.session?.mode !== "INDIVIDUAL") state.sequencing = VW.list === "athletes" ? "ATHLETE_WISE" : "TEST_WISE"; render(); },
       liststations: () => { VW.list = "stations"; render(); },
       open: el => { const a = ATH.find(x => x.id === Number(el.dataset.a)), te = TESTS.find(x => x.key === el.dataset.t); if (a && te) openTest(a, te); },
-      consentresign: () => { VW.consent = { aid: state.selectedAthleteId, assess: false, video: false, data: false, parentHeight: false, signer: "", rel: "self", drawn: false, resign: true }; const a = state.athletes.find(x => x.id === state.selectedAthleteId); if (a) { VW.consent.signer = a.age < 18 ? "" : a.name; VW.consent.rel = a.age < 18 ? "parent" : "self"; } render(); },
+      consentresign: () => { VW.consent = { aid: state.selectedAthleteId, assess: false, video: false, data: false, parentHeight: false, location: false, signer: "", rel: "self", drawn: false, resign: true }; const a = state.athletes.find(x => x.id === state.selectedAthleteId); if (a) { VW.consent.signer = a.age < 18 ? "" : a.name; VW.consent.rel = a.age < 18 ? "parent" : "self"; } render(); },
       consentsave: async () => {
         const C = VW.consent, a = state.athletes.find(x => x.id === (C && C.aid)), cv = document.getElementById("sigpad"); if (!C || !a || !cv) return;
         const minor = a.age < 18;
@@ -5570,7 +5590,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         const blob = new Blob([bytes], { type: "image/png" });
         const sigKey = `s:${a.id}:consent:${Date.now().toString(36)}`;
         try { await VDB.put(sigKey, { blob, mime: "image/png", sizeBytes: blob.size, athleteId: a.id, savedAt: Date.now() }); } catch (e) { return toast(t("Could not store the signature on this phone", "इस फ़ोन पर हस्ताक्षर सहेजा नहीं जा सका")); }
-        a.consent = { v: CONSENT_V, at: Date.now(), signer: C.signer.trim(), rel: minor ? C.rel : "self", minor, items: { assess: true, video: true, data: true, parentHeight: !!C.parentHeight }, sigKey, sigBytes: blob.size, assessor: state.assessor.trim() };
+        a.consent = { v: CONSENT_V, at: Date.now(), signer: C.signer.trim(), rel: minor ? C.rel : "self", minor, items: { assess: true, video: true, data: true, parentHeight: !!C.parentHeight, location: !!C.location }, sigKey, sigBytes: blob.size, assessor: state.assessor.trim() };
         if (!C.parentHeight) { a.motherCm = null; a.motherSrc = ""; a.fatherCm = null; a.fatherSrc = ""; }
         const back = VW.consentReturn || "setup"; VW.consent = null; VW.picked = null;
         toast(`${IC.tick} ${t("Consent recorded", "सहमति दर्ज")}`);
