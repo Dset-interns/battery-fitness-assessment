@@ -4,6 +4,7 @@ import { chromium } from "@playwright/test";
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
+import { PORT } from "../port.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,10 +27,10 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`the process is killed in the middle of a recording: the video is kept, the attempt is not counted, the assessor is told (${lang})`, async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bfa-kill-"));
     const args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${sprint}`, "--autoplay-policy=no-user-gesture-required"];
-    const ctx1 = await chromium.launchPersistentContext(dir, { channel: "chrome", args, permissions: ["camera"], viewport: { width: 412, height: 860 }, baseURL: "http://127.0.0.1:47321" });
+    const ctx1 = await chromium.launchPersistentContext(dir, { channel: "chrome", args, permissions: ["camera"], viewport: { width: 412, height: 860 }, baseURL: `http://127.0.0.1:${PORT}` });
     try {
       const page = await ctx1.newPage();
-      await page.goto("http://127.0.0.1:47321/index.html");
+      await page.goto(`http://127.0.0.1:${PORT}/index.html`);
       await page.evaluate(([k, l, lines]) => localStorage.setItem(k, JSON.stringify({
         lang: l, route: "cell", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, calib: {}, assessor: "Test Assessor", trackLines: { sprint_30m: lines },
         athletes: [{ id: 1, name: "Sample Athlete", age: 16, gender: "M", consent: { v: 2, at: Date.now(), signer: "Sample Athlete", rel: "self", minor: false, items: { assess: true, video: true, data: true, parent_height: false, location: false } } }],
@@ -56,7 +57,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
       const page2 = await ctx1.newPage();
       /** @type {string[]} */ const errors = [];
       page2.on("pageerror", e => errors.push(e.message));
-      await page2.goto("http://127.0.0.1:47321/index.html");
+      await page2.goto(`http://127.0.0.1:${PORT}/index.html`);
       await expect(page2.locator("body")).toContainText(lang === "en" ? /unfinished recording/ : /अधूरी रिकॉर्डिंग/, { timeout: 15_000 });
       await expect.poll(async () => (await mediaKeys(page2)).filter(k => k.key.startsWith("v:")).length).toBe(1);
       const after = await mediaKeys(page2);

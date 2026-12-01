@@ -5,6 +5,9 @@
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT, SPRINT_TRUE_TIME_S } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
+import { installTestKeystore } from "../helpers/keystore.mjs";
+import { verifySignature, DECLARATION_VERSION } from "../../ios/iphone-pwa/src/integrity/declaration.js";
+import { createHash, webcrypto } from "node:crypto";
 
 const { sprint } = ensureFakeCameras();
 test.use({
@@ -23,6 +26,7 @@ const seed = lang => ({
 
 for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`30 m run through the fake camera: capture, analysis, result and report card (${lang})`, async ({ page, watch }) => {
+    await installTestKeystore(page);
     await page.goto("/index.html");
     await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), /** @type {const} */ ([STATE_KEY, seed(lang)]));
     await page.reload();
@@ -63,6 +67,22 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(stored?.size, "the attempt's video is in the store with its size").toBe(r.video.sizeBytes);
     expect(r.video.sizeBytes).toBeGreaterThan(10_000);
     expect(/** @type {Array<{key: string}>} */ (media).filter(m => /^[jc]:/.test(m.key)), "no journal and no pieces are left").toEqual([]);
+    // the declaration is signed by the (test) Keystore, binds the stored video by its SHA-256, and any change to it breaks the signature
+    expect(r.declaration.signed, JSON.stringify(r.declaration)).toBe(true);
+    const bytes = /** @type {number[]} */ (await page.evaluate(k => new Promise(resolve => {
+      const q = indexedDB.open("bfa_media", 1);
+      q.onsuccess = () => { const g = q.result.transaction("media", "readonly").objectStore("media").get(k); g.onsuccess = () => g.result.blob.arrayBuffer().then(/** @param {ArrayBuffer} b */ b => resolve(Array.from(new Uint8Array(b)))); };
+    }), r.video.key));
+    const sha = createHash("sha256").update(Buffer.from(bytes)).digest("hex");
+    expect(r.declaration.videoSha256, "the declaration carries the SHA-256 of the stored video").toBe(sha);
+    const doc = JSON.parse(r.declaration.canonical);
+    expect(doc).toMatchObject({ v: DECLARATION_VERSION, athlete: "1", test: "sprint_30m", attempt: 1, video: { sha256: sha, bytes: bytes.length }, gps: { no_fix: "consent_not_given" } });
+    expect(doc.declared.assessor).toBe("Test Assessor");
+    const subtle = /** @type {SubtleCrypto} */ (/** @type {unknown} */ (webcrypto.subtle));
+    const verify = (/** @type {string} */ text) => verifySignature({ bytes: new TextEncoder().encode(text), signature: new Uint8Array(Buffer.from(r.declaration.signatureDer, "base64")), publicKeyRaw: new Uint8Array(Buffer.from(r.declaration.publicKeyRaw, "base64")), subtle });
+    expect((await verify(r.declaration.canonical)).ok, "the signature verifies").toBe(true);
+    expect((await verify(r.declaration.canonical.replace(`"attempt":1`, `"attempt":2`))).ok, "an altered declaration does not verify").toBe(false);
+    expect((await verify(r.declaration.canonical.replace(sha.slice(0, 8), "00000000"))).ok, "a different video hash does not verify").toBe(false);
     // the report card shows the same time
     await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || "{}"); s.route = "report"; localStorage.setItem(k, JSON.stringify(s)); }, STATE_KEY);
     await page.reload();

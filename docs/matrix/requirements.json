@@ -4489,7 +4489,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The metadata document is built (test, athlete, time, build, result, location hash); see U-ANS.8."
+  "evidence": "SECOND-HAND (document not available): Test name, athlete id, timestamp, build and (with consent) a GPS sidecar hash are in the signed declaration of every recording; see U-ANS.4 and U-ANS.8."
  },
  {
   "id": "CN-6.3.4",
@@ -6740,10 +6740,11 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The sidecar (position, accuracy, time, canonical form) and its hash are built and tested (src/integrity/gps.js) and the hash goes into the signed declaration. Not yet wired to the camera screen and the permission.",
+  "evidence": "Wired 2 Dec: with the person's consent to location the phone is asked for a position when recording starts (src/integrity/position.js); the sidecar (position, accuracy, time) is kept next to the video under the same athlete, and its SHA-256 is inside the signed declaration. Tested end to end with Chrome's geolocation (e2e camera-location). The Android side (manifest permission, WebView geolocation prompt) is specified in docs/BRIDGE_SIGNING.md and not built.",
   "see": [
    "U-VID.7"
-  ]
+  ],
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-ANS.5",
@@ -6757,10 +6758,11 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The sidecar's hash is a field of the signed declaration, so the signature covers it; a swapped location file fails the binding check. Tested; not wired.",
+  "evidence": "The sidecar's hash is a field of the signed declaration; verified end to end (stored text hashes to the declared value; a swapped file would fail the binding check).",
   "see": [
    "U-VID.22"
-  ]
+  ],
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-ANS.6",
@@ -6774,7 +6776,8 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "No fix is recorded with a reason (consent not given, permission denied, unavailable, timeout) and the declaration carries it instead of a hash. Tested; not wired."
+  "evidence": "Tested end to end: refused permission records no fix with the reason permission_denied; no consent records consent_not_given and the phone is never asked; the declaration is still signed.",
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-ANS.7",
@@ -6808,7 +6811,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The declaration document, its canonical bytes and the SHA-256 of the video (incremental, so a 200 MB clip is hashed in pieces) are built and tested (src/integrity/declaration.js, sha256.js; tamper tests). Not yet wired into the capture screen, and the signing key in the Android Keystore is not built.",
+  "evidence": "Wired 2 Dec: at the end of every recording the SHA-256 of the stored video (hashed in pieces) and the location sidecar's hash or no-fix reason go into the declaration that is signed (page: finishRecording, src/integrity/signer.js). Tested with a software stand-in for the Keystore in Playwright (the signature verifies against the canonical bytes; a changed attempt number or video hash breaks it). Not yet signed by a real Keystore key.",
   "see": [
    "U-VID.22"
   ]
@@ -6825,7 +6828,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Not built: the Keystore key and the native signing call. The verifying side accepts the signature in DER form, as the Keystore gives it (interop test with the phone's own JavaScript).",
+  "evidence": "Contract written for the native side (docs/BRIDGE_SIGNING.md: ensureSigningKey, signDeclaration, signingKeyStatus; EC P-256, StrongBox when present, non-exportable, DER signature). Not built: the Kotlin code and the key (Maushmi, started 2 Dec). The web side checks the bridge's answer and refuses a signature that does not verify.",
   "see": [
    "U-VID.22"
   ]
@@ -6842,7 +6845,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Server-side verifier built and tested (backend/app/declaration.py; interoperability with a declaration written by the phone's code; every byte change rejected). Not yet an endpoint: the per-device keys and the upload endpoint are block D.",
+  "evidence": "Server-side verifier built and tested (backend/app/declaration.py, interop with the phone's code); the upload endpoint, the per-device public key registry and the stored verification result are block D.",
   "see": [
    "S-TEST.12"
   ]
@@ -9120,10 +9123,11 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The location sidecar is built; see U-ANS.4.",
+  "evidence": "SECOND-HAND (document not available): The location sidecar is automatic metadata (position, accuracy, time) with consent; see U-ANS.4. Test name, athlete id and timestamp are fields of the signed declaration.",
   "see": [
    "U-ANS.4"
-  ]
+  ],
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-VID.8",
@@ -9388,7 +9392,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The signed declaration core is built and tested; the Keystore signing and the capture-screen wiring are not (see U-ANS.8, U-ANS.9).",
+  "evidence": "SECOND-HAND (document not available): Every attempt carries a declaration: signed through the bridge when there is one, otherwise marked UNSIGNED with the reason (NO_BRIDGE, KEY_INVALIDATED, ...) and never sent as if signed. The Keystore signing on a real phone and the sync check are not done yet.",
   "see": [
    "U-ANS.8",
    "U-ANS.9",
@@ -9706,7 +9710,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The declaration refuses to build (nothing is signed) without both confirmations, a well-formed video hash and a location hash or a reason for no fix; tested. The call to the Keystore and the screen that says why are not built.",
+  "evidence": "Signing fails closed: the declaration is refused (nothing signed) without both confirmations, a well-formed video hash, and a location hash or a reason; a missing or failing bridge, an unusable answer, or a signature that does not verify gives an UNSIGNED attempt with a stable reason code, tested (tests/integrity/signer.test.js). The assessor-facing message for an unsigned attempt and the refusal to sync it are still to do.",
   "see": [
    "U-VID.22"
   ]

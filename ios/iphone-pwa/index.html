@@ -491,6 +491,10 @@ body.cam .rotate{display:none!important}
     import { legRows, validLegs } from "./src/export/legs.js";
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
+    import { sha256Blob } from "./src/integrity/sha256.js";
+    import { signDeclaration } from "./src/integrity/signer.js";
+    import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
+    import { readPosition } from "./src/integrity/position.js";
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
@@ -3886,6 +3890,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
       let recorder = null;
       let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
+      let positionAsked = null;      // the position request of this recording (only with the person's consent to location): a promise, read when the recording ends
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
@@ -5157,7 +5162,27 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           await Promise.all(pendingSaves);
           videoMeta = await finalizeRecord(VDB, recKey, { blob: /** @type {Blob} */ (blob), durationSec: captureElapsed, decl: curDecl }, recMeta);
         } catch (e) { saveFailed(e); return; }
+        // The signed declaration (Concept Note 6.3, ruling C43): the SHA-256 of the stored video and the location sidecar's hash (or the reason there is no fix) are
+        // inside the document the Keystore signs. If it cannot be signed the attempt is still counted on the phone, but it is marked UNSIGNED with the reason and
+        // is never sent to the server as if it were signed (src/integrity/signer.js).
+        let declaration;
+        try {
+          capHint(t("Saving the recording and signing it…", "रिकॉर्डिंग सहेजी और हस्ताक्षरित की जा रही है…"));
+          const sha = await sha256Blob(/** @type {Blob} */ (await VDB.get(recKey).then(r => r && r.blob)));
+          const locOk = !!(athlete.consent && athlete.consent.items && athlete.consent.items.location);
+          const pos = locOk && positionAsked ? await positionAsked : { fix: null, failure: null };
+          const side = buildSidecar({ consent: locOk, fix: pos.fix, failure: pos.failure, recordedAtMs: recMeta.startedAt });
+          // The sidecar text is kept next to the video (same athlete, so a withdrawal removes it too); its hash is inside the signed declaration.
+          if (side.ok) await VDB.put(recKey + ":gps", { text: side.text, sha256: side.sha256, athleteId: athlete.id, testKey: test.key, savedAt: Date.now() });
+          const r = await signDeclaration({ bridge: window.AndroidBridge, subtle: crypto.subtle, input: {
+            athleteLocalId: String(athlete.id), testKey: test.key, attemptNo: recMeta.attemptNo, recordedAtMs: recMeta.startedAt, athleteConfirmed: !!(curDecl && dst.ath), coachConfirmed: !!(curDecl && dst.coach), minor: athlete.age < 18,
+            assessor: state.assessor, video: { sha256: sha, bytes: videoMeta.sizeBytes, mime: videoMeta.mime, durationSec: captureElapsed }, gps: declarationGps(side), build: BUILD_ID,
+            result: attemptOut.valid ? { value: attemptOut.value, unit: attemptOut.unit, confidence: attemptOut.confidence } : undefined } });
+          declaration = r.signed ? { signed: true, canonical: r.canonical, signatureDer: r.signatureDer, publicKeyRaw: r.publicKeyRaw, videoSha256: sha } : { signed: false, reason: r.reason, detail: r.detail, videoSha256: sha };
+          if (!r.signed) logEvent("warn", "DECLARATION_UNSIGNED", { reason: r.reason, detail: r.detail });
+        } catch (e) { logEvent("error", "DECLARATION_FAILED", { message: errText(e) }); declaration = { signed: false, reason: "SIGN_FAILED", detail: errText(e) }; }
         attemptOut.video = { ...videoMeta, decl: curDecl, oversize: videoMeta.sizeBytes > test.maxMB * 1048576 * 1.5 };
+        attemptOut.declaration = declaration;
         const newHistory = [...prevHistory, attemptOut];
         const best = bestAttempt(test.key, newHistory);
         try {
@@ -5201,6 +5226,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
           recMeta.mime = recMime;
+          // Location is optional and only with the person's own consent: without it nothing is asked of the phone.
+          positionAsked = athlete.consent && athlete.consent.items && athlete.consent.items.location ? readPosition(navigator.geolocation) : null;
           beginRecord(VDB, recKey, recMeta).catch(e => {       // the phone cannot even note the recording: stop at once, nothing is counted
             if (finishedOnce) return;
             finishedOnce = true; isRecording = false;

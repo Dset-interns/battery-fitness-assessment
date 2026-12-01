@@ -62,7 +62,7 @@ describe("manifestProblems", () => {
     expect(manifestProblems(ok.replace('allowBackup="false"', 'allowBackup="true"'))).toHaveLength(1);
     expect(manifestProblems(ok.replace('usesCleartextTraffic="false"', ""))).toHaveLength(1);
   });
-  it("the allowed list holds only what the app needs", () => { expect([...ALLOWED_PERMISSIONS].sort()).toEqual(["android.permission.CAMERA", "android.permission.INTERNET"]); });
+  it("the allowed list holds only what the app needs", () => { expect([...ALLOWED_PERMISSIONS].sort()).toEqual(["android.permission.ACCESS_FINE_LOCATION", "android.permission.CAMERA", "android.permission.INTERNET"]); });
 });
 
 describe("packageProblems", () => {

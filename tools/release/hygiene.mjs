@@ -23,6 +23,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 export const ALLOWED_PERMISSIONS = Object.freeze([
   "android.permission.CAMERA",             // the camera records and analyses each attempt
   "android.permission.INTERNET",           // sync to the programme server only; the battery works without it
+  "android.permission.ACCESS_FINE_LOCATION", // the optional location sidecar, read only for a person who ticked the location item of the consent (not yet in the manifest: Maushmi)
 ]);
 
 const SECRET_PATTERNS = /** @type {Array<[string, RegExp]>} */ ([
