@@ -3734,12 +3734,14 @@
   "text": "The current attempt is recorded before the app advances to the next cell",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5159"
+   "ios/iphone-pwa/src/storage/attemptStore.js"
   ],
-  "tests": [],
+  "tests": [
+   "killed at every step"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The attempt is stored when the recording stops; no test checks the order of record and advance."
+  "evidence": "SECOND-HAND (document not available): The attempt's video is stored and read back, then the result is written and saved, before the app moves on; a kill between the two is recovered at the next start (see U-VID.25)."
  },
  {
   "id": "CN-6.1.5",
@@ -4561,12 +4563,16 @@
   "text": "At least 500 athlete sessions held locally and no data loss on a crash (WAL or journaling)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:590"
+   "ios/iphone-pwa/src/storage/attemptStore.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "killed at every step",
+   "storage full"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. State is written to localStorage after each step and clips to IndexedDB; nothing measures 500 sessions or a crash mid-recording (the 9 Aug notes record a mid-recording loss in the old native app)."
+  "evidence": "SECOND-HAND (document not available): Built 2 Dec (block C step 1): the video is stored and read back BEFORE the result is counted (src/storage/attemptStore.js; page: finishRecording). One IndexedDB record per recording; a journal and one-second pieces make a kill of the app lose at most the last piece; at the next start every unfinished recording is joined, kept, reported to the assessor in both languages and NOT counted. A full store refuses the attempt with a clear message and counts nothing; a recording does not start without room (storage estimate), without a recorder, or when the phone cannot note the recording. Tested: a kill at every step of the pipeline and during recovery (tests/storage), and a real browser kill of the page's process mid-recording (e2e camera-kill). Not yet run on the Narzo with a real process kill (adb force-stop). The 500-athlete holding test is not done."
  },
  {
   "id": "CN-6.3.9",
@@ -8279,13 +8285,14 @@
   "text": "The current attempt is recorded before the app advances to the next step.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5128",
-   "ios/iphone-pwa/index.html:5492"
+   "ios/iphone-pwa/src/storage/attemptStore.js"
   ],
-  "tests": [],
+  "tests": [
+   "killed at every step"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "finishRecording() writes the result into state, then nav() calls render(), which persists first; no test of that order or of an app kill at that moment."
+  "evidence": "The attempt's video is stored and read back, then the result is written and saved, before the app moves on; a kill between the two is recovered at the next start (see U-VID.25)."
  },
  {
   "id": "U-PLT.22",
@@ -9424,13 +9431,16 @@
   "text": "No data loss on a crash (WAL or journaling).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:594",
-   "ios/iphone-pwa/index.html:3158"
+   "ios/iphone-pwa/src/storage/attemptStore.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "killed at every step",
+   "storage full"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "State is written on every render and clips go through IndexedDB transactions (the browser journals them); no crash or kill test, and a clip still recording is lost."
+  "evidence": "Built 2 Dec (block C step 1): the video is stored and read back BEFORE the result is counted (src/storage/attemptStore.js; page: finishRecording). One IndexedDB record per recording; a journal and one-second pieces make a kill of the app lose at most the last piece; at the next start every unfinished recording is joined, kept, reported to the assessor in both languages and NOT counted. A full store refuses the attempt with a clear message and counts nothing; a recording does not start without room (storage estimate), without a recorder, or when the phone cannot note the recording. Tested: a kill at every step of the pipeline and during recovery (tests/storage), and a real browser kill of the page's process mid-recording (e2e camera-kill). Not yet run on the Narzo with a real process kill (adb force-stop). The 500-athlete holding test is not done."
  },
  {
   "id": "U-VID.26",

@@ -33,7 +33,7 @@ describe("torsoMidX", () => {
   it("is null when both shoulders, or both hips, are not visible, and for no landmarks", () => {
     expect(torsoMidX(lm({ 11: { visibility: 0.2 }, 12: { visibility: 0.2 } }))).toBeNull();
     expect(torsoMidX(lm({ 23: { visibility: 0.2 }, 24: { visibility: 0.2 } }))).toBeNull();
-    expect(torsoMidX(/** @type {any} */ (null))).toBeNull();
+    expect(torsoMidX(null)).toBeNull();
     expect(torsoMidX([])).toBeNull();
   });
   it("ignores a landmark with a non-finite x", () => {
@@ -52,7 +52,7 @@ describe("pickAthleteByMotion", () => {
     expect(pickAthleteByMotion([hidden, lm()], 0.5)).toBe(1);
     expect(pickAthleteByMotion([hidden], 0.5)).toBe(-1);
     expect(pickAthleteByMotion([], 0.5)).toBe(-1);
-    expect(pickAthleteByMotion(/** @type {any} */ (undefined), 0.5)).toBe(-1);
+    expect(pickAthleteByMotion(undefined, 0.5)).toBe(-1);
   });
 });
 

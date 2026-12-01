@@ -9,7 +9,9 @@
 //   - the web code that ships makes no request to a remote address (offline requirement; the CSP forbids it too);
 //   - the Android manifest asks for the permissions the app needs and no more, forbids backup and cleartext traffic;
 //   - nothing in package.json ships (no runtime dependencies) and every tool version is pinned exactly;
-//   - the pose models and the runtime match their SHA256SUMS.
+//   - the pose models and the runtime match their SHA256SUMS;
+//   - no test hook is in the shipped web code, and (given the release APK, `--apk path`, or automatically when one has been built) none is in the APK:
+//     the pose-landmark injection of the end-to-end tests lives under e2e/ only and is served by the test, never by the app.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -111,6 +113,41 @@ export function checksumProblems(dir, sums, read) {
   return out;
 }
 
+/** Markers of the test-side injection (e2e/helpers/fakePose.mjs and the like). None may appear in anything that ships. */
+export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture"]);
+/** Paths that must not be inside the release APK's web assets. */
+const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests)\/|\.(?:mjpeg|y4m)$/i;
+
+/**
+ * Test hooks in one file's text.
+ * @param {string} file @param {string} text @returns {string[]}
+ */
+export function testHookProblems(file, text) {
+  return TEST_HOOK_MARKERS.filter(m => text.includes(m)).map(m => `${file}: contains the test-hook marker "${m}"`);
+}
+
+/**
+ * Test hooks in the release APK: entries that are test-only paths, and text entries (web code, JSON, scripts) that carry a marker.
+ * @param {string[]} entries  the file names inside the APK
+ * @param {(name: string) => string} readText  the text of an entry (only called for web-asset text files)
+ * @returns {string[]}
+ */
+export function apkTestHookProblems(entries, readText) {
+  const out = [];
+  for (const e of entries) {
+    if (TEST_ONLY_PATH.test(e)) out.push(`APK entry ${e} is a test-only file`);
+    if (/^assets\/www\/.*\.(?:html|js|mjs|json|css)$/i.test(e)) for (const p of testHookProblems("APK " + e, readText(e))) out.push(p);
+  }
+  return out;
+}
+
+/** The entries of an APK and a reader for them, through the system `unzip`. @param {string} apk */
+function apkReader(apk) {
+  const list = spawnSync("unzip", ["-Z1", apk], { encoding: "utf8", maxBuffer: 1 << 26 });
+  if (list.status !== 0) throw new Error(`cannot list ${apk}: ${list.stderr}`);
+  return { entries: list.stdout.split("\n").filter(Boolean), readText: (/** @type {string} */ n) => spawnSync("unzip", ["-p", apk, n], { encoding: "utf8", maxBuffer: 1 << 26 }).stdout };
+}
+
 /** @param {string} dir @returns {string[]} files under dir (recursive), repository-relative */
 function walk(dir) {
   /** @type {string[]} */
@@ -122,7 +159,8 @@ function walk(dir) {
   return out;
 }
 
-function runAll() {
+/** @param {{apk?: string|null, requireApk?: boolean}} opt */
+function runAll(opt = {}) {
   /** @type {Array<[string, string[]]>} */
   const results = [];
   const ls = spawnSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" });
@@ -141,11 +179,22 @@ function runAll() {
     const sums = readFile(path.join(dir, "SHA256SUMS"));
     results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
   }
+  results.push(["no test hook in the shipped web code", web.flatMap(f => testHookProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  // The release APK, when there is one (or when one is required, as for a submission build).
+  let apk = opt.apk || null;
+  if (!apk) {
+    const dir = path.join(ROOT, "app/webapp/build/outputs/apk/release");
+    if (fs.existsSync(dir)) { const f = fs.readdirSync(dir).filter(n => n.endsWith(".apk")); if (f.length) apk = path.join(dir, f[0]); }
+  }
+  if (apk) { try { const r = apkReader(apk); results.push([`release APK ${path.basename(apk)} has no test hook`, apkTestHookProblems(r.entries, r.readText)]); } catch (e) { results.push(["release APK can be read", [String(e instanceof Error ? e.message : e)]]); } }
+  else if (opt.requireApk) results.push(["release APK is present", ["no release APK found: build it, or pass --apk path"]]);
+  else results.push(["release APK test-hook check (skipped: no release APK built here; run with --apk or --require-apk for a submission build)", []]);
   return results;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const results = runAll();
+  const args = process.argv.slice(2), i = args.indexOf("--apk");
+  const results = runAll({ apk: i >= 0 ? args[i + 1] : null, requireApk: args.includes("--require-apk") });
   let bad = 0;
   for (const [name, problems] of results) {
     process.stdout.write(`${problems.length ? "FAIL" : "ok  "}  ${name}\n`);

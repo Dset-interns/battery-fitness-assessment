@@ -25,8 +25,8 @@ describe("checkVideo", () => {
   });
   it("an unknown size is not counted against the phone either", () => { expect(V.checkVideo({ width: 0, height: 0, fps: 30 })).toMatchObject({ ok: true, known: false, meetsResolution: null }); });
   it("rubbish input (NaN, negative, strings) is unknown, never a crash", () => {
-    for (const bad of [NaN, -5, "30", undefined, Infinity]) expect(() => V.checkVideo({ width: 1280, height: 720, fps: /** @type {any} */ (bad) })).not.toThrow();
-    expect(V.checkVideo({ width: 1280, height: 720, fps: /** @type {any} */ ("30") }).meetsFps).toBeNull();
+    for (const bad of [NaN, -5, "30", undefined, Infinity]) expect(() => V.checkVideo({ width: 1280, height: 720, fps: bad })).not.toThrow();
+    expect(V.checkVideo({ width: 1280, height: 720, fps: "30" }).meetsFps).toBeNull();
   });
   it("ok exactly when no shortfall (property)", () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 4000 }), fc.integer({ min: 0, max: 4000 }), fc.option(fc.double({ min: 0, max: 240, noNaN: true }), { nil: null }), (width, height, fps) => {

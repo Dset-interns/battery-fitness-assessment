@@ -489,6 +489,8 @@ body.cam .rotate{display:none!important}
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
     import { legRows, validLegs } from "./src/export/legs.js";
+    import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
+    import { storageState } from "./src/protocol/storage.js";
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
@@ -3199,6 +3201,8 @@ body.cam .rotate{display:none!important}
       }));
       return {
         put: (k, v) => tx("readwrite", st => st.put(v, k)), get: k => tx("readonly", st => st.get(k)),
+        del: k => tx("readwrite", st => st.delete(k)),
+        keys: prefix => tx("readonly", st => st.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"))),
         removeFor: athleteId => open().then(db => new Promise((res, rej) => {
           const trx = db.transaction("media", "readwrite"), cur = trx.objectStore("media").openCursor();
           cur.onsuccess = () => { const c = cur.result; if (!c) return; if (c.value && c.value.athleteId === athleteId) c.delete(); c.continue(); };
@@ -3881,6 +3885,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let recStartedAt = 0;       // performance.now() when the recording began, for the length the limits are checked against
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
       let recorder = null;
+      let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
+      let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
       const trackL = () => (state.trackLines || {})[test.key];
@@ -4021,6 +4027,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         </div>
 
         <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
+        <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
           <span class="eyebrow">${t("Authenticity declaration", "प्रामाणिकता घोषणा")}</span>
           <span class="small">${t("This recording is attached to the athlete's record together with the declaration below.", "यह रिकॉर्डिंग नीचे दी गई घोषणा के साथ एथलीट के रिकॉर्ड से जुड़ेगी।")}</span>
@@ -4056,13 +4063,32 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const declOk = () => dst.ath && dst.coach && !!state.assessor.trim();
       const linesOk = () => { const L = trackL(); if (isBall) return !!L && L.lineX != null && L.refX != null && Math.abs(L.refX - L.lineX) >= 0.15; if (isEndurance) return !!L && L.lineX != null; return !!L && L.startX != null && L.finishX != null && Math.abs(L.finishX - L.startX) >= 0.2; };
       let vq = checkVideo({});     // what the camera delivers (see readVideoQuality)
-      const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq) !== "block";
+      const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq) !== "block" && storageSt.state !== "full";
       const syncDecl = () => {
         if (isRecording) return;
         btnRec.disabled = !readyOk();
         const h = document.getElementById("declHint");
-        if (h) h.textContent = readyOk() ? "" : videoAction(vq) === "block" ? t(`This phone's camera is below 1280×720 or below ${BLOCK_BELOW_FPS} fps, so this test cannot be recorded on it.`, `इस फ़ोन का कैमरा 1280×720 से कम या ${BLOCK_BELOW_FPS} fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।`) : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
+        if (h) h.textContent = readyOk() ? "" : storageSt.state === "full" ? t("There is not enough storage on this phone to record. Free some space first.", "इस फ़ोन में रिकॉर्ड करने के लिए पर्याप्त स्टोरेज नहीं है। पहले जगह खाली करें।") : videoAction(vq) === "block" ? t(`This phone's camera is below 1280×720 or below ${BLOCK_BELOW_FPS} fps, so this test cannot be recorded on it.`, `इस फ़ोन का कैमरा 1280×720 से कम या ${BLOCK_BELOW_FPS} fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।`) : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
       };
+      // A message on the capture screen itself (a toast would redraw the screen and restart the camera).
+      const capHint = msg => { const h = document.getElementById("declHint"); if (h) h.textContent = msg; };
+      // Room for one attempt: a recording that cannot be stored must not start (the video is stored before the result is counted).
+      (function checkStorage() {
+        if (!(navigator.storage && navigator.storage.estimate)) return;
+        if (navigator.storage.persist) navigator.storage.persist().catch(e => logOnce("info", "STORAGE_PERSIST_FAILED", { message: errText(e) }));
+        navigator.storage.estimate().then(est => {
+          storageSt = storageState(est, test.key);
+          const el = document.getElementById("storageNote");
+          if (el) {
+            const mb = x => Math.round((x || 0) / 1048576);
+            el.style.color = storageSt.state === "full" ? "var(--red, #B3261E)" : "var(--amber, #B45309)";
+            el.textContent = storageSt.state === "full" ? `⛔ ${t(`Not enough storage: ${mb(storageSt.freeBytes)} MB free, a recording can need ${mb(storageSt.needBytes)} MB. Free some space first.`, `पर्याप्त स्टोरेज नहीं: ${mb(storageSt.freeBytes)} MB खाली, एक रिकॉर्डिंग को ${mb(storageSt.needBytes)} MB चाहिए। पहले जगह खाली करें।`)}`
+              : storageSt.state === "low" ? `⚠ ${t(`Storage is getting low: ${mb(storageSt.freeBytes)} MB free.`, `स्टोरेज कम हो रहा है: ${mb(storageSt.freeBytes)} MB खाली।`)}` : "";
+          }
+          if (storageSt.state !== "ok") logEvent(storageSt.state === "full" ? "error" : "info", "STORAGE_ROOM", { state: storageSt.state, freeMB: Math.round((storageSt.freeBytes || 0) / 1048576) });
+          syncDecl();
+        }, e => logOnce("warn", "STORAGE_ESTIMATE_FAILED", { message: errText(e) }));
+      })();
       declAth.onchange = () => { dst.ath = declAth.checked; syncDecl(); };
       declCoach.onchange = () => { dst.coach = declCoach.checked; syncDecl(); };
       const declName = document.getElementById("declName"); if (declName) declName.addEventListener("input", () => { state.assessor = declName.value; persist(); syncDecl(); });
@@ -5055,38 +5081,53 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // One video per attempt. The raw camera stream is recorded with a bitrate budget derived from the test's size limit,
       // so a long recording stays inside the limit instead of being rejected (rulings C27, C37).
+      // One video per attempt, saved BEFORE its result is counted (src/storage/attemptStore.js). The raw camera stream is recorded with a bitrate budget
+      // from the test's size limit (rulings C27, C37). Every second the recorder's piece is also written to the phone's storage, so a kill of the app
+      // loses at most the last second; the whole video is written and checked when the recording ends.
       function startRecorder() {
-        recorder = null;
-        if (!window.MediaRecorder || !mediaStream) return;
+        recorder = null; memChunks = []; pendingSaves = []; chunkN = 0;
+        if (!window.MediaRecorder || !mediaStream) return false;
         try {
-          const mime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+          recMime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "video/webm";
           const bps = isEndurance ? 700000 : Math.max(600000, Math.min(2500000, Math.floor(test.maxMB * 8e6 * 0.9 / Math.max(test.maxSec, 1))));
-          recorder = new MediaRecorder(mediaStream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: bps });
-          // The clip's chunks live on the recorder itself: the last one arrives after stop() is called.
-          const chunks = recorder._chunks = [];
-          recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+          recorder = new MediaRecorder(mediaStream, { mimeType: recMime, videoBitsPerSecond: bps });
+          recorder.ondataavailable = e => {
+            if (!e.data || !e.data.size) return;
+            const n = chunkN++; memChunks.push(e.data);
+            pendingSaves.push(saveChunk(VDB, recKey, n, e.data, recMeta).then(r => { if (!r.ok) logOnce("warn", "VIDEO_PIECE_NOT_SAVED", { code: r.error.code, message: r.error.message }); }));
+          };
           recorder.start(1000);
-        } catch (e) { recorder = null; }
+          return true;
+        } catch (e) { logEvent("error", "RECORDER_START_FAILED", { message: errText(e) }); recorder = null; return false; }
       }
-      // Stops the recorder and stores the clip under the attempt's key; returns the metadata kept on the attempt.
-      function stopRecorder(vkey, attemptNo, durationSec, hKey, decl) {
+      // Stops the recorder; resolves with the whole video (the last piece arrives after stop() is called), or null when nothing was recorded.
+      function stopRecorder() {
         const rec = recorder; recorder = null;
-        if (!rec || rec.state === "inactive") return null;
-        const meta = { key: vkey, mime: rec.mimeType || "video/webm", durationSec, decl: decl || null };
-        rec.onstop = async () => {
-          const blob = new Blob(rec._chunks || [], { type: meta.mime });
-          if (!blob.size) return;
-          try {
-            await VDB.put(vkey, { blob, mime: meta.mime, durationSec, decl: meta.decl, sizeBytes: blob.size, athleteId: athlete.id, testKey: test.key, attemptNo, savedAt: Date.now() });
-            const h = state.results[hKey]?.attemptsHistory?.[attemptNo - 1];
-            if (h && h.video) { h.video.sizeBytes = blob.size; h.video.oversize = blob.size > test.maxMB * 1048576 * 1.5; persist(); }
-          } catch (e) { logEvent("error", "VIDEO_STORE_FAILED", { message: errText(e), sizeBytes: blob.size }); /* storage full or unavailable: the attempt keeps no stored clip (the user message and quota handling come with block C) */ }
-        };
-        try { rec.stop(); } catch (e) { return null; }
-        return meta;
+        const whole = () => (memChunks.length ? new Blob(memChunks, { type: recMime }) : null);
+        if (!rec || rec.state === "inactive") return Promise.resolve(whole());
+        return new Promise(res => {
+          rec.onstop = () => res(whole());
+          try { rec.stop(); } catch (e) { logEvent("error", "RECORDER_STOP_FAILED", { message: errText(e) }); res(whole()); }
+        });
+      }
+      // A recording that is cancelled or cannot be kept must leave nothing behind that the next start would mistake for an unfinished recording.
+      async function discardRecording() {
+        const k = recKey; recKey = null; if (!k) return;
+        try { await Promise.all(pendingSaves); for (const pk of await VDB.keys(chunkPrefix(k))) await VDB.del(pk); await VDB.del(journalKey(k)); await VDB.del(k); }
+        catch (e) { logEvent("warn", "RECORDING_DISCARD_FAILED", { message: errText(e) }); }
+      }
+      // The recording could not be kept (storage full or failing): the attempt is NOT counted, the assessor is told, and the camera screen closes.
+      function saveFailed(e) {
+        const full = e && e.code === "STORE_FULL";
+        logEvent("error", "VIDEO_STORE_FAILED", { code: e && e.code, message: errText(e) });
+        stopCamera();
+        nav("cell", {}, true);
+        toast(full
+          ? t("Storage is full: this attempt was not saved or counted. Free some space on the phone and record it again.", "स्टोरेज भर गया है: यह प्रयास सहेजा या गिना नहीं गया। फ़ोन में जगह खाली करें और फिर रिकॉर्ड करें।")
+          : t("The recording could not be saved on this phone: this attempt was not counted. Record it again.", "रिकॉर्डिंग इस फ़ोन पर सहेजी नहीं जा सकी: यह प्रयास गिना नहीं गया। फिर रिकॉर्ड करें।"));
       }
 
-      function finishRecording() {
+      async function finishRecording() {
         // Can be reached from the timer, the Stop button and the Sit & Reach auto-stop: score the attempt only once
         if (finishedOnce) return;
         finishedOnce = true;
@@ -5095,7 +5136,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
         const attemptNo = prevHistory.length + 1;
-        const videoMeta = stopRecorder(`v:${athlete.id}:${test.key}:${attemptNo}:${Date.now().toString(36)}`, attemptNo, captureElapsed, key, curDecl) // unique per recording, so resetting attempts can never overwrite earlier evidence;
+        const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
         const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
@@ -5104,21 +5145,33 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
         const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
         const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
-        if (videoMeta && attemptOut) attemptOut.video = videoMeta;
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
+        // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
+        let videoMeta;
+        try {
+          const blob = await wholeVideo;
+          await Promise.all(pendingSaves);
+          videoMeta = await finalizeRecord(VDB, recKey, { blob: /** @type {Blob} */ (blob), durationSec: captureElapsed, decl: curDecl }, recMeta);
+        } catch (e) { saveFailed(e); return; }
+        attemptOut.video = { ...videoMeta, decl: curDecl, oversize: videoMeta.sizeBytes > test.maxMB * 1048576 * 1.5 };
         const newHistory = [...prevHistory, attemptOut];
         const best = bestAttempt(test.key, newHistory);
-        state.results[key] = { ...(best || attemptOut), attemptsHistory: newHistory };
+        try {
+          await commitResult(VDB, recKey, () => { state.results[key] = { ...(best || attemptOut), attemptsHistory: newHistory }; persist(); });
+        } catch (e) { logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) }); }      // the result is counted and saved; recovery cleans the journal next time
         nav("saved", {}, true);
         if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
-        recorder = null;
+        const rec = recorder; recorder = null;
+        if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (e) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(e) }); } }
+        isRecording = false; finishedOnce = true;
+        discardRecording();
         stopCamera();
         nav("cell", {}, true);
       };
@@ -5135,13 +5188,25 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (calPanel) calPanel.style.display = "none";
           if (!readyOk()) return syncDecl();
           curDecl = { v: 1, athlete: athlete.name, minor: athlete.age < 18, assessor: state.assessor.trim(), at: Date.now() };
+          // No recorder, no recording: a result without its video is never counted (the video is stored before the result).
+          if (!window.MediaRecorder || !mediaStream) { logEvent("error", "NO_RECORDER", {}); return capHint(t("This phone cannot record video here, so the test cannot be recorded.", "यह फ़ोन यहाँ वीडियो रिकॉर्ड नहीं कर सकता, इसलिए टेस्ट रिकॉर्ड नहीं हो सकता।")); }
+          const attemptNo0 = (state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1;
+          recKey = `v:${athlete.id}:${test.key}:${attemptNo0}:${Date.now().toString(36)}`;      // unique per recording, so resetting attempts can never overwrite earlier evidence
+          recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
           recStartedAt = performance.now();
           captureElapsed = 0;
           let validSec = 0;
           recordedFrames.length = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
-          startRecorder();
+          if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
+          recMeta.mime = recMime;
+          beginRecord(VDB, recKey, recMeta).catch(e => {       // the phone cannot even note the recording: stop at once, nothing is counted
+            if (finishedOnce) return;
+            finishedOnce = true; isRecording = false;
+            const rec = recorder; recorder = null; if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (err) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(err) }); } }
+            recKey = null; saveFailed(e);
+          });
           btnRec.disabled = true;
           btnRec.textContent = `${t("Recording...", "रिकॉर्डिंग...")} (${test.minSec}s min)`;
           // Every second: a countdown in the timer pill when the recording is near its maximum, and the stop at the maximum (C27, C38).
@@ -5680,6 +5745,23 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     window.addEventListener("afterprint", () => { const pr = document.getElementById("print-root"); if (pr) pr.innerHTML = ""; });
 
     render();
+
+    // After the app was closed or killed in the middle of a recording: put every unfinished recording right (src/storage/attemptStore.js). The video is
+    // kept; the attempt was never counted, so the assessor records it again. Running this twice, or being killed during it, does no harm.
+    (async function recoverUnfinishedRecordings() {
+      try {
+        const hasResult = key => Object.values(state.results).some(r => (r.attemptsHistory || [r]).some(h => h && h.video && h.video.key === key));
+        const out = await recoverRecordings(VDB, hasResult);
+        if (out.empty.length || out.cleaned.length) logEvent("info", "RECORDING_JOURNALS_CLEANED", { empty: out.empty.length, cleaned: out.cleaned.length });
+        if (!out.recovered.length) return;
+        const known = new Set((state.recoveredRecordings || []).map(r => r.key));
+        state.recoveredRecordings = [...(state.recoveredRecordings || []), ...out.recovered.filter(r => !known.has(r.key)).map(r => ({ key: r.key, athleteId: r.athleteId, testKey: r.testKey, attemptNo: r.attemptNo, sizeBytes: r.sizeBytes, from: r.from, at: Date.now() }))];
+        persist();
+        for (const r of out.recovered) await closeRecovered(VDB, r.key);
+        logEvent("warn", "RECORDINGS_RECOVERED", { n: out.recovered.length, from: out.recovered.map(r => r.from) });
+        toast(t(`${out.recovered.length} unfinished recording(s) found after the app closed. The video is kept; that attempt was not counted, so record it again.`, `ऐप बंद होने के बाद ${out.recovered.length} अधूरी रिकॉर्डिंग मिली। वीडियो सुरक्षित है; वह प्रयास गिना नहीं गया, इसलिए उसे फिर रिकॉर्ड करें।`));
+      } catch (e) { logEvent("error", "RECOVERY_FAILED", { message: errText(e) }); }
+    })();
 
     // Offline support: HTTPS or localhost only; a certificate the browser does not trust cannot register a service worker.
     (function () {

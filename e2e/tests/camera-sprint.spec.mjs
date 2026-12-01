@@ -54,6 +54,15 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(r.valid).toBe(true); expect(r.confidence).toBe("AMBER"); expect(r.unit).toBe("s");
     expect(JSON.stringify(r.audit)).toMatch(/Finish/); expect(JSON.stringify(r.audit)).toMatch(/motion centre/);
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280); expect(r.meta.camFps).toBeGreaterThanOrEqual(27);
+    // the video was stored BEFORE the result was counted, and nothing is left half-written
+    const media = await page.evaluate(() => new Promise(resolve => {
+      const r = indexedDB.open("bfa_media", 1);
+      r.onsuccess = () => { const st = r.result.transaction("media", "readonly").objectStore("media"), ks = st.getAllKeys(), vs = st.getAll(); vs.onsuccess = () => resolve(/** @type {IDBValidKey[]} */ (ks.result).map((k, i) => ({ key: String(k), size: vs.result[i] && vs.result[i].blob ? vs.result[i].blob.size : null }))); };
+    }));
+    const stored = /** @type {Array<{key: string, size: number|null}>} */ (media).find(m => m.key === r.video.key);
+    expect(stored?.size, "the attempt's video is in the store with its size").toBe(r.video.sizeBytes);
+    expect(r.video.sizeBytes).toBeGreaterThan(10_000);
+    expect(/** @type {Array<{key: string}>} */ (media).filter(m => /^[jc]:/.test(m.key)), "no journal and no pieces are left").toEqual([]);
     // the report card shows the same time
     await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || "{}"); s.route = "report"; localStorage.setItem(k, JSON.stringify(s)); }, STATE_KEY);
     await page.reload();

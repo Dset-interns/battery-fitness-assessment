@@ -5,7 +5,7 @@ import { isSideOn, sideOnShare, SIDE_ON_MAX_SHOULDER_RATIO, MIN_SIDE_ON_SHARE, S
 describe("side-on to the wall", () => {
   it("a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not", () => { expect([isSideOn(0.2), isSideOn(0.8)]).toEqual([true, false]); });
   it("the limit itself is side-on", () => { expect([isSideOn(SIDE_ON_MAX_SHOULDER_RATIO), isSideOn(SIDE_ON_MAX_SHOULDER_RATIO + 0.001)]).toEqual([true, false]); });
-  it("a missing or non-finite reading is not side-on", () => { expect([isSideOn(NaN), isSideOn(/** @type {any} */ (undefined)), isSideOn(Infinity)]).toEqual([false, false, false]); });
+  it("a missing or non-finite reading is not side-on", () => { expect([isSideOn(NaN), isSideOn(undefined), isSideOn(Infinity)]).toEqual([false, false, false]); });
   it("the share of frames: 7 of 10 side-on is exactly enough", () => {
     const fr = Array.from({ length: 10 }, (_, i) => ({ shoulderRatio: i < 7 ? 0.2 : 0.9 }));
     expect(sideOnShare(fr)).toEqual({ share: 0.7, ok: true, framesRead: 10 });

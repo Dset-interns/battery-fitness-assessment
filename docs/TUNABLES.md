@@ -46,6 +46,16 @@ How to read the last column: *what to look at* is the measurement that tells you
 | `STANDING_REACH_HOLD_MS` | same | 1000 ms | Matches the on-screen instruction ("hold 1 second"). | n/a | fixed to the instruction |
 | `STANDING_REACH_MAX_DRIFT_CM`, `STANDING_REACH_MAX_BEFORE_JUMP_MS` | same | 3 cm; 6 s | How still the reach must be, and how recent. | Real jump clips. | tune from pilot |
 
+## Storage, integrity and sync (block C)
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `RESERVE_BYTES` | `src/protocol/storage.js` | 50 MB | Room kept free beyond the clip itself (the result record, the log, the next attempt's start); a recording does not start if one clip plus this does not fit. | Phones that refuse to record with space left: `STORAGE_ROOM` entries in the log. | tune from pilot |
+| `WARN_CLIPS` | same | 3 | Warn when fewer than three more clips of the largest size for that test would fit. | Same. | tune from pilot |
+| recorder piece interval | `index.html` (`recorder.start(1000)`) | 1000 ms | How often the recorder emits a piece that is also written to storage, so a kill loses at most the last piece. Under the load of frame analysis the browser can emit every few seconds (seen 3 s in the end-to-end test). | `VIDEO_PIECE_NOT_SAVED` entries and the size of the piece gaps on the Narzo. | tune from pilot |
+| `MAX_FIX_AGE_MS`, `MAX_GOOD_ACCURACY_M` | `src/integrity/gps.js` | 60 s; 100 m | A position older than 60 s at the moment of recording does not say where the test was done; one less accurate than 100 m is kept but flagged. | Real fixes on the Narzo. | tune from pilot |
+| `BASE_DELAY_MS`, `MAX_DELAY_MS`, `MAX_ATTEMPTS`, `MAX_RETRY_AFTER_MS` | `src/sync/backoff.js` | 2 s; 15 min; 12 tries; 1 h | First wait, longest wait, tries before an item is parked for the assessor, and the longest server `Retry-After` obeyed. The 30 s reconnection target (U-SYNC.12) needs the first tries to be quick. | Time to drain the queue after reconnection in the demo run. | tune from pilot |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:

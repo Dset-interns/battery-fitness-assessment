@@ -53,7 +53,7 @@ describe("what the phone does to a green result", () => {
     const amber = { ...green, confidence: "AMBER" }, bad = { valid: false, confidence: "RED", method: "x" };
     expect(applyPhoneLimits(amber, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBe(amber);
     expect(applyPhoneLimits(bad, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBe(bad);
-    expect(applyPhoneLimits(/** @type {any} */ (null), { testKey: "vertical_jump", fps: 5, tier: "low" })).toBeNull();
+    expect(applyPhoneLimits(null, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBeNull();
   });
   it("does not change the object it was given", () => {
     const before = JSON.stringify(green);

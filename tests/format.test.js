@@ -9,7 +9,7 @@ describe("minutes and seconds (KHOJ Test 10)", () => {
       .toEqual(["0:00", "0:59", "1:00", "2:05", "10:00", "17:00", "60:00"]);
   });
   it("pads the seconds to two digits", () => { expect(formatMinSec(61)).toBe("1:01"); });
-  it("gives an empty string for a value that is not a time", () => { expect([formatMinSec(NaN), formatMinSec(-1), formatMinSec(Infinity), formatMinSec(/** @type {any} */ (undefined))]).toEqual(["", "", "", ""]); });
+  it("gives an empty string for a value that is not a time", () => { expect([formatMinSec(NaN), formatMinSec(-1), formatMinSec(Infinity), formatMinSec(undefined)]).toEqual(["", "", "", ""]); });
   it("reads back to within half a second, and the seconds are always 0 to 59 (property)", () => {
     fc.assert(fc.property(fc.double({ min: 0, max: 7200, noNaN: true }), x => {
       const m = /^(\d+):(\d\d)$/.exec(formatMinSec(x));

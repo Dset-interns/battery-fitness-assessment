@@ -87,3 +87,38 @@ describe("checksumProblems", () => {
     expect(checksumProblems("m", "not a checksum line", read)).toHaveLength(1);
   });
 });
+
+describe("test hooks must not ship", () => {
+  it("finds each test-hook marker in a web file and leaves ordinary code alone", async () => {
+    const { testHookProblems, TEST_HOOK_MARKERS } = await import("../tools/release/hygiene.mjs");
+    for (const m of TEST_HOOK_MARKERS) expect(testHookProblems("index.html", `x ${m} y`)).toHaveLength(1);
+    expect(testHookProblems("index.html", "const detect = poseLandmarker.detectForVideo(video, ts);")).toEqual([]);
+  });
+  it("finds a test-only file inside an APK, and a marker inside its web assets, but not in other entries", async () => {
+    const { apkTestHookProblems } = await import("../tools/release/hygiene.mjs");
+    /** @type {Record<string, string>} */
+    const text = { "assets/www/index.html": "ok", "assets/www/src/a.js": "window.__e2ePose = 1" };
+    const p = apkTestHookProblems(["assets/www/index.html", "assets/www/src/a.js", "assets/www/e2e/helpers/fakePose.mjs", "assets/www/x/clip.mjpeg", "classes.dex", "resources.arsc"], n => text[n] || "");
+    expect(p.filter(m => /__e2ePose/.test(m))).toHaveLength(1);
+    expect(p.filter(m => /test-only file/.test(m))).toHaveLength(2);
+    expect(apkTestHookProblems(["assets/www/index.html", "classes.dex"], () => "fine")).toEqual([]);
+  });
+  it("reads a real zip the way it reads an APK: the command line fails when the zip holds a hook and passes when it does not", async () => {
+    const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path"), cp = await import("node:child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apk-")), www = path.join(dir, "assets/www");
+    fs.mkdirSync(path.join(www, "src"), { recursive: true });
+    fs.writeFileSync(path.join(www, "index.html"), "<html></html>"); fs.writeFileSync(path.join(www, "src/a.js"), "export const a = 1;");
+    /** @param {string} name */
+    const make = name => { cp.spawnSync("zip", ["-qr", path.join(dir, name), "assets"], { cwd: dir }); return path.join(dir, name); };
+    const clean = make("clean.apk");
+    fs.writeFileSync(path.join(www, "src/a.js"), "window.__e2ePose = () => 1;");
+    const dirty = make("dirty.apk");
+    const cli = path.resolve(import.meta.dirname, "../tools/release/hygiene.mjs");
+    /** @param {string} apk */
+    const run = apk => cp.spawnSync("node", [cli, "--apk", apk], { encoding: "utf8" });
+    const a = run(clean), b = run(dirty);
+    expect(b.status).toBe(1); expect(b.stdout).toMatch(/__e2ePose/);
+    expect(a.stdout).toMatch(/has no test hook/); expect(a.stdout).not.toMatch(/__e2ePose/);
+    expect(a.status).toBe(0);
+  });
+});

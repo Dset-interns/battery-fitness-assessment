@@ -112,7 +112,7 @@ describe("applyShortClip: the rule applied to an attempt result", () => {
   it("an amber result stays amber and still gets the reason", () => {
     expect(L.applyShortClip({ ...green, confidence: "AMBER" }, "sit_ups", 5).confidence).toBe("AMBER");
   });
-  it("survives a missing result", () => { expect(L.applyShortClip(/** @type {any} */ (null), "sit_ups", 5)).toBeNull(); });
+  it("survives a missing result", () => { expect(L.applyShortClip(null, "sit_ups", 5)).toBeNull(); });
 });
 
 describe("the still-hold is not the recording minimum (Height)", () => {
