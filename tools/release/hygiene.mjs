@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// Release hygiene: the checks that must hold before any build is handed over. Part of `npm run verify`.
+//
+//   node tools/release/hygiene.mjs            runs every check on the repository, prints one line each, exits 1 if any fails
+//
+// What it checks (each is a small pure function, tested in tests/hygiene.test.js):
+//   - no secrets in tracked files (private keys, keystore passwords, API keys) and no tracked keystore or .env file;
+//   - .gitignore keeps keystores, passwords and athlete media out of the repository;
+//   - the web code that ships makes no request to a remote address (offline requirement; the CSP forbids it too);
+//   - the Android manifest asks for the permissions the app needs and no more, forbids backup and cleartext traffic;
+//   - nothing in package.json ships (no runtime dependencies) and every tool version is pinned exactly;
+//   - the pose models and the runtime match their SHA256SUMS.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+
+/** The permissions the Android app may ask for. Add one here only with a reason in the comment. */
+export const ALLOWED_PERMISSIONS = Object.freeze([
+  "android.permission.CAMERA",             // the camera records and analyses each attempt
+  "android.permission.INTERNET",           // sync to the programme server only; the battery works without it
+]);
+
+const SECRET_PATTERNS = /** @type {Array<[string, RegExp]>} */ ([
+  ["private key", /-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/],
+  ["keystore password", /\b(?:store|key)Password\s*[=:]\s*["'][^"'\s]{3,}["']/i],
+  ["AWS access key id", /\bAKIA[0-9A-Z]{16}\b/],
+  ["API key or secret", /\b(?:api[_-]?key|secret[_-]?key|auth[_-]?token)\s*[:=]\s*["'][A-Za-z0-9_\-]{20,}["']/i],
+]);
+/** In a properties-style file a password is written without quotes: `storePassword=abc`. */
+const PROPERTIES_PASSWORD = /^\s*(?:store|key)Password\s*=\s*[^\s#$"'][^\s#]*\s*$/im;
+const PROPERTIES_FILE = /\.(?:properties|env|cfg|ini|txt)$|(?:^|\/)\.env(?:\..*)?$/i;
+const FORBIDDEN_FILE = /(?:^|\/)(?:\.env(?:\..*)?|keystore\.properties|[^/]+\.(?:jks|keystore|p12|pfx))$/i;
+/** Files where a password-looking value is a placeholder that documents the format, not a secret. */
+const EXAMPLE_FILE = /(?:\.example|\.sample|\.md)$/i;
+
+/**
+ * Secrets in one file's text. A `.md` or `.example` file may show the format with a placeholder, so only private keys are looked for there.
+ * @param {string} file  repository-relative path
+ * @param {string} text
+ * @returns {string[]} one message per finding
+ */
+export function findSecrets(file, text) {
+  const out = [];
+  for (const [what, re] of SECRET_PATTERNS) {
+    if (EXAMPLE_FILE.test(file) && what !== "private key") continue;
+    if (re.test(text)) out.push(`${file}: looks like a ${what}`);
+  }
+  if (PROPERTIES_FILE.test(file) && !EXAMPLE_FILE.test(file) && PROPERTIES_PASSWORD.test(text)) out.push(`${file}: looks like a keystore password`);
+  return out;
+}
+
+/** @param {string[]} files tracked paths @returns {string[]} */
+export function forbiddenFiles(files) {
+  return files.filter(f => FORBIDDEN_FILE.test(f) && !/\.example$/i.test(f)).map(f => `${f}: a keystore, password or .env file must never be tracked`);
+}
+
+/** @param {string} gitignore @returns {string[]} */
+export function missingIgnores(gitignore) {
+  const lines = new Set(gitignore.split(/\r?\n/).map(l => l.trim()));
+  const need = ["*.mp4", "*.mov", "*.jks", "*.keystore", "keystore.properties", ".env"];
+  return need.filter(n => ![...lines].some(l => l === n || l === "**/" + n || l === "/" + n || l === "app/" + n || l.endsWith("/" + n))).map(n => `.gitignore does not list ${n}`);
+}
+
+/**
+ * Remote addresses in shipped web code. Namespace identifiers (w3.org) are not requests; localhost is the device itself.
+ * @param {string} file @param {string} text @returns {string[]}
+ */
+export function remoteUrls(file, text) {
+  const out = [];
+  for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]+/g)) {
+    const u = m[0];
+    if (/^https?:\/\/(?:www\.w3\.org\/|localhost\b|127\.0\.0\.1\b)/.test(u)) continue;
+    out.push(`${file}: remote address ${u}`);
+  }
+  return out;
+}
+
+/** @param {string} xml the AndroidManifest.xml text @returns {string[]} */
+export function manifestProblems(xml) {
+  const out = [], asked = [...xml.matchAll(/<uses-permission[^>]*android:name="([^"]+)"/g)].map(m => m[1]);
+  for (const p of asked) if (!ALLOWED_PERMISSIONS.includes(p)) out.push(`manifest asks for ${p}, which is not in the allowed list`);
+  if (!/android:allowBackup="false"/.test(xml)) out.push('manifest must set android:allowBackup="false"');
+  if (!/android:usesCleartextTraffic="false"/.test(xml)) out.push('manifest must set android:usesCleartextTraffic="false"');
+  return out;
+}
+
+/** @param {{dependencies?: object, devDependencies?: Record<string,string>}} pkg @returns {string[]} */
+export function packageProblems(pkg) {
+  const out = [];
+  if (pkg.dependencies && Object.keys(pkg.dependencies).length) out.push("package.json has runtime dependencies: nothing from npm ships with the app");
+  for (const [name, v] of Object.entries(pkg.devDependencies || {})) if (!/^\d+\.\d+\.\d+$/.test(v)) out.push(`devDependency ${name} is not pinned exactly (${v})`);
+  return out;
+}
+
+/**
+ * Check the files listed in a SHA256SUMS against their contents.
+ * @param {string} dir @param {string} sums text of SHA256SUMS @param {(file: string) => Buffer|null} read @returns {string[]}
+ */
+export function checksumProblems(dir, sums, read) {
+  const out = [];
+  for (const line of sums.split(/\r?\n/).filter(l => l.trim())) {
+    const m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
+    if (!m) { out.push(`${dir}/SHA256SUMS: cannot read the line "${line}"`); continue; }
+    const bytes = read(path.join(dir, m[2]));
+    if (!bytes) out.push(`${dir}/${m[2]}: listed in SHA256SUMS but missing`);
+    else if (createHash("sha256").update(bytes).digest("hex") !== m[1]) out.push(`${dir}/${m[2]}: does not match SHA256SUMS`);
+  }
+  return out;
+}
+
+/** @param {string} dir @returns {string[]} files under dir (recursive), repository-relative */
+function walk(dir) {
+  /** @type {string[]} */
+  const out = [];
+  for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = path.join(dir, e.name);
+    if (e.isDirectory()) { if (e.name !== "models" && e.name !== "vendor") out.push(...walk(rel)); } else out.push(rel);
+  }
+  return out;
+}
+
+function runAll() {
+  /** @type {Array<[string, string[]]>} */
+  const results = [];
+  const ls = spawnSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" });
+  if (ls.status !== 0) return [["git", ["git ls-files failed: is this a repository?"]]];
+  const tracked = ls.stdout.split("\n").filter(Boolean);
+  const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.txt)$/.test(f));
+  results.push(["no secrets in tracked files", text.flatMap(f => { try { return findSecrets(f, fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { return []; } })]);
+  results.push(["no keystore, password or .env file tracked", forbiddenFiles(tracked)]);
+  results.push([".gitignore keeps keys and media out", missingIgnores(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"))]);
+  const web = [...walk("ios/iphone-pwa/src"), "ios/iphone-pwa/index.html", "ios/iphone-pwa/sw.js", "ios/iphone-pwa/manifest.json"];
+  results.push(["shipped web code makes no remote request", web.flatMap(f => remoteUrls(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["Android manifest: least privilege, no backup, no cleartext", manifestProblems(fs.readFileSync(path.join(ROOT, "app/webapp/src/main/AndroidManifest.xml"), "utf8"))]);
+  results.push(["package.json: nothing ships, versions pinned", packageProblems(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")))]);
+  const readFile = (/** @type {string} */ f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch (e) { return null; } };
+  for (const dir of ["ios/iphone-pwa/models", "ios/iphone-pwa/vendor/mediapipe"]) {
+    const sums = readFile(path.join(dir, "SHA256SUMS"));
+    results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
+  }
+  return results;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const results = runAll();
+  let bad = 0;
+  for (const [name, problems] of results) {
+    process.stdout.write(`${problems.length ? "FAIL" : "ok  "}  ${name}\n`);
+    for (const p of problems) { process.stdout.write(`        ${p}\n`); bad++; }
+  }
+  process.stdout.write(bad ? `release hygiene: ${bad} problem(s)\n` : "release hygiene passed\n");
+  process.exit(bad ? 1 : 0);
+}

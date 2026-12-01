@@ -484,7 +484,7 @@ body.cam .rotate{display:none!important}
     import { rules, ACTIVE_PROFILE } from "./src/protocol/active.js";
     import { permittedAttempts } from "./src/protocol/profiles.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
-    import { logEvent, getLog } from "./src/core/log.js";
+    import { logEvent, logOnce, errText, getLog } from "./src/core/log.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
@@ -888,12 +888,12 @@ body.cam .rotate{display:none!important}
         if (typeof segMask.getAsFloat32Array === "function") {
           return { data: segMask.getAsFloat32Array(), w: segMask.width, h: segMask.height, thr: 0.5 };
         }
-      } catch (_) {}
+      } catch (err) { logOnce("warn", "MASK_FLOAT32_UNAVAILABLE", { message: errText(err) }); }
       try {
         if (typeof segMask.getAsUint8Array === "function") {
           return { data: segMask.getAsUint8Array(), w: segMask.width, h: segMask.height, thr: 128 };
         }
-      } catch (_) {}
+      } catch (err) { logOnce("warn", "MASK_UINT8_UNAVAILABLE", { message: errText(err) }); }
       return null;
     }
 
@@ -1552,7 +1552,7 @@ body.cam .rotate{display:none!important}
           _autoStickyCalib.liveDetected = !!(_autoStickyCalib.confirmedThisSession ||
             (_autoStickyCalib.liveSeenAt && performance.now() - _autoStickyCalib.liveSeenAt < 4000));
         }
-      } catch (_) {}
+      } catch (err) { logOnce("warn", "STICKY_NOTE_DETECT_FAILED", { message: errText(err) }); }
       return _autoStickyCalib;
     }
 
@@ -3137,7 +3137,7 @@ body.cam .rotate{display:none!important}
       const athletes = [], results = [];
       for (const a of list) {
         const c = a.consent; let sig = null;
-        try { const rec = await VDB.get(c.sigKey); if (rec && rec.blob) sig = await b64(rec.blob); } catch (e) { }
+        try { const rec = await VDB.get(c.sigKey); if (rec && rec.blob) sig = await b64(rec.blob); } catch (e) { logEvent("error", "SYNC_SIGNATURE_READ_FAILED", { message: errText(e) }); }
         athletes.push({
           local_id: String(a.id), name: a.name, age_years: a.age, gender: a.gender, school: a.school || "", id_type: idTypeOut(a.idType), id_number: a.externalId || "",
           assessment_date: a.date || todayISO(), mother_cm: a.motherCm || null, mother_source: a.motherCm ? (a.motherSrc || "self") : "", father_cm: a.fatherCm || null, father_source: a.fatherCm ? (a.fatherSrc || "self") : "",
@@ -3215,13 +3215,13 @@ body.cam .rotate{display:none!important}
     // The reference frame saved with a test's lines: a gray picture, stored once when the lines are tapped.
     function trackRefSave(key, f) {
       try { let s = ""; for (let i = 0; i < f.g.length; i += 8192) s += String.fromCharCode.apply(null, f.g.subarray(i, i + 8192));
-        localStorage.setItem("sai_trackref_" + key, JSON.stringify({ w: f.w, h: f.h, d: btoa(s) })); } catch (e) { }
+        localStorage.setItem("sai_trackref_" + key, JSON.stringify({ w: f.w, h: f.h, d: btoa(s) })); } catch (e) { logEvent("warn", "TRACKREF_SAVE_FAILED", { key, message: errText(e) }); }
     }
     function trackRefLoad(key, w, h) {
       try { const o = JSON.parse(localStorage.getItem("sai_trackref_" + key) || "null"); if (!o || o.w !== w || o.h !== h) return null;
         const bin = atob(o.d), g = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) g[i] = bin.charCodeAt(i); return { g, w, h }; } catch (e) { return null; }
     }
-    function trackRefDrop(key) { try { localStorage.removeItem("sai_trackref_" + key); } catch (e) { } }
+    function trackRefDrop(key) { try { localStorage.removeItem("sai_trackref_" + key); } catch (e) { logEvent("warn", "TRACKREF_DROP_FAILED", { key, message: errText(e) }); } }
     const handNote = cam => cam > HANDHELD_PCT ? ` · hand-held: the camera moved ${cam.toFixed(1)}% of the frame, so the time can be off by a few tenths of a second` : "";
     // ---- Medicine ball throw: where the ball first lands, read against a marker of known distance -----------------
     // A fixed phone sees the throw line and the lane. The coach taps the throw line and a marker on the ground; the
@@ -3670,7 +3670,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
         if (E.photoBlob) {
           const blob = E.photoBlob;
           entry.photo = { key: pk, mime: "image/jpeg", sizeBytes: blob.size };
-          VDB.put(pk, { blob, mime: "image/jpeg", sizeBytes: blob.size, athleteId: a.id, testKey: te.key, savedAt: Date.now() }).catch(() => { });
+          VDB.put(pk, { blob, mime: "image/jpeg", sizeBytes: blob.size, athleteId: a.id, testKey: te.key, savedAt: Date.now() }).catch(e => logEvent("error", "WEIGHT_PHOTO_STORE_FAILED", { message: errText(e) }));
         } else if (prevPhoto) entry.photo = prevPhoto;
       }
       entry.attemptsHistory = [...(state.results[key]?.attemptsHistory || []), { ...entry }];
@@ -3799,7 +3799,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             tCan.width = 90; tCan.height = 160;
             tCan.getContext("2d").drawImage(pCan, 0, 0, 90, 160);
             thumbDataUrl = tCan.toDataURL("image/jpeg", 0.68);
-          } catch (_) {}
+          } catch (err) { logEvent("warn", "REF_THUMBNAIL_FAILED", { message: errText(err) }); }
           const stationDistCm = (state.cameraDistanceM || 2.50) * 100.0;
           const vfovFactor = H0 >= W0 ? (34.61 / 25.4) : (25.96 / 25.4);
           const calibObj = {
@@ -5045,7 +5045,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             } catch (err) {
               hudLive.textContent = `Analysis error: ${err?.message || err}`;
             } finally {
-              masks.forEach(m => { try { m.close(); } catch (_) {} });
+              masks.forEach(m => { try { m.close(); } catch (err) { logOnce("warn", "MASK_CLOSE_FAILED", { message: errText(err) }); } });
             }
           }
           drawCalibOverlay();
@@ -5080,7 +5080,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             await VDB.put(vkey, { blob, mime: meta.mime, durationSec, decl: meta.decl, sizeBytes: blob.size, athleteId: athlete.id, testKey: test.key, attemptNo, savedAt: Date.now() });
             const h = state.results[hKey]?.attemptsHistory?.[attemptNo - 1];
             if (h && h.video) { h.video.sizeBytes = blob.size; h.video.oversize = blob.size > test.maxMB * 1048576 * 1.5; persist(); }
-          } catch (e) { /* storage full or unavailable: the attempt keeps no stored clip */ }
+          } catch (e) { logEvent("error", "VIDEO_STORE_FAILED", { message: errText(e), sizeBytes: blob.size }); /* storage full or unavailable: the attempt keeps no stored clip (the user message and quota handling come with block C) */ }
         };
         try { rec.stop(); } catch (e) { return null; }
         return meta;
@@ -5596,7 +5596,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       consentpdf: async () => {
         const a = state.athletes.find(x => x.id === state.selectedAthleteId); if (!a || !a.consent) return;
         let url = "";
-        try { const rec = await VDB.get(a.consent.sigKey); if (rec && rec.blob) url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(rec.blob); }); } catch (e) { }
+        try { const rec = await VDB.get(a.consent.sigKey); if (rec && rec.blob) url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(rec.blob); }); } catch (e) { logEvent("error", "CONSENT_PDF_SIGNATURE_READ_FAILED", { message: errText(e) }); }
         document.getElementById("print-root").innerHTML = consentPage(a, url);
         setTimeout(printPage, 80);
       },
@@ -5686,15 +5686,15 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const check = () => checkOfflineReady().then(v => { if (v !== VW.offlineReady) { VW.offlineReady = v; if (state.route === "home") render(); } });
       if (NB) { VW.offlineReady = true; return; }
       if (!("serviceWorker" in navigator) || !(location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
-      navigator.serviceWorker.register("sw.js").then(() => { check(); setTimeout(check, 4000); setTimeout(check, 15000); }).catch(() => { });
+      navigator.serviceWorker.register("sw.js").then(() => { check(); setTimeout(check, 4000); setTimeout(check, 15000); }).catch(e => logEvent("error", "SW_REGISTER_FAILED", { message: errText(e) }));
     })();
 
     // Launch splash: SAI mark first, then the opening page. Once per app launch; tap to skip.
     (function () {
       const sp = document.getElementById("splash"); if (!sp) return;
-      let seen = false; try { seen = sessionStorage.getItem("bfa_splash") === "1"; } catch (e) { }
+      let seen = false; try { seen = sessionStorage.getItem("bfa_splash") === "1"; } catch (e) { logOnce("info", "SPLASH_STORAGE_READ_FAILED", { message: errText(e) }); }
       if (seen) { sp.remove(); return; }
-      try { sessionStorage.setItem("bfa_splash", "1"); } catch (e) { }
+      try { sessionStorage.setItem("bfa_splash", "1"); } catch (e) { logOnce("info", "SPLASH_STORAGE_WRITE_FAILED", { message: errText(e) }); }
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), reduce ? 0 : 380); };
       sp.addEventListener("click", hide);

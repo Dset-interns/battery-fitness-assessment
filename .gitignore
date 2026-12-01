@@ -82,3 +82,11 @@ coverage/
 
 # Backend test environment (npm run backend:setup)
 backend/.venv/
+
+# Environment files may hold secrets
+.env
+.env.*
+
+# Playwright output
+test-results/
+playwright-report/

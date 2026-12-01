@@ -15,7 +15,7 @@ const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.p
 const MODULES = [
   "src/core/numeric.js", "src/core/geometry.js", "src/core/result.js", "src/core/i18n.js", "src/core/build-info.js", "src/core/log.js",
   "src/models/manifest.js", "src/models/verify.js", "src/about/about.js",
-  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/core/format.js", "src/export/pilotCsv.js", "src/export/legs.js", "src/measure/motionTiming.js", "src/measure/sprintFinish.js", "src/measure/frameMotion.js", "src/measure/calibration.js", "src/measure/verticalJump.js", "src/measure/confidence.js", "src/measure/best.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/videoQuality.js", "src/protocol/targets.js"
+  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/core/format.js", "src/export/pilotCsv.js", "src/export/legs.js", "src/integrity/sha256.js", "src/integrity/declaration.js", "src/integrity/gps.js", "src/integrity/seal.js", "src/sync/uploadPlan.js", "src/sync/backoff.js", "src/measure/motionTiming.js", "src/measure/sprintFinish.js", "src/measure/frameMotion.js", "src/measure/calibration.js", "src/measure/verticalJump.js", "src/measure/confidence.js", "src/measure/best.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/storage.js", "src/protocol/videoQuality.js", "src/protocol/targets.js"
 ];
 const VENDOR = [
   "vendor/mediapipe/vision_bundle.mjs",
@@ -31,7 +31,10 @@ self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     // A missing vendor file (fetch_vendor.py not run yet) must not stop the app itself from being cached.
-    await Promise.all([...SHELL, ...MODULES, ...VENDOR].map(u => c.add(new Request(u, { cache: "reload" })).catch(() => null)));
+    const notCached = [];
+    await Promise.all([...SHELL, ...MODULES, ...VENDOR].map(u => c.add(new Request(u, { cache: "reload" })).catch(err => { notCached.push(u + " (" + (err && err.message) + ")"); return null; })));
+    // The page's own offline check (checkOfflineReady) tells the assessor when a file is missing; this leaves a trace for a developer.
+    if (notCached.length) console.warn("sw: not cached:", notCached.join(", "));
     await self.skipWaiting();
   })());
 });
