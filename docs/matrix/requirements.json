@@ -9815,5 +9815,46 @@
   "see": [
    "U-ANS.26"
   ]
+ },
+ {
+  "id": "S-CALIB.1",
+  "source": "Owner instruction 1 Dec (build order B)",
+  "clause": "Reference freshness",
+  "text": "Height and broad jump are rated green only with a valid, fresh scale reference; a stale reference expires.",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/measure/calibration.js",
+   "ios/iphone-pwa/index.html:770",
+   "ios/iphone-pwa/index.html:3938"
+  ],
+  "tests": [
+   "a fresh tape reference at the same size is ok",
+   "a reference exactly at the maximum age is still ok; one millisecond older is stale",
+   "a reference with no time is stale: an unknown age fails closed",
+   "a stale Height reference falls back to the assumed camera distance, which is not a measured reference",
+   "the Broad Jump takes a fresh reference",
+   "the Broad Jump is rated green only with a reference: no reference means amber"
+  ],
+  "status": "Done",
+  "evidence": "A stored reference older than two hours, with no time, from the future, or for another picture shape is ignored; Height then uses the assumed camera distance (amber) and the Broad Jump has no scale (amber, from the athlete's height). The two-hour limit is an own design value to be tuned with the pilot. The Broad Jump now offers the calibration panel (a tape laid along the jump), so it can be green; this has not been tried on a real jump.",
+  "see": []
+ },
+ {
+  "id": "S-CALIB.2",
+  "source": "Owner instruction 1 Dec (build order B)",
+  "clause": "Reference freshness",
+  "text": "The capture screen tells the assessor when a saved reference has expired.",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/index.html:4129"
+  ],
+  "tests": [
+   "an expired reference is shown as expired on the status line"
+  ],
+  "status": "Partly",
+  "evidence": "The status line shows 'the saved reference is old: set it again' in English and Hindi (wording tested in the page source); not seen on a screen with an expired reference.",
+  "see": [
+   "S-CALIB.1"
+  ]
  }
 ]

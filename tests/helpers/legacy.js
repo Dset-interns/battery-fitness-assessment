@@ -63,7 +63,7 @@ export const tEn = (en) => en;
 export async function moduleGlobals() {
   const mods = await Promise.all([
     import("../../ios/iphone-pwa/src/core/numeric.js"), import("../../ios/iphone-pwa/src/core/geometry.js"),
-    import("../../ios/iphone-pwa/src/core/result.js"), import("../../ios/iphone-pwa/src/core/i18n.js"), import("../../ios/iphone-pwa/src/core/format.js"),
+    import("../../ios/iphone-pwa/src/core/result.js"), import("../../ios/iphone-pwa/src/core/i18n.js"), import("../../ios/iphone-pwa/src/core/format.js"), import("../../ios/iphone-pwa/src/measure/calibration.js"),
     import("../../ios/iphone-pwa/src/measure/situps.js"), import("../../ios/iphone-pwa/src/measure/motionTiming.js"), import("../../ios/iphone-pwa/src/protocol/active.js"),
   ]);
   return Object.assign({}, ...mods);

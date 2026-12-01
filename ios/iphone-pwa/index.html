@@ -485,6 +485,7 @@ body.cam .rotate{display:none!important}
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, getLog } from "./src/core/log.js";
     import { formatMinSec } from "./src/core/format.js";
+    import { calibrationState, usableCalibration } from "./src/measure/calibration.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds } from "./src/protocol/limits.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
@@ -764,11 +765,10 @@ body.cam .rotate{display:none!important}
     // Scale Calibration Ladder (Rung 1/2 Tape/Person -> Rung 3 Athlete Height -> Rung 4 Portrait Pinhole Optics)
     // -------------------------------------------------------------------------
     function getCalib(testKey, W, H) {
-      const c = state.calib?.[testKey];
-      if (c && c.cmPerPx) {
-        if (c.frameW === W && c.frameH === H) return c;
-        if (c.frameH && H) return { ...c, cmPerPx: c.cmPerPx * (c.frameH / H) };
-      }
+      // A reference older than two hours, set at an unknown time, or for another picture shape is not used (src/measure/calibration.js):
+      // the result then falls back to the assumed-distance scale and cannot be rated green.
+      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H);
+      if (u) return u;
       // For Height, fallback to Rung 4 Portrait Long-Edge Pinhole Optics:
       // Smartphone sensors have a 4:3 aspect ratio (43.27mm 35mm-eq diagonal -> 34.61mm × 25.96mm),
       // NOT a 3:2 DSLR 36mm × 24mm frame! In iOS WebRTC video mode (f_eq ≈ 25.4mm),
@@ -3935,7 +3935,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let recStartedAt = 0;       // performance.now() when the recording began, for the length the limits are checked against
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
       let recorder = null;
-      const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump";
+      const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
       const trackL = () => (state.trackLines || {})[test.key];
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
@@ -4125,8 +4125,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function refreshCalStatus() {
         const el = document.getElementById("calStatus");
         if (!el) return;
-        const c = state.calib?.[test.key];
-        if (c && c.cmPerPx) {
+        const c = state.calib?.[test.key], cst = calibrationState(c, Date.now(), frameW, frameH);
+        if (c && c.cmPerPx && (cst === "stale" || cst === "size_changed")) {
+          el.innerHTML = `⚠ ${cst === "stale" ? t("The saved reference is old: set it again, or the result is rated amber", "सहेजा संदर्भ पुराना है: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा") : t("The picture changed since the reference was set: set it again", "संदर्भ तय करने के बाद तस्वीर बदली: दोबारा तय करें")}`;
+          el.style.color = "var(--amber, #B45309)";
+        } else if (c && c.cmPerPx) {
           el.innerHTML = `✅ ${calibLabel(c)} · ${c.cmPerPx.toFixed(4)} cm/px (GREEN)`;
           el.style.color = "var(--green-fg, #137333)";
         } else if (test.key === "height") {
