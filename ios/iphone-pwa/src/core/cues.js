@@ -30,7 +30,7 @@ export function unlockAudio(env = globalThis) {
     if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume();
     return ctx;
   } catch (e) {
-    logEvent("warn", "CUE_AUDIO_FAILED", { stage: "unlock", message: String(e && e.message) });
+    logEvent("warn", "CUE_AUDIO_FAILED", { stage: "unlock", message: String(e && /** @type {Error} */ (e).message) });
     return null;
   }
 }
@@ -55,7 +55,7 @@ export function playCue(kind, { ctx, lang, env = globalThis }) {
       }
       beeped = true;
     } catch (e) {
-      logEvent("warn", "CUE_AUDIO_FAILED", { stage: "beep", cue: kind, message: String(e && e.message) });
+      logEvent("warn", "CUE_AUDIO_FAILED", { stage: "beep", cue: kind, message: String(e && /** @type {Error} */ (e).message) });
     }
   }
   if (env.speechSynthesis && env.SpeechSynthesisUtterance) {
@@ -65,7 +65,7 @@ export function playCue(kind, { ctx, lang, env = globalThis }) {
       env.speechSynthesis.speak(u);
       spoken = true;
     } catch (e) {
-      logEvent("warn", "CUE_SPEECH_FAILED", { cue: kind, message: String(e && e.message) });
+      logEvent("warn", "CUE_SPEECH_FAILED", { cue: kind, message: String(e && /** @type {Error} */ (e).message) });
     }
   }
   if (!beeped && !spoken) logEvent("warn", "CUE_SILENT", { cue: kind });

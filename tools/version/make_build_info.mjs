@@ -16,6 +16,7 @@ if (!/^\d+\.\d+\.\d+$/.test(v.version)) throw new Error(`version.json: "version"
 if (!/^\d{4}-\d{2}-\d{2}$/.test(v.buildDate)) throw new Error(`version.json: "buildDate" must be YYYY-MM-DD, got ${v.buildDate}`);
 if (!v.team || typeof v.team !== "string") throw new Error('version.json: "team" is required');
 
+/** @param {{ version: string, buildDate: string, team: string }} v */
 export function buildInfoSource(v) {
   return `// GENERATED from version.json by tools/version/make_build_info.mjs. Do not edit by hand: run  npm run build-info.
 export const BUILD_INFO = Object.freeze({

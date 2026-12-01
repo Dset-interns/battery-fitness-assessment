@@ -17,6 +17,6 @@ describe("production accuracy targets, Concept Note section 2", () => {
   });
   it("covers the nine camera tests and cannot be edited", () => {
     expect(Object.keys(T)).toHaveLength(9);
-    expect(() => { "use strict"; T.height.tolerance = 5; }).toThrow();
+    expect(() => { "use strict"; /** @type {any} */ (T.height).tolerance = 5; }).toThrow();
   });
 });

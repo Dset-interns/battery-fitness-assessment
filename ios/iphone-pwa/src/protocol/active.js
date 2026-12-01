@@ -4,5 +4,8 @@ import { rulesFor } from "./profiles.js";
 
 export const ACTIVE_PROFILE = "KHOJ_2026";
 
-/** The rules for one athlete under the active profile. */
+/**
+ * The rules for one athlete under the active profile.
+ * @param {import("./profiles.js").AthleteLike} athlete
+ */
 export const rules = athlete => rulesFor(ACTIVE_PROFILE, athlete);

@@ -3,39 +3,47 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { present } from "./helpers/narrow.js";
 import { motionFrames, shuttleAt, withPose, overrunAt, linearTorso } from "./helpers/gen.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
 const TRACK = { startX: 0.1, finishX: 0.9 };
 const ATH = { id: 1, age: 16, gender: "M" };
+/** @typedef {import("@src/core/types.js").Result & { legs?: number[] }} AttemptResult */
+/** @typedef {import("@src/core/types.js").MotionFrame} MotionFrame */
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 const T30 = { key: "sprint_30m", number: 7, attempts: 1, unit: "s", mode: "AI" };
+/** The page's scorer, typed by what these tests read from its result. @param {unknown[]} args @returns {AttemptResult} */
+const compute = (...args) => L.computeAttemptResult(...args);
+/** @param {boolean} pose */
 const run30 = (pose) => {
   const f = motionFrames({ seconds: 10, at: overrunAt({ T: 5, lead: 0.02 }) });
   return ok(pose ? withPose(f, { torsoAt: linearTorso({ T: 5 }), from: 6200, to: 7700 }) : f);
 };
 const calib = { trackLines: TRACK };
+/** @param {MotionFrame[]} fr */
 const ok = fr => fr.map(f => ({ postureOk: true, ...f }));          // the capture loop marks every motion record usable
 
 describe("30 m result", () => {
   it("is green and says the finish was read from the torso when the pose was read at the line", () => {
-    const r = L.computeAttemptResult(T30, ATH, run30(true), 30, calib);
+    const r = compute(T30, ATH, run30(true), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.confidence).toBe("GREEN");
     expect(r.method).toMatch(/torso at the finish line/);
-    expect(r.audit.find(a => a.label === "Finish").detail).toMatch(/torso midpoint/);
-    expect(Math.abs(r.value - 5)).toBeLessThan(0.1);
+    expect(present(r.audit.find(a => a.label === "Finish")).detail).toMatch(/torso midpoint/);
+    expect(Math.abs(present(r.value) - 5)).toBeLessThan(0.1);
   });
   it("is capped at amber, with the reason, when the pose was not read: the motion centre stands in", () => {
-    const r = L.computeAttemptResult(T30, ATH, run30(false), 30, calib);
+    const r = compute(T30, ATH, run30(false), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.confidence).toBe("AMBER");
     expect(r.method).toMatch(/motion centre at the finish line \(torso not read\)/);
-    expect(r.audit.find(a => a.label === "Finish").detail).toMatch(/capped at amber/);
+    expect(present(r.audit.find(a => a.label === "Finish")).detail).toMatch(/capped at amber/);
   });
   it("the torso time is later than the motion time by the lead of the motion centre, so the two differ in the result", () => {
-    const a = L.computeAttemptResult(T30, ATH, run30(true), 30, calib).value, b = L.computeAttemptResult(T30, ATH, run30(false), 30, calib).value;
+    const a = present(compute(T30, ATH, run30(true), 30, calib).value), b = present(compute(T30, ATH, run30(false), 30, calib).value);
     expect(a).toBeGreaterThan(b + 0.08);
   });
 });
@@ -43,7 +51,7 @@ describe("30 m result", () => {
 describe("shuttle result", () => {
   const TS = { key: "shuttle_run", number: 8, attempts: 1, unit: "s", mode: "AI" };
   it("carries the four legs and reports the finish source in the audit", () => {
-    const r = L.computeAttemptResult(TS, ATH, ok(motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) })), 30, calib);
+    const r = compute(TS, ATH, ok(motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) })), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.legs).toHaveLength(4);
     expect(r.audit.find(a => a.label === "Finish")).toBeDefined();

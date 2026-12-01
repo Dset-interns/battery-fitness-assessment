@@ -7,7 +7,10 @@ import {
   newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, KNEE_AMBER_DEG,
 } from "@src/measure/situpCounter.js";
 import { situpFrames } from "../helpers/gen.js";
+import { present } from "../helpers/narrow.js";
 
+/** @typedef {import("@src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
+/** @param {SitUpFrame[]} frames @param {number} [windowSec] @param {number|null} [goMs] */
 const run = (frames, windowSec = 45, goMs = null) => {
   let S = newSitUpCount({ windowSec, goMs });
   const events = [];
@@ -38,7 +41,7 @@ describe("counting a clean set", () => {
   });
   it("ignores a frame with a missing or non-finite angle", () => {
     const fr = situpFrames({ seconds: 50 });
-    fr[100].torsoDeg = NaN; fr[101].hipDeg = undefined;
+    fr[100].torsoDeg = NaN; /** @type {any} */ (fr[101]).hipDeg = undefined;
     expect(run(fr).S.valid).toBe(22);
   });
 });
@@ -46,7 +49,7 @@ describe("counting a clean set", () => {
 describe("the count starts on 'go' (K-9.9)", () => {
   it("counts nothing from reps done before 'go'", () => {
     // Reps for 10 s, then the athlete lies still. 'go' is at 10 s, so nothing counts.
-    const wOf = t => (t < 10 ? 0.5 - 0.5 * Math.cos(Math.PI * t) : 0);
+    const wOf = (/** @type {number} */ t) => (t < 10 ? 0.5 - 0.5 * Math.cos(Math.PI * t) : 0);
     expect(run(situpFrames({ seconds: 30, wOf }), 45, 10000).S.valid).toBe(0);
   });
   it("ignores a rep that began before 'go' and counts the first one that starts after it", () => {
@@ -86,13 +89,13 @@ describe("the window ends the set (K-9.11)", () => {
   it("a rep that finishes exactly at the end of the window counts", () => {
     // a rep that ends at the very last frame inside the window
     const fr = situpFrames({ seconds: 11 });
-    const endOf = run(fr, 100).S.reps.at(-1).tMs;
+    const endOf = present(run(fr, 100).S.reps.at(-1)).tMs;
     const { S } = run(fr, endOf / 1000);
     expect(S.valid).toBe(run(fr, 100).S.valid);
   });
   it("a rep still in progress at the stop does not count, and is listed as not counted rather than as a foul", () => {
     // one rep that takes 12 s and is at its top when the 10 s window ends
-    const wOf = t => (t < 12 ? 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 12) : 0);
+    const wOf = (/** @type {number} */ t) => (t < 12 ? 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 12) : 0);
     const { S, result } = run(situpFrames({ seconds: 14, wOf }), 8);
     expect([S.valid, S.reps.length, S.done]).toEqual([0, 0, true]);
     expect(result.valid).toBe(false);
@@ -138,6 +141,7 @@ describe("knees over 90 degrees are flagged amber and never cancel a rep (owner 
 });
 
 describe("fouls void only the rep they belong to (K-9.16)", () => {
+  /** @param {import("@src/measure/situpCounter.js").SitUpState} S */
   const reasons = S => S.reps.filter(r => !r.valid).flatMap(r => r.fouls);
   it("2a: hands off the neck on every rep counts nothing and says why", () => {
     const { S, result } = run(situpFrames({ seconds: 50, wrist: 1.3 }));
@@ -180,7 +184,7 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
 
 describe("an aborted rise does not foul the next good rep (task A5, was a pinned defect)", () => {
   // A half-rise that goes back down without reaching the top, then one good rep.
-  const wOf = t => {
+  const wOf = (/** @type {number} */ t) => {
     if (t < 2) return 0;
     if (t < 4) return 0.6 * Math.sin(Math.PI * (t - 2) / 2);          // peaks at torso ~40, never reaches 46
     if (t < 5.5) return 0;
@@ -197,7 +201,7 @@ describe("an aborted rise does not foul the next good rep (task A5, was a pinned
 describe("lying flat again clears what an aborted rise left behind", () => {
   // The aborted rise of the test above, but the elbow also drops hard while the torso is still above 28 degrees on the way back down:
   // that looks like a push-off for that half-rep, and must not carry into the good rep that follows.
-  const wOf = t => (t < 2 ? 0 : t < 4 ? 0.6 * Math.sin(Math.PI * (t - 2) / 2) : t < 5.5 ? 0 : t < 7.5 ? 0.5 - 0.5 * Math.cos(Math.PI * (t - 5.5)) : 0);
+  const wOf = (/** @type {number} */ t) => (t < 2 ? 0 : t < 4 ? 0.6 * Math.sin(Math.PI * (t - 2) / 2) : t < 5.5 ? 0 : t < 7.5 ? 0.5 - 0.5 * Math.cos(Math.PI * (t - 5.5)) : 0);
   it("the next good rep still counts", () => {
     const fr = situpFrames({ seconds: 11, wOf });
     for (const f of fr) if (f.t > 3000 && f.t < 3600) f.elbowY += 120;
@@ -243,6 +247,7 @@ describe("the live count and the final count are one machine", () => {
 
 describe("purity", () => {
   it("never changes the frame or the state it is given", () => {
+    /** @template {object} T @param {T} o @returns {T} */
     const deepFreeze = o => { Object.values(o).forEach(v => v && typeof v === "object" && !Object.isFrozen(v) && deepFreeze(v)); return Object.freeze(o); };
     let S = deepFreeze(newSitUpCount({ windowSec: 45 }));
     for (const f of situpFrames({ seconds: 8 })) { S = deepFreeze(stepSitUpCount(S, Object.freeze({ ...f })).state); }
@@ -276,8 +281,8 @@ describe("properties", () => {
   it("a frame exactly on the end of the window is inside it, whatever the start time (rounding of the sum is allowed for)", () => {
     for (const goMs of [0, 2768, 123456.789]) {
       const edge = goMs + 30 * 1000;
-      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), { postureOk: true, t: edge + 4e-10 }).event?.type).not.toBe("time_up");
-      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), { postureOk: true, t: edge + 1 }).event?.type).toBe("time_up");
+      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), /** @type {any} */ ({ postureOk: true, t: edge + 4e-10 })).event?.type).not.toBe("time_up");
+      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), /** @type {any} */ ({ postureOk: true, t: edge + 1 })).event?.type).toBe("time_up");
     }
   });
   it("moving the whole set later in time, with 'go' moved with it, changes nothing", () => {

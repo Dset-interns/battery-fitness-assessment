@@ -5,6 +5,8 @@ import { median } from "../core/numeric.js";
 
 /** Width of the gray analysis picture in pixels (the height follows the video's aspect ratio). */
 export const SPR_W = 256;
+/** @typedef {import("../core/types.js").GrayFrame} GrayFrame */
+/** The reusable canvas of sprGray, with its 2D context kept beside it. @type {(HTMLCanvasElement & {_c?: CanvasRenderingContext2D}) | null} */
 let _sprCv = null;
 /**
  * A video frame as a small gray picture. Browser only.
@@ -14,9 +16,10 @@ let _sprCv = null;
  */
 export function sprGray(video, wd) {
   const W = video.videoWidth || video.width, H = video.videoHeight || video.height, w = wd || SPR_W, h = Math.max(8, Math.round(w * H / W));
-  if (!_sprCv || _sprCv.width !== w || _sprCv.height !== h) { _sprCv = document.createElement("canvas"); _sprCv.width = w; _sprCv.height = h; _sprCv._c = _sprCv.getContext("2d", { willReadFrequently: true }); }
-  _sprCv._c.drawImage(video, 0, 0, w, h);
-  const d = _sprCv._c.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+  if (!_sprCv || _sprCv.width !== w || _sprCv.height !== h) { _sprCv = document.createElement("canvas"); _sprCv.width = w; _sprCv.height = h; _sprCv._c = /** @type {CanvasRenderingContext2D} */ (_sprCv.getContext("2d", { willReadFrequently: true })); }
+  const c2d = /** @type {CanvasRenderingContext2D} */ (_sprCv._c);
+  c2d.drawImage(video, 0, 0, w, h);
+  const d = c2d.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
   for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
   return { g, w, h };
 }
@@ -25,6 +28,11 @@ export function sprGray(video, wd) {
 // frame against a reference frame is found from row and column brightness profiles (eight bands per axis, and the median of
 // the bands, so a runner covering one or two bands does not fool it). The frame is aligned before it is compared, and positions are
 // reported in the reference frame's coordinates, so the lines the coach tapped stay on the ground where they were tapped.
+/**
+ * The row and column brightness profiles of a gray frame (cached on the frame).
+ * @param {GrayFrame} f
+ * @returns {{hz: Float32Array[], vt: Float32Array[]}}
+ */
 export function sprBands(f) {
   if (f._bands) return f._bands;
   const { g, w, h } = f, B = 8, hz = [], vt = [], hc = new Array(B).fill(0), vc = new Array(B).fill(0);
@@ -35,14 +43,22 @@ export function sprBands(f) {
     const hb = hz[Math.min(B - 1, (y * B / h) | 0)], row = y * w;
     for (let x = 0; x < w; x++) { const v = g[row + x]; hb[x] += v; vt[Math.min(B - 1, (x * B / w) | 0)][y] += v; }
   }
+  /** @param {Float32Array} arr @param {number} cnt */
   const norm = (arr, cnt) => { let m = 0; for (let i = 0; i < arr.length; i++) { arr[i] /= cnt || 1; m += arr[i]; } m /= arr.length; for (let i = 0; i < arr.length; i++) arr[i] -= m; };   // zero mean: a change of exposure does not move the match
   hz.forEach((a, k) => norm(a, hc[k])); vt.forEach((a, k) => norm(a, vc[k]));
   return (f._bands = { hz, vt });
 }
 // Shift of `cur` against `ref` in analysis pixels (to a fraction of a pixel), such that cur(x) is about ref(x - shift). Zero when the scene has too little texture.
+/**
+ * @param {GrayFrame} ref
+ * @param {GrayFrame} cur
+ * @param {number} [S]  largest shift searched, in analysis pixels (default 9% of the width)
+ * @returns {{x: number, y: number, okx: boolean, oky: boolean}}
+ */
 export function sprShift(ref, cur, S) {
   S = S || Math.round(cur.w * 0.09);
   const A = sprBands(ref), B = sprBands(cur);
+  /** @param {Float32Array[]} pa @param {Float32Array[]} pb */
   const axis = (pa, pb) => {
     const votes = [];
     for (let k = 0; k < pa.length; k++) {
@@ -67,6 +83,7 @@ export function sprShift(ref, cur, S) {
   return { x: ax.v, y: ay.v, okx: ax.ok, oky: ay.ok };
 }
 // Brightness of a gray frame at a fractional position (bilinear); NaN outside the picture.
+/** @param {Uint8Array} g @param {number} w @param {number} h @param {number} x @param {number} y @returns {number} */
 export function sprAt(g, w, h, x, y) {
   if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return NaN;
   const ix = x | 0, iy = y | 0, fx = x - ix, fy = y - iy, i = iy * w + ix, jx = ix + 1 < w ? 1 : 0, jy = iy + 1 < h ? w : 0;
@@ -74,6 +91,13 @@ export function sprAt(g, w, h, x, y) {
 }
 // prev, cur: gray frames. ref (optional): the reference frame; when given, cur is aligned to it first.
 // Returns the share of pixels that changed (e), where (cx, in the reference frame's 0..1 coordinates) and the mean change (gm).
+/**
+ * @param {GrayFrame|null|undefined} prev
+ * @param {GrayFrame} cur
+ * @param {number} [thr]  brightness change that counts as moved
+ * @param {GrayFrame|null} [ref]
+ * @returns {{e: number, n: number, cx: number|null, gm: number, gx: number, gy: number}|null} null when the two frames cannot be compared
+ */
 export function sprMotion(prev, cur, thr = 22, ref = null) {
   if (!prev || prev.w !== cur.w || prev.h !== cur.h) return null;
   const { w, h } = cur, a = prev.g, b = cur.g;

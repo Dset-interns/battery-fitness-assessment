@@ -6,6 +6,7 @@ export function validLegs(legs) {
   return Array.isArray(legs) && legs.length === 4 && legs.every(x => typeof x === "number" && Number.isFinite(x) && x > 0);
 }
 
+/** @param {number} x @returns {string} */
 const two = x => x.toFixed(2);
 
 /**

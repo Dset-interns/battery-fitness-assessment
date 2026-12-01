@@ -16,6 +16,7 @@ export const POLICY = Object.freeze({ WARN_AMBER: "warn_amber", BLOCK: "block" }
 /** The policy in force. Warn and cap at amber until the owner has the probe results and decides on "block". */
 export const VIDEO_QUALITY_POLICY = POLICY.WARN_AMBER;
 
+/** @param {unknown} x @returns {number|null} */
 const num = x => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
 
 /**
@@ -44,7 +45,11 @@ export function videoAction(check, policy = VIDEO_QUALITY_POLICY) {
   return policy === POLICY.WARN_AMBER ? "warn" : "block";
 }
 
-/** The shortfall in one English sentence, for the result's method and audit line. */
+/**
+ * The shortfall in one English sentence, for the result's method and audit line.
+ * @param {ReturnType<typeof checkVideo>} c
+ * @returns {string}
+ */
 export function videoShortfallText(c) {
   const have = `${c.width ?? "?"}x${c.height ?? "?"} at ${c.fps === null ? "an unknown rate of" : Math.round(c.fps * 10) / 10} fps`;
   return `Video quality: the camera gave ${have}, below ${VIDEO_REQUIRED.longSide}x${VIDEO_REQUIRED.shortSide} at ${VIDEO_REQUIRED.fps} fps, so the result is capped at amber`;

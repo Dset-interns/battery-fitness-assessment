@@ -26,7 +26,7 @@ export class ModelError extends Error {
  * @returns {Promise<string>} lowercase hexadecimal SHA-256
  */
 export async function sha256Hex(bytes, subtle = globalThis.crypto.subtle) {
-  const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
+  const digest = new Uint8Array(await subtle.digest("SHA-256", /** @type {BufferSource} */ (bytes)));   // the types allow a SharedArrayBuffer-backed view; the bytes here come from fetch or a test
   return Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
 }
 

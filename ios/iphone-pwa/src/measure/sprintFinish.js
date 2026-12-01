@@ -24,6 +24,8 @@ export const POSE_MAX_DISAGREE_MS = 650;
 
 const SHOULDERS = [11, 12], HIPS = [23, 24];
 
+/** @typedef {"no_pose"|"too_few"|"no_crossing"|"gap"|"disagree"} FinishReason */
+
 /** Why the torso time was not used. */
 export const FINISH_REASONS = Object.freeze({
   NO_POSE: "no_pose",           // the pose was never read near the line
@@ -33,6 +35,12 @@ export const FINISH_REASONS = Object.freeze({
   DISAGREE: "disagree",         // the pose and the motion crossing are too far apart
 });
 
+/**
+ * Mean x of the listed landmarks that are visible enough, or null when none is.
+ * @param {Array<{x:number, visibility?:number}>} lm
+ * @param {number[]} ids
+ * @returns {number|null}
+ */
 const meanVis = (lm, ids) => {
   const ok = ids.map(i => lm[i]).filter(p => p && isFinite(p.x) && (p.visibility ?? 1) >= POSE_MIN_VISIBILITY);
   return ok.length ? ok.reduce((s, p) => s + p.x, 0) / ok.length : null;
@@ -41,7 +49,7 @@ const meanVis = (lm, ids) => {
 /**
  * The x of the torso midpoint (middle of the shoulder centre and the hip centre) of one detected person, 0..1 across the frame,
  * or null when a pair of landmarks (both shoulders, or both hips) is not visible enough.
- * @param {Array<{x:number, visibility?:number}>} lm  the 33 pose landmarks, normalised
+ * @param {Array<{x:number, visibility?:number}>|null|undefined} lm  the 33 pose landmarks, normalised
  * @returns {number|null}
  */
 export function torsoMidX(lm) {
@@ -53,8 +61,9 @@ export function torsoMidX(lm) {
 /**
  * Which of the detected people is the athlete: the one whose torso is closest to where the motion is (the motion centre `cx`).
  * A bystander or a coach standing still does not move the motion centre. Returns the index into `people`, or -1 when none has a torso.
- * @param {Array<Array<{x:number, visibility?:number}>>} people
+ * @param {Array<Array<{x:number, visibility?:number}>>|null|undefined} people
  * @param {number|null} cx
+ * @returns {number}
  */
 export function pickAthleteByMotion(people, cx) {
   let best = -1, bd = Infinity;
@@ -72,16 +81,18 @@ export function pickAthleteByMotion(people, cx) {
  * @param {Array<{t:number, cx:number|null}>} fr  the frames recorded so far
  * @param {number} lineX  the line, as a fraction of the frame width
  * @param {number} dir  +1 when the athlete runs towards larger x, -1 towards smaller
+ * @returns {boolean}
  */
 export function wantPose(fr, lineX, dir) {
+  /** @type {Array<{t:number, cx:number|null}>} */
   const last = [];
   for (let i = fr.length - 1; i >= 0 && last.length < 6; i--) if (fr[i].cx != null) last.push(fr[i]);
   if (last.length < 3) return false;
   const a = last[last.length - 1], b = last[0], dt = b.t - a.t;
   if (!(dt > 0)) return false;
-  const v = (b.cx - a.cx) / dt * dir;                      // per ms, towards the line
+  const v = (/** @type {number} */ (b.cx) - /** @type {number} */ (a.cx)) / dt * dir;   // per ms, towards the line (the frames in `last` all have a cx)
   if (!(v > 1e-6)) return false;
-  const toLine = (lineX - b.cx) * dir;                     // positive before the line
+  const toLine = (lineX - /** @type {number} */ (b.cx)) * dir;                     // positive before the line
   const tCross = toLine / v;                               // ms until the crossing (negative: already past)
   return tCross <= POSE_LEAD_MS && tCross >= -POSE_TRAIL_MS;
 }
@@ -90,20 +101,24 @@ export function wantPose(fr, lineX, dir) {
  * The time the torso midpoint crosses the line, from the frames that carry `tx`, interpolated between the two that bracket it.
  * Only frames within POSE_WINDOW_MS of the approximate crossing `aroundT` are read. The crossing must be confirmed by the next frame
  * (if there is one) being on the far side too, so one jittery detection does not stop the clock.
- * @returns {{t:number, frames:number} | {reason:string, frames:number}}
+ * @param {Array<{t:number, tx?:number|null}>} fr  frames, in time order
+ * @param {number} lineX
+ * @param {number} dir
+ * @param {number} aroundT  the approximate crossing from the motion analyser, ms
+ * @returns {{t:number, frames:number, reason?: undefined} | {reason:FinishReason, frames:number}}
  */
 export function torsoCrossing(fr, lineX, dir, aroundT) {
   const s = fr.filter(f => f.tx != null && isFinite(f.tx) && Math.abs(f.t - aroundT) <= POSE_WINDOW_MS + POSE_MAX_GAP_MS);
   if (!s.length) return { reason: FINISH_REASONS.NO_POSE, frames: 0 };
   if (s.length < 2) return { reason: FINISH_REASONS.TOO_FEW, frames: s.length };
-  const side = f => (f.tx - lineX) * dir;
+  const side = (/** @type {{tx?:number|null}} */ f) => (/** @type {number} */ (f.tx) - lineX) * dir;   // only frames with a tx are in `s`
   let wide = false;
   for (let i = 1; i < s.length; i++) {
     const a = s[i - 1], b = s[i];
     if (side(a) < 0 && side(b) >= 0) {
       if (s[i + 1] && side(s[i + 1]) < 0) continue;       // jitter: back behind the line on the next frame
       if (b.t - a.t > POSE_MAX_GAP_MS) { wide = true; continue; }
-      const f = Math.min(1, Math.max(0, (lineX - a.tx) / ((b.tx - a.tx) || 1e-9)));
+      const f = Math.min(1, Math.max(0, (lineX - /** @type {number} */ (a.tx)) / ((/** @type {number} */ (b.tx) - /** @type {number} */ (a.tx)) || 1e-9)));
       return { t: a.t + f * (b.t - a.t), frames: s.length };
     }
   }
@@ -112,11 +127,11 @@ export function torsoCrossing(fr, lineX, dir, aroundT) {
 
 /**
  * The finish time to use: the torso crossing when it was read and agrees with the motion crossing, otherwise the motion crossing.
- * @param {Array} fr  frames
+ * @param {Array<{t:number, tx?:number|null}>} fr  frames
  * @param {number} lineX
  * @param {number} dir
  * @param {number} motionT  the motion analyser's finish time, ms
- * @returns {{finishT:number, source:"pose"|"motion", reason:string|null, deltaMs:number|null, poseFrames:number}}
+ * @returns {{finishT:number, source:"pose"|"motion", reason:FinishReason|null, deltaMs:number|null, poseFrames:number}}
  */
 export function refineFinish(fr, lineX, dir, motionT) {
   const c = torsoCrossing(fr, lineX, dir, motionT);
@@ -140,6 +155,6 @@ const REASON_TEXT = Object.freeze({
  */
 export function finishNote(an) {
   if (an.finishSource === "pose") return `finish read from the torso midpoint with the pose AI (${an.poseFrames} pose frames; ${Math.round(an.finishDeltaMs ?? 0)} ms from the motion estimate)`;
-  const why = REASON_TEXT[/** @type {string} */ (an.finishReason)] || "the pose AI could not be read";
+  const why = /** @type {Readonly<Record<string, string>>} */ (REASON_TEXT)[/** @type {string} */ (an.finishReason)] || "the pose AI could not be read";
   return `finish read from the motion centre, not the torso, because ${why}; capped at amber`;
 }

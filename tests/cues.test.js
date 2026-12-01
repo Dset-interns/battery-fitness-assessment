@@ -2,20 +2,30 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { unlockAudio, playCue, CUES, READY_AT_MS, GO_AT_MS } from "@src/core/cues.js";
 import { getLog, clearLog } from "@src/core/log.js";
 
+// Stand-ins for the browser's audio and speech objects: only the parts cues.js touches. The src types the environment as a loose record.
+/** @typedef {{ frequency: { value: number }, connect(): void, start(at: number): void, stop(at: number): void, startAt?: number, stopAt?: number }} FakeOscillator */
+/** @returns {Record<string, any>} */
 const fakeCtx = () => {
-  const made = [];
+  const made = /** @type {FakeOscillator[]} */ ([]);
+  /** @type {Record<string, any>} */
   const ctx = {
     currentTime: 10, state: "suspended", destination: {}, resumed: false, made,
     resume() { this.resumed = true; },
     createGain: () => ({ gain: { value: 0 }, connect() {} }),
-    createOscillator: () => { const o = { frequency: { value: 0 }, connect() {}, start(at) { o.startAt = at; }, stop(at) { o.stopAt = at; } }; made.push(o); return o; },
+    createOscillator: () => {
+      /** @type {FakeOscillator} */
+      const o = { frequency: { value: 0 }, connect() {}, start(at) { o.startAt = at; }, stop(at) { o.stopAt = at; } };
+      made.push(o); return o;
+    },
   };
   return ctx;
 };
+/** @param {{ speech?: boolean }} [o] @returns {Record<string, any>} */
 const fakeEnv = ({ speech = true } = {}) => {
-  const said = [];
+  const said = /** @type {unknown[]} */ ([]);
+  /** @type {Record<string, any>} */
   const env = { AudioContext: function () { return fakeCtx(); } };
-  if (speech) { env.speechSynthesis = { speak: u => said.push(u) }; env.SpeechSynthesisUtterance = function (text) { this.text = text; }; }
+  if (speech) { env.speechSynthesis = { speak: (/** @type {unknown} */ u) => said.push(u) }; env.SpeechSynthesisUtterance = /** @this {{ text?: string }} @param {string} text */ function (text) { this.text = text; }; }
   env.said = said;
   return env;
 };
@@ -30,7 +40,7 @@ describe("sit-up cues", () => {
   it("plays the beeps at the scheduled times and says the word in English", () => {
     const env = fakeEnv(), ctx = unlockAudio(env);
     expect(playCue("ready", { ctx, lang: "en", env })).toEqual({ beeped: true, spoken: true });
-    expect(ctx.made.map(o => [o.frequency.value, o.startAt, o.stopAt])).toEqual([[660, 10, 10.12], [660, 10.22, 10.34]]);
+    expect(ctx.made.map((/** @type {{ frequency: { value: number }, startAt?: number, stopAt?: number }} */ o) => [o.frequency.value, o.startAt, o.stopAt])).toEqual([[660, 10, 10.12], [660, 10.22, 10.34]]);
     expect([env.said[0].text, env.said[0].lang]).toEqual(["Ready", "en-IN"]);
   });
   it("says the word in Hindi when the app is in Hindi", () => {

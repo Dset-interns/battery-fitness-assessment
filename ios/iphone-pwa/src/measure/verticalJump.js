@@ -23,10 +23,10 @@ export const SIDE_ON_MAX_SHOULDER_RATIO = 0.55;
 export const MIN_SIDE_ON_SHARE = 0.7;
 
 /**
- * @param {number} shoulderRatio horizontal distance between the shoulders divided by the shoulder-to-hip distance
+ * @param {number|null|undefined} shoulderRatio horizontal distance between the shoulders divided by the shoulder-to-hip distance
  * @returns {boolean}
  */
-export const isSideOn = shoulderRatio => Number.isFinite(shoulderRatio) && shoulderRatio <= SIDE_ON_MAX_SHOULDER_RATIO;
+export const isSideOn = shoulderRatio => typeof shoulderRatio === "number" && Number.isFinite(shoulderRatio) && shoulderRatio <= SIDE_ON_MAX_SHOULDER_RATIO;
 
 /**
  * How much of a recording was side-on.
@@ -37,6 +37,6 @@ export const isSideOn = shoulderRatio => Number.isFinite(shoulderRatio) && shoul
 export function sideOnShare(frames) {
   const read = frames.filter(f => Number.isFinite(f.shoulderRatio));
   if (!read.length) return { share: null, ok: true, framesRead: 0 };
-  const share = read.filter(f => isSideOn(/** @type {number} */ (f.shoulderRatio))).length / read.length;
+  const share = read.filter(f => isSideOn(f.shoulderRatio)).length / read.length;
   return { share, ok: share >= MIN_SIDE_ON_SHARE, framesRead: read.length };
 }

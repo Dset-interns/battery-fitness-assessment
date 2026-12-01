@@ -1,14 +1,21 @@
 // Synthetic data with a known true answer. No camera, no footage, no person: only numbers shaped like what the capture loop records.
 
+/** @typedef {import("@src/core/types.js").MotionFrame} MotionFrame */
+/** @typedef {ReadonlyArray<readonly [number, number, number]>} PosePoints  [landmark index, x, y] for the visible points */
+/** @typedef {{ cx: number|null, active: boolean }} AthleteAt  where the athlete is at one moment, and whether they are moving */
+/** @typedef {(tSec: number) => AthleteAt} AthleteTrack */
+
 // Small deterministic pseudo-random generator, so every run sees the same noise.
 export function rng(seed = 7) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; }
 
 /**
  * Frames as the motion analysers read them: { t (ms), e (motion energy), n (changed cells), cx (0..1 or null), gm (global motion) }.
  * `at(tSec)` returns { cx, active } for the athlete: active frames carry energy well above the noise floor.
+ * @param {{ fps?: number, seconds: number, at: AthleteTrack, seed?: number }} o
+ * @returns {MotionFrame[]}
  */
 export function motionFrames({ fps = 30, seconds, at, seed = 3 }) {
-  const r = rng(seed), out = [], dt = 1000 / fps, N = Math.round(seconds * fps);
+  const r = rng(seed), out = /** @type {MotionFrame[]} */ ([]), dt = 1000 / fps, N = Math.round(seconds * fps);
   for (let i = 0; i < N; i++) {
     const tSec = (i * dt) / 1000, s = at(tSec);
     out.push({
@@ -22,7 +29,11 @@ export function motionFrames({ fps = 30, seconds, at, seed = 3 }) {
   return out;
 }
 
-/** A runner who stands still on the start line, then moves from startX to finishX in `T` seconds starting at t0. */
+/**
+ * A runner who stands still on the start line, then moves from startX to finishX in `T` seconds starting at t0.
+ * @param {{ startX?: number, finishX?: number, t0?: number, T?: number }} o
+ * @returns {AthleteTrack}
+ */
 export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
   return tSec => {
     if (tSec < t0) return { cx: startX, active: false };
@@ -34,9 +45,11 @@ export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
 /**
  * Four runs of the shuttle: out to the far line, back, out, back. p=0 start line, p=1 far line. `leg` is the time of each run in seconds;
  * `legs` gives each run its own time. The athlete reverses at the line (a triangle wave), so the turns are at the exact leg boundaries.
+ * @param {{ startX?: number, finishX?: number, t0?: number, leg?: number, legs?: number[]|null }} o
+ * @returns {AthleteTrack}
  */
 export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7, legs = null }) {
-  const L = legs || [leg, leg, leg, leg], ends = L.reduce((a, v) => (a.push((a.at(-1) || 0) + v), a), []);
+  const L = legs || [leg, leg, leg, leg], ends = L.reduce((/** @type {number[]} */ a, v) => (a.push((a.at(-1) || 0) + v), a), []);
   return tSec => {
     if (tSec < t0) return { cx: startX, active: false };
     const u = tSec - t0;
@@ -47,7 +60,11 @@ export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7, legs
   };
 }
 
-/** One fixed phone watching a line at X=0.5. The athlete is only in view for ~4 s around each pass of the line. */
+/**
+ * One fixed phone watching a line at X=0.5. The athlete is only in view for ~4 s around each pass of the line.
+ * @param {{ X?: number, t0?: number, lapSeconds?: number }} o
+ * @returns {AthleteTrack}
+ */
 export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
   return tSec => {
     const dep = tSec - t0;
@@ -62,6 +79,8 @@ export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
 /**
  * Sit-up frames as the live loop records them (the result of evalSitUps plus a time). One rep every `period` s:
  * flat on the back, curl up, back down. `fouls` switches a rule off for every rep.
+ * @param {{ fps?: number, seconds?: number, period?: number, torsoLo?: number, torsoHi?: number, hipTop?: number, knee?: number, wrist?: number|null,
+ *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null }} o
  */
 export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8, torsoHi = 62, hipTop = 70, knee = 80, wrist = 0.4,
   elbowKneeTop = 0.4, noise = 0, seed = 11, startAt = 0, wOf = null }) {
@@ -81,18 +100,28 @@ export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8,
   return out;
 }
 
-/** 33 pose landmarks (normalised); only the listed [index, x, y] points are visible. y grows downward. */
+/**
+ * 33 pose landmarks (normalised); only the listed [index, x, y] points are visible. y grows downward.
+ * @param {PosePoints} points
+ * @returns {import("@src/core/types.js").Landmark[]}
+ */
 export function pose(points) {
   const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.05 }));
   for (const [i, x, y] of points) lm[i] = { x, y, visibility: 0.95 };
   return lm;
 }
 // Left-side chain: 11 shoulder, 13 elbow, 15 wrist, 7 ear, 23 hip, 25 knee, 27 ankle.
+/** @type {PosePoints} */
 export const LYING_FLAT = [[11, .22, .66], [23, .40, .66], [25, .52, .54], [27, .60, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+/** @type {PosePoints} */
 export const CURLED_UP = [[11, .34, .50], [23, .40, .62], [25, .52, .52], [27, .60, .66], [13, .44, .52], [15, .38, .44], [7, .30, .46]];
+/** @type {PosePoints} */
 export const STANDING = [[11, .50, .28], [23, .50, .52], [25, .50, .70], [27, .50, .88], [13, .50, .38], [15, .50, .46], [7, .50, .22]];
+/** @type {PosePoints} */
 export const SITTING_LEGS_OUT = [[11, .30, .40], [23, .32, .62], [25, .55, .62], [27, .78, .62], [13, .36, .50], [15, .40, .44], [7, .28, .34]];
+/** @type {PosePoints} */
 export const LYING_LEGS_STRAIGHT = [[11, .22, .66], [23, .42, .66], [25, .62, .66], [27, .82, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+/** @type {PosePoints} */
 export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, .52], [27, .66, .60], [13, .66, .30], [15, .66, .26], [7, .66, .14]];
 
 /**
@@ -100,6 +129,8 @@ export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, 
  * straight up (flight `flightSec`, body rise from g t^2 / 8) and lands, then stands again. Scale: `cmPerPx`. `armUpSec` is how long the arm
  * is raised before take-off (the dip, 0.35 s, comes on top of it). `driftCm` moves the hips sideways at landing. `reachExtraCm` is extra
  * reach of the arm over the body's own rise. Image y grows downward.
+ * @param {{ fps?: number, cmPerPx?: number, standSec?: number, armUpSec?: number, dipSec?: number, flightSec?: number, dipCm?: number,
+ *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number }} o
  */
 export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec = 3.0, dipSec = 0.35, flightSec = 0.5, dipCm = 8, driftCm = 0, shoulderRatio = 0.3, reachExtraCm = 0, afterSec = 2.5 }) {
   const out = [], dt = 1000 / fps, FLOOR = 1000, HIP = 700, SH = 450, TIP = 150, SIZE = 550;
@@ -123,6 +154,9 @@ export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec 
  * Puts a torso position (`tx`, 0..1 across the frame) on the frames the live loop would have run the pose on: those between `from` and
  * `to` (ms), every `every`-th frame (the pose is slower than the camera). `torsoAt(tSec)` is the true torso x. `jitter` adds a small
  * deterministic error. The input frames are not changed.
+ * @param {MotionFrame[]} frames
+ * @param {{ torsoAt: (tSec: number) => number, from: number, to: number, every?: number, jitter?: number, seed?: number }} o
+ * @returns {MotionFrame[]}
  */
 export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, seed = 5 }) {
   const r = rng(seed); let k = 0;
@@ -133,10 +167,18 @@ export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, see
   });
 }
 
-/** The true torso x of a straight run: it keeps going past finishX, as a runner does (it is not clamped at the line). */
+/**
+ * The true torso x of a straight run: it keeps going past finishX, as a runner does (it is not clamped at the line).
+ * @param {{ startX?: number, finishX?: number, t0?: number, T?: number }} o
+ * @returns {(tSec: number) => number}
+ */
 export const linearTorso = ({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) => tSec => startX + (finishX - startX) * Math.max(0, (tSec - t0) / T);
 
-/** Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping; `lead` shifts the motion centre ahead of the torso. */
+/**
+ * Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping; `lead` shifts the motion centre ahead of the torso.
+ * @param {{ startX?: number, finishX?: number, t0?: number, T?: number, overrun?: number, lead?: number }} o
+ * @returns {AthleteTrack}
+ */
 export function overrunAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5, overrun = 0.06, lead = 0 }) {
   const torso = linearTorso({ startX, finishX, t0, T }), dir = Math.sign(finishX - startX), stop = finishX + dir * overrun;
   return tSec => {

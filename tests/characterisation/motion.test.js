@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "@src/measure/motionTiming.js";
+import { ok, failed } from "../helpers/narrow.js";
 import { motionFrames, sprintAt, shuttleAt, lapsAt } from "../helpers/gen.js";
 
 const FRAME = 1000 / 30;
@@ -9,18 +10,18 @@ describe("30 m run (sprintAnalyze) on a runner with a known time", () => {
   for (const T of [4.0, 5.0, 6.5]) {
     it(`reads ${T} s to within a few frames (true answer ${T})`, () => {
       const fr = motionFrames({ seconds: 2 + T + 2, at: sprintAt({ T }) });
-      const r = sprintAnalyze(fr, L30);
+      const r = ok(sprintAnalyze(fr, L30));
       expect(r.err).toBeUndefined();
       expect(Math.abs(r.time - T)).toBeLessThan(4 * FRAME / 1000);     // the shipped code is frame-limited; see pinned values below
     });
   }
   it("pinned value for the 5.0 s case (characterisation of the shipped code)", () => {
-    const r = sprintAnalyze(motionFrames({ seconds: 9, at: sprintAt({ T: 5 }) }), L30);
+    const r = ok(sprintAnalyze(motionFrames({ seconds: 9, at: sprintAt({ T: 5 }) }), L30));
     expect(r.time).toBeCloseTo(PINNED.sprint5, 6);
   });
   it("works when the runner goes right to left", () => {
     const fr = motionFrames({ seconds: 9, at: sprintAt({ startX: 0.9, finishX: 0.1, T: 5 }) });
-    const r = sprintAnalyze(fr, { startX: 0.9, finishX: 0.1 });
+    const r = ok(sprintAnalyze(fr, { startX: 0.9, finishX: 0.1 }));
     expect(Math.abs(r.time - 5)).toBeLessThan(4 * FRAME / 1000);
   });
   it("rejects lines that are not set or too close together", () => {
@@ -44,13 +45,13 @@ describe("30 m run (sprintAnalyze) on a runner with a known time", () => {
 describe("4 x 10 m shuttle (shuttleAnalyze)", () => {
   const LS = { startX: 0.1, finishX: 0.9 };
   it("reads four runs of 2.7 s as about 10.8 s", () => {
-    const r = shuttleAnalyze(motionFrames({ seconds: 2 + 10.8 + 2, at: shuttleAt({ leg: 2.7 }) }), LS);
+    const r = ok(shuttleAnalyze(motionFrames({ seconds: 2 + 10.8 + 2, at: shuttleAt({ leg: 2.7 }) }), LS));
     expect(r.err).toBeUndefined();
     expect(Math.abs(r.time - 10.8)).toBeLessThan(0.25);
   });
   it("reports how many lengths were seen when the athlete stops early", () => {
     const fr = motionFrames({ seconds: 9, at: shuttleAt({ leg: 2.7 }) });
-    const r = shuttleAnalyze(fr.slice(0, Math.round(7 * 30)), LS);
+    const r = failed(shuttleAnalyze(fr.slice(0, Math.round(7 * 30)), LS));
     expect(r.err).toBe("turns");
     expect(r.lengths).toBeGreaterThanOrEqual(1);
   });
@@ -59,14 +60,14 @@ describe("4 x 10 m shuttle (shuttleAnalyze)", () => {
 describe("800 m run (enduranceAnalyze), one line, laps counted by crossings", () => {
   it("2 laps of 400 m at 90 s a lap read as about 180 s", () => {
     const fr = motionFrames({ seconds: 2 + 182, at: lapsAt({ lapSeconds: 90 }) });
-    const r = enduranceAnalyze(fr, { lineX: 0.5, lapM: 400 });
+    const r = ok(enduranceAnalyze(fr, { lineX: 0.5, lapM: 400 }));
     expect(r.err).toBeUndefined();
     expect(r.laps).toBe(2);
     expect(Math.abs(r.time - 180)).toBeLessThan(0.3);
   });
   it("4 laps of 200 m at 45 s a lap read as about 180 s", () => {
     const fr = motionFrames({ seconds: 2 + 182, at: lapsAt({ lapSeconds: 45 }) });
-    const r = enduranceAnalyze(fr, { lineX: 0.5, lapM: 200 });
+    const r = ok(enduranceAnalyze(fr, { lineX: 0.5, lapM: 200 }));
     expect(r.laps).toBe(4);
     expect(Math.abs(r.time - 180)).toBeLessThan(0.3);
   });

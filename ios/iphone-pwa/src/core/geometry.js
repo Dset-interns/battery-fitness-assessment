@@ -1,20 +1,37 @@
 // Moved unchanged from ios/iphone-pwa/index.html by tools/refactor/extract_core_situps.py (task A1).
 // Pose-landmark geometry. Landmarks are normalised {x, y, visibility}; W and H turn them into pixels.
 
+/**
+ * A landmark in pixels.
+ * @param {import("./types.js").Landmark[]} lm
+ * @param {number} i  landmark index
+ * @param {number} W  frame width in pixels
+ * @param {number} H  frame height in pixels
+ * @returns {import("./types.js").Point}
+ */
 export function P(lm, i, W, H) {
   return { x: lm[i].x * W, y: lm[i].y * H };
 }
 
+/**
+ * Is landmark i present, visible enough and not on the very edge of the frame?
+ * @param {import("./types.js").Landmark[]} lm
+ * @param {number} i
+ * @param {number} [min]  least visibility
+ * @returns {boolean}
+ */
 export function vis(lm, i, min = 0.42) {
   const p = lm[i];
   return !!p && (p.visibility === undefined || p.visibility >= min) &&
          p.x > 0.003 && p.x < 0.997 && p.y > 0.003 && p.y < 0.997;
 }
 
+/** @param {import("./types.js").Point} a @param {import("./types.js").Point} b @returns {number} */
 export function dist2D(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/** The angle at b between a and c, in degrees. @param {import("./types.js").Point} a @param {import("./types.js").Point} b @param {import("./types.js").Point} c @returns {number} */
 export function angleDeg(a, b, c) {
   const v1x = a.x - b.x, v1y = a.y - b.y;
   const v2x = c.x - b.x, v2y = c.y - b.y;
@@ -24,7 +41,13 @@ export function angleDeg(a, b, c) {
   return Math.acos(cos) * 180 / Math.PI;
 }
 
+/**
+ * The landmark indices of the side of the body that is better seen.
+ * @param {import("./types.js").Landmark[]} lm
+ * @returns {import("./types.js").SideChain}
+ */
 export function sideChain(lm) {
+  /** @param {number[]} ids */
   const score = (ids) => ids.reduce((s, i) => s + (lm[i]?.visibility ?? 0), 0);
   const left = score([11, 13, 15, 23, 25, 27, 31]);
   const right = score([12, 14, 16, 24, 26, 28, 32]);

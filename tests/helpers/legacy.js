@@ -17,8 +17,9 @@ export function pageScript() {
   return m[1];
 }
 
+/** @param {string} src */
 function topLevelFunctions(src) {
-  const lines = src.split("\n"), out = {};
+  const lines = src.split("\n"), out = /** @type {Record<string, string>} */ ({});
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^    (?:async )?function (\w+)\(/);
     if (!m) continue;
@@ -34,6 +35,7 @@ function topLevelFunctions(src) {
 
 // Plain single-line constants the pure functions read. Listed by name so nothing with a side effect is ever evaluated.
 const CONSTS = ["sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
+/** @param {string} src */
 function constLines(src) {
   const out = [];
   for (const name of CONSTS) {
@@ -43,7 +45,12 @@ function constLines(src) {
   return out;
 }
 
-/** Returns every top-level function of the page as a callable, compiled with `globals` in scope. */
+/**
+ * Returns every top-level function of the page as a callable, compiled with `globals` in scope.
+ * The page is not type-checked and its functions are found by name at run time, so the API is a loose map of callables.
+ * @param {Record<string, unknown>} [globals]
+ * @returns {Record<string, (...args: any[]) => any>}
+ */
 export function loadLegacy(globals = {}) {
   const src = pageScript(), fns = topLevelFunctions(src);
   const names = Object.keys(fns);
@@ -53,7 +60,10 @@ export function loadLegacy(globals = {}) {
   return ctx.__api;
 }
 
-/** The English-only translation function the page calls as t(en, hi). */
+/**
+ * The English-only translation function the page calls as t(en, hi).
+ * @param {string} en
+ */
 export const tEn = (en) => en;
 
 /**

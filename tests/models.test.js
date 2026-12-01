@@ -7,7 +7,11 @@ import { MODEL_MANIFEST } from "@src/models/manifest.js";
 import { bindLang } from "@src/core/i18n.js";
 
 const WEB = path.resolve(import.meta.dirname, "../ios/iphone-pwa");
-const fakeFetch = (bytes, status = 200) => async () => ({ ok: status >= 200 && status < 300, status, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+// The fakes below carry only the fields fetchVerified reads (ok, status, arrayBuffer), not a whole Response.
+/** @param {() => Promise<unknown>} fn @returns {typeof fetch} */
+const asFetch = fn => /** @type {typeof fetch} */ (/** @type {unknown} */ (fn));
+/** @param {Uint8Array} bytes @param {number} [status] */
+const fakeFetch = (bytes, status = 200) => asFetch(async () => ({ ok: status >= 200 && status < 300, status, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }));
 afterEach(() => bindLang(() => "en"));
 
 describe("the shipped model and runtime files match their pinned SHA-256", () => {
@@ -17,14 +21,16 @@ describe("the shipped model and runtime files match their pinned SHA-256", () =>
     expect(fs.readFileSync(path.join(WEB, "src/models/manifest.js"), "utf8")).toBe(manifestSource(path.join(WEB, "models")));
   });
   it("every file in models/ and vendor/mediapipe/ is listed in a SHA256SUMS, so nothing unpinned can ship", () => {
+    /** @param {string} d */
     const listed = d => new Set(parseSums(fs.readFileSync(path.join(WEB, d, "SHA256SUMS"), "utf8")).map(x => x.file));
+    /** @param {string} d @param {RegExp} ext */
     const files = (d, ext) => fs.readdirSync(path.join(WEB, d), { recursive: true }).filter(f => ext.test(String(f))).map(String);
     for (const f of files("models", /\.task$/)) expect(listed("models").has(f), f).toBe(true);
     for (const f of files("vendor/mediapipe", /\.(mjs|js|wasm|task)$/)) expect(listed("vendor/mediapipe").has(f), f).toBe(true);
   });
   it("the real model files pass the same check the app makes", async () => {
     for (const m of Object.values(MODEL_MANIFEST)) {
-      const bytes = await fetchVerified("x", m, { fetchFn: async () => { const b = fs.readFileSync(path.join(WEB, m.file)); return { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; } });
+      const bytes = await fetchVerified("x", m, { fetchFn: asFetch(async () => { const b = fs.readFileSync(path.join(WEB, m.file)); return { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; }) });
       expect(bytes.length).toBe(m.bytes);
     }
   });
@@ -51,7 +57,7 @@ describe("loading a model fails closed", () => {
   });
   it("a network error is MODEL_MISSING, and nothing else is tried", async () => {
     let calls = 0;
-    const err = await fetchVerified("u", { sha256: "0".repeat(64) }, { fetchFn: async () => { calls++; throw new TypeError("Failed to fetch"); } }).catch(e => e);
+    const err = await fetchVerified("u", { sha256: "0".repeat(64) }, { fetchFn: asFetch(async () => { calls++; throw new TypeError("Failed to fetch"); }) }).catch(e => e);
     expect(err.code).toBe("MODEL_MISSING"); expect(calls).toBe(1);
   });
   it("the message is shown in English and in Hindi", async () => {

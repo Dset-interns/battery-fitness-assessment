@@ -36,11 +36,12 @@ describe("sit-up screen wiring", () => {
 });
 
 describe("the final score receives the 'go' time through computeAttemptResult", () => {
+  /** @type {ReturnType<typeof loadLegacy>} */
   let L;
   beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
   const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" }, ATH = { id: 1, age: 16, gender: "M" };
   it("counts from 'go': reps before it are not counted", () => {
-    const wOf = t => (t < 10 ? 0.5 - 0.5 * Math.cos(Math.PI * t) : 0);
+    const wOf = (/** @type {number} */ t) => (t < 10 ? 0.5 - 0.5 * Math.cos(Math.PI * t) : 0);
     const r = L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 30, wOf }), 30, null, { goMs: 10000 });
     expect(r.valid).toBe(false);
   });
@@ -65,6 +66,7 @@ describe("pilot file buttons", () => {
 });
 
 describe("shuttle result", () => {
+  /** @type {ReturnType<typeof loadLegacy>} */
   let L;
   beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
   it("carries the four legs and the total to two decimals", () => {
@@ -72,7 +74,7 @@ describe("shuttle result", () => {
     const r = L.computeAttemptResult({ key: "shuttle_run", number: 8, attempts: 1, unit: "s", mode: "AI" }, { id: 1, age: 16, gender: "M" }, frames, 30, { trackLines: { startX: 0.1, finishX: 0.9 } });
     expect(r.valid).toBe(true);
     expect(r.legs).toHaveLength(4);
-    expect(r.legs.reduce((a, b) => a + b, 0)).toBeCloseTo(r.value, 1);
+    expect(r.legs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0)).toBeCloseTo(r.value, 1);
     expect(String(r.value)).toMatch(/^\d+(\.\d{1,2})?$/);
     expect(r.audit[0].detail).toMatch(/^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/);
   });

@@ -3,18 +3,20 @@ import { describe, it, expect } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 import { summarise, agreementOverClips } from "../tools/validation/sprintSummary.mjs";
+import { present } from "./helpers/narrow.js";
 import { motionFrames, withPose, overrunAt, linearTorso, shuttleAt } from "./helpers/gen.js";
 
 const LINES = { startX: 0.1, finishX: 0.9 };
+/** @param {boolean} pose */
 const clip = pose => { const f = motionFrames({ seconds: 10, at: overrunAt({ T: 5, lead: 0.02 }) }); return pose ? withPose(f, { torsoAt: linearTorso({ T: 5 }), from: 6200, to: 7700 }) : f; };
 
 describe("summarise", () => {
   it("reports the torso time, the motion-only time and the error of each against the truth", () => {
     const s = summarise(clip(true), LINES, { truth: 5.0, poseMs: 61.234 });
     expect(s.finish_source).toBe("pose");
-    expect(Math.abs(s.error_s)).toBeLessThan(0.04);
+    expect(Math.abs(present(s.error_s))).toBeLessThan(0.04);
     expect(s.error_motion_only_s).toBeLessThan(-0.08);                 // the motion centre leads the torso, so it stops the clock early
-    expect(s.time_s - s.time_motion_only_s).toBeGreaterThan(0.08);
+    expect(present(s.time_s) - present(s.time_motion_only_s)).toBeGreaterThan(0.08);
     expect(s.pose_frames).toBeGreaterThan(10);
     expect(s.pose_ms).toBe(61.23);
     expect(s.pose_minus_motion_ms).toBeGreaterThan(80);
@@ -37,7 +39,7 @@ describe("summarise", () => {
     const f = motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) });
     const s = summarise(f, LINES, { shuttle: true, truth: 10.8 });
     expect(s.test).toBe("shuttle_run"); expect(s.legs_s).toHaveLength(4);
-    expect(Math.abs(s.error_s)).toBeLessThan(0.1);
+    expect(Math.abs(present(s.error_s))).toBeLessThan(0.1);
   });
   it("holds nothing but numbers and short texts: no frame data leaves the function", () => {
     const s = summarise(clip(true), LINES, { truth: 5 });
@@ -56,6 +58,7 @@ describe("agreementOverClips", () => {
 
 describe("the command line", () => {
   const cli = path.resolve(import.meta.dirname, "../tools/validation/sprint_check.mjs");
+  /** @param {string[]} args */
   const run = args => spawnSync("node", [cli, ...args], { encoding: "utf8" });
   it("refuses to run without a clip, with lines outside the frame or too close together, or a bad frame rate", () => {
     for (const args of [[], ["--video", "x.mp4", "--start", "-1", "--finish", "0.5"], ["--video", "x.mp4", "--start", "0.5", "--finish", "0.6"], ["--video", "x.mp4", "--start", "0.1", "--finish", "0.9", "--fps", "1"], ["--video", "x", "--start", "0.1", "--finish", "0.9", "--model", "big"]]) {

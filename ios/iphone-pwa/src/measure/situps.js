@@ -14,6 +14,39 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText } 
 //  - Rule 2a: Hands clasped behind neck/head
 //  - Rule 2b: Curl torso up (>= 46°) until elbows reach knees WITHOUT pushing off the floor with the elbow
 //  - Rule 2c: Return shoulder blades & elbows flat to floor (torsoDeg <= 28° and hipDeg >= 104°) before next rep counts
+/**
+ * @typedef {Object} SitUpPosture One frame the posture gate accepted: the angles and points the counter and the overlay read.
+ * @property {true} postureOk
+ * @property {number} hipDeg
+ * @property {number} torsoDeg
+ * @property {number} kneeDeg
+ * @property {boolean} kneeOver
+ * @property {boolean} isSupineFlat
+ * @property {boolean} isCurledUp
+ * @property {number|null} elbowKnee
+ * @property {number} elbowY
+ * @property {number} torsoPx
+ * @property {number|null} wristEar
+ * @property {number} shX
+ * @property {number} shY
+ * @property {number} hipX
+ * @property {number} hipY
+ * @property {number} knX
+ * @property {number} knY
+ * @property {number} anX
+ * @property {number} anY
+ * @property {string} liveMetric
+ * @property {string} reason
+ */
+
+/**
+ * The posture gate for one frame.
+ * @param {import("../core/types.js").Landmark[]} lm  the 33 pose landmarks, normalised
+ * @param {unknown} mask  the segmentation mask; not used here
+ * @param {number} W  frame width in pixels
+ * @param {number} H  frame height in pixels
+ * @returns {SitUpPosture | import("../core/types.js").PostureFail}
+ */
 export function evalSitUps(lm, mask, W, H) {
   const s = sideChain(lm);
   for (const i of [s.sh, s.hip, s.kn, s.an]) {
@@ -22,6 +55,7 @@ export function evalSitUps(lm, mask, W, H) {
         t("Lie side-on to the camera: shoulder, hip, bent knees, and ankles must all be visible.", "कैमरे की ओर बगल से लेटें: कंधा, कूल्हा, मुड़े घुटने और टखने साफ़ दिखने चाहिए।"));
     }
   }
+  /** @param {number} i */
   const p = (i) => P(lm, i, W, H);
   const sh = p(s.sh), hip = p(s.hip), kn = p(s.kn), an = p(s.an);
   const femur = Math.max(dist2D(hip, kn), 1);
@@ -48,8 +82,8 @@ export function evalSitUps(lm, mask, W, H) {
 
   const hasEl = vis(lm, s.el, 0.35);
   const elPt = hasEl ? p(s.el) : null;
-  const elbowKnee = hasEl ? dist2D(elPt, kn) / femur : null;
-  const elbowY = hasEl ? elPt.y : sh.y;
+  const elbowKnee = hasEl ? dist2D(/** @type {import("../core/types.js").Point} */ (elPt), kn) / femur : null;   // hasEl means elPt is set
+  const elbowY = hasEl ? /** @type {import("../core/types.js").Point} */ (elPt).y : sh.y;
   const wristEar = (vis(lm, s.wr, 0.35) && vis(lm, s.ear, 0.35))
     ? Math.min(dist2D(p(s.wr), p(s.ear)), vis(lm, 0, 0.35) ? dist2D(p(s.wr), p(0)) : 999) / torso
     : null;
@@ -95,7 +129,7 @@ export function evalSitUps(lm, mask, W, H) {
 
 /**
  * Final sit-up score from the usable frames (postureOk) of one recording: the same machine the live count runs.
- * @param {Array<Object>} ok  usable frames in time order
+ * @param {import("./situpCounter.js").SitUpFrame[]} ok  usable frames in time order
  * @param {number} windowSec  counting window from the protocol profile (45 s under KHOJ)
  * @param {number|null} [goMs]  time of "go" on the frame clock; null: the first usable frame
  */

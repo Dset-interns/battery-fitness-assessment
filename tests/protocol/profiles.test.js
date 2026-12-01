@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { rulesFor, compareProfiles, PROFILE_NAMES } from "@src/protocol/profiles.js";
 import { ACTIVE_PROFILE, rules } from "@src/protocol/active.js";
 
+/** @param {number|string|null} age @param {string} gender */
 const A = (age, gender) => ({ age, gender });
 
 describe("KHOJ_2026: no rule depends on age", () => {
@@ -86,7 +87,7 @@ describe("switching and safety", () => {
     const r = rulesFor("KHOJ_2026", A(12, "M"));
     expect(Object.isFrozen(r)).toBe(true);
     expect(Object.isFrozen(r.attempts)).toBe(true);
-    expect(() => { "use strict"; r.attempts.sit_ups = 5; }).toThrow();
+    expect(() => { "use strict"; /** @type {any} */ (r.attempts).sit_ups = 5; }).toThrow();
   });
   it("compareProfiles shows what changes for a 14-year-old boy if the Concept Note governs", () => {
     const c = compareProfiles(A(14, "M"));

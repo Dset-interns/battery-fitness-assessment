@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
+import { present } from "../helpers/narrow.js";
 import { calibrationState, usableCalibration, cameraMoved, CALIBRATION_MAX_AGE_MS, CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
 
 const NOW = 1_800_000_000_000;
@@ -26,7 +27,7 @@ describe("when a reference may be trusted", () => {
 describe("the reference to use", () => {
   it("returns the stored reference when it is ok at the same size", () => { const c = tape(); expect(usableCalibration(c, NOW, 720, 1280)).toBe(c); });
   it("scales centimetres per pixel when the same shape is seen at another resolution", () => {
-    const r = usableCalibration(tape(), NOW, 1080, 1920);
+    const r = present(usableCalibration(tape(), NOW, 1080, 1920));
     expect(r.cmPerPx).toBeCloseTo(0.25 * 1280 / 1920, 12);
   });
   it("returns null for anything that may not be trusted", () => {

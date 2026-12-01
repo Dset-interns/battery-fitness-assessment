@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import * as L from "@src/protocol/limits.js";
+import { present } from "../helpers/narrow.js";
+
+// L.DURATION_SEC is indexed by a test key held in a string here.
+const DURATION = /** @type {Record<string, readonly number[]>} */ (L.DURATION_SEC);
 
 describe("duration limits, Concept Note 6.3.1 (seconds)", () => {
   const table = {
@@ -7,7 +11,7 @@ describe("duration limits, Concept Note 6.3.1 (seconds)", () => {
     sprint_30m: [10, 45], shuttle_run: [15, 60], sit_ups: [30, 60], endurance_run: [120, 900],
   };
   for (const [k, [lo, hi]] of Object.entries(table)) {
-    it(`${k}: ${lo} to ${hi}`, () => { expect(L.DURATION_SEC[k]).toEqual([lo, hi]); expect(L.minSeconds(k)).toBe(lo); });
+    it(`${k}: ${lo} to ${hi}`, () => { expect(DURATION[k]).toEqual([lo, hi]); expect(L.minSeconds(k)).toBe(lo); });
   }
   it("covers exactly the nine camera tests", () => { expect(Object.keys(L.DURATION_SEC)).toHaveLength(9); });
 });
@@ -16,7 +20,7 @@ describe("the endurance run hard-stops at 17 minutes (C38), not at the Concept N
   it("the recording limit is 1020 s", () => { expect(L.maxSeconds("endurance_run")).toBe(1020); expect(L.ENDURANCE_HARD_STOP_SEC).toBe(1020); });
   it("the Concept Note's 900 s is kept for the record", () => { expect(L.ENDURANCE_CONCEPT_NOTE_MAX_SEC).toBe(900); });
   it("every other test stops at its Concept Note maximum", () => {
-    for (const k of Object.keys(L.DURATION_SEC)) if (k !== "endurance_run") expect(L.maxSeconds(k)).toBe(L.DURATION_SEC[k][1]);
+    for (const k of Object.keys(L.DURATION_SEC)) if (k !== "endurance_run") expect(L.maxSeconds(k)).toBe(DURATION[k][1]);
   });
 });
 
@@ -108,7 +112,7 @@ describe("applyShortClip: the rule applied to an attempt result", () => {
   it("an amber result stays amber and still gets the reason", () => {
     expect(L.applyShortClip({ ...green, confidence: "AMBER" }, "sit_ups", 5).confidence).toBe("AMBER");
   });
-  it("survives a missing result", () => { expect(L.applyShortClip(null, "sit_ups", 5)).toBeNull(); });
+  it("survives a missing result", () => { expect(L.applyShortClip(/** @type {any} */ (null), "sit_ups", 5)).toBeNull(); });
 });
 
 describe("the still-hold is not the recording minimum (Height)", () => {
@@ -122,10 +126,10 @@ describe("the still-hold is not the recording minimum (Height)", () => {
     expect(L.holdProgress("height", { elapsedSec: 12, validSec: 5, validFrames: 17 })).toMatchObject({ holdMet: false, done: false });
   });
   it("does not ask for a 10 s hold: the hold needed is shorter than the minimum recording", () => {
-    expect(L.HOLD_REQUIRED.height.sec).toBeLessThan(L.minSeconds("height"));
+    expect(L.HOLD_REQUIRED.height.sec).toBeLessThan(present(L.minSeconds("height")));
   });
   it("is null for a test with no hold, and counts the hold as not necessarily in one piece", () => {
     expect(L.holdProgress("sit_ups", { elapsedSec: 40, validSec: 40, validFrames: 400 })).toBeNull();
-    expect(L.holdProgress("height", { elapsedSec: 20, validSec: 3, validFrames: 30 }).holdMet).toBe(true);
+    expect(present(L.holdProgress("height", { elapsedSec: 20, validSec: 3, validFrames: 30 })).holdMet).toBe(true);
   });
 });

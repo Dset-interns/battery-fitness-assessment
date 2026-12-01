@@ -5,6 +5,7 @@ import { buildInfoSource } from "../tools/version/make_build_info.mjs";
 import { BUILD_INFO } from "@src/core/build-info.js";
 
 const root = path.resolve(import.meta.dirname, "..");
+/** @param {string} f */
 const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const V = JSON.parse(read("version.json"));
 

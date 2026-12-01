@@ -53,13 +53,13 @@ export function deviceTier(d) {
  * Apply the phone's limits to a result. A result that is not valid, or not green, is returned unchanged; a green one may be capped at amber,
  * with the reason in `method` and in the audit list. Pure: returns a new object when it changes anything.
  * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
- * @param {R} result
+ * @param {R|null|undefined} result
  * @param {{testKey: string, fps: number|null, tier: "high"|"mid"|"low"|"unknown"}} phone
  * @returns {R}
  */
 export function applyPhoneLimits(result, { testKey, fps, tier }) {
-  if (!result || !result.valid || result.confidence !== "GREEN") return result;
-  const need = MIN_FPS_FOR_GREEN[testKey], reasons = [];
+  if (!result || !result.valid || result.confidence !== "GREEN") return /** @type {R} */ (result);      // null or undefined comes back as it came
+  const need = /** @type {Readonly<Record<string, number|undefined>>} */ (MIN_FPS_FOR_GREEN)[testKey], reasons = [];
   if (fps !== null && need !== undefined && fps < need) reasons.push(`frame rate ${fps.toFixed(0)} fps is under the ${need} fps this test needs for a green result`);
   if (tier === "low" && DYNAMIC_POSE_TESTS.includes(testKey)) reasons.push("this phone ran the pose model on the CPU, which is too slow to follow a jump closely");
   if (!reasons.length) return result;

@@ -5,8 +5,10 @@ import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+/** @param {string} gender @param {number} [age] */
 const ath = (gender, age = 16) => ({ raw: { gender, age } });
 
 describe("ball weight on the screen (KHOJ Test 6)", () => {

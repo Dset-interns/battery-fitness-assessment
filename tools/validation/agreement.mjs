@@ -15,25 +15,80 @@ import { ACCURACY_TARGETS } from "../../ios/iphone-pwa/src/protocol/targets.js";
 /** Multiplier of the standard deviation for the 95 percent limits of agreement (Bland and Altman). */
 const LOA_Z = 1.96;
 
+/**
+ * One attempt of the app joined to its reference row.
+ * @typedef {object} Pair
+ * @property {string} key
+ * @property {string} test
+ * @property {boolean} valid
+ * @property {string} confidence  GREEN, AMBER or RED
+ * @property {number|null} app  the app's value
+ * @property {number|null} ref  the reference value
+ * @property {number|null} refB  the second assessor's value, when there is one
+ * @property {string} reason  the app's reject reason
+ * @property {number|null} age
+ * @property {string} gender
+ * @property {string} device
+ * @property {string} lighting
+ */
+/** A pair with both values present (valid, app and ref not null). @typedef {Pair & {app: number, ref: number}} ComparablePair */
+/** @typedef {{kind: "abs", tolerance: number, unit: string} | {kind: "count", minAgreement: number}} AccuracyTarget */
+/** @typedef {{n: number, shareWithinTolerance: number|null}} ConfidenceBand */
+/**
+ * The per-test summary. The fields after rejectReasons depend on the kind of target.
+ * @typedef {object} AgreementEntry
+ * @property {number} attempts
+ * @property {number} compared
+ * @property {number} rejected
+ * @property {Record<string, number>} rejectReasons
+ * @property {number} [disagreeingAssessors]
+ * @property {number|null} [exactAgreement]
+ * @property {number} [target]
+ * @property {boolean|null} [meetsTarget]
+ * @property {number|null} [largestError]
+ * @property {string} [unit]
+ * @property {number} [tolerance]
+ * @property {number|null} [bias]
+ * @property {number|null} [sd]
+ * @property {number|null} [loaLow]
+ * @property {number|null} [loaHigh]
+ * @property {number|null} [largestAbsError]
+ * @property {number|null} [shareWithinTolerance]
+ * @property {Record<string, ConfidenceBand>} [byConfidence]
+ * @property {string} [note]
+ */
+
+// ACCURACY_TARGETS is frozen with literal members; this is the same object viewed as a lookup by any test name (an unknown test gives undefined).
+const TARGETS = /** @type {Record<string, AccuracyTarget | undefined>} */ (ACCURACY_TARGETS);
+
+/** @param {string|null|undefined} s @returns {number|null} */
 const num = s => (s === "" || s === undefined || s === null ? null : Number.isFinite(+s) ? +s : null);
+/** @param {number[]} a */
 const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+/** @param {number[]} a @returns {number|null} */
 const sd = a => (a.length < 2 ? null : Math.sqrt(a.reduce((s, v) => s + (v - mean(a)) ** 2, 0) / (a.length - 1)));
+/** @param {number|null} v @param {number} [d] @returns {number|null} */
 const round = (v, d = 3) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
 /**
  * Join the two files on participant, test and attempt, and keep the pairs that can be compared.
  * @param {Array<Record<string,string>>} app
  * @param {Array<Record<string,string>>} ref
- * @returns {{pairs: Array<Object>, problems: string[]}}
+ * @returns {{pairs: Pair[], problems: string[]}}
  */
 export function join(app, ref) {
-  const problems = [], byKey = new Map();
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {Map<string, Record<string,string>>} */
+  const byKey = new Map();
   for (const r of ref) {
     const k = `${r.participant_code}|${r.test_key}|${r.attempt_no}`;
     if (byKey.has(k)) problems.push(`duplicate reference row ${k}`);
     byKey.set(k, r);
   }
-  const pairs = [], seen = new Set();
+  /** @type {Pair[]} */
+  const pairs = [];
+  const seen = new Set();
   for (const a of app) {
     const k = `${a.participant_code}|${a.test_key}|${a.attempt_no}`;
     seen.add(k);
@@ -46,14 +101,19 @@ export function join(app, ref) {
   return { pairs, problems };
 }
 
-/** @param {Array<Object>} pairs @returns {Record<string, Object>} per-test summary */
+/** @param {Pair} p @returns {p is ComparablePair} */
+const isComparable = p => p.valid && p.app !== null && p.ref !== null;
+
+/** @param {Pair[]} pairs @returns {Record<string, AgreementEntry>} per-test summary */
 export function agreement(pairs) {
+  /** @type {Record<string, AgreementEntry>} */
   const out = {};
   const tests = [...new Set(pairs.map(p => p.test))];
   for (const test of tests) {
-    const all = pairs.filter(p => p.test === test), target = ACCURACY_TARGETS[test];
-    const comparable = all.filter(p => p.valid && p.app !== null && p.ref !== null);
+    const all = pairs.filter(p => p.test === test), target = TARGETS[test];
+    const comparable = all.filter(isComparable);
     const rejected = all.filter(p => !p.valid);
+    /** @type {AgreementEntry} */
     const entry = { attempts: all.length, compared: comparable.length, rejected: rejected.length, rejectReasons: countBy(rejected.map(p => p.reason || "(none)")) };
     if (target && target.kind === "count") {
       // two assessors: the reference is their count when they agree; where they differ, the pair is reported and left out
@@ -64,10 +124,10 @@ export function agreement(pairs) {
       entry.target = target.minAgreement; entry.meetsTarget = usable.length ? exact / usable.length >= target.minAgreement : null;
       entry.largestError = usable.length ? Math.max(...usable.map(p => Math.abs(p.app - p.ref))) : null;
     } else if (target) {
-      const d = comparable.map(p => p.app - p.ref), within = p => Math.abs(p.app - p.ref) <= target.tolerance;
+      const d = comparable.map(p => p.app - p.ref), within = (/** @type {ComparablePair} */ p) => Math.abs(p.app - p.ref) <= target.tolerance;
       const b = d.length ? mean(d) : null, s = sd(d);
       Object.assign(entry, {
-        unit: target.unit, tolerance: target.tolerance, bias: round(b), sd: round(s), loaLow: s === null ? null : round(b - LOA_Z * s), loaHigh: s === null ? null : round(b + LOA_Z * s),
+        unit: target.unit, tolerance: target.tolerance, bias: round(b), sd: round(s), loaLow: s === null || b === null ? null : round(b - LOA_Z * s), loaHigh: s === null || b === null ? null : round(b + LOA_Z * s),
         largestAbsError: d.length ? round(Math.max(...d.map(Math.abs))) : null, shareWithinTolerance: d.length ? round(comparable.filter(within).length / d.length) : null,
         byConfidence: Object.fromEntries(["GREEN", "AMBER", "RED"].map(c => { const g = comparable.filter(p => p.confidence === c); return [c, { n: g.length, shareWithinTolerance: g.length ? round(g.filter(within).length / g.length) : null }]; })),
       });
@@ -77,7 +137,8 @@ export function agreement(pairs) {
   return out;
 }
 
-const countBy = a => a.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {});
+/** @param {string[]} a @returns {Record<string, number>} */
+const countBy = a => a.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), /** @type {Record<string, number>} */ ({}));
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [appPath, refPath] = process.argv.slice(2).filter(a => !a.startsWith("--"));

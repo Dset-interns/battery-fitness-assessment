@@ -81,16 +81,28 @@ export function holdProgress(testKey, { elapsedSec, validSec, validFrames }) {
   return { holdMet, minMet, done: holdMet && minMet, holdSecLeft: Math.max(0, h.sec - validSec), minSecLeft: Math.max(0, Math.ceil((minSeconds(testKey) ?? 0) - elapsedSec)) };
 }
 
-/** The longest a recording of this test may run: the Concept Note maximum, except the endurance run (C38). */
+/** The tables above, looked up by a test key that may be unknown (then the entry is undefined, as at run time). */
+const durationOf = (/** @type {string} */ k) => /** @type {Readonly<Record<string, readonly number[]|undefined>>} */ (DURATION_SEC)[k];
+const videoMbOf = (/** @type {string} */ k) => /** @type {Readonly<Record<string, readonly number[]|undefined>>} */ (VIDEO_MB)[k];
+
+/**
+ * The longest a recording of this test may run: the Concept Note maximum, except the endurance run (C38).
+ * @param {string} testKey
+ * @returns {number|null} seconds; null for a test with no recording limit
+ */
 export function maxSeconds(testKey) {
   if (testKey === "endurance_run") return ENDURANCE_HARD_STOP_SEC;
-  const d = DURATION_SEC[testKey];
+  const d = durationOf(testKey);
   return d ? d[1] : null;
 }
 
-/** The shortest recording that fully meets the limits. */
+/**
+ * The shortest recording that fully meets the limits.
+ * @param {string} testKey
+ * @returns {number|null} seconds; null for a test with no recording limit
+ */
 export function minSeconds(testKey) {
-  const d = DURATION_SEC[testKey];
+  const d = durationOf(testKey);
   return d ? d[0] : null;
 }
 
@@ -100,9 +112,12 @@ export function minSeconds(testKey) {
  *   ok         within the limits
  *   near_max   within nearMaxWarningSec of the maximum: warn
  *   at_max     at or over the maximum: stop recording
+ * @param {string} testKey
+ * @param {number} seconds
+ * @returns {"below_min"|"ok"|"near_max"|"at_max"}
  */
 export function durationState(testKey, seconds) {
-  const lo = minSeconds(testKey), hi = maxSeconds(testKey);
+  const lo = minSeconds(testKey), hi = /** @type {number} */ (maxSeconds(testKey));   // null only where lo is null too, and that throws below
   if (lo === null) throw new Error(`Unknown test "${testKey}"`);
   if (seconds >= hi) return "at_max";
   if (seconds >= hi - nearMaxWarningSec(testKey)) return "near_max";
@@ -110,9 +125,14 @@ export function durationState(testKey, seconds) {
   return "ok";
 }
 
-/** The size state of a clip, for display only. */
+/**
+ * The size state of a clip, for display only.
+ * @param {string} testKey
+ * @param {number} bytes
+ * @returns {"oversize"|"undersize"|"ok"}
+ */
 export function sizeState(testKey, bytes) {
-  const r = VIDEO_MB[testKey];
+  const r = videoMbOf(testKey);
   if (!r) throw new Error(`Unknown test "${testKey}"`);
   const mb = bytes / 1048576;
   if (mb > r[1] * (1 + SIZE_TOLERANCE)) return "oversize";
@@ -126,9 +146,9 @@ export function sizeState(testKey, bytes) {
  * @returns {{minSec: number, maxSec: number, minMB: number, maxMB: number} | null} null for a test with no camera recording (weight)
  */
 export function captureLimits(testKey) {
-  const d = DURATION_SEC[testKey], v = VIDEO_MB[testKey];
+  const d = durationOf(testKey), v = videoMbOf(testKey);
   if (!d || !v) return null;
-  return { minSec: d[0], maxSec: maxSeconds(testKey), minMB: v[0], maxMB: v[1] };
+  return { minSec: d[0], maxSec: /** @type {number} */ (maxSeconds(testKey)), minMB: v[0], maxMB: v[1] };
 }
 
 /**
@@ -149,13 +169,13 @@ export function capForDuration(testKey, seconds, confidence) {
  * with the reason in `method` and in the audit list. A result that is not valid, or a clip long enough, comes back unchanged.
  * Pure: returns a new object.
  * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
- * @param {R} result
+ * @param {R|null|undefined} result
  * @param {string} testKey
  * @param {number} seconds recorded length
  * @returns {R}
  */
 export function applyShortClip(result, testKey, seconds) {
-  if (!result || !result.valid) return result;
+  if (!result || !result.valid) return /** @type {R} */ (result);      // null or undefined comes back as it came
   const cap = capForDuration(testKey, seconds, /** @type {any} */ (result.confidence));
   if (!cap.belowMin) return result;
   const why = `Short clip: ${seconds.toFixed(0)} s recorded, under the ${cap.minSec} s minimum, so the result is capped at amber`;

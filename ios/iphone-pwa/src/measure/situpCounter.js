@@ -60,6 +60,17 @@ const MIN_IN_PROGRESS_FRAMES = 4;
  */
 
 /**
+ * @typedef {Object} SitUpSample One frame after the 3-frame median smoothing.
+ * @property {number} t
+ * @property {number} hip
+ * @property {number} torso
+ * @property {number} knee
+ * @property {number|null} elbowKnee
+ * @property {number|null} wristEar
+ * @property {number} elbowY
+ */
+
+/**
  * @typedef {Object} RepRecord One finished rep.
  * @property {number} n          1-based position among all finished reps, fouled or not
  * @property {boolean} valid
@@ -77,8 +88,8 @@ const MIN_IN_PROGRESS_FRAMES = 4;
  * @property {boolean} done          the window has ended
  * @property {"WAIT"|"DOWN"|"UP"} phase
  * @property {Array<{hip:number,torso:number,knee:number}>} recent   the last raw angles, for the 3-frame median
- * @property {Array<Object>} down
- * @property {Array<Object>} up
+ * @property {SitUpSample[]} down   smoothed samples since the athlete was last flat
+ * @property {SitUpSample[]} up     smoothed samples of the rise (from the top of the curl)
  * @property {number|null} riseStartMs
  * @property {number} riseMinElbowY
  * @property {boolean} pushoff
@@ -108,9 +119,13 @@ export function newSitUpCount({ windowSec, goMs = null }) {
 }
 
 /** The 3-frame median of the last three raw values (the same smoothing for the live and the final count). */
+/** @param {SitUpState["recent"]} recent @param {"hip"|"torso"|"knee"} k @returns {number} */
 const med3 = (recent, k) => median(recent.map(x => x[k]));
+/** @param {number} torso @param {number} hip @returns {boolean} */
 const isFlat = (torso, hip) => torso <= FLAT_TORSO_MAX_DEG && hip >= FLAT_HIP_MIN_DEG;
+/** A copy of `arr` with `v` added, keeping the last `max`. @template T @param {T[]} arr @param {T} v @param {number} max @returns {T[]} */
 const push = (arr, v, max) => { const a = arr.concat([v]); return a.length > max ? a.slice(a.length - max) : a; };
+/** @param {unknown} v @returns {v is number} */
 const finite = v => typeof v === "number" && Number.isFinite(v);
 
 /**
@@ -178,9 +193,17 @@ export function stepSitUpCount(state, f) {
   };
 }
 
-/** Decide one finished rep from the frames since the athlete was last flat. Pure. */
+/**
+ * Decide one finished rep from the frames since the athlete was last flat. Pure.
+ * @param {SitUpState} S
+ * @param {SitUpSample[]} up
+ * @param {SitUpSample} last  the frame that ended the rep
+ * @param {number} medTorsoPx
+ * @returns {RepRecord}
+ */
 function judgeRep(S, up, last, medTorsoPx) {
   const frames = S.down.concat(up);
+  /** @type {string[]} */
   const fouls = [];
   const we = frames.map(x => x.wristEar).filter(finite);
   if (we.length && median(we) > WRIST_EAR_MAX_RATIO) fouls.push("2a");
@@ -195,6 +218,7 @@ function judgeRep(S, up, last, medTorsoPx) {
   return { n: S.reps.length + 1, valid: fouls.length === 0, tMs: last.t, fouls, kneeDeg, flatDeg, curlDeg };
 }
 
+/** @type {Readonly<Record<string, [string, string]>>} */
 const RULE_TEXT = {
   "2a": ["Rule 2a: hands unclasped from neck/head", "नियम 2a: हाथ गर्दन/सिर से हटे"],
   "2b-pushoff": ["Rule 2b: pushed off the floor with the elbow during the rise", "नियम 2b: उठते समय कोहनी से ज़मीन को धक्का दिया"],
@@ -210,7 +234,7 @@ export function foulText(labels) { return labels.map(l => t(...RULE_TEXT[l])).jo
  * Confidence: GREEN when every counted rep had bent knees; AMBER when the knee angle was over 90 degrees (the angle is in `method`); RED
  * and not valid when no rep counted.
  * @param {SitUpState} S
- * @returns {{valid:boolean,value:number|null,unit:"reps",confidence:"GREEN"|"AMBER"|"RED",method:string,audit:Array<{label:string,detail:string,valid:boolean}>,kneeDeg:number|null,fouls:number}}
+ * @returns {import("../core/types.js").Result & {unit: "reps", kneeDeg: number|null, fouls: number}}
  */
 export function sitUpResult(S) {
   const audit = S.reps.map(r => ({

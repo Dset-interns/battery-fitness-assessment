@@ -12,7 +12,7 @@ export const LOWER_IS_BETTER = Object.freeze(["sprint_30m", "shuttle_run", "endu
  * @returns {A|null} null when no attempt is valid with a number
  */
 export function bestAttempt(testKey, attempts) {
-  const ok = attempts.filter(a => a && a.valid && typeof a.value === "number" && Number.isFinite(a.value));
+  const ok = /** @type {Array<A & {value: number}>} */ (attempts.filter(a => a && a.valid && typeof a.value === "number" && Number.isFinite(a.value)));   // the filter keeps only attempts with a number
   if (!ok.length) return null;
   if (testKey === "height") return ok[ok.length - 1];
   const lower = LOWER_IS_BETTER.includes(testKey);

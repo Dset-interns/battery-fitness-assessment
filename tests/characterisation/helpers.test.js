@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { loadLegacy, tEn, pageScript, moduleGlobals } from "../helpers/legacy.js";
+import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { median, pct, medianFilter } from "@src/core/numeric.js";
 import { angleDeg } from "@src/core/geometry.js";
 
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ t: tEn, ...(await moduleGlobals()) }); });
 

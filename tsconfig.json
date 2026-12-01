@@ -1,0 +1,18 @@
+{
+  "//": "Type check of the JavaScript with JSDoc types: src (the app's modules), tests and tools. The page (index.html) is not type-checked: its logic is moved into src instead. Run: npm run types",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "paths": { "@src/*": ["./ios/iphone-pwa/src/*"] }
+  },
+  "include": ["ios/iphone-pwa/src/**/*.js", "tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js", "eslint.config.js"],
+  "exclude": ["node_modules", "coverage", "tools/**/harness/**"]
+}

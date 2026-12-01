@@ -6,11 +6,13 @@ import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 
 const NOW = 1_800_000_000_000;
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+/** @type {(calib: Record<string, unknown>) => ReturnType<typeof loadLegacy>} */
 let mk;
 beforeAll(async () => {
   const g = await moduleGlobals();
   mk = calib => loadLegacy({ ...g, t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib, cameraDistanceM: 2.5 } });
 });
+/** @param {Record<string, unknown>} [o] */
 const tape = (o = {}) => ({ cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 60_000, session: "none", ...o });   // "none" is the stamp when no session has been started
 
 describe("getCalib uses a stored reference only while it is fresh", () => {
@@ -34,7 +36,9 @@ describe("page wiring", () => {
 });
 
 describe("getCalib: a reference from another session, or after the phone moved, is not used", () => {
+  /** @param {Record<string, unknown>} calib @param {{ startedAt: number }} session */
   const mkS = (calib, session) => loadLegacy({ ...G, t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib, cameraDistanceM: 2.5, session } });
+  /** @type {Record<string, unknown>} */
   let G;
   beforeAll(async () => { G = await moduleGlobals(); });
   it("a reference stamped with the current session is used", () => { expect(mkS({ vertical_jump: tape({ session: "111" }) }, { startedAt: 111 }).getCalib("vertical_jump", 720, 1280).cmPerPx).toBe(0.25); });

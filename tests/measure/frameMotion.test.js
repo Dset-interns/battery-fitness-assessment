@@ -3,15 +3,26 @@
 import { describe, it, expect } from "vitest";
 import { sprShift, sprAt, sprMotion, SPR_W } from "@src/measure/frameMotion.js";
 import { rng } from "./../helpers/gen.js";
+import { present } from "../helpers/narrow.js";
+
+/** @typedef {import("@src/core/types.js").GrayFrame} GrayFrame */
+/** @typedef {{ x0: number, w: number, y0: number, h: number }} Block */
 
 const W = 96, H = 48;
 // A fixed textured background (the same for every call): a random walk along each axis, so the picture is not periodic and a shift can be
 // seen in the band profiles. Padded, and read with linear interpolation so a fractional shift is possible.
-const walk = (seed, n) => { const r = rng(seed); const a = []; let v = 0; for (let i = 0; i < n; i++) { v += 14 * r(); v *= 0.985; a.push(v); } return a; };
+/** @param {number} seed @param {number} n */
+const walk = (seed, n) => { const r = rng(seed); const a = /** @type {number[]} */ ([]); let v = 0; for (let i = 0; i < n; i++) { v += 14 * r(); v *= 0.985; a.push(v); } return a; };
 const PAD = 40, FX = walk(21, W + 2 * PAD), FY = walk(22, H + 2 * PAD);
+/** @param {number[]} a @param {number} x */
 const at1 = (a, x) => { const i = Math.floor(x) + PAD, f = x - Math.floor(x); return a[i] * (1 - f) + a[i + 1] * f; };
+/** @param {number} x @param {number} y */
 const bgAt = (x, y) => 128 + at1(FX, x) + at1(FY, y);
-/** A gray picture of the background shifted right by `dx` and down by `dy` pixels (fractions allowed), with an optional bright block at x0..x0+bw. */
+/**
+ * A gray picture of the background shifted right by `dx` and down by `dy` pixels (fractions allowed), with an optional bright block at x0..x0+bw.
+ * @param {{ dx?: number, dy?: number, block?: Block|null }} [o]
+ * @returns {GrayFrame}
+ */
 function picture({ dx = 0, dy = 0, block = null } = {}) {
   const g = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -65,17 +76,18 @@ describe("sprShift", () => {
 });
 
 describe("sprMotion", () => {
+  /** @param {number} x0 @returns {Block} */
   const block = x0 => ({ x0, w: 8, y0: 20, h: 10 });
   it("gives nothing when the sizes differ or there is no previous picture", () => {
     expect(sprMotion(null, picture())).toBeNull();
     expect(sprMotion({ g: new Uint8Array(4), w: 2, h: 2 }, picture())).toBeNull();
   });
   it("sees no motion between identical pictures", () => {
-    const r = sprMotion(picture(), picture());
+    const r = present(sprMotion(picture(), picture()));
     expect(r.e).toBe(0); expect(r.n).toBe(0); expect(r.cx).toBeNull();
   });
   it("places the moving block: the motion centre is the middle of the changed pixels, as a fraction of the width", () => {
-    const r = sprMotion(picture({ block: block(20) }), picture({ block: block(30) }));
+    const r = present(sprMotion(picture({ block: block(20) }), picture({ block: block(30) })));
     expect(r.n).toBeGreaterThan(100);
     // The changed pixels are the old and the new position of the block: x 20..27 and 30..37, so their middle is 28.5 (pixel index) of 96.
     expect(r.cx).toBeCloseTo(28.5 / W, 2);
@@ -85,14 +97,14 @@ describe("sprMotion", () => {
     const ref = picture();
     const prev = picture({ block: block(20) }); prev.G = { x: 0, y: 0 };
     const cur = picture({ dx: 4, block: block(34) });            // the whole picture moved 4 px right; the runner moved 10 px in the picture
-    const r = sprMotion(prev, cur, 22, ref);
+    const r = present(sprMotion(prev, cur, 22, ref));
     expect(r.gx).toBeCloseTo(4 / W, 2);
     // the runner's change in the reference frame: x 20..27 -> 30..37 again (34 - 4 = 30), so the same centre as when the camera is still
-    expect(Math.abs(r.cx - 28.5 / W)).toBeLessThan(0.02);
+    expect(Math.abs(present(r.cx) - 28.5 / W)).toBeLessThan(0.02);
   });
   it("is not led astray by sensor noise below the threshold", () => {
     const r1 = rng(2), noisy = () => { const p = picture(); for (let i = 0; i < p.g.length; i++) p.g[i] = Math.max(0, Math.min(255, p.g[i] + Math.round(8 * r1()))); return p; };
-    const r = sprMotion(noisy(), noisy());
+    const r = present(sprMotion(noisy(), noisy()));
     expect(r.e).toBeLessThan(0.01);
   });
   it("analyses at a width of 256 pixels by default", () => { expect(SPR_W).toBe(256); });

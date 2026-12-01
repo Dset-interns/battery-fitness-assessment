@@ -3,13 +3,16 @@ import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { evalSitUps, scoreSitUps } from "@src/measure/situps.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP, STANDING, SITTING_LEGS_OUT, LYING_LEGS_STRAIGHT, LYING_PICTURE_ROTATED } from "../helpers/gen.js";
 
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" };
 const ATH = { id: 1, age: 16, gender: "M" };
+/** @param {unknown} frames */
 const score = frames => L.computeAttemptResult(TEST, ATH, frames, 30, null);
 
 describe("sit-up posture gate per frame (evalSitUps)", () => {
+  /** @type {Array<[string, import("../helpers/gen.js").PosePoints, boolean, string]>} */
   const cases = [
     ["lying flat on the back, knees up, side-on", LYING_FLAT, true, "FLAT ON BACK"],
     ["curled up toward the knees", CURLED_UP, true, "TOP CURL"],
@@ -46,7 +49,7 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
   it("rejects hands off the neck on every rep (rule 2a)", () => {
     const r = score(situpFrames({ seconds: 50, wrist: 1.3 }));
     expect([r.valid, r.confidence]).toEqual([false, "RED"]);
-    expect(r.audit.some(a => /2a/.test(a.detail))).toBe(true);
+    expect(r.audit.some((/** @type {{ detail: string }} */ a) => /2a/.test(a.detail))).toBe(true);
   });
   it("counts only the first 45 s even when the recording runs to 60 s", () => {
     expect(score(situpFrames({ seconds: 60 })).value).toBe(22);
@@ -58,6 +61,7 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
 });
 
 describe("the counting window comes from the protocol profile (task G7)", () => {
+  /** @template {{ postureOk?: boolean }} T @param {T[]} frames */
   const ok = frames => frames.filter(f => f.postureOk);
   it("a 45 s window (KHOJ) scores 22 reps of the 2.0 s set", () => { expect(scoreSitUps(ok(situpFrames({ seconds: 50 })), 45).value).toBe(22); });
   it("a 30 s window (Concept Note, under 12) scores 15 reps of the same set (the 15th ends exactly at 30 s and counts)", () => {

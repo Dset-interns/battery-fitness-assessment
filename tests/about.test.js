@@ -14,7 +14,8 @@ describe("About screen data (FSR 2.1)", () => {
     expect(m.models[0].shaShort).toBe(MODEL_MANIFEST.full.sha256.slice(0, 16));
   });
   it("shows only warnings and errors as problems, newest first, at most ten", () => {
-    const log = [{ at: 1, level: "info", code: "OK" }, ...Array.from({ length: 12 }, (_, i) => ({ at: 10 + i, level: i % 2 ? "warn" : "error", code: "E" + i }))];
+    /** @type {import("@src/about/about.js").LogLine[]} */
+    const log = [{ at: 1, level: "info", code: "OK" }, ...Array.from({ length: 12 }, (_, i) => ({ at: 10 + i, level: /** @type {"warn"|"error"} */ (i % 2 ? "warn" : "error"), code: "E" + i }))];
     const p = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log }).problems;
     expect(p).toHaveLength(10); expect(p[0].code).toBe("E11"); expect(p.some(x => x.code === "OK")).toBe(false);
   });

@@ -15,4 +15,15 @@ export default [
       "no-debugger": "error",
     },
   },
+  {
+    // Tests, tools and end-to-end tests run in Node (the browser code inside page.evaluate callbacks is why the browser globals are listed too).
+    files: ["tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js"],
+    languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { ...globals.node, ...globals.browser } },
+    rules: {
+      "no-undef": "error",
+      "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }],
+      "no-unreachable": "error",
+      "no-debugger": "error",
+    },
+  },
 ];

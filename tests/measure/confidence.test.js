@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { effectiveFps, deviceTier, applyPhoneLimits, MIN_FPS_FOR_GREEN } from "@src/measure/confidence.js";
 import { LIMITS_TESTS } from "./limitsTests.js";
 
+/** @param {number} fps @param {number} [n] */
 const frames = (fps, n = 30) => Array.from({ length: n }, (_, i) => ({ t: (i * 1000) / fps }));
 const green = { valid: true, value: 30, confidence: "GREEN", method: "AI", audit: [] };
 
@@ -52,7 +53,7 @@ describe("what the phone does to a green result", () => {
     const amber = { ...green, confidence: "AMBER" }, bad = { valid: false, confidence: "RED", method: "x" };
     expect(applyPhoneLimits(amber, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBe(amber);
     expect(applyPhoneLimits(bad, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBe(bad);
-    expect(applyPhoneLimits(null, { testKey: "vertical_jump", fps: 5, tier: "low" })).toBeNull();
+    expect(applyPhoneLimits(/** @type {any} */ (null), { testKey: "vertical_jump", fps: 5, tier: "low" })).toBeNull();
   });
   it("does not change the object it was given", () => {
     const before = JSON.stringify(green);

@@ -36,6 +36,7 @@ describe("CSV text", () => {
 });
 
 const ATHS = [{ id: 1733050000123, age: 16, gender: "M", name: "Never Exported", school: "Secret School", idNo: "SECRET-ID" }, { id: 1733050000456, age: 11, gender: "F", name: "Other Name" }];
+/** @param {number|string} id @param {string} k */
 const keyOf = (id, k) => `${id}|${k}`;
 const input = {
   athletes: ATHS, cellKey: keyOf, testKeys: ["height", "sit_ups", "sprint_30m"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "0.2.0 · 2026-11-30",
@@ -92,6 +93,7 @@ describe("the reference template", () => {
     expect(text).not.toMatch(/22|6\.12/);
   });
   it("the codes and attempt numbers match the results file, so the two join", () => {
+    /** @param {Array<Record<string, unknown>>} r */
     const keys = r => r.map(x => `${x.participant_code}|${x.test_key}|${x.attempt_no}`);
     expect(keys(rows)).toEqual(keys(resultRows(input)));
   });
@@ -99,7 +101,9 @@ describe("the reference template", () => {
 });
 
 describe("agreement between the app and the reference", () => {
+  /** @param {number} n @param {string} test @param {number|string} v @param {string} [conf] @param {string} [valid] @param {Record<string, string>} [extra] */
   const app = (n, test, v, conf = "GREEN", valid = "yes", extra = {}) => ({ participant_code: "P" + n, test_key: test, attempt_no: "1", app_value: String(v), unit: test === "sit_ups" ? "reps" : "cm", valid, confidence: conf, reject_reason: "", age_years: "16", gender: "M", ...extra });
+  /** @param {number} n @param {string} test @param {number} v @param {Record<string, string>} [extra] */
   const ref = (n, test, v, extra = {}) => ({ participant_code: "P" + n, test_key: test, attempt_no: "1", unit: test === "sit_ups" ? "reps" : "cm", reference_value: String(v), reference_value_b: "", ...extra });
   it("height: differences +1, -1, 0, +2 give bias 0.5, sd 1.291, limits -2.030 to 3.030, three of four within 1 cm", () => {
     const a = [app(1, "height", 151), app(2, "height", 149), app(3, "height", 150), app(4, "height", 152, "AMBER")];

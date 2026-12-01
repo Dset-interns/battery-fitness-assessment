@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn }); });
 // Sit and Reach hold finder: a hold is a run of frames at least 2 s long whose 10-90 percentile spread is within 3.5 cm.
+/** @param {(s: number) => number|null} fn @param {number} seconds @param {number} [fps] */
 const series = (fn, seconds, fps = 30) => { const t = [], v = [], use = []; for (let i = 0; i < seconds * fps; i++) { const s = i / fps; t.push(s * 1000); const x = fn(s); v.push(x); use.push(x != null); } return { t, v: v.map(x => x ?? 0), use }; };
 
 describe("Sit and Reach 2 s hold (sitReachBestHold)", () => {

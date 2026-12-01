@@ -8,6 +8,7 @@ const NOW = 1_800_000_000_000;
 const TEST = { key: "vertical_jump", number: 4, attempts: 3, unit: "cm", mode: "AI" };
 const ATH = { id: 1, age: 16, gender: "M" };
 const CALIB = { cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 1000 };
+/** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 const score = (o = {}, calib = CALIB) => L.computeAttemptResult(TEST, ATH, jumpFrames(o), 30, calib);
@@ -47,7 +48,7 @@ describe("side-on to the wall", () => {
     expect(r.method).toMatch(/not side-on/);
   });
   it("a frame set with no shoulder reading claims nothing about the stance", () => {
-    const fr = jumpFrames({}).map(f => { const { shoulderRatio, ...rest } = f; return rest; });
+    const fr = jumpFrames({}).map(f => { const rest = /** @type {Partial<typeof f>} */ ({ ...f }); delete rest.shoulderRatio; return rest; });
     expect(L.computeAttemptResult(TEST, ATH, fr, 30, CALIB).confidence).toBe("GREEN");
   });
 });

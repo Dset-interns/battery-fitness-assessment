@@ -14,7 +14,17 @@
 // `unverified`, so a reviewer can see at a glance what rests on what.
 
 /** @typedef {"M"|"F"|"O"|string} Gender */
-/** @typedef {{ age?: number, gender?: Gender }} AthleteLike */
+/** @typedef {{ age?: number|string|null, gender?: Gender }} AthleteLike  age as stored: a number, or a string/empty when the form gave one */
+/**
+ * @typedef {Object} ProfileDef
+ * @property {string} label
+ * @property {string[]} unverified
+ * @property {{sitUpWindowSec: string, enduranceMeters: string, ballKg: string, attempts: string}} sources
+ * @property {(a: AthleteLike) => Readonly<Record<string, number|null>>} attempts
+ * @property {(a: AthleteLike) => number|null} sitUpWindowSec
+ * @property {(a: AthleteLike) => number|null} enduranceMeters
+ * @property {(a: AthleteLike) => number|null} ballKg
+ */
 
 const AGE_12_PLUS = 12;
 const KHOJ = "KHOJ Oct 2026";
@@ -29,7 +39,11 @@ const KHOJ_ATTEMPTS = Object.freeze({
 
 export const PROFILE_NAMES = Object.freeze(["KHOJ_2026", "CONCEPT_NOTE_V3"]);
 
-/** true from age 12 (C30), false below, null when the age is missing or not a number. */
+/**
+ * true from age 12 (C30), false below, null when the age is missing or not a number.
+ * @param {AthleteLike|null|undefined} a
+ * @returns {boolean|null}
+ */
 function isTwelvePlus(a) {
   const raw = a ? a.age : undefined;
   if (raw === null || raw === undefined || raw === "") return null;      // Number(null) is 0: a missing age must not look like a child
@@ -41,6 +55,7 @@ function isTwelvePlus(a) {
  * Each profile is a set of small functions of the athlete, so the age rule is written once and tested once.
  * A `null` attempt count means "best of multiple attempts, no number given".
  */
+/** @type {Record<string, ProfileDef>} */
 const PROFILES = {
   KHOJ_2026: {
     label: "KHOJ (SAI revised handbook, Oct 2026)",
@@ -102,6 +117,9 @@ export function rulesFor(profile, athlete) {
 }
 
 /** The two rule sets side by side for one athlete: what changes if the organisers choose the other document. */
+/**
+ * @param {AthleteLike} athlete
+ */
 export function compareProfiles(athlete) {
   return Object.fromEntries(PROFILE_NAMES.map(n => [n, rulesFor(n, athlete)]));
 }
@@ -114,7 +132,7 @@ export function compareProfiles(athlete) {
  * @returns {{count: number, exact: boolean}}
  */
 export function permittedAttempts(r, testKey) {
-  const n = r.attempts[testKey];
+  const n = /** @type {number} */ (r.attempts[testKey]);   // null where the document gives no number; undefined for an unknown test (both handled below)
   if (Number.isInteger(n) && n > 0) return { count: n, exact: true };
   if (n === null) return { count: DEFAULT_MULTIPLE_ATTEMPTS, exact: false };
   throw new Error(`Unknown test "${testKey}"`);

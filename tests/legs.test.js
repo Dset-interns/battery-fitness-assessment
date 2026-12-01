@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import fc from "fast-check";
 import { legRows, legsCell, validLegs } from "@src/export/legs.js";
+import { present } from "./helpers/narrow.js";
 import { resultRows, toCsv, RESULT_COLUMNS } from "@src/export/pilotCsv.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
@@ -17,13 +18,13 @@ describe("validLegs", () => {
 
 describe("legRows", () => {
   it("gives four rows with the leg number, the direction and the time to two decimals, then the total", () => {
-    const r = legRows([2.7, 2.71, 2.69, 2.73]);
+    const r = present(legRows([2.7, 2.71, 2.69, 2.73]));
     expect(r.legs.map(l => [l.n, l.out, l.time])).toEqual([[1, true, "2.70"], [2, false, "2.71"], [3, true, "2.69"], [4, false, "2.73"]]);
     expect(r.total).toBe("10.83");
   });
   it("the total is the sum of the legs as recorded (to two decimals)", () => {
     fc.assert(fc.property(fc.array(fc.double({ min: 1.5, max: 6, noNaN: true }), { minLength: 4, maxLength: 4 }), legs => {
-      const r = legRows(legs); return Math.abs(+r.total - legs.reduce((a, b) => a + b, 0)) < 0.0051;
+      const r = present(legRows(legs)); return Math.abs(+r.total - legs.reduce((a, b) => a + b, 0)) < 0.0051;
     }), { numRuns: 100 });
   });
   it("is null when the legs are not usable, so a result without legs shows nothing", () => { expect(legRows(null)).toBeNull(); expect(legRows([1, 2])).toBeNull(); });
@@ -35,6 +36,7 @@ describe("legsCell (the CSV cell)", () => {
 });
 
 describe("the pilot CSV", () => {
+  /** @type {import("@src/export/pilotCsv.js").ExportInput} */
   const input = { athletes: [{ id: 7, age: 15, gender: "F" }], cellKey: (a, t) => `${a}:${t}`, testKeys: ["shuttle_run"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b",
     results: { "7:shuttle_run": { valid: true, value: 10.83, unit: "s", confidence: "AMBER", method: "x", legs: [2.7, 2.71, 2.69, 2.73] } } };
   it("has a legs_s column with the four legs for the shuttle", () => {
