@@ -4632,7 +4632,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Retry policy built (see U-SYNC.3); the queue and the 30 s reconnection sync are not.",
+  "evidence": "SECOND-HAND (document not available): The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
   "see": [
    "FSR-7.2"
   ]
@@ -8626,7 +8626,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The retry policy is built and tested (src/sync/backoff.js: exponential backoff with jitter, Retry-After honoured and capped, which statuses are worth retrying, parking after 12 tries). The queue itself and the automatic trigger are not built.",
+  "evidence": "The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
   "see": [
    "U-PLT.26"
   ]
@@ -8776,9 +8776,9 @@
    "ios/iphone-pwa/index.html:5595"
   ],
   "tests": [],
-  "status": "Missing",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "There is no offline queue and no automatic sync, so no reconnection timing exists.",
+  "evidence": "The reconnection rule exists in the queue reducer (tried within 15 s of the network returning); no timing has been measured because the sender is not built.",
   "see": [
    "U-SYNC.3",
    "U-PLT.26"
