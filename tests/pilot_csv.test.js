@@ -62,6 +62,10 @@ describe("the results file", () => {
     const text = toCsv(RESULT_COLUMNS, rows);
     for (const secret of ["Never Exported", "Secret School", "SECRET-ID", "Other Name"]) expect(text).not.toContain(secret);
   });
+  it("carries the frame rate the analysis saw, the device tier and the pose time per frame", () => {
+    const x = resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta: { fps: 30, fpsEffective: 24.5, tier: "mid", poseMs: 41, clipSec: 12.4 } } } })[0];
+    expect([x.fps_effective, x.tier, x.pose_ms, x.clip_seconds]).toEqual([24.5, "mid", 41, 12.4]);
+  });
   it("uses the documented column order", () => { expect(toCsv(RESULT_COLUMNS, rows).split("\r\n")[0]).toBe(RESULT_COLUMNS.join(",")); });
   it("falls back to the session build and profile", () => { expect([rows[2].build, rows[2].protocol_profile, rows[2].session_date]).toEqual(["0.2.0 · 2026-11-30", "KHOJ_2026", "2026-12-05"]); });
   it("is empty when nothing was recorded", () => { expect(resultRows({ ...input, results: {} })).toEqual([]); });

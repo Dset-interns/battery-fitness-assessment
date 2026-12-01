@@ -482,10 +482,14 @@ body.cam .rotate{display:none!important}
     import { KNEE_AMBER_DEG, evalSitUps, newSitUpCount, stepSitUpCount, scoreSitUps, foulText } from "./src/measure/situps.js";
     import { unlockAudio, playCue, READY_AT_MS, GO_AT_MS } from "./src/core/cues.js";
     import { rules, ACTIVE_PROFILE } from "./src/protocol/active.js";
+    import { permittedAttempts } from "./src/protocol/profiles.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, getLog } from "./src/core/log.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration } from "./src/measure/calibration.js";
+    import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
+    import { bestAttempt } from "./src/measure/best.js";
+    import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds } from "./src/protocol/limits.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
@@ -644,6 +648,8 @@ body.cam .rotate{display:none!important}
     let captureElapsed = 0;
     let facingMode = "environment";
     let poseLandmarker = null;
+    let poseDevice = null;       // which model and delegate the pose AI really runs on (full/lite, GPU/CPU): the device tier comes from it
+    let poseMsAvg = null;        // running average of the pose time per frame on this phone, in ms
     let animFrameId = null;
     let captureToken = 0;
     let lastMpTimestampMs = 0;
@@ -680,6 +686,7 @@ body.cam .rotate{display:none!important}
       for (const [id, delegate] of [["full", "GPU"], ["lite", "GPU"], ["lite", "CPU"]]) {
         try {
           poseLandmarker = await open(id, delegate);
+          poseDevice = { model: id, delegate };
           logEvent("info", "POSE_MODEL_READY", { model: id, delegate });
           return poseLandmarker;
         } catch (e) {
@@ -2094,9 +2101,11 @@ body.cam .rotate{display:none!important}
         if (raised && straight && (tipY === null || tp.y < tipY)) { tipY = tp.y; tipX = tp.x; }
       }
       const armUp = tipY !== null;
+      // Side-on to the wall: seen from the side the two shoulders are one behind the other, so their horizontal gap is small next to the torso
+      const shoulderRatio = Math.abs(p(11).x - p(12).x) / Math.max(1, dist2D(shMid, hipMid));
       return {
         postureOk: true,
-        tipY, tipX, armUp,
+        tipY, tipX, armUp, shoulderRatio, sideOn: isSideOn(shoulderRatio),
         shY: shMid.y,
         hipX: hipMid.x,
         hipY: hipMid.y,
@@ -2106,9 +2115,9 @@ body.cam .rotate{display:none!important}
         kneeDeg,
         hipToFootPx: Math.max(H * 0.12, ankleMidY - hipMid.y),
         shToFootPx: Math.max(H * 0.22, ankleMidY - shMid.y),
-        liveMetric: armUp
+        liveMetric: (isSideOn(shoulderRatio) ? "" : `⚠ ${t("Turn side-on to the wall", "दीवार के बगल में मुड़ें")} · `) + (armUp
           ? `${t("Arm up ✓ — hold 1 s with heels down, then jump", "हाथ ऊपर ✓ — एड़ियाँ ज़मीन पर 1 सेकंड रुकें, फिर कूदें")}`
-          : `${t("Raise your dominant arm fully above your head", "प्रमुख हाथ को सिर के ऊपर पूरा उठाएँ")}`,
+          : `${t("Raise your dominant arm fully above your head", "प्रमुख हाथ को सिर के ऊपर पूरा उठाएँ")}`),
         reason: t("Side-on to the wall: raise the arm and hold 1 s (standing reach), then jump straight up and reach as high as you can.", "दीवार के बगल में: हाथ ऊपर उठाकर 1 सेकंड रुकें (स्टैंडिंग रीच), फिर सीधा कूदकर जितना ऊँचा हो सके पहुँचें।")
       };
     }
@@ -2562,17 +2571,17 @@ body.cam .rotate{display:none!important}
           // The standing reach must come shortly before the jump: within 6 s (it used to be 240 frames, which is
           // 20 s at 12 fps, so an arm raised while setting up could be paired with any later movement)
           let k = takeIdx;
-          while (k > 0 && ok[takeIdx].t - ok[k - 1].t <= 6000) k--;
+          while (k > 0 && ok[takeIdx].t - ok[k - 1].t <= STANDING_REACH_MAX_BEFORE_JUMP_MS) k--;
           while (k < takeIdx) {
             if (!okFrame(k)) { k++; continue; }
             let e = k;
             while (e + 1 < takeIdx && okFrame(e + 1)) e++;
             for (let i = k; i <= e; i++) {
               let j = i;
-              while (j <= e && ok[j].t - ok[i].t < 400) j++;
+              while (j <= e && ok[j].t - ok[i].t < STANDING_REACH_HOLD_MS) j++;
               if (j > e) break;
               const win = tipRaw.slice(i, j + 1);
-              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= 3.0) found = { y: median(win), frames: j - i + 1 };
+              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= STANDING_REACH_MAX_DRIFT_CM) found = { y: median(win), frames: j - i + 1 };
             }
             k = e + 1;
           }
@@ -2774,12 +2783,13 @@ body.cam .rotate{display:none!important}
         const best = candidates.reduce((a, b) => (b.jumpCm > a.jumpCm ? b : a), candidates[0]);
         // Engineering guard (not a handbook rule): if the fingertip rise and the ankle lift disagree a lot, a landmark is likely off.
         const crossOk = best.crossDiffCm <= 25 && best.crossDiffCm >= -12;
+        const side = sideOnShare(ok);        // green needs the athlete side-on to the wall for most of the recording
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),
           unit: "cm",
-          confidence: (calib && crossOk) ? "GREEN" : "AMBER",
-          method: `AI Reach Jump · jump reach − standing reach ${best.jumpCm.toFixed(1)} cm · Ankle lift ${best.footClearanceCm.toFixed(1)} cm · Flight ${(best.flightSec * 1000).toFixed(0)} ms${crossOk ? "" : " · fingertip and ankle readings differ, check the recording"}`,
+          confidence: (calib && crossOk && side.ok) ? "GREEN" : "AMBER",
+          method: `AI Reach Jump · jump reach − standing reach ${best.jumpCm.toFixed(1)} cm · Ankle lift ${best.footClearanceCm.toFixed(1)} cm · Flight ${(best.flightSec * 1000).toFixed(0)} ms${crossOk ? "" : " · fingertip and ankle readings differ, check the recording"}${side.ok ? "" : ` · not side-on to the wall (${Math.round(100 * side.share)}% of frames): stand side-on`}`,
           audit: candidates.map((c, idx) => ({
             label: `Jump #${idx + 1}`,
             detail: `${c.jumpCm.toFixed(1)} cm (Ankles +${c.footClearanceCm.toFixed(1)} cm · Hips +${c.hipRiseCm.toFixed(1)} cm · Shoulders +${c.shRiseCm.toFixed(1)} cm · Airborne ${(c.flightSec * 1000).toFixed(0)} ms)`,
@@ -3422,11 +3432,11 @@ body.cam .rotate{display:none!important}
     const ageGrp = a => a.g; // gender label; age no longer changes any test rule
     function bandOf(a, tid) { const r = a.r[tid], te = dT(tid); if (te.m === "planned") return "N"; if (r.status === "rejected") return "R"; if (r.status === "notrec") return "P"; return r.band; }
     function tname(a, te) { return tN(te); }
-    function tsub(a, te) { if (te.id === "situps") return "45 s " + t("window", "समय"); if (te.id === "mball") return (a.raw.gender === "M" ? 2 : 1) + " kg " + t("ball", "बॉल"); return ""; }
-    // Handbook Test 6: the ball is 2 kg for males and 1 kg for females.
+    function tsub(a, te) { if (te.id === "situps") { const w = rules(a.raw).sitUpWindowSec; return (w == null ? "?" : w) + " s " + t("window", "समय"); } if (te.id === "mball") { const kg = rules(a.raw).ballKg; return kg == null ? "" : kg + " kg " + t("ball", "बॉल"); } return ""; }
+    // The ball's weight comes from the rules in force (KHOJ Test 6: male 2 kg, female 1 kg; the Concept Note differs for boys under 12).
     function ballWeightHtml(a) {
-      const g = a.raw && a.raw.gender, kg = g === "M" ? "2 kg" : g === "F" ? "1 kg" : null;
-      return `<span class="tag ai" style="align-self:flex-start;margin-top:4px">${kg ? t("Ball for this athlete: ", "इस एथलीट के लिए गेंद: ") + kg : t("Ball: 2 kg male, 1 kg female", "गेंद: पुरुष 2 kg, महिला 1 kg")}</span>`;
+      const kg = rules(a.raw || {}).ballKg;
+      return `<span class="tag ai" style="align-self:flex-start;margin-top:4px">${kg ? t("Ball for this athlete: ", "इस एथलीट के लिए गेंद: ") + kg + " kg" : t("Ball weight not set: gender needed", "गेंद का वज़न तय नहीं: लिंग चाहिए")}</span>`;
     }
     function fmtV(te, v) {
       if (v == null) return { v: "", u: "" };
@@ -3669,20 +3679,20 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     SCR.cell = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], bt = te.b;
       const key = cellKey(a.id, te.key), existing = state.results[key], hist = existing?.attemptsHistory || [];
-      const used = hist.length, left = Math.max(bt.attempts - used, 0);
+      const nAtt = permittedAttempts(rules(a.raw), te.key).count, used = hist.length, left = Math.max(nAtt - used, 0);
       const refCard = te.id === "height" ? `
  <div class="card" id="cellHeightRefCard" style="${state.calib?.height?.method === "sticky150" ? "box-shadow:inset 0 0 0 2px var(--green)" : ""}">
   ${state.calib?.height?.method === "sticky150" ? `<div style="display:flex;gap:10px;align-items:center;">${state.calib.height.thumbDataUrl ? `<img src="${state.calib.height.thumbDataUrl}" alt="" style="width:58px;height:102px;object-fit:cover;border-radius:6px;flex-shrink:0;">` : ""}<div style="flex:1;"><div style="font-weight:700;color:var(--green)">${shape("G", 14)} ${t("Saved reference photo active", "सहेजी गई संदर्भ फोटो सक्रिय")}: ${esc(state.calib.height.refLabel || ((state.calib.height.markCm || 150) + " cm"))}</div><div class="small" style="margin-top:3px">${t("Reused for every height attempt and athlete until you change it.", "बदलने तक हर प्रयास और एथलीट के लिए उपयोग होगी।")}</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="lang-btn" id="btnCellUploadRef">${t("Change reference photo", "संदर्भ फोटो बदलें")}</button><button class="lang-btn" id="btnCellClearRef" style="color:var(--red)">${t("Clear", "हटाएँ")}</button></div></div></div>`
     : `<div class="h2" style="margin-bottom:4px">${t("Wall reference photo", "दीवार संदर्भ फोटो")}</div><div class="small" style="margin-bottom:8px">${t("Upload a photo of your wall sticky note, A4 sheet or written wall mark (e.g. 150 cm) once. It stays saved for all measurements until you change it. Without it, height is an estimate.", "दीवार के स्टिकी नोट, A4 शीट या 150 cm जैसे निशान की फोटो एक बार अपलोड करें। इसके बिना ऊँचाई अनुमानित रहेगी।")}</div><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="btn s" id="btnCellUploadRef" style="min-height:var(--touch)">${t("Upload reference photo", "संदर्भ फोटो अपलोड करें")}</button>`}
   <div id="cellRefPhotoPanel" style="display:none;margin-top:10px;font-size:.875rem;"></div></div>` : "";
-      const histRows = hist.length ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempts so far", "अब तक के प्रयास")} · ${used}/${bt.attempts}</span></div>${hist.map((x, i) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${i + 1}</span>${x.valid && x.value !== null ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`}</div>`).join("")}</div>` : "";
+      const histRows = hist.length ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempts so far", "अब तक के प्रयास")} · ${used}/${nAtt}</span></div>${hist.map((x, i) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${i + 1}</span>${x.valid && x.value !== null ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`}</div>`).join("")}</div>` : "";
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
- <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${bt.attempts} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
+ <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
  ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell">${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. If a recording is rejected, fix the reason shown and record another attempt.", "यह टेस्ट केवल कैमरे से मापा जाता है। रिकॉर्डिंग अस्वीकृत हो तो दिखाया गया कारण ठीक करके दूसरा प्रयास रिकॉर्ड करें।")}</span></div>`}
 </main>
-<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera">${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${used >= bt.attempts ? t("extra attempt", "अतिरिक्त प्रयास") : t("attempt", "प्रयास") + " " + (used + 1)}</button>` : `<button class="btn p" data-act="manualfromcell">${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
+<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera">${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${used >= nAtt ? t("extra attempt", "अतिरिक्त प्रयास") : t("attempt", "प्रयास") + " " + (used + 1)}</button>` : `<button class="btn p" data-act="manualfromcell">${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
     };
     function bindCell() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
@@ -4928,7 +4938,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const tFrame = meta && meta.mediaTime ? meta.mediaTime * 1000 : now;
           let res = null;
           try {
+            const poseT0 = performance.now();
             res = poseLandmarker.detectForVideo(videoEl, tsMs);
+            const poseMs = performance.now() - poseT0;
+            poseMsAvg = poseMsAvg === null ? poseMs : 0.9 * poseMsAvg + 0.1 * poseMs;
           } catch (err) {
             hudLive.textContent = `Pose AI error: ${err?.message || err}`;
           }
@@ -5062,25 +5075,19 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;
-        const attemptOut = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && attemptOut !== scored);
+        const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
+        // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
+        const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
+        const attemptOut = applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier });
         if (videoMeta && attemptOut) attemptOut.video = videoMeta;
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10 };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg) };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
         const newHistory = [...prevHistory, attemptOut];
-        const validAttempts = newHistory.filter(a => a.valid && a.value !== null);
-        if (validAttempts.length > 0) {
-          const best = test.key === "height"
-            ? validAttempts[validAttempts.length - 1]
-            : (test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run")   // times: the lowest is the best
-              ? validAttempts.reduce((b, c) => (c.value < b.value ? c : b), validAttempts[0])
-              : validAttempts.reduce((b, c) => (c.value > b.value ? c : b), validAttempts[0]);
-          state.results[key] = { ...best, attemptsHistory: newHistory };
-        } else {
-          state.results[key] = { ...attemptOut, attemptsHistory: newHistory };
-        }
+        const best = bestAttempt(test.key, newHistory);
+        state.results[key] = { ...(best || attemptOut), attemptsHistory: newHistory };
         nav("saved", {}, true);
         if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
       }

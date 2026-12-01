@@ -105,3 +105,19 @@ export function rulesFor(profile, athlete) {
 export function compareProfiles(athlete) {
   return Object.fromEntries(PROFILE_NAMES.map(n => [n, rulesFor(n, athlete)]));
 }
+
+/**
+ * How many attempts a test allows for an athlete, from the rules in force. A test the document gives as "best of multiple attempts"
+ * with no number (Concept Note, Sit and Reach, Vertical Jump, Broad Jump) allows DEFAULT_MULTIPLE_ATTEMPTS and is marked inexact.
+ * @param {{attempts: Readonly<Record<string, number|null>>}} r  the result of rulesFor
+ * @param {string} testKey
+ * @returns {{count: number, exact: boolean}}
+ */
+export function permittedAttempts(r, testKey) {
+  const n = r.attempts[testKey];
+  if (Number.isInteger(n) && n > 0) return { count: n, exact: true };
+  if (n === null) return { count: DEFAULT_MULTIPLE_ATTEMPTS, exact: false };
+  throw new Error(`Unknown test "${testKey}"`);
+}
+/** Attempts allowed where the document says "best of multiple attempts" and gives no number: three, as the handbook gives the other jump and reach tests. */
+export const DEFAULT_MULTIPLE_ATTEMPTS = 3;

@@ -95,3 +95,21 @@ describe("switching and safety", () => {
     expect(c.CONCEPT_NOTE_V3.enduranceMeters).toBe(1600);
   });
 });
+
+describe("permittedAttempts: the count the screen shows", () => {
+  it("KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3", async () => {
+    const { rulesFor, permittedAttempts } = await import("@src/protocol/profiles.js");
+    const r = rulesFor("KHOJ_2026", { age: 16, gender: "M" });
+    expect(["medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "sit_and_reach"].map(k => permittedAttempts(r, k).count)).toEqual([3, 2, 1, 1, 3]);
+  });
+  it("Concept Note: ball 2, and the three 'best of multiple attempts' tests allow 3 but are marked inexact", async () => {
+    const { rulesFor, permittedAttempts } = await import("@src/protocol/profiles.js");
+    const r = rulesFor("CONCEPT_NOTE_V3", { age: 16, gender: "M" });
+    expect(permittedAttempts(r, "medicine_ball_throw")).toEqual({ count: 2, exact: true });
+    for (const k of ["sit_and_reach", "vertical_jump", "broad_jump"]) expect(permittedAttempts(r, k)).toEqual({ count: 3, exact: false });
+  });
+  it("an unknown test is an error", async () => {
+    const { rulesFor, permittedAttempts } = await import("@src/protocol/profiles.js");
+    expect(() => permittedAttempts(rulesFor("KHOJ_2026", {}), "nonsense")).toThrow(/Unknown test/);
+  });
+});

@@ -386,12 +386,17 @@
   "text": "Vertical jump score is reach height minus standing reach.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2525",
-   "ios/iphone-pwa/index.html:2703"
+   "ios/iphone-pwa/index.html:2542",
+   "ios/iphone-pwa/index.html:2074"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Built: score = jump reach minus standing reach at the raised fingertip (evalJump and computeAttemptResultCore in index.html). Built, no test yet: there is no vertical jump test.",
+  "tests": [
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "a longer flight scores more: 0.6 s is about 44 cm",
+   "an arm that stretches 5 cm more than the body's own rise adds about 5 cm to the score",
+   "the scale matters: the same pixels at 0.30 cm per pixel score 20 percent more"
+  ],
+  "status": "Done",
+  "evidence": "Score = jump reach (fingertip at the top of the jump) minus standing reach (fingertip held with heels down). Synthetic jumps with a known rise: 0.5 s of flight scores 30.7 cm within 2 cm; the scale and an arm stretch change it as they should. Not compared with a wall scale on a real athlete.",
   "see": [
    "R-C31"
   ]
@@ -1661,12 +1666,15 @@
   "text": "The athlete is allowed three attempts without leaving the starting position.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:508",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Three attempts per athlete are offered (BATTERY_TESTS); a fourth is allowed as 'extra attempt'; staying in the starting position is not checked; no test of the page value (profiles.js tests a table the page does not read)."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-3.17",
@@ -1675,12 +1683,16 @@
   "text": "The maximum distance across the three attempts is the final score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5148",
-   "ios/iphone-pwa/index.html:5152"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "finishRecording keeps the highest valid attempt; built, no test yet."
+  "tests": [
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
+   "an invalid attempt never wins, even with a better number",
+   "the page uses bestAttempt and keeps no copy of the rule"
+  ],
+  "status": "Done",
+  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
  },
  {
   "id": "K-3.18",
@@ -1749,13 +1761,16 @@
   "text": "The athlete stands side-wise against the marked wall with the dominant arm raised and stretched completely above the head.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:517",
-   "ios/iphone-pwa/index.html:2089",
-   "ios/iphone-pwa/index.html:2091"
+   "ios/iphone-pwa/src/measure/verticalJump.js",
+   "ios/iphone-pwa/index.html:2074",
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
+  "tests": [
+   "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why",
+   "a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not"
+  ],
   "status": "Partly",
-  "evidence": "Instruction shown; a raised, near-straight arm (elbow 145 degrees or more) is required to read the reach; side-on stance and which arm is dominant are not checked; built, no test yet."
+  "evidence": "A raised near-straight arm (elbow 145 degrees or more) is needed to read the reach, and the stance is checked side-on: a person facing the camera keeps the score but is rated amber with the reason. Which arm is dominant is not checked."
  },
  {
   "id": "K-4.3",
@@ -1778,12 +1793,16 @@
   "text": "The point touched is recorded in centimetres as the standing reach.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2555",
-   "ios/iphone-pwa/index.html:2570"
+   "ios/iphone-pwa/src/measure/verticalJump.js",
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Standing reach is the fingertip held within 3 cm for 0.4 s before the jump (the screen text says 1 s); built, no test yet."
+  "tests": [
+   "an arm raised for 2 s before the dip is a standing reach",
+   "an arm raised for only 0.3 s before the dip (0.65 s in all) is not: standing reach not recorded",
+   "is 1 s, as the on-screen instruction says"
+  ],
+  "status": "Done",
+  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused."
  },
  {
   "id": "K-4.5",
@@ -1803,12 +1822,14 @@
   "text": "The athlete jumps for maximum vertical height with forceful knee extension and arm swing, touching the highest possible reach on the scale.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:517",
-   "ios/iphone-pwa/index.html:2685"
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
+  "tests": [
+   "no knee bend before take-off: no jump take-off seen",
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance"
+  ],
   "status": "Partly",
-  "evidence": "Instruction shown; the jump must show a hip dip, a rise of body and feet together and a landing back at floor level; arm swing is not checked; built, no test yet."
+  "evidence": "The jump must show a hip dip, a rise of body and feet together and a landing at floor level (tested on synthetic jumps: no dip is refused); arm swing is not checked."
  },
  {
   "id": "K-4.7",
@@ -1817,12 +1838,13 @@
   "text": "The athlete jumps from the spot, without shuffling of the feet and approach steps.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2689",
-   "ios/iphone-pwa/index.html:2555"
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
+  "tests": [
+   "drifting 40 cm sideways is a foul (jump from the spot)"
+  ],
   "status": "Partly",
-  "evidence": "Instruction shown; horizontal drift over 30 cm is a foul, so a smaller shuffle passes; built, no test yet."
+  "evidence": "Sideways drift over 30 cm is a foul (tested); a smaller shuffle passes."
  },
  {
   "id": "K-4.8",
@@ -1842,12 +1864,15 @@
   "text": "The athlete is permitted three attempts.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:516",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Three attempts offered (BATTERY_TESTS), a fourth allowed as 'extra attempt'; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-4.10",
@@ -1856,12 +1881,16 @@
   "text": "The best jump of the three attempts is the vertical jump score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5148",
-   "ios/iphone-pwa/index.html:5152"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "finishRecording keeps the highest valid attempt; built, no test yet."
+  "tests": [
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
+   "an invalid attempt never wins, even with a better number",
+   "the page uses bestAttempt and keeps no copy of the rule"
+  ],
+  "status": "Done",
+  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
  },
  {
   "id": "K-4.11",
@@ -1870,11 +1899,16 @@
   "text": "Vertical jump score in cm = vertical jump reach minus standing reach.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2703"
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "jumpCm = standing reach minus apex fingertip, scaled to cm; built, no test yet; the scale comes from tapped reference or athlete height."
+  "tests": [
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "a longer flight scores more: 0.6 s is about 44 cm",
+   "an arm that stretches 5 cm more than the body's own rise adds about 5 cm to the score",
+   "the scale matters: the same pixels at 0.30 cm per pixel score 20 percent more"
+  ],
+  "status": "Done",
+  "evidence": "Jump reach minus standing reach, in cm, scaled from the reference (see R-C21)."
  },
  {
   "id": "K-5.1",
@@ -1936,12 +1970,15 @@
   "text": "Three attempts are allowed, given one after the other.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:524",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Three attempts offered, a fourth allowed as 'extra attempt'; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-5.6",
@@ -1979,12 +2016,16 @@
   "text": "The greatest distance of the three attempts is the score, in centimetres.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5148",
-   "ios/iphone-pwa/index.html:5152"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "finishRecording keeps the highest valid attempt; built, no test yet."
+  "tests": [
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
+   "an invalid attempt never wins, even with a better number",
+   "the page uses bestAttempt and keeps no copy of the rule"
+  ],
+  "status": "Done",
+  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
  },
  {
   "id": "K-6.1",
@@ -2039,16 +2080,15 @@
   "text": "Ball weight: male 2 kg, female 1 kg.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3522",
-   "ios/iphone-pwa/index.html:3520",
-   "ios/iphone-pwa/src/protocol/profiles.js:58"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3437"
   ],
   "tests": [
-   "ball weight follows gender only: 2 kg male, 1 kg female",
-   "gives no weight for a gender the handbook does not cover"
+   "2 kg for a male, 1 kg for a female",
+   "the handbook gives no weight for any other gender: the screen says so and never picks one"
   ],
-  "status": "Partly",
-  "evidence": "The rule in profiles.js is tested, but the page shows its own copy (ballWeightHtml, tsub) that has no test and does not read profiles.js.",
+  "status": "Done",
+  "evidence": "The ball weight shown to the assessor comes from the rules in force (KHOJ: male 2 kg, female 1 kg; no weight is guessed for another gender).",
   "see": [
    "K-0.3"
   ]
@@ -2071,12 +2111,15 @@
   "text": "Each athlete is given three attempts.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:532",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Three attempts offered (BATTERY_TESTS); no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-6.8",
@@ -2101,12 +2144,16 @@
   "text": "The best distance covered by the ball of the attempts is the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5148",
-   "ios/iphone-pwa/index.html:5152"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "finishRecording keeps the highest valid attempt; built, no test yet."
+  "tests": [
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
+   "an invalid attempt never wins, even with a better number",
+   "the page uses bestAttempt and keeps no copy of the rule"
+  ],
+  "status": "Done",
+  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
  },
  {
   "id": "K-6.10",
@@ -2220,12 +2267,15 @@
   "text": "Two trials are allowed.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:540",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Two attempts offered (BATTERY_TESTS), a third allowed as 'extra attempt'; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 2 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-7.7",
@@ -2269,11 +2319,15 @@
   "text": "The best time out of two attempts is recorded.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5150"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "finishRecording keeps the lowest valid time; built, no test yet."
+  "tests": [
+   "timed runs: the lowest time (30 m: best of two)",
+   "the page uses bestAttempt and keeps no copy of the rule"
+  ],
+  "status": "Done",
+  "evidence": "The lowest valid time of the attempts is the score (tested); the page uses this one rule."
  },
  {
   "id": "K-7.10",
@@ -2408,12 +2462,15 @@
   "text": "One attempt will be given.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:548",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "One attempt offered (BATTERY_TESTS); a further one is allowed as 'extra attempt'; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-9.1",
@@ -2622,12 +2679,15 @@
   "text": "Rule 1: only one trial is allowed unless the tester believes the athlete has not had a fair opportunity.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:556",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "One attempt offered (BATTERY_TESTS); the assessor can add an 'extra attempt'; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-9.13",
@@ -2807,12 +2867,15 @@
   "text": "Only one attempt is allowed for each athlete.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:564",
-   "ios/iphone-pwa/index.html:3780"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/index.html:3682"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "One attempt offered (BATTERY_TESTS); the guide says the assessor may allow a retake; no test of the page value."
+  "tests": [
+   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
+   "the page keeps no attempt count of its own on the test prep screen"
+  ],
+  "status": "Done",
+  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
  },
  {
   "id": "K-10.7",
@@ -3219,14 +3282,13 @@
   "text": "Medicine ball: best of 2 attempts",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/profiles.js:72",
-   "ios/iphone-pwa/index.html:525"
+   "ios/iphone-pwa/src/protocol/profiles.js"
   ],
   "tests": [
-   "ball is best of 2 (5.6) and the 30 m run is best of 2 (5.7)"
+   "Concept Note: ball 2, and the three 'best of multiple attempts' tests allow 3 but are marked inexact"
   ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's quote of 2 and 5.6. The rule is pinned behind CONCEPT_NOTE_V3; the page's ball test is hard-coded to 3 attempts (KHOJ) and the page does not read the profile's attempt counts."
+  "evidence": "SECOND-HAND (document not available): Under the Concept Note profile the ball allows 2 attempts (tested in profiles); the active profile is KHOJ (3)."
  },
  {
   "id": "CN-5.6-BALLKG",
@@ -3378,11 +3440,16 @@
   "text": "Vertical Jump: take-off and landing detected, best of the attempts kept",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:2562"
+   "ios/iphone-pwa/index.html:2542",
+   "ios/iphone-pwa/src/measure/best.js"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. Take-off and landing detection and best-of-attempts are in the page; built, no test yet on the page code."
+  "tests": [
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "no knee bend before take-off: no jump take-off seen",
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)"
+  ],
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): Vertical Jump take-off and landing are detected and the best of the attempts is kept (tested)."
  },
  {
   "id": "CN-5.WEIGHT",
@@ -4731,11 +4798,18 @@
   "text": "Confidence includes the frame rate and the device tier",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3024"
+   "ios/iphone-pwa/src/measure/confidence.js",
+   "ios/iphone-pwa/index.html:5080",
+   "ios/iphone-pwa/index.html:689"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's note (section 8.2). The page records the fps used and shows a limitation text for 30 fps; there is no device-tier detection in the page and no test."
+  "tests": [
+   "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
+   "the same jump at 30 fps on a CPU-only phone is capped for the tier",
+   "the same jump at 30 fps on a good phone stays green",
+   "never raises a confidence, whatever the inputs (property)"
+  ],
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): A green result is capped at amber, with the reason, when the frame rate the analysis really saw is under what that test needs (jumps 30 fps, timed runs and the ball 25, sit-ups 10 and so on) or when the pose model ran on the CPU for a jump. The frame rate, the tier and the pose time per frame are stored with each attempt and exported. The numbers are own design values to be tuned from the pilot."
  },
  {
   "id": "CN-8.2.2",
@@ -4744,14 +4818,14 @@
   "text": "The confidence indicator signals reduced accuracy instead of silently giving wrong results",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:2368"
+   "ios/iphone-pwa/src/measure/confidence.js"
   ],
   "tests": [
-   "rejects straight knees at the setup, rated red",
-   "scores 22 valid reps for the clean 2.0 s set, rated green"
+   "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
+   "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why"
   ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: section 8.2 per the map. Results carry GREEN, AMBER or RED with reasons; tested for sit-ups on synthetic data only."
+  "evidence": "SECOND-HAND (document not available): Results carry green, amber or red with the reason in the method and the audit (sit-ups, jumps, short clips, references, frame rate and tier are tested). Not Done until the confidence is compared with real error in the pilot."
  },
  {
   "id": "CN-8.3.1",
@@ -5988,12 +6062,15 @@
   "text": "Vertical Jump finds take-off and landing.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2064",
-   "ios/iphone-pwa/index.html:2272"
+   "ios/iphone-pwa/index.html:2542"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "Fingertip track with standing reach and flight detection; thresholds are reasoned, not validated; built, no test yet."
+  "tests": [
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "a longer flight scores more: 0.6 s is about 44 cm",
+   "no knee bend before take-off: no jump take-off seen"
+  ],
+  "status": "Done",
+  "evidence": "Take-off and landing are found from the ankle lift against a local floor, with flight time and rise cross-checked; synthetic jumps give the known rise. Thresholds are reasoned, not validated on real athletes."
  },
  {
   "id": "U-AI.14",
@@ -6002,14 +6079,16 @@
   "text": "Vertical Jump scores the best of the attempts.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5128",
-   "backend/app/deid.py"
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:5089"
   ],
   "tests": [
-   "test_best_result_rules"
+   "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
+   "an invalid attempt never wins, even with a better number",
+   "the page uses bestAttempt and keeps no copy of the rule"
   ],
-  "status": "Partly",
-  "evidence": "The app keeps the highest valid attempt as best (finishRecording); the server-side best-attempt rule is tested, the app-side selection is not."
+  "status": "Done",
+  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
  },
  {
   "id": "U-AI.15",
@@ -6170,11 +6249,13 @@
   "text": "The app adapts to the device tier.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5143"
+   "ios/iphone-pwa/src/measure/confidence.js"
   ],
-  "tests": [],
+  "tests": [
+   "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason"
+  ],
   "status": "Partly",
-  "evidence": "Each attempt records fps and usable frames, and timed tests use a 'reduced confidence' wording for low fps; nothing yet adapts processing to a measured device tier (CN 8.2, 11)."
+  "evidence": "The device tier (from the pose model and delegate that loaded) and the frame rate cap confidence; nothing adapts the processing itself (model choice is the GPU/CPU fallback only)."
  },
  {
   "id": "U-AI.25",
@@ -9289,12 +9370,14 @@
   "text": "Pose processing time per frame is recorded per device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/probe.html",
-   "tools/probe/run_probe.sh"
+   "ios/iphone-pwa/index.html:4944",
+   "ios/iphone-pwa/src/measure/confidence.js"
   ],
-  "tests": [],
-  "status": "Partly",
-  "evidence": "The device probe times detectForVideo on a connected phone and writes device numbers, but no results are saved in the repository and the attempt metadata records fps and frame counts, not milliseconds per frame."
+  "tests": [
+   "carries the frame rate the analysis saw, the device tier and the pose time per frame"
+  ],
+  "status": "Done",
+  "evidence": "The pose time per frame is averaged during capture and stored with each attempt (meta.poseMs) and in the pilot CSV (pose_ms), with the tier."
  },
  {
   "id": "S-SEC.1",

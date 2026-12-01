@@ -94,3 +94,27 @@ export const STANDING = [[11, .50, .28], [23, .50, .52], [25, .50, .70], [27, .5
 export const SITTING_LEGS_OUT = [[11, .30, .40], [23, .32, .62], [25, .55, .62], [27, .78, .62], [13, .36, .50], [15, .40, .44], [7, .28, .34]];
 export const LYING_LEGS_STRAIGHT = [[11, .22, .66], [23, .42, .66], [25, .62, .66], [27, .82, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
 export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, .52], [27, .66, .60], [13, .66, .30], [15, .66, .26], [7, .66, .14]];
+
+/**
+ * Vertical jump frames as the live loop records them (the result of evalJump plus a time). The athlete stands, raises the arm, dips, jumps
+ * straight up (flight `flightSec`, body rise from g t^2 / 8) and lands, then stands again. Scale: `cmPerPx`. `armUpSec` is how long the arm
+ * is raised before take-off (the dip, 0.35 s, comes on top of it). `driftCm` moves the hips sideways at landing. `reachExtraCm` is extra
+ * reach of the arm over the body's own rise. Image y grows downward.
+ */
+export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec = 3.0, dipSec = 0.35, flightSec = 0.5, dipCm = 8, driftCm = 0, shoulderRatio = 0.3, reachExtraCm = 0, afterSec = 2.5 }) {
+  const out = [], dt = 1000 / fps, FLOOR = 1000, HIP = 700, SH = 450, TIP = 150, SIZE = 550;
+  const riseCm = 9.81 * flightSec * flightSec / 8 * 100, risePx = riseCm / cmPerPx;
+  const tTake = standSec + dipSec, tLand = tTake + flightSec, total = tLand + afterSec, N = Math.round(total * fps);
+  for (let i = 0; i < N; i++) {
+    const t = (i * dt) / 1000;
+    let lift = 0, dip = 0, armUp = t >= standSec - armUpSec && t < tLand + 0.3, drift = t >= tLand ? driftCm / cmPerPx : 0;
+    if (t >= standSec && t < tTake) dip = (dipCm / cmPerPx) * Math.sin(Math.PI * (t - standSec) / dipSec);
+    if (t >= tTake && t < tLand) { const u = (t - tTake) / flightSec; lift = risePx * 4 * u * (1 - u); }
+    const reach = t >= tTake && t < tLand ? (reachExtraCm / cmPerPx) * Math.sin(Math.PI * (t - tTake) / flightSec) : 0;
+    out.push({
+      postureOk: true, t: i * dt, footY: FLOOR - lift, hipY: HIP - lift + dip, hipX: 300 + drift, shY: SH - lift + 0.8 * dip, shToFootPx: SIZE,
+      tipY: armUp ? TIP - lift - reach + 0.8 * dip * 0 : null, armUp, shoulderRatio, kneeDeg: 170, ankX: 300 + drift,
+    });
+  }
+  return out;
+}
