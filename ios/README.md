@@ -14,16 +14,10 @@ This directory holds the app (`iphone-pwa/`: one web page plus the modules in `s
 
 ## Working with no internet
 
-The pose tests (height, Sit & Reach, Vertical Jump, Broad Jump, sit-ups) need the MediaPipe runtime and pose models
-(about 34 MB). They are not committed. Fetch them once while online:
-
-```bash
-python3 ios/iphone-pwa/fetch_vendor.py
-```
-
-The app then uses `vendor/mediapipe/` instead of the public CDN, and the service worker (`sw.js`) keeps the app and those
-files on the phone. After one online visit the whole app, pose tests included, works with no network. The 30 m run,
-shuttle, endurance and ball tests never needed the models.
+The whole app, pose tests included, runs with no network. The MediaPipe runtime (`vendor/mediapipe/`) and the two pose models
+(`models/`) are committed with their SHA-256 and are used from there; the page never fetches anything from the internet
+(a Content Security Policy forbids it), and a missing or altered model stops the pose tests with a message. The service
+worker (`sw.js`) keeps the app and those files on the phone, so a Home Screen app works offline after its first visit.
 
 Two things to know:
 
@@ -42,8 +36,7 @@ Two things to know:
   certificate. The home screen shows "Works offline" only when the app and models are cached.
 - A Home Screen app keeps its own storage, separate from Safari. Athletes and results entered in a Safari tab do not
   appear in the Home Screen app, so use one or the other for a session.
-- The optional wall-photo auto-read of a written height (OCR) still downloads its engine from the internet. Without a
-  connection the coach types the number instead.
+- Reading a written height from a wall photo (OCR) was removed, because it needed the internet. The coach types the mark's height.
 
 ## Syncing to the server
 

@@ -13,12 +13,12 @@
 
 MediaPipe and the pose models: Apache 2.0. OpenCV: Apache 2.0 / BSD. FastAPI, Pydantic, SQLAlchemy, Uvicorn: MIT / BSD. The
 project deliberately excludes AGPL-licensed models (for example Ultralytics YOLO) so that the work can be handed over with the
-intellectual property vested in SAI. Tesseract.js (optional wall-photo OCR) is Apache 2.0 and is loaded from a CDN on demand.
+intellectual property vested in SAI.
 
 ## Repository layout
 
 ```
-ios/iphone-pwa/    the app: index.html, sw.js, manifest.json, logos, fetch_vendor.py, serve_iphone.py
+ios/iphone-pwa/    the app: index.html, sw.js, manifest.json, logos, models/ (the pose models), vendor/ (the pose runtime), src/ (modules), serve_iphone.py
 app/webapp/        Android WebView shell (the shipping Android build)
 backend/           sync service, openapi.json, schema.sql, tests, Dockerfile, compose file
 docs/              these documents
@@ -27,7 +27,6 @@ docs/              these documents
 ## Run the app
 
 ```bash
-python3 ios/iphone-pwa/fetch_vendor.py          # once, online: the pose runtime and models (about 34 MB, not committed)
 python3 ios/iphone-pwa/serve_iphone.py          # https://localhost:8443 and the Mac's address for a phone on the same Wi-Fi
 ```
 
@@ -36,7 +35,7 @@ does not. Host the folder on a valid HTTPS site for offline use on a phone. Deta
 
 ## Build the Android APK
 
-See [`../app/BUILD.md`](../app/BUILD.md): `fetch_vendor.py`, then `./gradlew :webapp:assembleRelease` with a keystore. Release
+See [`../app/BUILD.md`](../app/BUILD.md): `./gradlew :webapp:assembleRelease` with a keystore. Release
 builds are deterministic.
 
 ## Run and test the backend

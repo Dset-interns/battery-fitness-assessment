@@ -118,7 +118,7 @@ app/webapp/    Android shell (Kotlin WebView) that bundles the app, for the sign
 ios/webapp/    iPhone shell (written, built last when a Mac with Xcode is available)
 backend/       FastAPI sync service + Dockerfile
 docs/          HLD · LLD · Model Cards · Validation Report · User Guide
-models/        MediaPipe .task files (fetched by script, not committed)
+ios/iphone-pwa/models/  the two pose models, committed, with SHA256SUMS and a model card each
 compliance/    Data-protection declaration, consent forms, data inventory
 ```
 

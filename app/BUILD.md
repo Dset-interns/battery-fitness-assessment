@@ -14,7 +14,7 @@ whole battery works with no network.
 ## Debug APK
 
 ```bash
-python3 ios/iphone-pwa/fetch_vendor.py          # pose runtime and models, about 34 MB, not committed
+# The pose models (ios/iphone-pwa/models) and the runtime (ios/iphone-pwa/vendor) are committed; the build verifies their SHA-256.
 cd app
 ./gradlew :webapp:assembleDebug
 # app/webapp/build/outputs/apk/debug/DSeT_BatteryTest_v0.2.0-debug.apk

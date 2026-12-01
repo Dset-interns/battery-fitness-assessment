@@ -112,10 +112,10 @@ async function storage() {
 
 // Times the same pose model the app uses, from the bundled files only (no CDN), on a blank canvas.
 async function poseTiming() {
-  const base = new URL("vendor/mediapipe/", location.href).href;
+  const base = new URL("vendor/mediapipe/", location.href).href, modelBase = new URL("models/", location.href).href;
   let vision; try { vision = await import(base + "vision_bundle.mjs"); } catch (e) { return { available: false, error: String(e.message || e) }; }
   const fileset = await vision.FilesetResolver.forVisionTasks(base + "wasm");
-  const mk = (model, delegate) => ({ baseOptions: { modelAssetPath: base + model, delegate }, runningMode: "VIDEO", numPoses: 2,
+  const mk = (model, delegate) => ({ baseOptions: { modelAssetPath: modelBase + model, delegate }, runningMode: "VIDEO", numPoses: 2,
     minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55, outputSegmentationMasks: true });
   const tries = [["pose_landmarker_full.task", "GPU"], ["pose_landmarker_lite.task", "GPU"], ["pose_landmarker_lite.task", "CPU"]], log = [];
   for (const [model, delegate] of tries) {

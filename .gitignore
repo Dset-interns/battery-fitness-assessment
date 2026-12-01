@@ -48,11 +48,9 @@ captures/
 app/keystore.properties
 !debug.keystore
 
-# --- Models (large; fetched by script per Submission §3.4) ---
-models/*.task
-models/*.tflite
-# Pose-AI runtime and models for offline use; fetched by ios/iphone-pwa/fetch_vendor.py
-ios/iphone-pwa/vendor/
+# --- Models: the pose models (ios/iphone-pwa/models) and the runtime (ios/iphone-pwa/vendor) ARE committed, with SHA256SUMS ---
+# The app must work offline and an evaluator must be able to rebuild the same APK. Any other model binary stays out.
+*.tflite
 
 # --- IDE / OS ---
 .idea/

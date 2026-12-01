@@ -11,6 +11,13 @@ describe("every module the page can import is shipped", () => {
     const sw = fs.readFileSync(path.join(WEB, "sw.js"), "utf8");
     for (const f of srcFiles) expect(sw, `${f} missing from sw.js`).toContain(`"${f}"`);
   });
+  it("the models and the runtime are listed in the service worker as well", () => {
+    const sw = fs.readFileSync(path.join(WEB, "sw.js"), "utf8");
+    const files = [...walk(path.join(WEB, "models")).filter(f => f.endsWith(".task")), ...walk(path.join(WEB, "vendor/mediapipe")).filter(f => /\.(mjs|js|wasm)$/.test(f))]
+      .map(f => path.relative(WEB, f).split(path.sep).join("/"));
+    expect(files.length).toBeGreaterThanOrEqual(7);
+    for (const f of files) expect(sw, `${f} missing from sw.js`).toContain(`"${f}"`);
+  });
   it("is covered by the Android asset copy", () => {
     const gradle = fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/build.gradle.kts"), "utf8");
     expect(gradle).toContain('"src/**"');

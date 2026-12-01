@@ -1,7 +1,7 @@
 // The Android build of the web app. It bundles ../ios/iphone-pwa (the app, the logos and the offline pose-AI files) as
 // assets and shows them in a WebView, so the whole app, pose tests included, runs with no network.
 //
-// Before building: python3 ios/iphone-pwa/fetch_vendor.py     (downloads the pose runtime and models, about 34 MB)
+// The pose runtime (ios/iphone-pwa/vendor) and models (ios/iphone-pwa/models) are committed with SHA256SUMS; the build checks them.
 // Debug APK:       ./gradlew :webapp:assembleDebug
 // Signed release:  see BUILD.md
 
@@ -100,15 +100,36 @@ android {
     androidResources { noCompress += listOf("task", "wasm", "mjs") }
 }
 
+// The pose models and the runtime are committed with a SHA256SUMS file each. A build with a missing or changed file stops here, so an
+// APK can never ship model bytes other than the ones documented in models/README.md.
+val verifyModelChecksums = tasks.register("verifyModelChecksums") {
+    val dirs = listOf(rootProject.file("../ios/iphone-pwa/models"), rootProject.file("../ios/iphone-pwa/vendor/mediapipe"))
+    inputs.files(dirs.map { fileTree(it) })
+    doLast {
+        for (dir in dirs) {
+            val sums = File(dir, "SHA256SUMS")
+            if (!sums.isFile) throw GradleException("$sums is missing")
+            sums.readLines().filter { it.isNotBlank() }.forEach { line ->
+                val (hash, name) = line.trim().split(Regex("\\s+"), limit = 2)
+                val f = File(dir, name.removePrefix("*"))
+                if (!f.isFile) throw GradleException("Listed in $sums but missing: $f")
+                val actual = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+                if (actual != hash) throw GradleException("SHA-256 of $f is $actual, but $sums says $hash. The file was changed: restore it with git.")
+            }
+        }
+    }
+}
+
 val copyWebApp = tasks.register<Copy>("copyWebApp") {
+    dependsOn(verifyModelChecksums)
     val src = rootProject.file("../ios/iphone-pwa")
     from(src) {
-        include("index.html", "probe.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "src/**", "vendor/**")
+        include("index.html", "probe.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "src/**", "models/**", "vendor/**")
     }
     into(layout.buildDirectory.dir("generated/web/www"))
     doFirst {
-        if (!File(src, "vendor/mediapipe/pose_landmarker_full.task").exists()) {
-            throw GradleException("The pose-AI files are missing. Run: python3 ios/iphone-pwa/fetch_vendor.py")
+        if (!File(src, "models/pose_landmarker_full.task").exists()) {
+            throw GradleException("The pose-AI model files are missing from ios/iphone-pwa/models. They are committed: restore them with git.")
         }
     }
 }

@@ -14,8 +14,9 @@ Athletes are mostly children. The rules the app follows, and the places where a 
    and the de-identified subject (unless the same person is still held under another phone's record). On the phone, the bin button next to the
    athlete on the roster deletes their results, signed consent, videos, scale photo and signature. A copy already sent to the
    server is not touched by that button; the app says so.
-5. **No commercial cloud.** Inference is on the phone. The sync service is to be hosted by the programme. Tesseract.js (optional OCR)
-   and the CDN fallback for the pose files are the only third-party requests, and they carry no athlete data.
+5. **No commercial cloud.** Inference is on the phone. The sync service is to be hosted by the programme. The app makes no
+   request to any third party: the pose runtime and models ship with it and are verified by SHA-256 before use, OCR was removed, and the
+   page's Content Security Policy only allows its own files and an https sync server.
 
 ## Data inventory
 

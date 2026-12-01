@@ -21,7 +21,7 @@ place (print and save reach the bridge; the page reports "Works offline"). What 
 ## Build and run
 
 ```bash
-python3 ios/iphone-pwa/fetch_vendor.py     # pose runtime and models, about 34 MB, not committed
+# The pose models and the runtime are committed (ios/iphone-pwa/models and vendor); nothing to download.
 cd ios/webapp
 xcodegen                                   # writes BatteryFitness.xcodeproj from project.yml
 open BatteryFitness.xcodeproj

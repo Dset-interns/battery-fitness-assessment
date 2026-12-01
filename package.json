@@ -11,12 +11,15 @@
     "lint": "eslint ios/iphone-pwa/src",
     "build-info": "node tools/version/make_build_info.mjs",
     "matrix": "node tools/matrix/matrix.mjs render",
-    "matrix:check": "node tools/matrix/matrix.mjs check"
+    "matrix:check": "node tools/matrix/matrix.mjs check",
+    "models:manifest": "node tools/models/make_manifest.mjs",
+    "evidence:offline": "node tools/evidence/offline_check.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",
     "eslint": "9.39.5",
     "globals": "17.14.0",
+    "puppeteer-core": "24.43.1",
     "vitest": "4.1.12"
   }
 }
