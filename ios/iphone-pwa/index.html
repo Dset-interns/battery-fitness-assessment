@@ -480,9 +480,10 @@ body.cam .rotate{display:none!important}
     import { t, bindLang } from "./src/core/i18n.js";
     import { KNEE_AMBER_DEG, evalSitUps, newSitUpCount, stepSitUpCount, scoreSitUps, foulText } from "./src/measure/situps.js";
     import { unlockAudio, playCue, READY_AT_MS, GO_AT_MS } from "./src/core/cues.js";
-    import { rules } from "./src/protocol/active.js";
+    import { rules, ACTIVE_PROFILE } from "./src/protocol/active.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, getLog } from "./src/core/log.js";
+    import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
     import { aboutModel } from "./src/about/about.js";
@@ -3510,6 +3511,18 @@ body.cam .rotate{display:none!important}
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
       } catch (e) { toast(t("Could not read the stored file", "सहेजी फ़ाइल पढ़ी नहीं जा सकी")); }
     }
+    // Saves text as a file: through the app's bridge inside the Android and iPhone apps, or as a download in a browser.
+    function saveTextFile(fname, mime, text) {
+      const bytes = new TextEncoder().encode("\uFEFF" + text);      // the byte-order mark makes a spreadsheet read the file as UTF-8
+      if (NB && NB.saveFile) {
+        let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        if (!NB.saveFile(fname, mime, btoa(bin))) { logEvent("error", "FILE_SAVE_FAILED", { name: fname }); toast(t("Could not save the file", "फ़ाइल सहेजी नहीं जा सकी")); }
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime })), a = document.createElement("a");
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    const csvInput = () => ({ athletes: state.athletes, results: state.results, cellKey, testKeys: TESTS.map(x => x.key), sessionDate: sessDate(), profileId: ACTIVE_PROFILE, build: BUILD_ID });
     // Downscale a photo so the stored evidence stays small (about 150-300 KB).
     async function shrinkPhoto(file, maxEdge = 1280) {
       const bmp = await createImageBitmap(file);
@@ -5417,6 +5430,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <tbody>${ATH.map(a => `<tr><td class="stk"><button data-act="go" data-s="report" data-a="${a.id}">${esc(a.name)}<small>${a.age} · ${ageGrp(a)}</small></button></td>${TESTS.map(te => { const b = bandOf(a, te.id); return `<td class="c"><button data-act="go" data-s="report" data-a="${a.id}" aria-label="${esc(a.name)}, ${tname(a, te)}: ${bw[b]}">${shape(b, 18)}</button></td>`; }).join("")}<td class="n">${athSummary(a).rec}/10</td></tr>`).join("")}</tbody></table></div>
  <div class="legend" style="padding:0 4px"><span>${shape("G", 12)}${bw.G}</span><span>${shape("A", 12)}${bw.A}</span><span>${shape("R", 12)}${bw.R}</span><span>${shape("P", 12)}${bw.P}</span><span>${shape("N", 12)}${bw.N}</span></div>
  <div class="card" style="padding:14px 16px"><div class="small" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;color:var(--ink)">${TESTS.map(te => `<span><b class="num" style="color:var(--muted);margin-right:4px">${te.n}</b>${esc(te.en)}</span>`).join("")}</div></div>
+ <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Pilot files (CSV)", "पायलट फ़ाइलें (CSV)")}</span>
+  <p class="small">${t("The app's results, one row per attempt, and a sheet for the reference measurements. They hold a code, age, gender and results: no names.", "ऐप के परिणाम, हर प्रयास की एक पंक्ति, और संदर्भ माप के लिए एक शीट। इनमें कोड, आयु, लिंग और परिणाम हैं: नाम नहीं।")}</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn s" data-act="csvresults">${IC.dl}${t("Results (CSV)", "परिणाम (CSV)")}</button><button class="btn s" data-act="csvreference">${IC.dl}${t("Reference sheet (CSV)", "संदर्भ शीट (CSV)")}</button></div></div>
 </main>
 <div class="bb"><button class="btn p" data-act="print" data-k="roster">${IC.print}${t("Export roster PDF", "सूची PDF निर्यात")}</button></div></div>`;
     };
@@ -5613,6 +5629,16 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         const back = VW.consentReturn || "setup"; VW.consent = null; VW.picked = null;
         toast(`${IC.tick} ${t("Consent recorded", "सहमति दर्ज")}`);
         nav(back, {}, true);
+      },
+      csvresults: () => {
+        const rows = resultRows(csvInput());
+        if (!rows.length) return toast(t("No attempts recorded yet", "अभी कोई प्रयास दर्ज नहीं"));
+        saveTextFile(`bfa_pilot_results_${sessDate()}.csv`, "text/csv", toCsv(RESULT_COLUMNS, rows));
+      },
+      csvreference: () => {
+        const rows = referenceRows(csvInput(), Object.fromEntries(TESTS.map(x => [x.key, x.b.unit])));
+        if (!rows.length) return toast(t("No attempts recorded yet", "अभी कोई प्रयास दर्ज नहीं"));
+        saveTextFile(`bfa_reference_template_${sessDate()}.csv`, "text/csv", toCsv(REFERENCE_COLUMNS, rows));
       },
       consentpdf: async () => {
         const a = state.athletes.find(x => x.id === state.selectedAthleteId); if (!a || !a.consent) return;

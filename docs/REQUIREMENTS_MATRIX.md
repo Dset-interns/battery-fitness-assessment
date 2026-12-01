@@ -4,7 +4,7 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 
 **Rule:** a row is *Done* only if every test it names exists and passes, or a reproducible manual check is recorded in `docs/test-evidence/`. `npm run matrix:check` enforces it. *Partly* says what is missing. *Deferred* is used only for the iPhone build. *N/A* is information with nothing to build.
 
-**617 rows. Done 61 · Partly 380 · Missing 134 · Deferred 4 · N/A 38.** 273 rows come from the Concept Note or the FSR, which are not on the build machine: they are marked **second-hand** and must be re-checked against the documents.
+**619 rows. Done 63 · Partly 380 · Missing 134 · Deferred 4 · N/A 38.** 273 rows come from the Concept Note or the FSR, which are not on the build machine: they are marked **second-hand** and must be re-checked against the documents.
 
 | Source | Done | Partly | Missing | Deferred | N/A |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 | Concept Note v3.0 (second-hand) | 3 | 99 | 8 | 1 | 5 |
 | Final Submission Requirements (second-hand) | 1 | 32 | 27 | 1 | 2 |
 | Owner checklist of 30 Nov | 30 | 101 | 63 | 1 | 1 |
-| Engineering and testing standards of 1 Dec | 4 | 33 | 23 | 0 | 1 |
+| Engineering and testing standards of 1 Dec | 6 | 33 | 23 | 0 | 1 |
 
 ## Rulings (C01 to C59)
 
@@ -661,4 +661,6 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 | S-WORK.1 | Standing instruction 1 Dec: Working rules | Commit and push daily, in small commits. | `.gitignore` |  | **Partly** | 25 commits since 30 Nov, each one topic; pushing is done by the owner and cannot be checked from this checkout. |
 | S-WORK.2 | Standing instruction 1 Dec: Working rules | Commits carry no AI attribution. | `.gitignore` |  | **Partly** | The commits since 30 Nov have no AI trailer; 9 older commits (4 to 11 Nov) carry a Co-Authored-By trailer; history is not to be rewritten; no hook enforces the rule. |
 | S-WORK.3 | Standing instruction 1 Dec: Working rules | A daily report is written. | `docs/README.md` |  | **Missing** | No daily report file or template exists in the repository. |
+| S-PILOT.1 | Owner instruction 1 Dec (build order B): Pilot files | The app exports its results as CSV, one row per attempt, and a reference template for the pilot, by the evening of 4 Dec. | `ios/iphone-pwa/src/export/pilotCsv.js`<br>`ios/iphone-pwa/index.html:5633`<br>`ios/iphone-pwa/index.html:3515` | has one row per attempt: two sit-up attempts and one sprint<br>does not show the observer the app's value<br>the codes and attempt numbers match the results file, so the two join<br>the roster screen has both export buttons and both actions are wired in the page<br>manual: `docs/test-evidence/CSV-001.md` | **Done** | Results CSV (one row per attempt, no name, school or ID number) and a reference template without the app's value, both saved from the roster screen. Browser check CSV-001 in English and Hindi; saving through the Android bridge on a phone is still to be tried (human task). |
+| S-PILOT.2 | Owner instruction 1 Dec (build order B): Pilot analysis | The paired data can be compared: bias, spread, limits of agreement, largest error, share within the target tolerance, by confidence band, and the sit-up count agreement. | `tools/validation/agreement.mjs`<br>`docs/PILOT.md` | height: differences +1, -1, 0, +2 give bias 0.5, sd 1.291, limits -2.030 to 3.030, three of four within 1 cm<br>sit-ups: 4 of 5 counts equal the reference is 0.8, below the 95 percent target<br>reports a missing reference row, a reference row with no attempt, a duplicate, and a unit mismatch | **Done** | A script the team runs on a laptop; it reads two CSV files and prints numbers. Checked against hand-computed answers. The targets it uses are the Concept Note section 2 values as supplied (second-hand), and no real pilot data has been run through it yet. |
 

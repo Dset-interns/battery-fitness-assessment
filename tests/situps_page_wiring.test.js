@@ -52,3 +52,14 @@ describe("the final score receives the 'go' time through computeAttemptResult", 
     expect(L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null).value).toBe(22);
   });
 });
+
+describe("pilot file buttons", () => {
+  it("the roster screen has both export buttons and both actions are wired in the page", () => {
+    expect(page).toMatch(/data-act="csvresults"/); expect(page).toMatch(/data-act="csvreference"/);
+    expect(page).toMatch(/csvresults: \(\) =>/); expect(page).toMatch(/csvreference: \(\) =>/);
+  });
+  it("the export reads only the athlete's id, age and gender: no name, school or ID number is passed to it", () => {
+    const src = fs.readFileSync(path.join(WEB, "src/export/pilotCsv.js"), "utf8");
+    expect(src).not.toMatch(/\.name\b|\.school\b|idNo|\.consent\b/);
+  });
+});

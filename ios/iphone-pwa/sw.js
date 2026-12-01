@@ -9,13 +9,13 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v7";
+const CACHE = "bfa-shell-v8";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
 // The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
 const MODULES = [
   "src/core/numeric.js", "src/core/geometry.js", "src/core/result.js", "src/core/i18n.js", "src/core/build-info.js", "src/core/log.js",
   "src/models/manifest.js", "src/models/verify.js", "src/about/about.js",
-  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/targets.js"
+  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/export/pilotCsv.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/targets.js"
 ];
 const VENDOR = [
   "vendor/mediapipe/vision_bundle.mjs",

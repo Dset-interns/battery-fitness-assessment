@@ -9732,5 +9732,48 @@
   "tests": [],
   "status": "Missing",
   "evidence": "No daily report file or template exists in the repository."
+ },
+ {
+  "id": "S-PILOT.1",
+  "source": "Owner instruction 1 Dec (build order B)",
+  "clause": "Pilot files",
+  "text": "The app exports its results as CSV, one row per attempt, and a reference template for the pilot, by the evening of 4 Dec.",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/export/pilotCsv.js",
+   "ios/iphone-pwa/index.html:5633",
+   "ios/iphone-pwa/index.html:3515"
+  ],
+  "tests": [
+   "has one row per attempt: two sit-up attempts and one sprint",
+   "does not show the observer the app's value",
+   "the codes and attempt numbers match the results file, so the two join",
+   "the roster screen has both export buttons and both actions are wired in the page"
+  ],
+  "status": "Done",
+  "evidence": "Results CSV (one row per attempt, no name, school or ID number) and a reference template without the app's value, both saved from the roster screen. Browser check CSV-001 in English and Hindi; saving through the Android bridge on a phone is still to be tried (human task).",
+  "see": [],
+  "manual": "docs/test-evidence/CSV-001.md"
+ },
+ {
+  "id": "S-PILOT.2",
+  "source": "Owner instruction 1 Dec (build order B)",
+  "clause": "Pilot analysis",
+  "text": "The paired data can be compared: bias, spread, limits of agreement, largest error, share within the target tolerance, by confidence band, and the sit-up count agreement.",
+  "secondHand": false,
+  "code": [
+   "tools/validation/agreement.mjs",
+   "docs/PILOT.md"
+  ],
+  "tests": [
+   "height: differences +1, -1, 0, +2 give bias 0.5, sd 1.291, limits -2.030 to 3.030, three of four within 1 cm",
+   "sit-ups: 4 of 5 counts equal the reference is 0.8, below the 95 percent target",
+   "reports a missing reference row, a reference row with no attempt, a duplicate, and a unit mismatch"
+  ],
+  "status": "Done",
+  "evidence": "A script the team runs on a laptop; it reads two CSV files and prints numbers. Checked against hand-computed answers. The targets it uses are the Concept Note section 2 values as supplied (second-hand), and no real pilot data has been run through it yet.",
+  "see": [
+   "U-ANS.26"
+  ]
  }
 ]
