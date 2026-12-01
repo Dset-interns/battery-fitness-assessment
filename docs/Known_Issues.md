@@ -1,0 +1,31 @@
+# Known issues
+
+One entry per limit we know about. An entry stays here after it is fixed, with the fix, so the honest account of the app is in one place. Format: ID, status, found, what the assessor or the data sees, cause, what we do about it. Numbers come from our own tests unless the entry says otherwise.
+
+## KI-001: Shuttle leg times are off by up to 0.13 s when the four legs are very unequal
+- **Status:** accepted (owner, 2 Dec 2026). Target accuracy for the 4 x 10 m shuttle total is ±5 s, so this does not change a result's band.
+- **Found:** 1 Dec 2026 by a property test (`tests/measure/motionTiming.test.js`, shuttle legs).
+- **What is seen:** the total time is right; an individual leg can be 0.13 s off when two neighbouring legs differ a lot (the test found 1.8 s next to 4.5 s, not a time an athlete runs 10 m in). For realistic legs (2.0 to 3.6 s) the error is within 0.12 s.
+- **Cause:** a turn is timed as the middle of the time the athlete spends within 3 % of the line end (`VERTEX_BAND`), which is biased when the approach and the departure speeds differ strongly.
+- **What we do:** the property test is limited to realistic legs and says why; `VERTEX_BAND` is on the list of numbers to tune from the pilot (docs/TUNABLES.md).
+
+## KI-002: The 30 m and shuttle finish by the torso has not been compared with a stopwatch or gates on real clips
+- **Status:** open; the check is a task for the team (`tools/validation/sprint_check.mjs`).
+- **What is seen:** the finish is read from the torso midpoint with the pose model near the line (ruling C48). It is tested on synthetic runners and pose sequences and end to end on a synthetic clip, never on a person.
+- **Cause:** real footage may not be opened by us; only the local script the team runs prints numbers.
+- **What we do:** when the pose model cannot find the athlete near the line, the motion centre stands in, the result is capped at amber, and the result says why. Until real clips have been run, rows C48, K-7.8 and U-AI.21 stay Partly.
+
+## KI-003: The video-quality thresholds are not yet checked against real phones
+- **Status:** open; confirm from the device probe.
+- **What is seen:** a camera delivering less than 1280×720, or measured under 27 fps, cannot record; 27 up to 29 fps records and a green result is capped at amber.
+- **Cause:** the 27 and 29 fps figures are the owner's decision; the frame rate is measured from the decoder's frames over 2.5 s and jitters.
+- **What we do:** `BLOCK_BELOW_FPS` and `FULL_FPS_FROM` are listed in TUNABLES.md as "confirm from probe".
+
+## KI-004: A moved camera is detected as a shift only
+- **Status:** accepted for the pilot.
+- **What is seen:** a scale reference is voided when the picture has shifted by more than 2 % of its width or height since the reference was set. A turn or a change of zoom of the phone is not detected; a reference set from an uploaded photo has no picture to compare with, so only its age and session apply.
+- **What we do:** references also expire after 2 hours and on a new session.
+
+## KI-005: Hindi wording has not been checked by a native speaker
+- **Status:** open (team task).
+- **What is seen:** the Hindi messages written for the new screens (video quality, scale reference expiry, the shuttle legs, the pilot checklist) are mine, not reviewed.

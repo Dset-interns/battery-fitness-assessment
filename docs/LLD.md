@@ -69,3 +69,43 @@ The de-identified result counts every attempt of the same pseudonym, so one pers
 `app/webapp`: `WebAppActivity` answers requests for `https://appassets.androidplatform.net/*` from `assets/www`, with the types a
 module script and WebAssembly need; it forwards the camera permission and the file chooser, and exposes `AndroidBridge.print` and
 `saveFile`. See [`../app/BUILD.md`](../app/BUILD.md).
+
+---
+
+# Skeleton to fill (2 Dec)
+
+Parts of the text above predate the split of the page into modules under `ios/iphone-pwa/src/` and the new capture rules; it is rewritten section by section. The final LLD is 10 to 20 pages (`docs/DOCUMENT_SCHEDULE.md`). Each heading says what goes in it and when.
+
+## A. Module map
+`src/core`, `src/measure`, `src/protocol`, `src/export`, `src/integrity`, `src/sync`, `src/models`, `src/about`; what stays in index.html and why; the rule that logic moves out. *(9 Dec)*
+
+## B. State machines (diagrams)
+1. The battery and the session (individual, coach, athlete-wise, test-wise, resume). *(6 Dec)*
+2. Each test's capture state: lines set, declaration, countdown, recording, auto-stop, analysis, accepted or rejected, retake. *(6 Dec)*
+3. **Sit-up counting** (`situpCounter.js`): flat, rising, top, falling, counted or fouled; the "ready, go, stop" clock. *(6 Dec; the code exists)*
+4. **Shuttle turns** (`shuttleAnalyze`): out, turn, back, turn, out, turn, back, crossing; the legs. *(6 Dec; the code exists)*
+5. The upload queue: pending, waiting, done, failed. *(after block C6)*
+
+## C. Per-test model integration
+For each of the ten tests: input (pose landmarks or motion records), the modules that read them, the thresholds (each in TUNABLES.md), the output and the confidence rules. *(8 Dec)*
+
+## D. Video pipeline
+Camera request, the 1280×720 and 27 fps rule, recording with a bitrate budget, limits and countdown, the declaration, per-record IndexedDB storage with quota handling, SHA-256 in pieces, deletion after a confirmed sync. *(after block C1; 10 Dec)*
+
+## E. Integrity and storage
+Canonical JSON, the signed declaration, the location sidecar, AES-GCM sealing with a Keystore-wrapped key, what fails closed. *(after block C3 and C5; 12 Dec)*
+
+## F. Sync queue
+Item states, backoff and Retry-After, the upload set (C42), resumable chunked upload, idempotence and the rule that synced results are never overwritten: corrections append and keep the audit trail. *(after block C6; 14 Dec)*
+
+## G. Report generation
+Hindi and English report card, KHOJ names and units, shuttle legs, PDF through the print service, the 10 s budget. *(10 Dec)*
+
+## H. API and database
+OpenAPI summary, authentication (per-device keys), the ER diagram, migrations, indexes for the 500 ms response target. *(after block D; 14 Dec)*
+
+## I. Error cases and how each is handled
+Crash and resume, storage full, permission denied (camera, location), athlete leaving the frame, dark or bright video, more than one person, low frame rate, a moved camera, a failed signature, a failed sync, an altered stored file. For each: what the assessor sees (both languages), what is logged. *(skeleton 6 Dec; final 14 Dec)*
+
+## J. Threat model
+Assets, entry points, trust boundaries, threats and mitigations (tampering with a clip, forged declaration, replay, a stolen phone, a rogue device key, data in transit and at rest), and what is not defended. *(10 Dec)*

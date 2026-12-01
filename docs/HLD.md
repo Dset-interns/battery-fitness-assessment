@@ -76,3 +76,39 @@ sync. See [DATA_PROTECTION.md](DATA_PROTECTION.md) and [`../backend/README.md`](
 - The video methods assume one athlete in view and a clear scene. A phone held in the hand is allowed: its movement is measured and removed, and a result taken that way is rated amber (see LLD).
 - The shuttle result is always amber: a hand touching the line cannot be seen from video.
 - The 10,000-user target is a design aim, not a measurement; see [VALIDATION.md](VALIDATION.md).
+
+---
+
+# Skeleton to fill (2 Dec)
+
+The sections above describe the system as built for the first round. The final HLD (8 to 15 pages, `docs/DOCUMENT_SCHEDULE.md`) grows from them as each block finishes. Each heading below says what goes in it and when it can be written.
+
+## 1. Purpose, scope and the rules we are held to
+The programme, the ten tests, the sources of truth in order (rulings C01 to C59, KHOJ handbook, Concept Note, FSR), what is out of scope. *(draft 9 Dec)*
+
+## 2. Context and architecture diagram
+Phone app (Android WebView shell, offline web app), programme server, the two data zones, external systems (APAAR, Aadhaar e-KYC, NSRS, Khelo India Portal: design level only). *(draft 9 Dec)*
+
+## 3. Offline-first operation
+All ten tests, recording, measurement, report card and PDF with no network; what the service worker caches; checksums of the pose runtime and models verified before use. *(text exists above; update after block C)*
+
+## 4. AI approach per test
+Which tests use the pose model and which use classical video analysis, and why; the hybrid torso finish for the timed runs; confidence bands and what lowers them (phone limits, video quality, scale reference). *(draft 9 Dec; after the pilot results 8 Dec)*
+
+## 5. Data model and the two zones
+Identified data and de-identified data, what is encrypted at rest on the phone and on the server, retention, withdrawal of consent. *(after block C5 and D; 10 Dec)*
+
+## 6. Integrity: signed declarations
+Each recording carries a declaration signed with a key held in the Android Keystore; the video's SHA-256 and the location sidecar's hash are inside it; the server verifies. Threat model summary. *(after block C3; 12 Dec)*
+
+## 7. Sync and the production architecture
+Retry queue with backoff, the 9 videos and 1 photo upload set, conflict policy for one athlete on two devices, stateless API, plan for 10,000 or more concurrent sessions, the load test. *(after block C6 and D; 14 Dec)*
+
+## 8. Security and privacy decisions
+Least privilege (camera and internet only), no cleartext, no backup, no video to any commercial cloud, the release-hygiene checks. *(text exists; 9 Dec)*
+
+## 9. Quality: testing and validation
+Unit, property, synthetic, end-to-end and device tests; coverage gates; the validation study and where its results are. *(9 Dec; numbers 12 Dec)*
+
+## 10. Known limits and risks
+Taken from Known_Issues.md. *(continuous; final 15 Dec)*

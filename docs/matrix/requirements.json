@@ -14,7 +14,7 @@
    "the iPhone app has the same version"
   ],
   "status": "Deferred",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Deferred by the project owner: the iPhone build is done last, when a Mac with Xcode is available. ios/webapp (WKWebView shell) is written but has never been built or run (ios/webapp/BUILD.md 'Status: written, not built'); the page runs from Safari as a Home Screen app. Only the version match is tested.",
   "see": []
  },
@@ -34,7 +34,7 @@
    "test_sync_stores_athlete_consent_and_results"
   ],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Backend (FastAPI), OpenAPI spec, PostgreSQL schema and Dockerfile exist and 20 API tests pass on SQLite; the handover document itself is not available, so its full artefact list cannot be checked; PostgreSQL and the Docker image have not been run in a test.",
   "see": [
    "R-C04",
@@ -68,7 +68,7 @@
    "Sit and Reach 2 s hold (sitReachBestHold)"
   ],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "blocker",
   "evidence": "All nine camera tests have an AI path (weight is typed, photo optional; height can also be typed). Tests exist only for the 30 m, shuttle and 800 m timing on synthetic frames, the sit-up gate and counter, and the Sit and Reach hold; height, vertical jump, broad jump and ball have no test; nothing is validated on real athletes, so 'done properly' is unproven.",
   "see": [
    "R-C32",
@@ -96,7 +96,7 @@
    "test_sync_is_idempotent"
   ],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Sync endpoint, de-identification gateway (pseudonym, separate zones) and scoped keys are built and tested on SQLite. Not built or tested: PostgreSQL load test, 10,000-user run, TLS (left to a proxy), resumable chunked upload, an automatic retry queue (sync is a manual 'Sync now' button), per-device keys.",
   "see": [
    "R-C10",
@@ -129,7 +129,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "No demo video and no demo consent forms exist. The app can produce a signed consent PDF (consentPage in index.html) that could be used for them, but that is only a tool.",
   "see": [
    "R-C59",
@@ -223,7 +223,7 @@
    "has no remote URL in the page, the probe, the service worker, the manifest or the modules"
   ],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Static checks show the page, modules, pose runtime and models are cached or bundled and nothing loads from the network (the latest of these tests and the model-loading change are uncommitted in the working tree). No aeroplane-mode run of the tests has been recorded, and the APK has never been run on a device or emulator (app/BUILD.md 'Not verified'); no evidence files exist.",
   "see": [
    "R-C13",
@@ -513,7 +513,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Built: individual and coach modes, and 'By test' and 'By athlete' ordering over one roster (getTraversal and SCR.setup in index.html). Built, no test yet: nothing checks that results are identical and correctly indexed in either order, or that a part-finished battery resumes.",
   "see": [
    "R-C28",
@@ -580,7 +580,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Pose and video-motion analysis run in the page on the phone (models bundled) and only results, consent and optionally clips are sent afterwards. Built, no test yet; the push is a manual button, there is no automatic sync.",
   "see": [
    "R-C11",
@@ -704,7 +704,7 @@
    "test_bad_signature_is_rejected"
   ],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "The in-app consent with a drawn signature (athlete, or parent or guardian for under-18s) is built and its rules are checked on the server. The data-protection declaration signed by all team members does not exist; docs/DATA_PROTECTION.md is draft wording and lists work as 'Not done'.",
   "see": [
    "R-C06",
@@ -791,7 +791,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Built: only weight and height can be typed in; every other test says 'measured by the camera only' (canManual and saveManual in index.html). Built, no test yet.",
   "see": [
    "R-C03",
@@ -828,7 +828,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "backend/openapi.json (OpenAPI 3.1.0, 9 paths) matches the spec the code generates (checked by hand: one file-upload keyword differs by FastAPI version) and FastAPI serves /docs. Built, no test yet: nothing guards the file against drifting from the code.",
   "see": [
    "R-C02"
@@ -929,7 +929,7 @@
   "code": [],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Meta-ruling over the checklist. Much of the app and backend is built (see the other rows) but nothing is validated on real athletes, and the checklist, submission package, demo and signed declarations are missing.",
   "see": [
    "R-C07",
@@ -1036,7 +1036,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Both modes and both orders are built and every roster athlete gets all ten tests in the traversal; nothing forces completion (tests can be left 'Not run today') and there is no test.",
   "see": [
    "R-C26",
@@ -1054,7 +1054,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "No subjects have been measured; docs/VALIDATION.md is only the plan ('Status: not done'). There are no manual evidence files.",
   "see": [
    "R-C16",
@@ -1120,7 +1120,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "scored",
+  "tier": "blocker",
   "evidence": "Documented deterministic release build (pinned plugins, no dependency metadata) and a signing guard that refuses unsigned or debug builds and names a non-approved key NOT-FOR-SUBMISSION (releaseOutputName and checkReleaseSigning in app/webapp/build.gradle.kts). Not met yet: app/release-cert.sha256 does not exist so no key is approved, the guard and the reproducibility have no automated test, and the APK was never run on a device.",
   "see": [
    "R-C13"
@@ -3676,7 +3676,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): Typed entry and one photo of the display exist (the photo stays on the phone). The OCR that loaded from a CDN is removed, so the optional OCR assist is not built (see U-AI.11); no test of the photo size limit yet.",
   "see": [
    "CN-6.3.1-PHOTO",
@@ -4959,7 +4959,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: Concept Note 7 constraint C9. The model cards name MediaPipe Pose (Apache 2.0, Google's data) and say nothing was trained; no DEPENDENCIES.md and no dataset disclosure file.",
   "see": [
    "FSR-12.15"
@@ -5050,7 +5050,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: section 7.2 per the map. The model cards say no model was trained and no athlete data was used; there is no dataset disclosure file.",
   "see": [
    "CN-7-C9"
@@ -5253,7 +5253,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 2.1 per the map. The release build type refuses to be unsigned and names only an approved-key build officially, but no release APK has been built and signed with an approved key yet; no test.",
   "see": [
    "CN-7-C8"
@@ -5272,7 +5272,7 @@
    "the Android build reads it instead of a literal"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The Gradle file derives the name from version.json; the test checks only that the version is read from version.json, not the file name."
  },
  {
@@ -5286,7 +5286,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 2.4 per the map. The app has no account login (only an assessor name) and the server uses device keys; the plan to provide two test accounts is recorded but none exists.",
   "see": [
    "FSR-12.19"
@@ -5323,7 +5323,7 @@
    "shows the version, the build date and the team name from the one version source"
   ],
   "status": "Done",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The About screen shows the version, the build date and the team name from one source; tests plus the on-screen check in PRIVACY-001 (English and Hindi).",
   "manual": "docs/test-evidence/PRIVACY-001.md"
  },
@@ -5338,7 +5338,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 3.1 per the map. The repository has history on dev-hemanth; the legacy app, Swift package and lab have not yet been removed from the submission branch and the tag archive/pre-final-cleanup is not made.",
   "see": [
    "FSR-12.21"
@@ -5388,7 +5388,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. docs/HLD.md is 78 lines of markdown, not 8 to 15 pages; the full contents list is unknown.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. docs/HLD.md is 78 lines of markdown, not 8 to 15 pages; the full contents list is unknown. Update 2 Dec: HLD skeleton with the section list and dates added; dated schedule in docs/DOCUMENT_SCHEDULE.md.",
   "see": [
    "FSR-12.1"
   ]
@@ -5405,7 +5405,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. docs/LLD.md is 71 lines, not 10 to 20 pages.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. docs/LLD.md is 71 lines, not 10 to 20 pages. Update 2 Dec: LLD skeleton (module map, state machines, model integration, video pipeline, integrity, sync queue, report, API and database, error cases, threat model) added with dates.",
   "see": [
    "FSR-12.2"
   ]
@@ -5756,7 +5756,7 @@
   "code": [],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 7 per the project owner's list. No demo video exists in the repo (videos are git-ignored by design).",
   "see": [
    "FSR-12.9"
@@ -5773,7 +5773,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 7.2 per the map. Sync exists only as a manual button with no reconnection behaviour; the plan is to have sync working by the 16 Dec freeze.",
   "see": [
    "CN-6.4.2"
@@ -5788,7 +5788,7 @@
   "code": [],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's list for FSR 7. Nothing recorded.",
   "see": [
    "FSR-7.1"
@@ -5803,7 +5803,7 @@
   "code": [],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's list for FSR 7. Nothing recorded; also needs the sync behaviour in FSR-7.2.",
   "see": [
    "FSR-7.2"
@@ -5820,7 +5820,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The app is offline-first but has never been run through an airplane-mode test; no end-to-end test.",
   "see": [
    "CN-7-C4"
@@ -5852,7 +5852,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 9.2 per the map. Draft consent wording exists; no signed and anonymised forms; .gitignore blocks compliance/consent_raw.",
   "see": [
    "FSR-12.12"
@@ -5867,7 +5867,7 @@
   "code": [],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: FSR 9 per the map. No compliance folder and no signed declaration exist; docs/DATA_PROTECTION.md is a draft.",
   "see": [
    "FSR-12.11"
@@ -5884,7 +5884,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's compliance list. A data inventory section exists in DATA_PROTECTION.md; it is not in the required compliance folder.",
   "see": [
    "FSR-12.13"
@@ -5899,7 +5899,7 @@
   "code": [],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): second-hand: the project owner's package list. No package script and no zip exist.",
   "see": [
    "FSR-12.1"
@@ -5981,11 +5981,13 @@
   "clause": "12 and 13",
   "text": "Mandatory artifact 6 of 22 (Known_Issues): Known_Issues.md with KI-001 style entries",
   "secondHand": true,
-  "code": [],
+  "code": [
+   "docs/Known_Issues.md"
+  ],
   "tests": [],
   "status": "Missing",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. no Known_Issues.md file exists (code comments refer to it)."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. no Known_Issues.md file exists (code comments refer to it). Update 2 Dec: docs/Known_Issues.md exists with KI-001 (shuttle worst case, accepted), KI-002 to KI-005; entries are added the day a limit is found."
  },
  {
   "id": "FSR-12.7",
@@ -6411,7 +6413,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "Optional OCR of the scale display is not built: the only OCR in the code (a height-label reader from a CDN) was removed to meet the offline rule. If it is wanted, it must be a bundled engine with its own checksum and licence; ask the organisers whether it is still required (CN 2: 'correct entry, with OCR assist').",
   "see": [
    "U-ANS.14"
@@ -7260,7 +7262,7 @@
    "test_incomplete_consent_is_rejected_and_nothing_is_stored"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): CN-7-C3. The app will not add an athlete to a session without a signed consent (three required statements, name, drawn signature); the server rejects an incomplete consent and stores nothing (tested); the app gate itself is untested."
  },
  {
@@ -7277,7 +7279,7 @@
    "test_minor_needs_a_guardian"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): CN-7-C3. For under 18 the form requires a parent or guardian name, relationship and signature; the server refuses a minor signed 'self' (tested); the app form is untested."
  },
  {
@@ -7295,7 +7297,7 @@
    "test_same_person_on_two_phones_combines_attempts_in_the_export"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "Server DELETE /v1/athletes/{uid} erases the athlete, results, media files and the de-identified subject when no other phone holds them (tested). On the phone, removeAthlete deletes locally but is not wired to the server and the server copy needs an admin call.",
   "see": [
    "U-ANS.28"
@@ -7313,7 +7315,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): CN-7-C1, C2. Video leaves the phone only to the sync server whose address the assessor types, and only when the media option is ticked; nothing is sent to a named cloud by the code; no network test proves it.",
   "see": [
    "S-SEC.3"
@@ -7332,7 +7334,7 @@
    "the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "The home note, the consent, the PDF footer and the About screen now say video stays on the phone unless the assessor chooses to upload it, so the text is true; there is still no live on-screen indicator of network use during a demo."
  },
  {
@@ -7346,7 +7348,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No packaging script or archive exists."
  },
  {
@@ -7361,7 +7363,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): README.md and docs/README.md exist in the repository; there is no package-level README."
  },
  {
@@ -7375,7 +7377,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No release APK has been built or signed; only a debug APK exists locally.",
   "see": [
    "U-PLT.1"
@@ -7393,7 +7395,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): app/BUILD.md lists the two permissions (CAMERA, INTERNET) for developers; no install guide for the evaluator."
  },
  {
@@ -7407,7 +7409,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The app has an assessor sign-in by name with no accounts or passwords; no two test accounts are defined or documented."
  },
  {
@@ -7421,7 +7423,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The repository has full history; the legacy code was removed after tag archive/pre-final-cleanup; no source bundle is assembled."
  },
  {
@@ -7436,7 +7438,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): BUILD.md and the Gradle settings aim at a byte-identical rebuild; a clean-machine rebuild has not been done."
  },
  {
@@ -7451,7 +7453,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No DEPENDENCIES.md exists."
  },
  {
@@ -7466,7 +7468,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): docs/MODEL_CARDS.md has four cards and the models folder has a note per model file (uncommitted); versions, licences and measured figures are incomplete.",
   "see": [
    "U-ANS.17"
@@ -7483,7 +7485,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 4.1. docs/HLD.md exists but is about 880 words, well short of 8 pages."
  },
  {
@@ -7497,7 +7499,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 4.2. docs/LLD.md is about 1,460 words, well short of 10 pages."
  },
  {
@@ -7512,7 +7514,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No ER diagram in any document; the models and schema.sql exist."
  },
  {
@@ -7527,7 +7529,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): A short backend section in the LLD plus the generated openapi.json; no per-endpoint description in the LLD."
  },
  {
@@ -7541,7 +7543,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The 'Tests' section describes each test's method; thresholds are stated as unvalidated."
  },
  {
@@ -7555,7 +7557,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): A 'Capture' paragraph covers getUserMedia, MediaRecorder, bitrate and auto-stop; no pipeline diagram and no signing or hashing steps."
  },
  {
@@ -7569,7 +7571,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No queue exists to document (see U-SYNC.3); the LLD describes the manual sync only.",
   "see": [
    "U-SYNC.3"
@@ -7586,7 +7588,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): A 'Report and PDF' section exists."
  },
  {
@@ -7600,7 +7602,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No battery or session state machine is documented."
  },
  {
@@ -7614,7 +7616,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): Only sit-ups has a state description; the other tests have none."
  },
  {
@@ -7628,7 +7630,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): One paragraph describes the supine, curl, supine machine; no diagram or table of transitions."
  },
  {
@@ -7643,7 +7645,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The turn phases exist only in code comments and variables."
  },
  {
@@ -7657,7 +7659,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 4.2.8. No error-handling section; some cases have code (camera permission in the Kotlin shell, rotate overlay, two-person pose) but none is documented."
  },
  {
@@ -7671,7 +7673,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): File exists (named MODEL_CARDS.md); content as in U-PKG.9.",
   "see": [
    "U-PKG.9"
@@ -7688,7 +7690,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): docs/VALIDATION.md is a plan whose first line says 'Status: not done'; no report exists.",
   "see": [
    "U-VAL.1"
@@ -7705,7 +7707,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): An assessor's guide exists in English."
  },
  {
@@ -7719,7 +7721,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): docs/USER_GUIDE.md has no Hindi text."
  },
  {
@@ -7733,7 +7735,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No diagrams in the guide (the app has set-up panels for some tests)."
  },
  {
@@ -7743,12 +7745,12 @@
   "text": "docs/: Known_Issues.md with KI-001 style entries.",
   "secondHand": true,
   "code": [
-   "docs/README.md"
+   "docs/Known_Issues.md"
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): No Known_Issues.md; limits.js and the tests refer to one that does not exist."
+  "tier": "scored",
+  "evidence": "SECOND-HAND (document not available): No Known_Issues.md; limits.js and the tests refer to one that does not exist. Update 2 Dec: docs/Known_Issues.md exists with KI-001 (shuttle worst case, accepted), KI-002 to KI-005; entries are added the day a limit is found."
  },
  {
   "id": "U-PKG.29",
@@ -7761,7 +7763,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The specification exists as openapi.json, not YAML under that name.",
   "see": [
    "U-SYNC.14"
@@ -7778,7 +7780,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The schema exists as backend/schema.sql.",
   "see": [
    "U-SYNC.15"
@@ -7795,7 +7797,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 7.1. Not recorded."
  },
  {
@@ -7809,7 +7811,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 7.1. Not recorded."
  },
  {
@@ -7823,7 +7825,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 7.2. No demo script or recording."
  },
  {
@@ -7837,7 +7839,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 7.2. Needs automatic sync, which is missing.",
   "see": [
    "U-PLT.26",
@@ -7855,7 +7857,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 8.3. No deck in the repository."
  },
  {
@@ -7869,7 +7871,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): No deck."
  },
  {
@@ -7897,7 +7899,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 9. No declaration for the team to sign; docs/DATA_PROTECTION.md is a design note."
  },
  {
@@ -7911,7 +7913,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 9.2. The app prints a consent form per athlete (with name and signature); no anonymised set exists."
  },
  {
@@ -7925,7 +7927,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): docs/DATA_PROTECTION.md has a 'Data inventory' section; not in the package format."
  },
  {
@@ -7940,7 +7942,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The backend folder is complete enough to run; not yet packaged."
  },
  {
@@ -7955,7 +7957,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 2.1. Release signing is wired and a release build stops without a keystore (checkReleaseSigning), but no release APK has been built or signed yet (only DSeT_BatteryTest_v0.2.0-debug.apk exists); app/release-cert.sha256 is not on file; built, no test yet."
  },
  {
@@ -7969,7 +7971,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): FSR 2.1. The release task depends on checkReleaseSigning, which throws a GradleException when no keystore is configured or the file is missing; built, no test yet.",
   "see": [
    "U-PLT.1"
@@ -7986,7 +7988,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): CN-7-C5. minSdk is 29 (Android 10); no run on an Android 10 device is recorded and there is no test."
  },
  {
@@ -8029,7 +8031,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): CN-7-C8. The shell is a plain WebView with no Google Play Services dependency (build.gradle.kts declares none; the manifest asks only for CAMERA and INTERNET); not confirmed on a device without Play Services; built, no test yet."
  },
  {
@@ -8044,7 +8046,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "Name comes from version.json and is given only to a build signed with the approved key (otherwise NOT-FOR-SUBMISSION_...). Never exercised with a release key; no test of the Gradle logic."
  },
  {
@@ -8063,7 +8065,7 @@
    "has a version X.Y.Z, a build date and the team name"
   ],
   "status": "Done",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "The About screen shows the version from the one version source, with the build ID; the browser check in PRIVACY-001 reads it on screen in English and Hindi.",
   "manual": "docs/test-evidence/PRIVACY-001.md"
  },
@@ -8081,7 +8083,7 @@
    "shows the version, the build date and the team name from the one version source"
   ],
   "status": "Done",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "The About screen shows the build date; read on screen in PRIVACY-001.",
   "see": [
    "U-PLT.8"
@@ -8102,7 +8104,7 @@
    "shows the version, the build date and the team name from the one version source"
   ],
   "status": "Done",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "The About screen shows the exact team string 'DSeT Consulting (AthleteIQ)'; read on screen in PRIVACY-001.",
   "see": [
    "U-PLT.8"
@@ -8121,7 +8123,7 @@
   ],
   "tests": [],
   "status": "Deferred",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): Done last, when a Mac with Xcode exists. The WebView project and BUILD.md exist; no Xcode on the build machine."
  },
  {
@@ -8351,7 +8353,7 @@
    "is covered by the Android asset copy"
   ],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "SECOND-HAND (document not available): The Android APK bundles the page, modules and pose files; the tests assert that every module is shipped. No aeroplane-mode run of all ten tests is recorded.",
   "see": [
    "U-PLT.27"
@@ -8387,7 +8389,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "Offline paths exist (cached shell, local state, on-device pose); the run itself has not been done or recorded and there is no automated offline test.",
   "see": [
    "S-TEST.8"
@@ -9476,7 +9478,7 @@
    "is listed in the service worker, so the Home Screen app works offline"
   ],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "Ten modules exist (core, measure/situps, protocol) and are imported by the page and shipped; but index.html is still 5689 lines and holds the height, sit-and-reach, jump, ball, sprint, shuttle and endurance analysers, the screens and the sync code."
  },
  {
@@ -9495,7 +9497,7 @@
    "median handles odd, even and empty input"
   ],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "The extracted modules take their inputs as arguments and are tested without a browser; the analysers still in the page read state and the DOM, and tests/helpers/legacy.js loads them by text from the page.",
   "see": [
    "S-ARCH.1"
@@ -9512,7 +9514,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "ios/iphone-pwa/src/has only core, measure, protocol (and, uncommitted, models); no integrity or sync module; the sync code is inline in the page.",
   "see": [
    "S-TEST.16"
@@ -9531,7 +9533,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "Only the sit-up knee limit is a named constant in situps.js; the angles 28, 46 and 104, the visibility 0.38 and the many height, jump, ball and sprint thresholds in the page are inline numbers with comments, not named constants with a source."
  },
  {
@@ -9550,7 +9552,7 @@
    "lists only what is genuinely unchecked: attempt counts the clauses do not give"
   ],
   "status": "Done",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "Each profile value carries its clause in `sources` and unchecked values are listed in `unverified`; limits.js and targets.js cite sections and rulings in their headers."
  },
  {
@@ -9725,7 +9727,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "blocker",
+  "tier": "scored",
   "evidence": "No validation analysis script exists (targets.js refers to tools/validation, which is not there); the probe prints device numbers only.",
   "see": [
    "U-VAL.6"
@@ -10492,7 +10494,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "25 commits since 30 Nov, each one topic; pushing is done by the owner and cannot be checked from this checkout."
  },
  {
@@ -10506,7 +10508,7 @@
   ],
   "tests": [],
   "status": "Partly",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "The commits since 30 Nov have no AI trailer; 9 older commits (4 to 11 Nov) carry a Co-Authored-By trailer; history is not to be rewritten; no hook enforces the rule."
  },
  {
@@ -10520,7 +10522,7 @@
   ],
   "tests": [],
   "status": "Missing",
-  "tier": "nice",
+  "tier": "scored",
   "evidence": "No daily report file or template exists in the repository."
  },
  {
