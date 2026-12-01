@@ -18,6 +18,8 @@ import { median, pct } from "../core/numeric.js";
 import { t } from "../core/i18n.js";
 
 /** Knee angle (hip-knee-ankle) above which the set is flagged amber: KHOJ K-9.4 "the angle at the knees is less than 90 degrees". */
+/** A frame exactly on the end of the window is inside it: this much (ms) is allowed for the rounding of adding times, so the same set gives the same count whenever it started. */
+const TIME_EPS_MS = 1e-6;
 export const KNEE_AMBER_DEG = 90;
 /** Flat on the back: torso at most 28 degrees above the floor and hip angle at least 104 (start position, K-9.2; margins for pose noise). */
 export const FLAT_TORSO_MAX_DEG = 28;
@@ -121,7 +123,7 @@ const finite = v => typeof v === "number" && Number.isFinite(v);
 export function stepSitUpCount(state, f) {
   if (state.done || !finite(f.t)) return { state, event: null };
   // The window ends on the clock, not on whether the athlete is in view: a frame with no usable pose still ends the set.
-  if (state.goMs !== null && f.t > state.goMs + state.windowSec * 1000) return { state: { ...state, done: true }, event: { type: "time_up" } };
+  if (state.goMs !== null && f.t > state.goMs + state.windowSec * 1000 + TIME_EPS_MS) return { state: { ...state, done: true }, event: { type: "time_up" } };
   if (f.postureOk === false || !finite(f.torsoDeg) || !finite(f.hipDeg)) return { state, event: null };
   const goMs = state.goMs === null ? f.t : state.goMs;
   const recent = push(state.recent, { hip: f.hipDeg, torso: f.torsoDeg, knee: finite(f.kneeDeg) ? f.kneeDeg : 90 }, 3);

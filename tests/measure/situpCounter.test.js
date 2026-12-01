@@ -273,6 +273,13 @@ describe("properties", () => {
       return true;
     }), { numRuns: 40 });
   });
+  it("a frame exactly on the end of the window is inside it, whatever the start time (rounding of the sum is allowed for)", () => {
+    for (const goMs of [0, 2768, 123456.789]) {
+      const edge = goMs + 30 * 1000;
+      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), { postureOk: true, t: edge + 4e-10 }).event?.type).not.toBe("time_up");
+      expect(stepSitUpCount(newSitUpCount({ windowSec: 30, goMs }), { postureOk: true, t: edge + 1 }).event?.type).toBe("time_up");
+    }
+  });
   it("moving the whole set later in time, with 'go' moved with it, changes nothing", () => {
     fc.assert(fc.property(arbSet, fc.integer({ min: 0, max: 600000 }), ({ period, fps, noise, windowSec, seed }, shift) => {
       const fr = situpFrames({ seconds: windowSec + 8, period, fps, noise, seed });
