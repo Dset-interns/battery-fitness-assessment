@@ -115,6 +115,6 @@ describe("canDeleteLocal: only after the server confirmed the very bytes that we
     expect(Q.canDeleteLocal(done, null)).toBe(false); expect(Q.canDeleteLocal(done, {})).toBe(false);
     expect(Q.canDeleteLocal({ ...done, state: "waiting" }, { sha256: "a".repeat(64), bytes: 1000 })).toBe(false);
     expect(Q.canDeleteLocal({ ...done, kind: "photo" }, { sha256: "a".repeat(64), bytes: 1000 })).toBe(false);
-    const { sha256, ...noHash } = done; expect(Q.canDeleteLocal(noHash, { sha256: undefined, bytes: 1000 })).toBe(false);
+    const noHash = { ...done, sha256: undefined }; expect(Q.canDeleteLocal(noHash, { sha256: undefined, bytes: 1000 })).toBe(false);
   });
 });
