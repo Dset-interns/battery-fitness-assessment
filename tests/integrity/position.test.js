@@ -18,7 +18,7 @@ describe("readPosition", () => {
   });
   it("is unavailable with no geolocation object at all, or one that throws", async () => {
     expect((await readPosition(null)).failure).toBe("unavailable");
-    expect((await readPosition({})).failure).toBe("unavailable");
+    expect((await readPosition(/** @type {any} */ ({}))).failure).toBe("unavailable");
     expect((await readPosition(geo(() => { throw new Error("x"); }))).failure).toBe("unavailable");
   });
   it("gives up after the time limit when the phone never answers, and ignores a late answer", async () => {
