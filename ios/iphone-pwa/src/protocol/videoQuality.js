@@ -1,48 +1,48 @@
-// The video the phone delivers: 720p at 30 fps (Concept Note 6.3.4: "video is 720p, 30 fps; below that is rejected"; second-hand, the document
-// is not on this machine). What happens to a phone below that is a policy, chosen by one constant until the owner decides from the device probe
-// results (docs/ORGANISER_QUESTIONS.md, docs/TUNABLES.md):
-//   warn_amber (default): say so on the capture screen, record, and cap the result at amber with the reason (as for a short clip, C27);
-//   block: do not let the recording start.
+// The video the phone delivers (Concept Note 6.3 and 9.1 item 5: video must be at least 720p at 30 fps; ruling C27 covers duration only, so nothing
+// overrides this). Owner decision of 2 Dec, applied here:
+//   - delivered resolution below 1280x720 (either way up), or a measured frame rate below 27 fps: the recording is BLOCKED, with a message;
+//   - 27 fps up to (not including) 29: recording is allowed and a green result is capped at amber, with the reason;
+//   - 29 fps and above counts as 30 fps (cameras deliver 29.97 and a short measurement jitters).
 // A fact that could not be read (no frame rate, no size) is never counted against the phone.
+// The 27 and 29 are "confirm from probe": they are checked against the device probe results (docs/TUNABLES.md).
 //
 // Pure: no DOM, no clock.
 
-/** The shortest side and the longest side of a 720p picture, and the frame rate. The shape of the phone (portrait or landscape) does not matter. */
+/** The shortest side and the longest side of a 720p picture, and the frame rate asked for. The shape of the phone (portrait or landscape) does not matter. */
 export const VIDEO_REQUIRED = Object.freeze({ shortSide: 720, longSide: 1280, fps: 30 });
-/** Cameras never deliver exactly 30: 28.5 is a 30 fps camera (the device probe uses the same figure). */
-export const MIN_FPS_MEASURED = 28.5;
-
-export const POLICY = Object.freeze({ WARN_AMBER: "warn_amber", BLOCK: "block" });
-/** The policy in force. Warn and cap at amber until the owner has the probe results and decides on "block". */
-export const VIDEO_QUALITY_POLICY = POLICY.WARN_AMBER;
+/** Below this measured frame rate the recording is blocked. Owner decision; confirm from the probe. */
+export const BLOCK_BELOW_FPS = 27;
+/** From this measured frame rate up the video counts as 30 fps; between BLOCK_BELOW_FPS and this the result is capped at amber. Confirm from the probe. */
+export const FULL_FPS_FROM = 29;
 
 /** @param {unknown} x @returns {number|null} */
 const num = x => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
 
 /**
- * @param {{width?: number|null, height?: number|null, fps?: number|null}} v  what the camera delivers
- * @returns {{ok: boolean, known: boolean, meetsResolution: boolean|null, meetsFps: boolean|null, shortfalls: Array<"resolution"|"fps">, width: number|null, height: number|null, fps: number|null}}
+ * @param {{width?: unknown, height?: unknown, fps?: unknown}} v  what the camera delivers
+ * @returns {{ok: boolean, known: boolean, meetsResolution: boolean|null, meetsFps: boolean|null, blocked: boolean, capped: boolean, shortfalls: Array<"resolution"|"fps">, width: number|null, height: number|null, fps: number|null}}
+ *   ok: no shortfall; blocked: the recording must not start; capped: it may, but a green result is capped at amber
  */
 export function checkVideo(v) {
   const w = num(v && v.width), h = num(v && v.height), fps = num(v && v.fps);
   const meetsResolution = w === null || h === null ? null : Math.min(w, h) >= VIDEO_REQUIRED.shortSide && Math.max(w, h) >= VIDEO_REQUIRED.longSide;
-  const meetsFps = fps === null ? null : fps >= MIN_FPS_MEASURED;
+  const meetsFps = fps === null ? null : fps >= FULL_FPS_FROM;
   /** @type {Array<"resolution"|"fps">} */
   const shortfalls = [];
   if (meetsResolution === false) shortfalls.push("resolution");
   if (meetsFps === false) shortfalls.push("fps");
-  return { ok: shortfalls.length === 0, known: meetsResolution !== null && meetsFps !== null, meetsResolution, meetsFps, shortfalls, width: w, height: h, fps };
+  const blocked = meetsResolution === false || (fps !== null && fps < BLOCK_BELOW_FPS);
+  return { ok: shortfalls.length === 0, known: meetsResolution !== null && meetsFps !== null, meetsResolution, meetsFps, blocked, capped: shortfalls.length > 0 && !blocked, shortfalls, width: w, height: h, fps };
 }
 
 /**
- * What to do about this video under a policy.
- * @param {{ok: boolean}} check
- * @param {string} [policy]
- * @returns {"allow"|"warn"|"block"}  an unknown policy fails closed to "block"
+ * What to do about this video.
+ * @param {{ok: boolean, blocked: boolean}} check
+ * @returns {"allow"|"warn"|"block"}
  */
-export function videoAction(check, policy = VIDEO_QUALITY_POLICY) {
-  if (check.ok) return "allow";
-  return policy === POLICY.WARN_AMBER ? "warn" : "block";
+export function videoAction(check) {
+  if (check.blocked) return "block";
+  return check.ok ? "allow" : "warn";
 }
 
 /**

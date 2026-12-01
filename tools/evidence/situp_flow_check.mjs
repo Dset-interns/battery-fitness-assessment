@@ -7,6 +7,7 @@
 //
 // Output is recorded in docs/test-evidence/SITUPS-001.md.
 import puppeteer from "puppeteer-core";
+import { ensureFakeCameras } from "../fixtures/fake_camera.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +27,7 @@ const base = `http://localhost:${/** @type {import("node:net").AddressInfo} */ (
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // headless "new" is a valid value for Chrome's new headless mode; the types only list true, false and "shell"
-const b = await puppeteer.launch({ executablePath: CHROME, headless: /** @type {boolean} */ (/** @type {unknown} */ ("new")), args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--no-sandbox"] });
+const b = await puppeteer.launch({ executablePath: CHROME, headless: /** @type {boolean} */ (/** @type {unknown} */ ("new")), args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${ensureFakeCameras().idle}`, "--autoplay-policy=no-user-gesture-required", "--no-sandbox"] });
 const p = await b.newPage(); await p.setViewport({ width: 412, height: 860 });
 /** @type {string[]} */
 const errs = [];

@@ -90,3 +90,6 @@ backend/.venv/
 # Playwright output
 test-results/
 playwright-report/
+
+# Generated test footage (synthetic, never a person)
+.cache/

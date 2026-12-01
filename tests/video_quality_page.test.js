@@ -16,15 +16,15 @@ describe("video quality on the capture screen", () => {
     expect(page.indexOf("const readyOk =")).toBeLessThan(page.indexOf("syncDecl();\n      let curDecl"));
   });
   it("blocks the recording only under the block policy, through the one place that decides if recording may start", () => {
-    expect(page).toMatch(/const readyOk = \(\) => declOk\(\) && \(!isSprint \|\| linesOk\(\)\) && videoAction\(vq, VIDEO_QUALITY_POLICY\) !== "block"/);
+    expect(page).toMatch(/const readyOk = \(\) => declOk\(\) && \(!isSprint \|\| linesOk\(\)\) && videoAction\(vq\) !== "block"/);
   });
   it("caps the stored result at amber and stores the camera's size and rate with the attempt", () => {
     expect(page).toMatch(/applyVideoQuality\(applyPhoneLimits\(shortened/);
     expect(page).toMatch(/camW: vq\.width, camH: vq\.height, camFps:/);
   });
   it("tells the assessor in both languages, and says plainly when the phone cannot record the test", () => {
-    expect(page).toMatch(/is below the required 1280×720 at 30 fps\. Recording is allowed; the result is rated amber\./);
-    expect(page).toMatch(/आवश्यक 1280×720, 30 fps से कम है/);
+    expect(page).toMatch(/is a little below the required 30 fps\. Recording is allowed; the result is rated amber\./);
+    expect(page).toMatch(/आवश्यक 30 fps से थोड़ा कम है/);
     expect(page).toMatch(/This phone cannot record this test\./);
   });
 });

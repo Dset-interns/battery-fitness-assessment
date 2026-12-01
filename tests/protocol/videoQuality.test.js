@@ -1,4 +1,5 @@
-// The 720p, 30 fps video requirement (Concept Note 6.3.4, second-hand), behind a policy flag: warn and cap at amber (the default) or block.
+// The 720p, 30 fps video requirement (Concept Note 6.3 and 9.1, second-hand), owner decision of 2 Dec: below 1280x720 or under 27 fps blocks the recording;
+// 27 up to 29 fps is allowed and capped at amber; 29 and above counts as 30.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import * as V from "@src/protocol/videoQuality.js";
@@ -7,15 +8,17 @@ describe("checkVideo", () => {
   it("1280x720 at 30 fps meets the requirement", () => { expect(V.checkVideo({ width: 1280, height: 720, fps: 30 })).toMatchObject({ ok: true, shortfalls: [], known: true }); });
   it("portrait 720x1280 meets it too: the shape of the phone does not matter", () => { expect(V.checkVideo({ width: 720, height: 1280, fps: 30 }).ok).toBe(true); });
   it("1080p and 60 fps meet it", () => { expect(V.checkVideo({ width: 1920, height: 1080, fps: 60 }).ok).toBe(true); });
-  it("640x480 is below 720p", () => { expect(V.checkVideo({ width: 640, height: 480, fps: 30 })).toMatchObject({ ok: false, shortfalls: ["resolution"] }); });
+  it("640x480 is below 720p and is blocked", () => { expect(V.checkVideo({ width: 640, height: 480, fps: 30 })).toMatchObject({ ok: false, shortfalls: ["resolution"], blocked: true }); });
   it("a wide but short picture is below 720p (1280x500)", () => { expect(V.checkVideo({ width: 1280, height: 500, fps: 30 }).shortfalls).toEqual(["resolution"]); });
-  it("24 fps is below 30 fps", () => { expect(V.checkVideo({ width: 1280, height: 720, fps: 24 })).toMatchObject({ ok: false, shortfalls: ["fps"] }); });
-  it("29.4 fps is a 30 fps camera: real cameras are never exactly 30", () => { expect(V.checkVideo({ width: 1280, height: 720, fps: 29.4 }).ok).toBe(true); });
-  it("28.4 fps is below, 28.5 is not (the same 28.5 the device probe uses)", () => {
-    expect(V.checkVideo({ width: 1280, height: 720, fps: 28.4 }).ok).toBe(false);
-    expect(V.checkVideo({ width: 1280, height: 720, fps: 28.5 }).ok).toBe(true);
+  it("24 fps is below 30 fps, and below the 27 fps minimum", () => { expect(V.checkVideo({ width: 1280, height: 720, fps: 24 })).toMatchObject({ ok: false, shortfalls: ["fps"], blocked: true, capped: false }); });
+  it("29 fps and above counts as 30: real cameras are never exactly 30", () => {
+    for (const fps of [29, 29.4, 29.97, 30, 60]) expect(V.checkVideo({ width: 1280, height: 720, fps }), String(fps)).toMatchObject({ ok: true, blocked: false, capped: false });
   });
-  it("both short gives both shortfalls", () => { expect(V.checkVideo({ width: 640, height: 480, fps: 15 }).shortfalls).toEqual(["resolution", "fps"]); });
+  it("from 27 up to (not including) 29 fps is allowed but capped at amber", () => {
+    for (const fps of [27, 27.5, 28, 28.99]) expect(V.checkVideo({ width: 1280, height: 720, fps }), String(fps)).toMatchObject({ ok: false, blocked: false, capped: true, shortfalls: ["fps"] });
+  });
+  it("under 27 fps is blocked", () => { for (const fps of [26.99, 20, 15]) expect(V.checkVideo({ width: 1280, height: 720, fps }).blocked, String(fps)).toBe(true); });
+  it("both short gives both shortfalls and is blocked", () => { expect(V.checkVideo({ width: 640, height: 480, fps: 15 }).shortfalls).toEqual(["resolution", "fps"]); });
   it("an unknown frame rate is not counted against the phone, and the check says it is not fully known", () => {
     const c = V.checkVideo({ width: 1280, height: 720, fps: null });
     expect(c).toMatchObject({ ok: true, known: false, meetsFps: null });
@@ -32,23 +35,28 @@ describe("checkVideo", () => {
   });
 });
 
-describe("the policy", () => {
-  const low = V.checkVideo({ width: 640, height: 480, fps: 30 }), fine = V.checkVideo({ width: 1280, height: 720, fps: 30 });
-  it("defaults to warn and cap at amber until the owner decides, after the device probe results", () => { expect(V.VIDEO_QUALITY_POLICY).toBe("warn_amber"); });
-  it("a phone that meets the requirement is allowed under either policy", () => {
-    expect(V.videoAction(fine, V.POLICY.WARN_AMBER)).toBe("allow"); expect(V.videoAction(fine, V.POLICY.BLOCK)).toBe("allow");
+describe("what to do", () => {
+  const block = V.checkVideo({ width: 640, height: 480, fps: 30 }), warn = V.checkVideo({ width: 1280, height: 720, fps: 28 }), fine = V.checkVideo({ width: 1280, height: 720, fps: 30 });
+  it("allows a phone that meets the requirement, warns for 27 to 29 fps, blocks below 720p or under 27 fps", () => {
+    expect([V.videoAction(fine), V.videoAction(warn), V.videoAction(block), V.videoAction(V.checkVideo({ width: 1280, height: 720, fps: 20 }))]).toEqual(["allow", "warn", "block", "block"]);
   });
-  it("a phone below it is warned under warn_amber and blocked under block", () => {
-    expect(V.videoAction(low, V.POLICY.WARN_AMBER)).toBe("warn"); expect(V.videoAction(low, V.POLICY.BLOCK)).toBe("block");
+  it("the thresholds are the owner's: 27 and 29", () => { expect([V.BLOCK_BELOW_FPS, V.FULL_FPS_FROM]).toEqual([27, 29]); });
+  it("a fact that could not be read is never blocked: unknown fps, unknown size", () => {
+    expect(V.videoAction(V.checkVideo({ width: 1280, height: 720, fps: null }))).toBe("allow");
+    expect(V.videoAction(V.checkVideo({}))).toBe("allow");
   });
-  it("an unknown policy fails closed to the stricter one", () => { expect(V.videoAction(low, "something")).toBe("block"); });
+  it("is blocked, warned or allowed, never two at once (property)", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 4000 }), fc.integer({ min: 0, max: 4000 }), fc.option(fc.double({ min: 0, max: 240, noNaN: true }), { nil: null }), (width, height, fps) => {
+      const c = V.checkVideo({ width, height, fps }); return !(c.blocked && c.capped) && (c.ok ? !c.blocked && !c.capped : c.blocked || c.capped);
+    }), { numRuns: 300 });
+  });
 });
 
 describe("applyVideoQuality", () => {
-  const green = { valid: true, confidence: "GREEN", method: "m", audit: [] }, low = V.checkVideo({ width: 640, height: 480, fps: 24 });
+  const green = { valid: true, confidence: "GREEN", method: "m", audit: [] }, low = V.checkVideo({ width: 1280, height: 720, fps: 28 });
   it("caps a green result at amber and says why, in the method and the audit", () => {
     const r = V.applyVideoQuality(green, low);
-    expect(r.confidence).toBe("AMBER"); expect(r.method).toMatch(/640x480.*24 fps.*below 1280x720 at 30 fps/); expect(r.audit.at(-1)).toMatchObject({ label: "Video quality", valid: true });
+    expect(r.confidence).toBe("AMBER"); expect(r.method).toMatch(/1280x720 at 28 fps.*below 1280x720 at 30 fps/); expect(r.audit.at(-1)).toMatchObject({ label: "Video quality", valid: true });
   });
   it("leaves a result alone when the video meets the requirement, or the result is not green or not valid", () => {
     const fine = V.checkVideo({ width: 1280, height: 720, fps: 30 });

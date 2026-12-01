@@ -489,7 +489,7 @@ body.cam .rotate{display:none!important}
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
     import { legRows, validLegs } from "./src/export/legs.js";
-    import { checkVideo, videoAction, applyVideoQuality, VIDEO_QUALITY_POLICY } from "./src/protocol/videoQuality.js";
+    import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
@@ -4056,12 +4056,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const declOk = () => dst.ath && dst.coach && !!state.assessor.trim();
       const linesOk = () => { const L = trackL(); if (isBall) return !!L && L.lineX != null && L.refX != null && Math.abs(L.refX - L.lineX) >= 0.15; if (isEndurance) return !!L && L.lineX != null; return !!L && L.startX != null && L.finishX != null && Math.abs(L.finishX - L.startX) >= 0.2; };
       let vq = checkVideo({});     // what the camera delivers (see readVideoQuality)
-      const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq, VIDEO_QUALITY_POLICY) !== "block";
+      const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq) !== "block";
       const syncDecl = () => {
         if (isRecording) return;
         btnRec.disabled = !readyOk();
         const h = document.getElementById("declHint");
-        if (h) h.textContent = readyOk() ? "" : videoAction(vq, VIDEO_QUALITY_POLICY) === "block" ? t("This phone's camera is below 1280×720 at 30 fps, so this test cannot be recorded on it.", "इस फ़ोन का कैमरा 1280×720, 30 fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।") : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
+        if (h) h.textContent = readyOk() ? "" : videoAction(vq) === "block" ? t(`This phone's camera is below 1280×720 or below ${BLOCK_BELOW_FPS} fps, so this test cannot be recorded on it.`, `इस फ़ोन का कैमरा 1280×720 से कम या ${BLOCK_BELOW_FPS} fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।`) : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
       };
       declAth.onchange = () => { dst.ath = declAth.checked; syncDecl(); };
       declCoach.onchange = () => { dst.coach = declCoach.checked; syncDecl(); };
@@ -4069,16 +4069,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       syncDecl();
       let curDecl = null;
       // The video the camera delivers (size from the track, frame rate measured from the decoded frames): 720p at 30 fps is required. Under the
-      // policy in force (src/protocol/videoQuality.js) a phone below it is warned and its results capped at amber, or blocked.
+      // rules in src/protocol/videoQuality.js: below 1280×720 or below 27 fps the recording is blocked; 27 to 29 fps is allowed and capped at amber.
       const videoText = c => `${c.width ?? "?"}×${c.height ?? "?"} · ${c.fps === null ? "? fps" : Math.round(c.fps) + " fps"}`;
       function showVideoQuality() {
         const el = document.getElementById("vidQuality"); if (!el) return;
-        const act = videoAction(vq, VIDEO_QUALITY_POLICY);
+        const act = videoAction(vq);
         el.style.color = act === "allow" ? "var(--green-fg, #137333)" : act === "warn" ? "var(--amber, #B45309)" : "var(--red, #B3261E)";
         el.textContent = !vq.known && vq.ok ? `${t("Video", "वीडियो")}: ${videoText(vq)}` :
           act === "allow" ? `✅ ${t("Video", "वीडियो")}: ${videoText(vq)}` :
-          act === "warn" ? `⚠ ${t(`Video ${videoText(vq)} is below the required 1280×720 at 30 fps. Recording is allowed; the result is rated amber.`, `वीडियो ${videoText(vq)} आवश्यक 1280×720, 30 fps से कम है। रिकॉर्डिंग हो सकती है; नतीजा एम्बर रहेगा।`)}` :
-          `⛔ ${t(`Video ${videoText(vq)} is below the required 1280×720 at 30 fps. This phone cannot record this test.`, `वीडियो ${videoText(vq)} आवश्यक 1280×720, 30 fps से कम है। यह फ़ोन यह टेस्ट रिकॉर्ड नहीं कर सकता।`)}`;
+          act === "warn" ? `⚠ ${t(`Video ${videoText(vq)} is a little below the required 30 fps. Recording is allowed; the result is rated amber.`, `वीडियो ${videoText(vq)} आवश्यक 30 fps से थोड़ा कम है। रिकॉर्डिंग हो सकती है; नतीजा एम्बर रहेगा।`)}` :
+          `⛔ ${t(`Video ${videoText(vq)} is below the required 1280×720 and 27 fps minimum. This phone cannot record this test.`, `वीडियो ${videoText(vq)} आवश्यक न्यूनतम 1280×720 और 27 fps से कम है। यह फ़ोन यह टेस्ट रिकॉर्ड नहीं कर सकता।`)}`;
         syncDecl();
       }
       // Frame rate from the decoder: the frames the video element has shown over a few seconds, not the rate asked for.
@@ -4091,7 +4091,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         setTimeout(() => {
           if (token !== captureToken) return;
           const q1 = videoEl.getVideoPlaybackQuality(), dt = (performance.now() - t0) / 1000, n = q1.totalVideoFrames - q0.totalVideoFrames;
-          if (dt > 1 && n > 0) { vq = checkVideo({ width: vq.width, height: vq.height, fps: n / dt }); showVideoQuality(); logEvent("info", "CAMERA_VIDEO", { w: vq.width, h: vq.height, fps: Math.round((vq.fps ?? 0) * 10) / 10, action: videoAction(vq, VIDEO_QUALITY_POLICY) }); }
+          if (dt > 1 && n > 0) { vq = checkVideo({ width: vq.width, height: vq.height, fps: n / dt }); showVideoQuality(); logEvent("info", "CAMERA_VIDEO", { w: vq.width, h: vq.height, fps: Math.round((vq.fps ?? 0) * 10) / 10, action: videoAction(vq) }); }
         }, 2500);
       }
 

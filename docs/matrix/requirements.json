@@ -4504,7 +4504,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): see U-VID.8, U-VID.9 and U-VID.11: the check exists and is rated per the policy flag (default warn and cap at amber, not reject). A clip below 720p or 30 fps is therefore not rejected under the default.",
+  "evidence": "SECOND-HAND (document not available): see U-VID.11: below 720p or under 27 fps is blocked; 27 to 29 fps is capped at amber. Not yet seen on a real phone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN"
   ]
@@ -9132,7 +9132,8 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The camera is asked for 1280x720; the size it delivers is read from the track, shown on the capture screen, stored with the attempt (camW, camH) and exported in the pilot CSV. Below 1280x720 (either way up) the policy applies (see U-VID.11). Tested: tests/protocol/videoQuality.test.js, tests/video_quality_page.test.js; seen in a browser with the fake camera (SPRINT-001). Not yet seen on the Narzo."
+  "evidence": "SECOND-HAND (document not available): The camera's size is read from the track, shown on the capture screen and stored with the attempt. Below 1280x720 (either way up) the recording is BLOCKED with a bilingual message (owner decision 2 Dec).",
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-VID.9",
@@ -9150,10 +9151,11 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The camera is asked for 30 fps (60 for the timed runs); the rate it delivers is measured from the frames the decoder shows over 2.5 s (fallback: the track's setting), shown on the capture screen, stored (camFps) and exported. Below 28.5 fps the policy applies (see U-VID.11). Tested: tests/protocol/videoQuality.test.js, tests/video_quality_page.test.js; seen in a browser with the fake camera (SPRINT-001). Not yet seen on the Narzo.",
+  "evidence": "SECOND-HAND (document not available): The delivered rate is measured from the decoder's frames over 2.5 s and shown, stored and exported. Under 27 fps the recording is BLOCKED; 27 to 29 fps is allowed and a green result is capped at amber with the reason; 29 and above counts as 30 (thresholds to be confirmed from the probe).",
   "see": [
    "U-PLT.5"
-  ]
+  ],
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-VID.10",
@@ -9180,13 +9182,15 @@
    "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "the policy",
+   "checkVideo",
+   "what to do",
    "applyVideoQuality",
    "video quality on the capture screen"
   ],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Built behind one constant, VIDEO_QUALITY_POLICY in src/protocol/videoQuality.js. Default warn_amber: a phone below 720p or 30 fps is told so on the capture screen, can record, and its green results are capped at amber with the reason. block: the recording cannot start. The owner decides after the device probe results (docs/ORGANISER_QUESTIONS.md). Tested by unit and page-wiring tests."
+  "evidence": "SECOND-HAND (document not available): Built as decided on 2 Dec: below 1280x720 or under 27 fps the recording is blocked with a bilingual message; 27 up to 29 fps is allowed and capped at amber; Concept Note 6.3 and 9.1 item 5 require rejection below 720p and no ruling contradicts this (C27 and C37 cover duration and size only). Tested: videoQuality unit and page-wiring tests, and Playwright against Chrome's low-quality fake camera (blocked, English and Hindi) and against a 1280x720 30 fps clip (allowed).",
+  "manual": "docs/test-evidence/E2E-001.md"
  },
  {
   "id": "U-VID.12",
