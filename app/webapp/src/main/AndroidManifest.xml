@@ -6,7 +6,11 @@
     <!-- Only for sync to the programme server. The battery, the report and the PDF work with none. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Only for a person who ticked the optional location item of the consent: the position of each recording, kept with the video. Asked at run time, never remembered. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
         android:allowBackup="false"

@@ -6740,7 +6740,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Wired 2 Dec: with the person's consent to location the phone is asked for a position when recording starts (src/integrity/position.js); the sidecar (position, accuracy, time) is kept next to the video under the same athlete, and its SHA-256 is inside the signed declaration. Tested end to end with Chrome's geolocation (e2e camera-location). The Android side (manifest permission, WebView geolocation prompt) is specified in docs/BRIDGE_SIGNING.md and not built.",
+  "evidence": "Wired 2 Dec: with the person's consent to location the phone is asked for a position when recording starts (src/integrity/position.js); the sidecar (position, accuracy, time) is kept next to the video under the same athlete, and its SHA-256 is inside the signed declaration. Tested end to end with Chrome's geolocation (e2e camera-location). The Android side (manifest permission, WebView geolocation prompt) is specified in docs/BRIDGE_SIGNING.md and not built. Android side drafted 3 Dec: ACCESS_FINE_LOCATION in the manifest, geolocation enabled, and a permission prompt in WebAppActivity that is asked per use and not remembered; not run on a phone.",
   "see": [
    "U-VID.7"
   ],
@@ -6823,12 +6823,13 @@
   "text": "The signing key is an ECDSA P-256 key held in the Android Keystore.",
   "secondHand": false,
   "code": [
-   "app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt"
+   "app/webapp/src/main/java/com/batteryfitness/webapp/KeystoreSigner.kt",
+   "app/webapp/src/main/java/com/batteryfitness/webapp/BridgeCrypto.kt"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Contract written for the native side (docs/BRIDGE_SIGNING.md: ensureSigningKey, signDeclaration, signingKeyStatus; EC P-256, StrongBox when present, non-exportable, DER signature). Not built: the Kotlin code and the key (Maushmi, started 2 Dec). The web side checks the bridge's answer and refuses a signature that does not verify.",
+  "evidence": "Drafted 3 Dec: KeystoreSigner.kt makes an EC P-256 key in the Android Keystore (SIGN, SHA-256, not exportable, StrongBox when present, TEE otherwise); BridgeCrypto.kt holds the logic and error codes (12 JVM unit tests pass); WebAppActivity exposes ensureSigningKey, signDeclaration and signingKeyStatus. NOT run on a phone: the instrumented tests (src/androidTest, compile only) must be run on the Narzo.",
   "see": [
    "U-VID.22"
   ]

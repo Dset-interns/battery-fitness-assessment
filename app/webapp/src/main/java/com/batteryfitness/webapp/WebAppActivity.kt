@@ -18,6 +18,7 @@ import android.util.Base64
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -44,6 +45,9 @@ class WebAppActivity : Activity() {
     private lateinit var web: WebView
     private var pendingCamera: PermissionRequest? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
+    // The signing key and the wrapping key of the Android Keystore (docs/BRIDGE_SIGNING.md). The logic and its tests are in BridgeCrypto.kt.
+    private val crypto = SigningBridgeLogic(KeystoreSigner(), StateKeyWrapper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +67,7 @@ class WebAppActivity : Activity() {
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
+            setGeolocationEnabled(true)                    // only used for a person who ticked the location item of the consent (the page decides)
         }
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
 
@@ -82,6 +87,21 @@ class WebAppActivity : Activity() {
                     } else {
                         pendingCamera = request
                         requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+                    }
+                }
+            }
+
+            // The page asks for the position only for a person who agreed to it. The Android permission is asked now, and the answer is not remembered
+            // (retain = false), so every recording is a fresh decision. There is no background location and no coarse fallback.
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                runOnUiThread {
+                    if (origin != "https://$HOST") { callback.invoke(origin, false, false); return@runOnUiThread }
+                    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                        callback.invoke(origin, true, false)
+                    } else {
+                        pendingGeo?.second?.invoke(pendingGeo?.first, false, false)
+                        pendingGeo = Pair(origin, callback)
+                        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOCATION)
                     }
                 }
             }
@@ -145,6 +165,14 @@ class WebAppActivity : Activity() {
 
     /** What the page can ask the phone to do. The page checks that this object exists before it uses it. */
     inner class Bridge {
+        // ---- signing and the wrapped storage key (docs/BRIDGE_SIGNING.md). Every method answers with a JSON string and never throws to the page. ----
+        @JavascriptInterface fun ensureSigningKey(): String = crypto.ensureSigningKey()
+        @JavascriptInterface fun signDeclaration(canonicalBase64: String?): String = crypto.signDeclaration(canonicalBase64)
+        @JavascriptInterface fun signingKeyStatus(): String = crypto.signingKeyStatus()
+        @JavascriptInterface fun ensureStateWrapKey(): String = crypto.ensureStateWrapKey()
+        @JavascriptInterface fun wrapDataKey(plainKeyBase64: String?): String = crypto.wrapDataKey(plainKeyBase64)
+        @JavascriptInterface fun unwrapDataKey(wrappedBase64: String?): String = crypto.unwrapDataKey(wrappedBase64)
+
         /** Opens the system print screen for the report; "Save as PDF" there makes the file. */
         @JavascriptInterface
         fun print() {
@@ -174,6 +202,12 @@ class WebAppActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code == REQ_LOCATION) {
+            val geo = pendingGeo ?: return
+            pendingGeo = null
+            geo.second.invoke(geo.first, results.firstOrNull() == PackageManager.PERMISSION_GRANTED, false)
+            return
+        }
         if (code != REQ_CAMERA) return
         val req = pendingCamera ?: return
         pendingCamera = null
@@ -212,5 +246,6 @@ class WebAppActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         const val REQ_CAMERA = 1
         const val REQ_FILE = 2
+        const val REQ_LOCATION = 3
     }
 }

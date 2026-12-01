@@ -91,6 +91,8 @@ android {
     }
     buildFeatures { buildConfig = true }
 
+    defaultConfig { testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+
     // AGP otherwise adds a block with randomly encrypted dependency metadata, which makes every build of the same source differ.
     // Leaving it out lets an evaluator rebuild a byte-identical APK (ruling C57).
     dependenciesInfo { includeInApk = false; includeInBundle = false }
@@ -98,6 +100,13 @@ android {
     // The web app is copied in at build time, so there is one copy of it in the repository.
     sourceSets.getByName("main").assets.directories.add("build/generated/web")
     androidResources { noCompress += listOf("task", "wasm", "mjs") }
+}
+
+// Test-only libraries: JUnit for the JVM tests of the bridge logic (src/test), AndroidX test for the Keystore tests that must run on a phone (src/androidTest).
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
 
 // The pose models and the runtime are committed with a SHA256SUMS file each. A build with a missing or changed file stops here, so an

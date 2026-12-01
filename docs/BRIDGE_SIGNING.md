@@ -1,5 +1,7 @@
 # Android bridge: signing and the wrapped storage key (contract for the native side)
 
+> **Status 3 Dec 2026:** the native side is **drafted** as the fallback (Maushmi had not started it): `BridgeCrypto.kt` (the logic, JSON answers and error codes, JVM-tested: 12 unit tests pass with `cd app && ./gradlew :webapp:testDebugUnitTest`), `KeystoreSigner.kt` (the P-256 signing key and the AES wrapping key in the Android Keystore), the six bridge methods and the location prompt in `WebAppActivity.kt`, and the `ACCESS_FINE_LOCATION` manifest entry. `src/androidTest/.../KeystoreSignerInstrumentedTest.kt` is a skeleton of the tests that need the real Keystore; it compiles; **it has not been run on a phone**. Run `cd app && ./gradlew :webapp:connectedDebugAndroidTest` on the Narzo, then record the output and the `hardwareBacked`/`strongBox` answers in `docs/test-evidence/KEYSTORE-001.md`. Maushmi owns review and the device run.
+
 Written 2 Dec 2026 so that the native side (Maushmi, block C step 2) and the web side (`src/integrity/signer.js`) are built against the same contract. The web side is finished and tested against a software stand-in for the Keystore. **Nothing here needs the team's release keystore or any password:** the signing key is made by the phone itself inside the Android Keystore the first time it is asked for, and never leaves it.
 
 ## Methods on `AndroidBridge` (`@JavascriptInterface`, all return a JSON string, never throw to JavaScript)
