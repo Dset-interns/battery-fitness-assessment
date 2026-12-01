@@ -1,0 +1,56 @@
+# Tunable numbers
+
+Every number below is **our own design**: the rulings, the handbook and the Concept Note do not give it. Each is a named constant in the code, with the reason in a comment. **All of them are marked "tune from pilot"**: they are first guesses that keep a result from being claimed more precise than the phone could make it, and the pilot of 5 Dec and the device runs are where they get their real values.
+
+How to read the last column: *what to look at* is the measurement that tells you whether the number is right; *how to change it* is the one place to change it (tests that pin the number must be changed with it, on purpose).
+
+## Scale references and the camera
+
+| Name | File | Value | Why this value | What to look at, and how to change it | Status |
+|---|---|---|---|---|---|
+| `CALIBRATION_MAX_AGE_MS` | `src/measure/calibration.js` | 2 h | A reference is set per station for one session; an older one means the phone or the station has probably moved. Two hours covers a session. | Do assessors lose a good reference to the clock? Count "reference is old" messages in the pilot. Change the constant. | tune from pilot |
+| (rule) reference expires on a **new session** or a **camera move** | `calibrationState` | on | Owner decision 2 Dec. A new session is `state.session.startedAt`; a reference with no session stamp counts as another session (fails closed). | Not a number. | decided |
+| `CAMERA_MOVE_MAX_FRACTION` | `src/measure/calibration.js` | 0.02 of the frame width or height | 2% is about 14 px of a 720 px frame, and about 5 cm on the wall at 2.5 m: less than a lean on the stand, more than sensor noise. Only a sideways or up-down shift is seen, not a turn or a zoom. | False alarms (a still phone flagged as moved) and misses (a moved phone not flagged). Log entry `CALIB_CAMERA_MOVED`. Change the constant. | tune from pilot |
+| `VIDEO_REQUIRED` (1280×720, 30 fps) and `MIN_FPS_MEASURED` | `src/protocol/videoQuality.js` | 720 / 1280 / 28.5 | Concept Note 6.3.4 (second-hand). Cameras never deliver exactly 30, so 28.5 (the figure the device probe uses). | The probe results per phone (`docs/` device probe). The requirement itself is not ours to tune. | tune from pilot |
+| `VIDEO_QUALITY_POLICY` | `src/protocol/videoQuality.js` | `warn_amber` | The Concept Note says reject; ruling C27 says warn and cap for short clips. Until the owner has the probe results, a phone below 720p/30 is warned and its results capped at amber. `block` stops the recording. | Which phones in the probe are below the line. Owner decides; change the constant. | **owner decision pending** |
+
+## Capture limits and the hold
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `NEAR_MAX_SHARE`, `NEAR_MAX_FLOOR_SEC` | `src/protocol/limits.js` | 10 % of the maximum, at least 5 s | C27 asks to "warn near the limit" without a number. 3 s on a 30 s clip is too little to act on; 5 s on a 17 minute run is far too little. | Do assessors act on the countdown? Change the constants. | tune from pilot |
+| `HOLD_REQUIRED.height` | `src/protocol/limits.js` | 3 s and 18 valid frames | The 10 s is the shortest clip, not the hold. The measurement reads the steadiest window of at least 6 valid frames; 3 s keeps the median on a few dozen frames even at a low frame rate. The athlete is not asked to stand still for 10 s. | Height spread against the tape in the pilot; if it is noisy, raise the seconds. Change the constant. | tune from pilot |
+
+## Timed runs
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `POSE_WINDOW_MS` | `src/measure/sprintFinish.js` | ±500 ms | Owner decision 2 Dec: the pose is read only within 0.5 s of the approximate crossing. | `pose_minus_motion_ms` in `tools/validation/sprint_check.mjs`. | decided |
+| `POSE_LEAD_MS`, `POSE_TRAIL_MS` | same | 650 ms, 650 ms | The live loop cannot know the crossing in advance, so it starts the pose when the motion centre is predicted to reach the line within 650 ms (the window plus a margin, since the motion centre runs ahead of the torso) and keeps it 650 ms after. | `pose_frames` per clip: too few means the window is too short for a slow phone. Change the constants. | tune from pilot |
+| `POSE_MIN_VISIBILITY` | same | 0.5 | A landmark below the model's own 0.5 visibility is not used for the torso. | How often `finish_source` falls back to `motion` with `no_pose`. | tune from pilot |
+| `POSE_MAX_GAP_MS` | same | 250 ms | The two pose frames that bracket the crossing may be at most this far apart: 250 ms is 1.5 m at 6 m/s, too far to trust a straight-line interpolation. | A slow phone that reads the pose every 300 ms never gives a torso time; raise it only with evidence that the error stays small. | tune from pilot |
+| `POSE_MAX_DISAGREE_MS` | same | 650 ms | A pose crossing further than this from the motion crossing is believed to be the wrong person or a bad detection. | `pose_minus_motion_ms` on real clips: the usual gap is the lead of the motion centre (about 100 to 200 ms). | tune from pilot |
+| `VERTEX_BAND` | `src/measure/motionTiming.js` | 0.03 of the course | The shuttle's turn time is the middle of the time spent within 3 % (30 cm of 10 m) of the line end. With very unequal legs (1.8 s next to 4.5 s) the method is off by up to 0.13 s; realistic legs (2 to 3.6 s) are read within 0.12 s. | Legs against a stopwatch on real runs. | tune from pilot |
+| `HANDHELD_PCT` | `src/measure/motionTiming.js` | 0.4 % of the frame width | Above this spread of the per-frame shift the phone was clearly moving and the result is amber. Moved from the page unchanged. | `camera_move_pct` in `sprint_check.mjs` on stand-mounted and hand-held clips. | tune from pilot |
+| `READY_AT_MS`, `GO_AT_MS` | `src/core/cues.js` | 1500 ms, 3500 ms | The handbook fixes no timing for "ready" and "go"; the lead-in lets the athlete lie down. | Do athletes start together with "go"? Change the constants. | tune from pilot |
+| `TIME_EPS_MS` | `src/measure/situpCounter.js` | 1e-6 ms | A frame exactly on the end of the sit-up window is inside it; this allows for the rounding of adding times. Not a tuning value; listed so it is not mistaken for one. | none | fixed |
+
+## Phone limits and the jumps
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `MIN_FPS_FOR_GREEN` | `src/measure/confidence.js` | height 5, sit-and-reach 8, jumps 30, ball 25, 30 m 25, shuttle 25, sit-ups 10, 800 m 15 fps | The frame rate at which each test can still be placed to one frame. A phone below it is capped at amber (Concept Note 8.2: confidence includes frame rate and device tier). | `fps_effective` against the error of the same attempt in the pilot CSV. Change the table. | tune from pilot |
+| `DYNAMIC_POSE_TESTS` | same | vertical and broad jump | On a CPU-only phone the pose model is too slow to follow a jump; those two are capped at amber. | `tier` and `pose_ms` in the pilot CSV. | tune from pilot |
+| `SIDE_ON_MAX_SHOULDER_RATIO`, `MIN_SIDE_ON_SHARE` | `src/measure/verticalJump.js` | 0.55; 70 % of frames | The shoulder gap divided by the shoulder-to-hip distance is about 0.8 square-on and under 0.4 side-on; 0.55 is between. | Real jump clips, side-on and not. | tune from pilot |
+| `STANDING_REACH_HOLD_MS` | same | 1000 ms | Matches the on-screen instruction ("hold 1 second"). | n/a | fixed to the instruction |
+| `STANDING_REACH_MAX_DRIFT_CM`, `STANDING_REACH_MAX_BEFORE_JUMP_MS` | same | 3 cm; 6 s | How still the reach must be, and how recent. | Real jump clips. | tune from pilot |
+
+## Not yet named constants (to do)
+
+These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:
+
+- the motion analysers' start and noise thresholds in `src/measure/motionTiming.js` (5 × the median absolute deviation, a floor of 0.0004, the shake limit of 8, the 3-frame start rule, the 8 s lap-departure window, the 1.8× lap-time spread);
+- the Height rules in `computeAttemptResultCore` (plateau window 55 % of the frames and at least 6, spread 3.5 cm for green and 5 cm to be valid, head roll 10°);
+- the sit-and-reach hold rules, the broad-jump rules and the ball tracker's blob sizes.
+
+Sit-up angles (`FLAT_TORSO_MAX_DEG` and the others in `src/measure/situpCounter.js`) come from the handbook's wording with margins for pose noise; each constant cites its handbook clause. They are tuned from the pilot footage like the rest.

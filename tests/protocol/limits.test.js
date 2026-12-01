@@ -110,3 +110,22 @@ describe("applyShortClip: the rule applied to an attempt result", () => {
   });
   it("survives a missing result", () => { expect(L.applyShortClip(null, "sit_ups", 5)).toBeNull(); });
 });
+
+describe("the still-hold is not the recording minimum (Height)", () => {
+  it("Height needs 3 s of standing and 18 valid frames, and the recording runs on to the 10 s minimum", () => {
+    expect(L.HOLD_REQUIRED.height).toEqual({ sec: 3, frames: 18 });
+    expect(L.holdProgress("height", { elapsedSec: 4, validSec: 3, validFrames: 90 })).toMatchObject({ holdMet: true, minMet: false, done: false, minSecLeft: 6 });
+    expect(L.holdProgress("height", { elapsedSec: 10, validSec: 3, validFrames: 90 })).toMatchObject({ holdMet: true, minMet: true, done: true });
+  });
+  it("does not finish on time alone: a 10 s recording with the athlete never standing correctly is not done", () => {
+    expect(L.holdProgress("height", { elapsedSec: 12, validSec: 2, validFrames: 80 })).toMatchObject({ holdMet: false, done: false, holdSecLeft: 1 });
+    expect(L.holdProgress("height", { elapsedSec: 12, validSec: 5, validFrames: 17 })).toMatchObject({ holdMet: false, done: false });
+  });
+  it("does not ask for a 10 s hold: the hold needed is shorter than the minimum recording", () => {
+    expect(L.HOLD_REQUIRED.height.sec).toBeLessThan(L.minSeconds("height"));
+  });
+  it("is null for a test with no hold, and counts the hold as not necessarily in one piece", () => {
+    expect(L.holdProgress("sit_ups", { elapsedSec: 40, validSec: 40, validFrames: 400 })).toBeNull();
+    expect(L.holdProgress("height", { elapsedSec: 20, validSec: 3, validFrames: 30 }).holdMet).toBe(true);
+  });
+});

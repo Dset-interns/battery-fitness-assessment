@@ -33,7 +33,7 @@ function topLevelFunctions(src) {
 }
 
 // Plain single-line constants the pure functions read. Listed by name so nothing with a side effect is ever evaluated.
-const CONSTS = ["handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
+const CONSTS = ["sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
 function constLines(src) {
   const out = [];
   for (const name of CONSTS) {

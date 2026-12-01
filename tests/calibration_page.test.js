@@ -11,7 +11,7 @@ beforeAll(async () => {
   const g = await moduleGlobals();
   mk = calib => loadLegacy({ ...g, t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib, cameraDistanceM: 2.5 } });
 });
-const tape = (o = {}) => ({ cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 60_000, ...o });
+const tape = (o = {}) => ({ cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 60_000, session: "none", ...o });   // "none" is the stamp when no session has been started
 
 describe("getCalib uses a stored reference only while it is fresh", () => {
   it("a fresh reference is used as it is", () => { expect(mk({ vertical_jump: tape() }).getCalib("vertical_jump", 720, 1280).cmPerPx).toBe(0.25); });
@@ -29,6 +29,36 @@ describe("getCalib uses a stored reference only while it is fresh", () => {
 
 describe("page wiring", () => {
   it("the Broad Jump offers the calibration panel, so it can be rated green", () => { expect(page).toMatch(/const supportsCalib = [^;]*test\.key === "broad_jump"/); });
-  it("an expired reference is shown as expired on the status line", () => { expect(page).toMatch(/cst === "stale" \|\| cst === "size_changed"/); });
+  it("an expired reference is shown as expired on the status line", () => { expect(page).toMatch(/cst === "stale" \|\| cst === "size_changed" \|\| cst === "other_session" \|\| cst === "moved"/); });
   it("the Broad Jump is rated green only with a reference: no reference means amber", () => { expect(page).toMatch(/confidence: \(calib && travelAgrees\) \? "GREEN" : "AMBER"/); });
+});
+
+describe("getCalib: a reference from another session, or after the phone moved, is not used", () => {
+  const mkS = (calib, session) => loadLegacy({ ...G, t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib, cameraDistanceM: 2.5, session } });
+  let G;
+  beforeAll(async () => { G = await moduleGlobals(); });
+  it("a reference stamped with the current session is used", () => { expect(mkS({ vertical_jump: tape({ session: "111" }) }, { startedAt: 111 }).getCalib("vertical_jump", 720, 1280).cmPerPx).toBe(0.25); });
+  it("a reference from the previous session is not used, although it is fresh", () => { expect(mkS({ vertical_jump: tape({ session: "111" }) }, { startedAt: 222 }).getCalib("vertical_jump", 720, 1280)).toBeNull(); });
+  it("a Height reference from the previous session falls back to the assumed distance, rated amber", () => {
+    const c = mkS({ height: tape({ session: "111" }) }, { startedAt: 222 }).getCalib("height", 720, 1280);
+    expect([c.method, c.confidence]).toEqual(["distance", "AMBER"]);
+  });
+});
+
+describe("scale references expire on a new session and when the phone moves (page wiring)", () => {
+  it("passes the session and the moved flag to the trust check, and stamps every reference it sets", () => {
+    expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: !!calibMoved\[testKey\] \}\)/);
+    expect((page.match(/stampCalib\(/g) || []).length).toBeGreaterThanOrEqual(5);      // the definition and the four places a reference is set
+    expect(page).toMatch(/c\.session = sessionStamp\(\)/);
+  });
+  it("looks for a moved camera before recording, from the picture saved with the reference", () => {
+    expect(page).toMatch(/supportsCalib && !isRecording && now - moveCheckAt > 1000[\s\S]{0,80}checkCameraMoved\(\)/);
+    expect(page).toMatch(/cameraMoved\(sprShift\(ref, cur\), cur\.w, cur\.h\)/);
+  });
+  it("tells the assessor in both languages", () => {
+    expect(page).toMatch(/The saved reference is from an earlier session/);
+    expect(page).toMatch(/पिछले सत्र का है/);
+    expect(page).toMatch(/The phone moved since the reference was set/);
+    expect(page).toMatch(/फ़ोन हिला/);
+  });
 });

@@ -39,6 +39,7 @@ await p.reload({ waitUntil: "load" }); await sleep(1200);
 await p.evaluate(() => { const e = [...document.querySelectorAll("button,[data-act]")].find(x => /start capture|कैप्चर/i.test(x.innerText || "")); if (e) e.click(); });
 await p.waitForSelector("#btnRecToggle", { timeout: 20000 });
 await sleep(7000);      // the camera starts and the pose model loads in the background
+const vqText = await p.$eval("#vidQuality", e => e.textContent).catch(() => "");
 const motionReady = await p.evaluate(() => /Motion timing ready|मोशन टाइमिंग तैयार|MOTION TIMING|मोशन टाइमिंग/.test(document.body.innerText));
 await p.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = document.getElementById(id); if (c) { c.checked = true; c.dispatchEvent(new Event("change")); } } });
 await p.evaluate(() => document.getElementById("btnRecToggle").click());
@@ -49,11 +50,12 @@ const text = await p.evaluate(() => document.body.innerText);
 const left = !(await p.$("#btnRecToggle"));
 const checks = {
   motionTimingScreenShown: motionReady,
+  videoQualityLineShown: /fps/.test(vqText),
   leftTheCaptureScreenAfterStop: left,
   resultOrReasonShown: /ATTEMPT REJECTED|No movement was seen|अस्वीकृत|हरकत नहीं/i.test(text),
   noPageErrors: errs.length === 0,
 };
 if (process.env.DUMP) console.log(text.slice(0, 900));
-console.log(JSON.stringify({ language: lang, checks, errors: errs }, null, 1));
+console.log(JSON.stringify({ language: lang, videoQualityLine: vqText, checks, errors: errs }, null, 1));
 await b.close(); server.close();
 process.exit(Object.values(checks).every(Boolean) ? 0 : 1);

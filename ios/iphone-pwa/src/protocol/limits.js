@@ -58,6 +58,29 @@ export function secondsLeft(testKey, seconds) {
   return Math.max(0, Math.ceil(hi - seconds));
 }
 
+/**
+ * The still-hold a measurement needs, which is NOT the recording minimum above. The Concept Note's 10 s is the shortest clip; the Height
+ * measurement itself reads the steadiest stretch of the clip (the plateau selector takes the most stable window of at least 6 valid frames),
+ * so the athlete has to stand correctly for `sec` seconds in total (not necessarily in one piece) with at least `frames` valid frames, and the
+ * recording then runs on to the minimum without asking the athlete to hold still any longer. Own design: 3 s and 18 frames keep the median
+ * of the plateau on a few dozen frames even at a low frame rate. To be tuned from the pilot (docs/TUNABLES.md).
+ */
+export const HOLD_REQUIRED = Object.freeze({ height: Object.freeze({ sec: 3, frames: 18 }) });
+
+/**
+ * Where a still-hold test stands, for the screen and for when to stop: the hold is met once enough valid standing time and frames have been
+ * seen; the recording is done once the hold is met AND the recording minimum has passed.
+ * @param {string} testKey
+ * @param {{elapsedSec: number, validSec: number, validFrames: number}} seen
+ * @returns {{holdMet: boolean, minMet: boolean, done: boolean, holdSecLeft: number, minSecLeft: number} | null} null for a test with no hold
+ */
+export function holdProgress(testKey, { elapsedSec, validSec, validFrames }) {
+  const h = HOLD_REQUIRED[/** @type {keyof typeof HOLD_REQUIRED} */ (testKey)];
+  if (!h) return null;
+  const holdMet = validSec >= h.sec && validFrames >= h.frames, minMet = elapsedSec >= (minSeconds(testKey) ?? 0);
+  return { holdMet, minMet, done: holdMet && minMet, holdSecLeft: Math.max(0, h.sec - validSec), minSecLeft: Math.max(0, Math.ceil((minSeconds(testKey) ?? 0) - elapsedSec)) };
+}
+
 /** The longest a recording of this test may run: the Concept Note maximum, except the endurance run (C38). */
 export function maxSeconds(testKey) {
   if (testKey === "endurance_run") return ENDURANCE_HARD_STOP_SEC;

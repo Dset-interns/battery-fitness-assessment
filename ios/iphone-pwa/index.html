@@ -486,11 +486,12 @@ body.cam .rotate{display:none!important}
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, getLog } from "./src/core/log.js";
     import { formatMinSec } from "./src/core/format.js";
-    import { calibrationState, usableCalibration } from "./src/measure/calibration.js";
+    import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
+    import { checkVideo, videoAction, applyVideoQuality, VIDEO_QUALITY_POLICY } from "./src/protocol/videoQuality.js";
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
-    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds } from "./src/protocol/limits.js";
+    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishNote } from "./src/measure/sprintFinish.js";
@@ -773,10 +774,20 @@ body.cam .rotate{display:none!important}
     // -------------------------------------------------------------------------
     // Scale Calibration Ladder (Rung 1/2 Tape/Person -> Rung 3 Athlete Height -> Rung 4 Portrait Pinhole Optics)
     // -------------------------------------------------------------------------
+    // A scale reference is only good for the session and the camera position it was set in: it is stamped with the session, and, when it was
+    // set from the live camera, with a small picture of the scene, so a later capture can see that the phone has moved (cameraMoved).
+    const sessionStamp = () => String(state.session?.startedAt ?? state.session?.date ?? "none");
+    const calibMoved = {};       // test key -> the camera was seen to move after the reference was set (cleared when it is set again)
+    function stampCalib(key, video) {
+      const c = state.calib && state.calib[key]; if (!c) return;
+      c.session = sessionStamp(); calibMoved[key] = false;
+      trackRefDrop("cal_" + key);
+      if (video && video.videoWidth) { try { trackRefSave("cal_" + key, sprGray(video)); } catch (e) { logEvent("warn", "CALIB_REF_SAVE_FAILED", { message: String(e && e.message) }); } }
+    }
     function getCalib(testKey, W, H) {
       // A reference older than two hours, set at an unknown time, or for another picture shape is not used (src/measure/calibration.js):
       // the result then falls back to the assumed-distance scale and cannot be rated green.
-      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H);
+      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H, { sessionId: sessionStamp(), moved: !!calibMoved[testKey] });
       if (u) return u;
       // For Height, fallback to Rung 4 Portrait Long-Edge Pinhole Optics:
       // Smartphone sensors have a 4:3 aspect ratio (43.27mm 35mm-eq diagonal -> 34.61mm × 25.96mm),
@@ -3809,6 +3820,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           _autoStickyCalib = null;
           if (!state.calib) state.calib = {};
           state.calib.height = calibObj;
+          stampCalib("height");
           persist();
           if (closePanel) {
             targetPanel.style.display = "none";
@@ -4007,6 +4019,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
+        <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
           <span class="eyebrow">${t("Authenticity declaration", "प्रामाणिकता घोषणा")}</span>
           <span class="small">${t("This recording is attached to the athlete's record together with the declaration below.", "यह रिकॉर्डिंग नीचे दी गई घोषणा के साथ एथलीट के रिकॉर्ड से जुड़ेगी।")}</span>
@@ -4041,18 +4054,45 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       declAth.checked = dst.ath; declCoach.checked = dst.coach;
       const declOk = () => dst.ath && dst.coach && !!state.assessor.trim();
       const linesOk = () => { const L = trackL(); if (isBall) return !!L && L.lineX != null && L.refX != null && Math.abs(L.refX - L.lineX) >= 0.15; if (isEndurance) return !!L && L.lineX != null; return !!L && L.startX != null && L.finishX != null && Math.abs(L.finishX - L.startX) >= 0.2; };
-      const readyOk = () => declOk() && (!isSprint || linesOk());
+      let vq = checkVideo({});     // what the camera delivers (see readVideoQuality)
+      const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq, VIDEO_QUALITY_POLICY) !== "block";
       const syncDecl = () => {
         if (isRecording) return;
         btnRec.disabled = !readyOk();
         const h = document.getElementById("declHint");
-        if (h) h.textContent = readyOk() ? "" : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
+        if (h) h.textContent = readyOk() ? "" : videoAction(vq, VIDEO_QUALITY_POLICY) === "block" ? t("This phone's camera is below 1280×720 at 30 fps, so this test cannot be recorded on it.", "इस फ़ोन का कैमरा 1280×720, 30 fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।") : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
       };
       declAth.onchange = () => { dst.ath = declAth.checked; syncDecl(); };
       declCoach.onchange = () => { dst.coach = declCoach.checked; syncDecl(); };
       const declName = document.getElementById("declName"); if (declName) declName.addEventListener("input", () => { state.assessor = declName.value; persist(); syncDecl(); });
       syncDecl();
       let curDecl = null;
+      // The video the camera delivers (size from the track, frame rate measured from the decoded frames): 720p at 30 fps is required. Under the
+      // policy in force (src/protocol/videoQuality.js) a phone below it is warned and its results capped at amber, or blocked.
+      const videoText = c => `${c.width ?? "?"}×${c.height ?? "?"} · ${c.fps === null ? "? fps" : Math.round(c.fps) + " fps"}`;
+      function showVideoQuality() {
+        const el = document.getElementById("vidQuality"); if (!el) return;
+        const act = videoAction(vq, VIDEO_QUALITY_POLICY);
+        el.style.color = act === "allow" ? "var(--green-fg, #137333)" : act === "warn" ? "var(--amber, #B45309)" : "var(--red, #B3261E)";
+        el.textContent = !vq.known && vq.ok ? `${t("Video", "वीडियो")}: ${videoText(vq)}` :
+          act === "allow" ? `✅ ${t("Video", "वीडियो")}: ${videoText(vq)}` :
+          act === "warn" ? `⚠ ${t(`Video ${videoText(vq)} is below the required 1280×720 at 30 fps. Recording is allowed; the result is rated amber.`, `वीडियो ${videoText(vq)} आवश्यक 1280×720, 30 fps से कम है। रिकॉर्डिंग हो सकती है; नतीजा एम्बर रहेगा।`)}` :
+          `⛔ ${t(`Video ${videoText(vq)} is below the required 1280×720 at 30 fps. This phone cannot record this test.`, `वीडियो ${videoText(vq)} आवश्यक 1280×720, 30 fps से कम है। यह फ़ोन यह टेस्ट रिकॉर्ड नहीं कर सकता।`)}`;
+        syncDecl();
+      }
+      // Frame rate from the decoder: the frames the video element has shown over a few seconds, not the rate asked for.
+      function readVideoQuality() {
+        const track = mediaStream && mediaStream.getVideoTracks()[0], st = track && track.getSettings ? track.getSettings() : {};
+        vq = checkVideo({ width: st.width || videoEl.videoWidth, height: st.height || videoEl.videoHeight, fps: st.frameRate });
+        showVideoQuality();
+        const q0 = videoEl.getVideoPlaybackQuality ? videoEl.getVideoPlaybackQuality() : null, t0 = performance.now();
+        if (!q0) return;
+        setTimeout(() => {
+          if (token !== captureToken) return;
+          const q1 = videoEl.getVideoPlaybackQuality(), dt = (performance.now() - t0) / 1000, n = q1.totalVideoFrames - q0.totalVideoFrames;
+          if (dt > 1 && n > 0) { vq = checkVideo({ width: vq.width, height: vq.height, fps: n / dt }); showVideoQuality(); logEvent("info", "CAMERA_VIDEO", { w: vq.width, h: vq.height, fps: Math.round((vq.fps ?? 0) * 10) / 10, action: videoAction(vq, VIDEO_QUALITY_POLICY) }); }
+        }, 2500);
+      }
 
       function currentCalib() {
         return frameW ? getCalib(test.key, frameW, frameH) : null;
@@ -4061,9 +4101,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function refreshCalStatus() {
         const el = document.getElementById("calStatus");
         if (!el) return;
-        const c = state.calib?.[test.key], cst = calibrationState(c, Date.now(), frameW, frameH);
-        if (c && c.cmPerPx && (cst === "stale" || cst === "size_changed")) {
-          el.innerHTML = `⚠ ${cst === "stale" ? t("The saved reference is old: set it again, or the result is rated amber", "सहेजा संदर्भ पुराना है: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा") : t("The picture changed since the reference was set: set it again", "संदर्भ तय करने के बाद तस्वीर बदली: दोबारा तय करें")}`;
+        const c = state.calib?.[test.key], cst = calibrationState(c, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
+        if (c && c.cmPerPx && (cst === "stale" || cst === "size_changed" || cst === "other_session" || cst === "moved")) {
+          const why = {
+            stale: t("The saved reference is old: set it again, or the result is rated amber", "सहेजा संदर्भ पुराना है: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा"),
+            size_changed: t("The picture changed since the reference was set: set it again", "संदर्भ तय करने के बाद तस्वीर बदली: दोबारा तय करें"),
+            other_session: t("The saved reference is from an earlier session: set it again, or the result is rated amber", "सहेजा संदर्भ पिछले सत्र का है: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा"),
+            moved: t("The phone moved since the reference was set: set it again, or the result is rated amber", "संदर्भ तय करने के बाद फ़ोन हिला: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा"),
+          }[cst];
+          el.innerHTML = `⚠ ${why}`;
           el.style.color = "var(--amber, #B45309)";
         } else if (c && c.cmPerPx) {
           el.innerHTML = `✅ ${calibLabel(c)} · ${c.cmPerPx.toFixed(4)} cm/px (GREEN)`;
@@ -4106,6 +4152,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           frameH: frameH || 1280,
           at: Date.now()
         };
+        stampCalib(test.key, videoEl);
         persist();
         cal.mode = null;
         cal.pts = [];
@@ -4235,6 +4282,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               frameH: H0,
               at: Date.now()
             };
+            stampCalib("height", videoEl);
             persist();
             cal.mode = null;
             cal.pts = [];
@@ -4263,6 +4311,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               frameH: H0,
               at: Date.now()
             };
+            stampCalib("height", videoEl);
             persist();
             cal.mode = null;
             cal.pts = [];
@@ -4469,6 +4518,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           });
           videoEl.srcObject = mediaStream;
           await videoEl.play();
+          readVideoQuality();
         } catch (err) {
           VW.capFail = (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) ? "nocam" : "denied";
           if (token === captureToken && state.route === "capture") render();
@@ -4816,6 +4866,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         hudLive.textContent = ev.reason;
       }
 
+      // Before recording, once a second: has the picture shifted against the scene saved when the reference was set? Then the reference is void.
+      let moveCheckAt = 0;
+      function checkCameraMoved() {
+        const c = state.calib?.[test.key];
+        if (!c || c.method === "distance" || calibMoved[test.key] || !videoEl.videoWidth) return;
+        const cur = sprGray(videoEl), ref = trackRefLoad("cal_" + test.key, cur.w, cur.h);
+        if (!ref) return;
+        if (cameraMoved(sprShift(ref, cur), cur.w, cur.h)) { calibMoved[test.key] = true; logEvent("info", "CALIB_CAMERA_MOVED", { test: test.key }); refreshCalStatus(); }
+      }
+
       // The torso midpoint of the athlete on the current video frame, in the reference frame's 0..1 coordinates (the same as the motion centre
       // and the lines), or null when the pose model found no usable torso. The athlete is the person nearest the motion.
       let poseFrameWarned = false;
@@ -4896,6 +4956,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             }
             schedule(); return;
           }
+          if (supportsCalib && !isRecording && now - moveCheckAt > 1000) { moveCheckAt = now; checkCameraMoved(); }
           const tsMs = Math.max(lastMpTimestampMs + 1, Math.round(now));
           lastMpTimestampMs = tsMs;
           const tFrame = meta && meta.mediaTime ? meta.mediaTime * 1000 : now;
@@ -5041,11 +5102,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
         const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
-        const attemptOut = applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier });
+        const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
         if (videoMeta && attemptOut) attemptOut.video = videoMeta;
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg) };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
         const newHistory = [...prevHistory, attemptOut];
@@ -5105,19 +5166,24 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             if (test.key === "height") {
               const isCurrentlyValid = !!(latestLiveEv && latestLiveEv.postureOk);
               if (isCurrentlyValid) validSec++;
+              // The hold the measurement needs (a few seconds standing correctly) is separate from the recording minimum (10 s): the athlete is
+              // not asked to stand still for the whole minimum, the recording just runs on to it (docs/TUNABLES.md, HOLD_REQUIRED).
+              const hp = holdProgress(test.key, { elapsedSec: captureElapsed, validSec, validFrames: validCount });
               hudTimer.textContent = isCurrentlyValid
-                ? `✅ ${validSec}s / ${test.minSec}s (${validCount} ${t("valid frames", "मान्य फ्रेम")})`
+                ? `✅ ${validSec}s / ${HOLD_REQUIRED[test.key].sec}s (${validCount} ${t("valid frames", "मान्य फ्रेम")})`
                 : `⏸ ${t("PAUSED — Adjust Distance", "रुका है — दूरी सुधारें")} (${validCount} ${t("valid", "मान्य")})`;
               if (captureElapsed >= 2) {
                 btnRec.disabled = false;
               }
-              if (!isCurrentlyValid) {
-                btnRec.textContent = `🚫 ${latestLiveEv?.liveMetric || t("Adjust position into Green Zone", "हरे ज़ोन में आएँ")} (■ ${t("Stop", "रोकें")})`;
-              } else if (validSec >= test.minSec && validCount >= 18) {
+              if (hp.done) {
                 finishRecording();
                 return;
+              } else if (!isCurrentlyValid) {
+                btnRec.textContent = `🚫 ${latestLiveEv?.liveMetric || t("Adjust position into Green Zone", "हरे ज़ोन में आएँ")} (■ ${t("Stop", "रोकें")})`;
+              } else if (hp.holdMet) {
+                btnRec.textContent = `✅ ${t("Done standing. Recording ends in", "खड़े रहना पूरा। रिकॉर्डिंग रुकेगी")} ${hp.minSecLeft}s`;
               } else {
-                btnRec.textContent = `✅ ${t("Hold still...", "स्थिर रहें...")} (${Math.max(1, test.minSec - validSec)}s)`;
+                btnRec.textContent = `✅ ${t("Hold still...", "स्थिर रहें...")} (${Math.max(1, Math.ceil(hp.holdSecLeft))}s)`;
               }
               limitWarning();
               return;

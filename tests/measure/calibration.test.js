@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { calibrationState, usableCalibration, CALIBRATION_MAX_AGE_MS } from "@src/measure/calibration.js";
+import { calibrationState, usableCalibration, cameraMoved, CALIBRATION_MAX_AGE_MS, CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
 
 const NOW = 1_800_000_000_000;
 const tape = (o = {}) => ({ cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 60_000, ...o });
@@ -39,5 +39,41 @@ describe("the reference to use", () => {
       const r = usableCalibration(tape({ at: NOW - age }), NOW, 720, 1280);
       return r === null || (age >= 0 && age <= CALIBRATION_MAX_AGE_MS);
     }), { numRuns: 200 });
+  });
+});
+
+describe("a reference expires on a new session and when the camera moves, as well as with age (owner decision 2 Dec)", () => {
+  const ctx = (o = {}) => ({ sessionId: "S1", moved: false, ...o });
+  it("a reference set in this session, with the camera where it was, is ok", () => { expect(calibrationState(tape({ session: "S1" }), NOW, 720, 1280, ctx())).toBe("ok"); });
+  it("a reference from another session is other_session, even if it is fresh", () => {
+    expect(calibrationState(tape({ session: "S0" }), NOW, 720, 1280, ctx())).toBe("other_session");
+    expect(usableCalibration(tape({ session: "S0" }), NOW, 720, 1280, ctx())).toBeNull();
+  });
+  it("a reference with no session stamp fails closed: it is other_session", () => { expect(calibrationState(tape(), NOW, 720, 1280, ctx())).toBe("other_session"); });
+  it("a camera that has moved since the reference was set voids it", () => {
+    expect(calibrationState(tape({ session: "S1" }), NOW, 720, 1280, ctx({ moved: true }))).toBe("moved");
+    expect(usableCalibration(tape({ session: "S1" }), NOW, 720, 1280, ctx({ moved: true }))).toBeNull();
+  });
+  it("age still wins first: an old reference is stale whatever the session", () => { expect(calibrationState(tape({ session: "S1", at: NOW - 3 * 3600_000 }), NOW, 720, 1280, ctx())).toBe("stale"); });
+  it("without a context the older rules apply unchanged", () => { expect(calibrationState(tape(), NOW, 720, 1280)).toBe("ok"); });
+  it("the assumed distance is still only assumed, in any session", () => { expect(calibrationState(tape({ method: "distance", session: "S0" }), NOW, 720, 1280, ctx())).toBe("assumed"); });
+});
+
+describe("cameraMoved", () => {
+  const W = 256, H = 144;
+  it("is false for no shift, a missing measurement, or a shift under the limit", () => {
+    expect(cameraMoved({ x: 0, y: 0, okx: false, oky: false }, W, H)).toBe(false);
+    expect(cameraMoved(null, W, H)).toBe(false);
+    expect(cameraMoved({ x: W * CAMERA_MOVE_MAX_FRACTION * 0.9, y: 0, okx: true, oky: false }, W, H)).toBe(false);
+  });
+  it("is true for a sideways or an up-down shift over the limit, in either direction", () => {
+    expect(cameraMoved({ x: W * CAMERA_MOVE_MAX_FRACTION * 1.2, y: 0, okx: true, oky: false }, W, H)).toBe(true);
+    expect(cameraMoved({ x: -W * CAMERA_MOVE_MAX_FRACTION * 1.2, y: 0, okx: true, oky: false }, W, H)).toBe(true);
+    expect(cameraMoved({ x: 0, y: H * CAMERA_MOVE_MAX_FRACTION * 1.2, okx: false, oky: true }, W, H)).toBe(true);
+  });
+  it("ignores an axis that was not measured, however large its value", () => { expect(cameraMoved({ x: 99, y: 99, okx: false, oky: false }, W, H)).toBe(false); });
+  it("is a symmetric function of the sign of the shift (property)", () => {
+    fc.assert(fc.property(fc.double({ min: -50, max: 50, noNaN: true }), fc.double({ min: -30, max: 30, noNaN: true }), (x, y) =>
+      cameraMoved({ x, y, okx: true, oky: true }, W, H) === cameraMoved({ x: -x, y: -y, okx: true, oky: true }, W, H)), { numRuns: 100 });
   });
 });

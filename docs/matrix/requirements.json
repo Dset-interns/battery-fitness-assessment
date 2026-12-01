@@ -4242,12 +4242,14 @@
   "text": "Video is 720p, 30 fps, MP4 (H.264); below that is rejected",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4671",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/src/protocol/videoQuality.js"
   ],
-  "tests": [],
+  "tests": [
+   "the policy",
+   "applyVideoQuality"
+  ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: section 6.3 per the map and the project owner's checklist. The page asks for 1280x720 at 30 fps (60 for sprints) and prefers MP4 H.264, falling back to WebM; nothing rejects a clip below 720p or 30 fps; no test.",
+  "evidence": "SECOND-HAND (document not available): see U-VID.8, U-VID.9 and U-VID.11: the check exists and is rated per the policy flag (default warn and cap at amber, not reject). A clip below 720p or 30 fps is therefore not rejected under the default.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN"
   ]
@@ -8583,11 +8585,15 @@
   "text": "Video is recorded at 720p (1280x720).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4620"
+   "ios/iphone-pwa/src/protocol/videoQuality.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "checkVideo",
+   "video quality on the capture screen"
+  ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): The camera is asked for 1280x720 ideal; the delivered resolution is not read back or enforced; built, no test yet."
+  "evidence": "SECOND-HAND (document not available): The camera is asked for 1280x720; the size it delivers is read from the track, shown on the capture screen, stored with the attempt (camW, camH) and exported in the pilot CSV. Below 1280x720 (either way up) the policy applies (see U-VID.11). Tested: tests/protocol/videoQuality.test.js, tests/video_quality_page.test.js; seen in a browser with the fake camera (SPRINT-001). Not yet seen on the Narzo."
  },
  {
   "id": "U-VID.9",
@@ -8596,11 +8602,15 @@
   "text": "Video is recorded at 30 fps.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4620"
+   "ios/iphone-pwa/src/protocol/videoQuality.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "checkVideo",
+   "video quality on the capture screen"
+  ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): 30 fps ideal (60 for the 30 m run, shuttle and ball); the delivered rate is recorded in attempt.meta only after the fact; built, no test yet.",
+  "evidence": "SECOND-HAND (document not available): The camera is asked for 30 fps (60 for the timed runs); the rate it delivers is measured from the frames the decoder shows over 2.5 s (fallback: the track's setting), shown on the capture screen, stored (camFps) and exported. Below 28.5 fps the policy applies (see U-VID.11). Tested: tests/protocol/videoQuality.test.js, tests/video_quality_page.test.js; seen in a browser with the fake camera (SPRINT-001). Not yet seen on the Narzo.",
   "see": [
    "U-PLT.5"
   ]
@@ -8625,11 +8635,16 @@
   "text": "A clip below 720p or 30 fps is rejected.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5128"
+   "ios/iphone-pwa/src/protocol/videoQuality.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
-  "evidence": "SECOND-HAND (document not available): No resolution or frame-rate gate exists; a low-quality stream is recorded and analysed (only fps is noted in attempt.meta)."
+  "tests": [
+   "the policy",
+   "applyVideoQuality",
+   "video quality on the capture screen"
+  ],
+  "status": "Partly",
+  "evidence": "SECOND-HAND (document not available): Built behind one constant, VIDEO_QUALITY_POLICY in src/protocol/videoQuality.js. Default warn_amber: a phone below 720p or 30 fps is told so on the capture screen, can record, and its green results are capped at amber with the reason. block: the recording cannot start. The owner decides after the device probe results (docs/ORGANISER_QUESTIONS.md). Tested by unit and page-wiring tests."
  },
  {
   "id": "U-VID.12",
@@ -9913,20 +9928,16 @@
   "text": "Height and broad jump are rated green only with a valid, fresh scale reference; a stale reference expires.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/calibration.js",
-   "ios/iphone-pwa/index.html:770",
-   "ios/iphone-pwa/index.html:3938"
+   "ios/iphone-pwa/src/measure/calibration.js"
   ],
   "tests": [
-   "a fresh tape reference at the same size is ok",
-   "a reference exactly at the maximum age is still ok; one millisecond older is stale",
-   "a reference with no time is stale: an unknown age fails closed",
-   "a stale Height reference falls back to the assumed camera distance, which is not a measured reference",
-   "the Broad Jump takes a fresh reference",
-   "the Broad Jump is rated green only with a reference: no reference means amber"
+   "when a reference may be trusted",
+   "a reference expires on a new session and when the camera moves",
+   "cameraMoved",
+   "getCalib: a reference from another session, or after the phone moved, is not used"
   ],
   "status": "Done",
-  "evidence": "A stored reference older than two hours, with no time, from the future, or for another picture shape is ignored; Height then uses the assumed camera distance (amber) and the Broad Jump has no scale (amber, from the athlete's height). The two-hour limit is an own design value to be tuned with the pilot. The Broad Jump now offers the calibration panel (a tape laid along the jump), so it can be green; this has not been tried on a real jump.",
+  "evidence": "A stored reference older than two hours, with no time, from the future, for another picture shape, from another session (or with no session recorded), or after the phone was seen to move, is not used: the result falls back to the assumed-distance scale (Height) or has no scale (jumps) and is rated amber. Owner decision 2 Dec: expire on a new session or a camera move as well as age. The move check compares the live picture with a small picture saved when the reference was set (a shift over 2% of the frame, own design); a reference set from an uploaded photo has no such picture, so only age and session apply to it. Tests: tests/measure/calibration.test.js, tests/calibration_page.test.js.",
   "see": []
  },
  {
@@ -9942,9 +9953,29 @@
    "an expired reference is shown as expired on the status line"
   ],
   "status": "Partly",
-  "evidence": "The status line shows 'the saved reference is old: set it again' in English and Hindi (wording tested in the page source); not seen on a screen with an expired reference.",
+  "evidence": "The status line says, in English and Hindi, that the saved reference is old, is from an earlier session, was set for another picture shape or that the phone moved (the Hindi wording needs a native-speaker check). Page wiring tested; shown in a browser only for the age case so far.",
   "see": [
    "S-CALIB.1"
+  ]
+ },
+ {
+  "id": "S-HOLD.1",
+  "source": "Owner review 2 Dec",
+  "clause": "Height capture",
+  "text": "The Height recording minimum (10 s) is separate from the still-hold the measurement needs; the athlete is not asked to stand still for the whole minimum.",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "the still-hold is not the recording minimum",
+   "Height capture loop"
+  ],
+  "status": "Done",
+  "evidence": "HOLD_REQUIRED.height = 3 s of correct standing (not necessarily in one piece) and 18 valid frames; the recording then runs on to the 10 s minimum and stops. The measurement reads the steadiest window of at least 6 valid frames (the plateau selector), so a longer hold adds nothing it uses. The numbers are own design, to be tuned from the pilot. Unit and page-wiring tests; not seen with a person on the phone.",
+  "see": [
+   "R-C51"
   ]
  }
 ]
