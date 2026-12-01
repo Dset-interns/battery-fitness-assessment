@@ -79,3 +79,6 @@ ios/webapp/Info.plist
 # Node tooling
 node_modules/
 coverage/
+
+# Backend test environment (npm run backend:setup)
+backend/.venv/

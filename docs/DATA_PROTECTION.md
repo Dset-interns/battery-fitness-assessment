@@ -46,20 +46,25 @@ The pseudonym secret is configuration, kept out of the analytics environment, an
 ## Draft consent wording (for review)
 
 This is what the app shows today. It was written from the rulings only. **It must be reviewed by whoever owns SAI's data-protection
-terms before use**, in particular the retention wording, the claim of de-identification before sharing (the gateway is built but
-has not been audited), and the statement that video is not uploaded (the optional upload contradicts it if it is switched on).
+terms before use**, in particular the retention wording and the statement about the server's separation of identified and de-identified data (the gateway is built
+but has not been audited). The wording is version 2 (1 Dec 2026): it now says video stays on the phone unless the assessor chooses to upload it,
+and an optional location item was added.
 
 The athlete, or a parent or guardian for an athlete under 18, agrees to each of the first three statements (required) and may
-agree to the fourth:
+agree to the fourth and fifth:
 
 1. *[Name] may take part in the SAI Battery Fitness Assessment (ten physical fitness tests) and the results may be recorded.*
-2. *Each test attempt is recorded on video, and the weight display is photographed, on the assessor's phone. The video is analysed
-   on that phone and kept there for audit for the period set by SAI's service level agreement. It is not uploaded to any commercial
-   cloud service.*
-3. *Name, age, gender, school, programme ID and test results may be shared with SAI and NeGD for the programme through its secure sync
-   after de-identification, and with the athlete, guardian and school.*
+2. *Each test attempt is recorded on video on the assessor's phone, and the weight display may be photographed. The video is analysed on that
+   phone and kept there for audit for the period set by SAI's service level agreement. It stays on that phone unless the assessor chooses to
+   upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.*
+3. *Name, age, gender, school, programme ID, test results and this signed consent may be sent to the programme's secure server (SAI and NeGD).
+   There the identifying details are kept apart from the de-identified data used for analysis. Results may also be shared with the athlete,
+   guardian and school.*
 4. *Optional: the heights of the biological mother and father may be recorded, only as an indicative input for estimating expected adult
    height. If this is not ticked, any parental height already entered is removed.*
+5. *Optional: the phone's location (GPS) at the time of each test recording may be saved with the video, to show where the test was done. It is
+   kept with the video on the assessor's phone for the same audit period, and goes to SAI and NeGD only if the video is uploaded. If this is
+   not ticked, or the location is not available, the test goes on and the record says that no location was saved.*
 
 *Consent can be withdrawn at any time by telling the assessor or the school. Data is handled under SAI's data-protection procedures.*
 

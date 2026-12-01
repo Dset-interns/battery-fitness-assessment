@@ -206,3 +206,14 @@ def test_same_person_on_two_phones_combines_attempts_in_the_export(client):
     assert client.get("/v1/stats", headers=EXP).json()["deidentified_subjects"] == 1    # still held under the other phone
     client.delete(f"/v1/athletes/{uids[1]}", headers=ADM)
     assert client.get("/v1/stats", headers=EXP).json()["deidentified_subjects"] == 0
+
+
+def test_location_consent_is_optional_and_stored_as_given(client):
+    """Consent wording v2: the location item is optional. Without it the athlete is still accepted, and what was ticked is what is stored."""
+    yes = athlete(local_id="1", name="A One", cons=consent(location=True, signer="A One"))
+    no = athlete(local_id="2", name="B Two", cons=consent(signer="B Two", at="2026-11-09T10:01:00Z"))
+    body = client.post("/v1/sync", headers=DEV, json=batch([yes, no])).json()
+    assert body["accepted_athletes"] == 2 and body["rejected"] == []
+    stored = {k: client.get(f"/v1/athletes/{uid}", headers=ADM).json()["consents"][0]["location"]
+              for k, uid in body["athlete_uids"].items()}
+    assert stored == {"1": True, "2": False}

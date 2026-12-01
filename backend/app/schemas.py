@@ -14,9 +14,10 @@ Confidence = Literal["GREEN", "AMBER", "RED"]
 
 class ConsentItems(BaseModel):
     assess: bool = Field(description="Taking part in the assessment and recording the results")
-    video: bool = Field(description="Video and photo kept on the assessor's phone for audit, not uploaded to a commercial cloud")
-    data: bool = Field(description="Sharing de-identified results with SAI and NeGD, and with the athlete, guardian and school")
+    video: bool = Field(description="Video (and, if taken, the weight photo) kept on the assessor's phone for audit; uploaded to the SAI or NeGD servers only if the assessor chooses; never sent to a commercial cloud")
+    data: bool = Field(description="Sending the identifying details and results to the programme's secure server, kept apart from the de-identified data used for analysis, and sharing results with the athlete, guardian and school")
     parent_height: bool = Field(False, description="Optional: parental height recorded")
+    location: bool = Field(False, description="Optional: the phone's location (GPS) saved with each video; consent wording version 2")
 
 
 class ConsentIn(BaseModel):

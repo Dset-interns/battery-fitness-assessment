@@ -78,6 +78,7 @@ class Consent(Base):
     item_video: Mapped[bool] = mapped_column(Boolean)
     item_data: Mapped[bool] = mapped_column(Boolean)
     item_parent_height: Mapped[bool] = mapped_column(Boolean, default=False)
+    item_location: Mapped[bool] = mapped_column(Boolean, default=False)   # optional; consent wording v2
     assessor: Mapped[str] = mapped_column(String(120), default="")
     signature_png: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     received_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

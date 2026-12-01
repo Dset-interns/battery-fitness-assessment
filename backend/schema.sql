@@ -110,6 +110,7 @@ CREATE TABLE consents (
 	item_video BOOLEAN NOT NULL, 
 	item_data BOOLEAN NOT NULL, 
 	item_parent_height BOOLEAN NOT NULL, 
+	item_location BOOLEAN NOT NULL, 
 	assessor VARCHAR(120) NOT NULL, 
 	signature_png BYTEA, 
 	received_at TIMESTAMP WITH TIME ZONE NOT NULL, 

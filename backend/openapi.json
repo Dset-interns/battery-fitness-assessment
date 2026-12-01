@@ -880,17 +880,23 @@
           "video": {
             "type": "boolean",
             "title": "Video",
-            "description": "Video and photo kept on the assessor's phone for audit, not uploaded to a commercial cloud"
+            "description": "Video (and, if taken, the weight photo) kept on the assessor's phone for audit; uploaded to the SAI or NeGD servers only if the assessor chooses; never sent to a commercial cloud"
           },
           "data": {
             "type": "boolean",
             "title": "Data",
-            "description": "Sharing de-identified results with SAI and NeGD, and with the athlete, guardian and school"
+            "description": "Sending the identifying details and results to the programme's secure server, kept apart from the de-identified data used for analysis, and sharing results with the athlete, guardian and school"
           },
           "parent_height": {
             "type": "boolean",
             "title": "Parent Height",
             "description": "Optional: parental height recorded",
+            "default": false
+          },
+          "location": {
+            "type": "boolean",
+            "title": "Location",
+            "description": "Optional: the phone's location (GPS) saved with each video; consent wording version 2",
             "default": false
           }
         },

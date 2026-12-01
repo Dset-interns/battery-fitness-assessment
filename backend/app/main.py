@@ -146,7 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if s.scalar(select(Consent.id).where(Consent.athlete_uid == uid, Consent.signed_at == c.signed_at)) is None:
                 s.add(Consent(athlete_uid=uid, version=c.version, signed_at=c.signed_at, signer_name=c.signer_name,
                               relationship_=c.relationship, minor=c.minor, item_assess=c.items.assess,
-                              item_video=c.items.video, item_data=c.items.data, item_parent_height=c.items.parent_height,
+                              item_video=c.items.video, item_data=c.items.data, item_parent_height=c.items.parent_height, item_location=c.items.location,
                               assessor=c.assessor, signature_png=sig))
             d = deidentify_subject(pseud, a, c.items)
             sub = s.get(DeidSubject, pseud)
@@ -302,7 +302,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"uid": a.uid, "pseudonym": a.pseudonym, "name": a.name, "age_years": a.age_years, "gender": a.gender, "school": a.school,
                 "id_type": a.id_type, "assessment_date": a.assessment_date.isoformat(),
                 "consents": [{"signed_at": c.signed_at.isoformat(), "signer_name": c.signer_name, "relationship": c.relationship_, "minor": c.minor,
-                              "assess": c.item_assess, "video": c.item_video, "data": c.item_data, "parent_height": c.item_parent_height,
+                              "assess": c.item_assess, "video": c.item_video, "data": c.item_data, "parent_height": c.item_parent_height, "location": c.item_location,
                               "has_signature": bool(c.signature_png)} for c in cons],
                 "media": [{"key": m.key, "kind": m.kind, "size_bytes": m.size_bytes, "retain_until": m.retain_until.isoformat() if m.retain_until else None} for m in media]}
 
