@@ -1,0 +1,57 @@
+// Test fixture: every test gets a network guard and a page-error collector.
+//  - Any request whose host is not localhost or 127.0.0.1 is aborted AND recorded; the test fails if one was attempted.
+//  - `pageerror` and `console.error` (other than 404s) are recorded; the test fails if there are any.
+//  - A same-origin request that failed (for example while the context is offline) is recorded; the test fails if there is one.
+//  - window.print is replaced before the page runs, so no print dialog opens. Calls are counted in window.__printCalls.
+import { test as base, expect } from "@playwright/test";
+
+/** @param {string} url */
+export function isLocalUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "data:" || u.protocol === "blob:" || u.protocol === "about:") return true;
+    return u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  } catch { return false; }
+}
+
+/**
+ * @typedef {object} Watch
+ * @property {string[]} external  requests to a host that is not local (all were blocked)
+ * @property {string[]} errors    page errors and console errors
+ * @property {string[]} failed    same-origin requests that failed
+ * @property {RegExp[]} tolerate   entries of `failed` and `errors` that match one of these are not counted (a test says why where it adds one)
+ */
+
+/** @typedef {import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions & {watch: Watch}} TestArgs */
+/** @typedef {import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions} WorkerArgs */
+
+// (the fixture is passed untyped to extend() and the result is given its real type, so that `watch` is known in the tests)
+export const test = /** @type {import("@playwright/test").TestType<TestArgs, WorkerArgs>} */ (base.extend(/** @type {any} */ ({
+  watch: [async (/** @type {{context: import("@playwright/test").BrowserContext, page: import("@playwright/test").Page}} */ { context, page }, /** @type {(w: Watch) => Promise<void>} */ use) => {
+    /** @type {Watch} */
+    const w = { external: [], errors: [], failed: [], tolerate: [] };
+    /** @param {import("@playwright/test").Request} r  (the same request is seen by the route and by the event; it is listed once) */
+    const note = r => { const e = `${r.method()} ${r.url()}`; if (!isLocalUrl(r.url()) && !w.external.includes(e)) w.external.push(e); };
+    await context.route("**/*", route => {
+      if (isLocalUrl(route.request().url())) return route.continue();
+      note(route.request());
+      return route.abort("blockedbyclient");
+    });
+    context.on("request", note);
+    context.on("requestfailed", r => { if (isLocalUrl(r.url())) w.failed.push(`${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`); });
+    page.on("pageerror", e => w.errors.push("pageerror: " + e.message));
+    page.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) w.errors.push(`console.error: ${m.text().slice(0, 200)} [${m.location().url}]`); });
+    await page.addInitScript(() => {
+      /** @type {any} */ (window).__printCalls = 0;
+      window.print = () => { /** @type {any} */ (window).__printCalls++; };
+    });
+    await use(w);
+    expect.soft(w.external, "the app must not try to reach any host but localhost").toEqual([]);
+    /** @param {string[]} list */
+    const counted = list => list.filter(x => !w.tolerate.some(re => re.test(x)));
+    expect.soft(counted(w.errors), "no page errors and no console errors (404s aside)").toEqual([]);
+    expect.soft(counted(w.failed), "no same-origin request may fail").toEqual([]);
+  }, { auto: true }],
+})));
+
+export { expect };

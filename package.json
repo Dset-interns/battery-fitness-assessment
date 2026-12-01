@@ -8,10 +8,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "lint": "eslint ios/iphone-pwa/src",
+    "lint": "eslint ios/iphone-pwa/src tests tools e2e",
     "build-info": "node tools/version/make_build_info.mjs",
     "matrix": "node tools/matrix/matrix.mjs render",
     "matrix:check": "node tools/matrix/matrix.mjs check",
+    "matrix:report": "node tools/matrix/matrix.mjs report",
     "models:manifest": "node tools/models/make_manifest.mjs",
     "evidence:offline": "node tools/evidence/offline_check.mjs",
     "backend:setup": "python3 -m venv backend/.venv && backend/.venv/bin/python -m pip install -q -r backend/requirements-dev.txt",
@@ -21,14 +22,25 @@
     "evidence:csv": "node tools/evidence/csv_export_check.mjs",
     "evidence:limits": "node tools/evidence/limits_check.mjs",
     "evidence:sprint": "node tools/evidence/sprint_flow_check.mjs",
-    "evidence:legs": "node tools/evidence/report_legs_check.mjs"
+    "evidence:legs": "node tools/evidence/report_legs_check.mjs",
+    "types": "tsc -p tsconfig.json",
+    "coverage:gate": "vitest run --coverage --coverage.reporter=text-summary",
+    "e2e": "playwright test -c e2e/playwright.config.mjs",
+    "verify:all": "npm run verify && npm run e2e",
+    "smoke:adb": "bash tools/adb/smoke.sh",
+    "hygiene": "node tools/release/hygiene.mjs",
+    "backend:ready": "test -x backend/.venv/bin/python || npm run backend:setup",
+    "verify": "npm run lint && npm run types && npm run coverage:gate && npm run hygiene && npm run matrix:check && npm run backend:ready && npm run backend:test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
     "@vitest/coverage-v8": "4.1.12",
     "eslint": "9.39.5",
     "fast-check": "4.11.0",
     "globals": "17.14.0",
     "puppeteer-core": "24.43.1",
+    "typescript": "7.0.2",
     "vitest": "4.1.12"
   }
 }
