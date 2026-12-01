@@ -55,13 +55,14 @@
    "ios/iphone-pwa/index.html:3332",
    "ios/iphone-pwa/index.html:3361",
    "ios/iphone-pwa/index.html:3443",
-   "ios/iphone-pwa/src/measure/situps.js:16"
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:121"
   ],
   "tests": [
    "30 m run (sprintAnalyze) on a runner with a known time",
    "4 x 10 m shuttle (shuttleAnalyze)",
    "800 m run (enduranceAnalyze), one line, laps counted by crossings",
-   "counts 22 clean reps and stops at 45 s",
+   "counts 22 reps of the 2.0 s set in the 45 s window, rated green",
    "Sit and Reach 2 s hold (sitReachBestHold)"
   ],
   "status": "Partly",
@@ -597,20 +598,19 @@
   "text": "Each test's accuracy must be confirmed against offline data; sit-up counting accuracy is defined by proper posture and angle detection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:7",
-   "ios/iphone-pwa/src/measure/situps.js:16",
-   "ios/iphone-pwa/src/measure/situps.js:136",
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
    "ios/iphone-pwa/src/protocol/targets.js",
    "docs/VALIDATION.md"
   ],
   "tests": [
-   "counts nothing, and flags every rep, when the knees stay straight",
-   "flags a partial curl",
-   "the live and the final count agree on clean sets",
+   "counts every rep with the knees straight (150 degrees), rated amber",
+   "2b: a partial curl is a foul",
+   "the count after each frame is the count the final score reaches, for any prefix",
    "sit-up counts must agree with the expert count at least 95% of the time"
   ],
   "status": "Partly",
-  "evidence": "Sit-up posture and knee-angle gating and counting are built and tested on synthetic landmarks; the accuracy targets are encoded and tested. No test has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done).",
+  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
   "see": [
    "R-C16",
    "R-C53",
@@ -2428,12 +2428,11 @@
   "text": "The athlete lies on the back with the knees bent and the feet on the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:30",
-   "ios/iphone-pwa/src/measure/situps.js:59",
-   "ios/iphone-pwa/src/measure/situps.js:166"
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:23"
   ],
   "tests": [
-   "counts nothing when the athlete never lies flat",
+   "never lying flat: nothing counts and the reason names the angle",
    "asks for a side view when the leg points are not visible"
   ],
   "status": "Partly",
@@ -2459,16 +2458,18 @@
   "text": "The angle at the knees is less than 90 degrees.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:7",
-   "ios/iphone-pwa/src/measure/situps.js:49",
-   "ios/iphone-pwa/src/measure/situps.js:153"
+   "ios/iphone-pwa/src/measure/situpCounter.js:21",
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:213"
   ],
   "tests": [
-   "rejects straight knees at the setup, rated red",
-   "counts nothing, and flags every rep, when the knees stay straight"
+   "counts every rep with the knees straight (150 degrees), rated amber",
+   "90 degrees is green; 91 is amber",
+   "the knee angle is checked at the start of the set as well",
+   "lying flat, legs straight"
   ],
-  "status": "Partly",
-  "evidence": "The limit is 100 degrees (SITUP_KNEE_MAX), so 90 to 100 degrees passes; the tests use 150 degrees only."
+  "status": "Done",
+  "evidence": "A knee angle over 90 degrees is flagged amber with the measured angle (owner answer of 30 Nov) and never cancels a rep; 90 degrees is green. The set's angle is the largest of the start angle and each rep's 85th percentile on the smoothed angle."
  },
  {
   "id": "K-9.5",
@@ -2477,11 +2478,11 @@
   "text": "The athlete puts the hands on the back of the neck with the fingers clasped and the elbows squarely on the mat, floor or turf.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:55",
-   "ios/iphone-pwa/src/measure/situps.js:256"
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "flags hands off the neck"
+   "2a: hands off the neck on every rep counts nothing and says why"
   ],
   "status": "Partly",
   "evidence": "A hand-near-ear proxy is tested; clasped fingers and elbows on the floor at the start are not seen.",
@@ -2510,14 +2511,11 @@
   "text": "The athlete tightens the abdominal muscles and brings the head and elbows forward as he/she curls up, finally touching the elbows to the knees; this is one sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:122",
-   "ios/iphone-pwa/src/measure/situps.js:124",
-   "ios/iphone-pwa/src/measure/situps.js:263",
-   "ios/iphone-pwa/src/measure/situps.js:266"
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "flags a partial curl",
-   "flags elbows that never reach the knees"
+   "2b: a partial curl is a foul",
+   "2b: elbows that never reach the knees are a foul"
   ],
   "status": "Done",
   "evidence": "A rep needs a curl of at least 24 degrees from flat and the elbow within 0.68 thigh lengths of the knee; shown on synthetic sets."
@@ -2529,15 +2527,15 @@
   "text": "The athlete returns to the starting position with the elbows on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:59",
-   "ios/iphone-pwa/src/measure/situps.js:239",
-   "ios/iphone-pwa/src/measure/situps.js:270"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "counts nothing when the athlete never lies flat"
+   "2c: elbows still raised when the torso is flat again is a foul",
+   "never lying flat: nothing counts and the reason names the angle"
   ],
-  "status": "Partly",
-  "evidence": "Returning flat (torso 28 degrees or less) is tested; the elbow-height check has no test.",
+  "status": "Done",
+  "evidence": "A rep ends only when the torso is flat again (28 degrees or less, hip 104 or more); the elbow must also be back near its flat height (rule 2c), else the rep is fouled; a set that never lies flat counts nothing.",
   "see": [
    "K-9.14"
   ]
@@ -2549,15 +2547,22 @@
   "text": "The timer gives the signal 'ready-go'; the sit-up performance starts on 'go' and the watch starts with 'go'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:105",
-   "ios/iphone-pwa/src/measure/situps.js:137"
+   "ios/iphone-pwa/index.html:4955",
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/core/cues.js"
   ],
-  "tests": [],
+  "tests": [
+   "counts nothing from reps done before 'go'",
+   "ignores a rep that began before 'go'",
+   "plays the beeps at the scheduled times and says the word in English",
+   "starts the 'ready' and 'go' cues from the Start tap, and counts only from the frame at 'go'"
+  ],
   "status": "Partly",
-  "evidence": "The app gives no signal; the 45 s count window starts at the first valid frame, not at 'go'.",
+  "evidence": "The app gives the 'ready' and 'go' signals (beeps and the word, English or Hindi) and counts only frames from 'go'; a rep begun before 'go' is ignored (tested; browser check SITUPS-001). Not Done: the sound has been recorded as calls in a browser, not yet heard on a phone.",
   "see": [
    "K-9.10"
-  ]
+  ],
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "K-9.10",
@@ -2566,19 +2571,22 @@
   "text": "Performance is stopped on the word 'stop'; the watch stops with 'stop'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:107",
-   "ios/iphone-pwa/src/measure/situps.js:205",
-   "ios/iphone-pwa/index.html:5182"
+   "ios/iphone-pwa/index.html:4945",
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/core/cues.js"
   ],
   "tests": [
-   "counts only the first 45 s even when the recording runs to 60 s",
-   "the live counter stops at the same window"
+   "emits one time_up at the first frame after the window and counts nothing afterwards",
+   "a rep still in progress at the stop does not count",
+   "sounds 'stop' and finishes the recording when the counter reports that time is up",
+   "counts only the first 45 s even when the recording runs to 60 s"
   ],
   "status": "Partly",
-  "evidence": "Counting stops 45 s after the first valid frame (tested); the app does not hear a spoken 'stop'.",
+  "evidence": "The set stops by itself at the end of the window with a 'stop' cue (45.07 s after 'go' in SITUPS-001) and the score is made; reps in progress at the stop are not counted (tested). Not Done: the sound has not yet been heard on a phone.",
   "see": [
    "K-9.9"
-  ]
+  ],
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "K-9.11",
@@ -2588,17 +2596,16 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:55",
-   "ios/iphone-pwa/index.html:2929",
-   "ios/iphone-pwa/src/measure/situps.js:136"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121"
   ],
   "tests": [
    "a 45 s window (KHOJ) scores 22 reps of the 2.0 s set",
    "counts only the first 45 s even when the recording runs to 60 s",
-   "the live counter defaults to 45 s",
+   "emits one time_up at the first frame after the window and counts nothing afterwards",
    "KHOJ_2026: no rule depends on age"
   ],
   "status": "Done",
-  "evidence": "The window is 45 s for every age under the active KHOJ profile; start-point caveat in K-9.9.",
+  "evidence": "The window is 45 s for every age under the active KHOJ profile, counted from 'go'; a rep that finishes inside the window counts, one in progress at the end does not; the window ends on the frame clock even when no pose is found (tested).",
   "see": [
    "K-9.9"
   ]
@@ -2624,12 +2631,11 @@
   "text": "Rule 2a: no sit-up is counted if the fingers are not kept clasped behind the neck.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:55",
-   "ios/iphone-pwa/src/measure/situps.js:256",
-   "ios/iphone-pwa/src/measure/situps.js:121"
+   "ios/iphone-pwa/src/measure/situps.js:17",
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "flags hands off the neck",
+   "2a: hands off the neck on every rep counts nothing and says why",
    "rejects hands off the neck on every rep (rule 2a)"
   ],
   "status": "Partly",
@@ -2645,14 +2651,14 @@
   "text": "Rule 2c: no sit-up is counted if the athlete does not return to the starting position with the elbows flat on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:239",
-   "ios/iphone-pwa/src/measure/situps.js:270"
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "counts nothing when the athlete never lies flat"
+   "2c: elbows still raised when the torso is flat again is a foul",
+   "never lying flat: nothing counts and the reason names the angle"
   ],
-  "status": "Partly",
-  "evidence": "Return to flat is tested; the elbow-height foul has no test.",
+  "status": "Done",
+  "evidence": "Rule 2c: a rep is fouled when the elbow is still more than 0.55 torso lengths above its flat height as the torso comes back flat; a set that never lies flat counts nothing.",
   "see": [
    "K-9.8"
   ]
@@ -2664,14 +2670,17 @@
   "text": "Rule 2b: no sit-up is counted if the athlete does not bring both elbows forward in starting to sit up without pushing off the floor with the elbow.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:226",
-   "ios/iphone-pwa/src/measure/situps.js:260"
+   "ios/iphone-pwa/src/measure/situpCounter.js:180",
+   "ios/iphone-pwa/src/measure/situpCounter.js:121"
   ],
   "tests": [
-   "CURRENT behaviour: the good rep is fouled for rule 2b"
+   "2b: pushing off the floor with the elbow",
+   "scores 1 valid rep and no foul",
+   "the next good rep still counts",
+   "2b: a partial curl is a foul"
   ],
-  "status": "Partly",
-  "evidence": "Elbow push-off check is built; the only test pins a known false foul (an aborted rise fouls the next good rep, task A5)."
+  "status": "Done",
+  "evidence": "Rule 2b: a foul for a push-off (the elbow driven back down toward the floor during the rise), for a partial curl and for elbows that do not reach the knees. The old false foul after an aborted rise is fixed (a regression test for both ways it could happen)."
  },
  {
   "id": "K-9.16",
@@ -2680,13 +2689,12 @@
   "text": "A foul nullifies the count for that sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:274",
-   "ios/iphone-pwa/src/measure/situps.js:275"
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "flags hands off the neck",
-   "flags a partial curl",
-   "flags elbows that never reach the knees",
+   "2a on one rep only: the other 21 count",
+   "2b: a partial curl is a foul",
+   "2b: elbows that never reach the knees are a foul",
    "scores 22 valid reps for the clean 2.0 s set, rated green"
   ],
   "status": "Done",
@@ -2699,18 +2707,17 @@
   "text": "Scoring: the number of correctly executed sit-ups within the stipulated duration is the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:136",
-   "ios/iphone-pwa/src/measure/situps.js:316",
-   "ios/iphone-pwa/index.html:2929"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/measure/situpCounter.js:213"
   ],
   "tests": [
    "scores 22 valid reps for the clean 2.0 s set, rated green",
    "scores 37 for the fast 1.2 s set",
-   "the live and the final count agree on clean sets",
+   "the count after each frame is the count the final score reaches, for any prefix",
    "sit-ups are whole counts"
   ],
   "status": "Done",
-  "evidence": "Valid reps in the window are the score; a whole number; the live count and the final score agree on clean sets (synthetic data only).",
+  "evidence": "The valid reps inside the window are the score, a whole number; the live count and the final count are the same state machine (tested on every prefix of a noisy set). Synthetic data only.",
   "see": [
    "K-0.8"
   ]
@@ -3068,12 +3075,12 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/targets.js:15",
-   "ios/iphone-pwa/src/measure/situps.js:136"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121"
   ],
   "tests": [
    "production accuracy targets, Concept Note section 2",
-   "live rep counter (newLiveSit / liveSitStep)",
-   "final sit-up scoring (computeAttemptResult)"
+   "counts 22 reps of the 2.0 s set in the 45 s window, rated green",
+   "the count after each frame is the count the final score reaches, for any prefix"
   ],
   "status": "Partly",
   "evidence": "SECOND-HAND (document not available): second-hand: target value is from the section 2 values supplied by the project owner; it is pinned in targets.js and tested. Counting is tested on synthetic angle traces only; agreement with an expert count on real footage is not measured. Targets are production goals; nothing has been validated on real athletes, so the target is not shown as met.",
@@ -5814,10 +5821,10 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:487",
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
   "tests": [
-   "counts 22 clean reps and stops at 45 s",
+   "counts 22 reps of the 2.0 s set in the 45 s window, rated green",
    "pinned value for the 5.0 s case",
    "reads four runs of 2.7 s as about 10.8 s",
    "2 laps of 400 m at 90 s a lap read as about 180 s"
@@ -6402,13 +6409,16 @@
   "text": "Sit-up knee angle over 90 degrees is flagged amber with the measured angle.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js:21",
+   "ios/iphone-pwa/src/measure/situpCounter.js:213",
+   "ios/iphone-pwa/src/measure/situps.js:17"
   ],
   "tests": [
-   "rejects straight knees at the setup, rated red"
+   "counts every rep with the knees straight (150 degrees), rated amber",
+   "90 degrees is green; 91 is amber"
   ],
-  "status": "Missing",
-  "evidence": "Current behaviour is the opposite: a knee angle above SITUP_KNEE_MAX (100 degrees) rejects the attempt, rated red. The characterisation test pins that behaviour."
+  "status": "Done",
+  "evidence": "A knee angle over 90 degrees is flagged amber with the measured angle: in the set result, on the HUD and on the skeleton overlay."
  },
  {
   "id": "U-ANS.17",
@@ -6417,13 +6427,13 @@
   "text": "A knee angle over 90 degrees never cancels a rep.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js:180"
   ],
   "tests": [
-   "counts nothing, and flags every rep, when the knees stay straight"
+   "counts every rep with the knees straight (150 degrees), rated amber"
   ],
-  "status": "Missing",
-  "evidence": "Straight knees currently count nothing and foul every rep (pinned by the test)."
+  "status": "Done",
+  "evidence": "A knee angle over 90 degrees never cancels a rep: 22 of 22 reps count with the knees at 150 degrees, rated amber."
  },
  {
   "id": "U-ANS.18",
@@ -6432,13 +6442,16 @@
   "text": "The knee angle is checked at the start and during the set, on the smoothed angle.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/measure/situpCounter.js:213"
   ],
   "tests": [
-   "rejects straight knees at the setup, rated red"
+   "the knee angle is checked at the start of the set as well",
+   "the knee angle is read on the smoothed angle",
+   "90 degrees is green; 91 is amber"
   ],
-  "status": "Partly",
-  "evidence": "A setup check and a per-rep check both run on a median-filtered angle (kneeSm), but they reject rather than flag, so the requirement is not met as worded."
+  "status": "Done",
+  "evidence": "The knee angle is checked at the start of the set and for each rep, on the 3-frame median; one noisy frame does not flag the set."
  },
  {
   "id": "U-ANS.19",
@@ -6447,11 +6460,15 @@
   "text": "Sit-ups have a visible Start button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5170"
+   "ios/iphone-pwa/index.html:4182",
+   "ios/iphone-pwa/index.html:4955"
   ],
-  "tests": [],
-  "status": "Missing",
-  "evidence": "The generic Record button starts every test; there is no sit-up Start button with a ready state."
+  "tests": [
+   "the Start button names the sit-up start in both languages"
+  ],
+  "status": "Done",
+  "evidence": "The sit-up screen's button reads 'Start sit-ups (ready… go)' in both languages; the browser check starts the sequence with it.",
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "U-ANS.20",
@@ -6460,11 +6477,16 @@
   "text": "Sit-ups start with an audible 'ready, go' countdown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5170"
+   "ios/iphone-pwa/index.html:4955",
+   "ios/iphone-pwa/src/core/cues.js"
   ],
-  "tests": [],
-  "status": "Missing",
-  "evidence": "No audio (no speech synthesis, beep or AudioContext) anywhere in the page."
+  "tests": [
+   "plays the beeps at the scheduled times and says the word in English",
+   "starts the 'ready' and 'go' cues from the Start tap, and counts only from the frame at 'go'"
+  ],
+  "status": "Partly",
+  "evidence": "'Ready' and 'go' are played as beeps plus the word, at 1.5 s and 3.5 s after Start (SITUPS-001, English and Hindi). Not Done: heard on no phone yet.",
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "U-ANS.21",
@@ -6473,11 +6495,16 @@
   "text": "Only reps after 'go' are counted.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/index.html:4955"
   ],
-  "tests": [],
-  "status": "Missing",
-  "evidence": "The window starts at the first valid frame (docs/VALIDATION.md notes this), not at a 'go'."
+  "tests": [
+   "counts nothing from reps done before 'go'",
+   "ignores a rep that began before 'go'",
+   "counts from 'go': reps before it are not counted"
+  ],
+  "status": "Done",
+  "evidence": "Frames before 'go' are not counted and a rep begun before 'go' is ignored; the final score uses the same 'go' time."
  },
  {
   "id": "U-ANS.22",
@@ -6486,15 +6513,17 @@
   "text": "The set stops automatically at the end of the window.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js",
-   "ios/iphone-pwa/index.html:4923"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/index.html:4945"
   ],
   "tests": [
-   "the live counter stops at the same window",
-   "counts only the first 45 s even when the recording runs to 60 s"
+   "emits one time_up at the first frame after the window and counts nothing afterwards",
+   "frames with no usable pose still end the set on time",
+   "sounds 'stop' and finishes the recording when the counter reports that time is up"
   ],
-  "status": "Partly",
-  "evidence": "The counter and the final score stop at the window (45 s KHOJ, 30 s Concept Note under 12) and the screen shows TIME UP, but the recording itself runs on to its own maximum."
+  "status": "Done",
+  "evidence": "The counter ends the set 45 s after 'go' on the frame clock, even when no pose is found, and the page records the score about 0.7 s after the 'stop' cue (SITUPS-001: 49.3 s after Start).",
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "U-ANS.23",
@@ -6503,11 +6532,16 @@
   "text": "An audible cue sounds at the end of the window.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4923"
+   "ios/iphone-pwa/index.html:4945",
+   "ios/iphone-pwa/src/core/cues.js"
   ],
-  "tests": [],
-  "status": "Missing",
-  "evidence": "Visual only; no audio."
+  "tests": [
+   "sounds 'stop' and finishes the recording when the counter reports that time is up",
+   "says the word in Hindi when the app is in Hindi"
+  ],
+  "status": "Partly",
+  "evidence": "A 'stop' cue (three beeps and the word) is played when the window ends (SITUPS-001). Not Done: heard on no phone yet.",
+  "manual": "docs/test-evidence/SITUPS-001.md"
  },
  {
   "id": "U-ANS.24",
@@ -6516,13 +6550,14 @@
   "text": "A rep in progress at 'stop' does not count.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/measure/situpCounter.js:213"
   ],
   "tests": [
-   "a 30 s window (Concept Note, under 12) scores 15 reps of the same set (the 15th ends exactly at 30 s and counts)"
+   "a rep still in progress at the stop does not count"
   ],
-  "status": "Partly",
-  "evidence": "Only completed reps are counted and nothing counts after the window; there is no test of a rep that straddles the stop."
+  "status": "Done",
+  "evidence": "A rep still going up when the window ends is not counted and is listed as 'not counted' rather than as a foul."
  },
  {
   "id": "U-ANS.25",
@@ -8745,12 +8780,12 @@
   "text": "Measurement functions are pure (no DOM, no global state).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js",
+   "ios/iphone-pwa/src/measure/situpCounter.js",
    "ios/iphone-pwa/src/core/numeric.js",
    "ios/iphone-pwa/src/core/geometry.js"
   ],
   "tests": [
-   "counts 22 clean reps and stops at 45 s",
+   "counts 22 reps of the 2.0 s set in the 45 s window, rated green",
    "median handles odd, even and empty input"
   ],
   "status": "Partly",
@@ -8783,7 +8818,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situps.js",
-   "ios/iphone-pwa/index.html:487"
+   "ios/iphone-pwa/index.html:487",
+   "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -8815,7 +8851,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situps.js",
-   "ios/iphone-pwa/index.html:3224"
+   "ios/iphone-pwa/index.html:3224",
+   "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -8830,7 +8867,8 @@
   "code": [
    "ios/iphone-pwa/src/core/geometry.js",
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situps.js",
+   "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -9538,7 +9576,8 @@
   "secondHand": false,
   "code": [
    "vitest.config.js",
-   "ios/iphone-pwa/src/measure/situps.js"
+   "ios/iphone-pwa/src/measure/situps.js",
+   "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
   "tests": [],
   "status": "Partly",
