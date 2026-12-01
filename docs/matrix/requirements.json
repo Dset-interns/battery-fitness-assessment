@@ -3425,14 +3425,16 @@
   "text": "Shuttle run: turns detected, total time and per-leg splits shown",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/measure/motionTiming.js:74"
+   "ios/iphone-pwa/src/export/legs.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "reads four equal runs of 2.7 s as four legs of 2.7 s, within two frames each, and a total of 10.8 s",
-   "carries the four legs and the total to two decimals"
+   "validLegs",
+   "legRows",
+   "the report card and the PDF"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): Turns are detected and the four legs and the total are in the result and its audit line; the report card does not list the legs yet.",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/legs.test.js, tests/measure/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
   "see": [
    "CN-5.8-SPLITS"
   ]
@@ -6142,7 +6144,7 @@
    "carries the four legs and the total to two decimals"
   ],
   "status": "Done",
-  "evidence": "Four leg times and the total, to two decimals, in the result and its audit line.",
+  "evidence": "Four leg times and the total, to two decimals, in the result, its audit line, the report card and the PDF in both languages (LEGS-001) and the pilot CSV.",
   "see": [
    "S-TEST.18"
   ]

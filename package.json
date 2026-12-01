@@ -20,7 +20,8 @@
     "evidence:situps": "node tools/evidence/situp_flow_check.mjs",
     "evidence:csv": "node tools/evidence/csv_export_check.mjs",
     "evidence:limits": "node tools/evidence/limits_check.mjs",
-    "evidence:sprint": "node tools/evidence/sprint_flow_check.mjs"
+    "evidence:sprint": "node tools/evidence/sprint_flow_check.mjs",
+    "evidence:legs": "node tools/evidence/report_legs_check.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",

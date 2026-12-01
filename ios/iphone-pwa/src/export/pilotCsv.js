@@ -5,11 +5,12 @@
 // of the phone's athlete number), plus age and gender, which the analysis needs to split results by group.
 //
 // Pure: no DOM and no clock; the page gives it the data and saves the text it returns.
+import { legsCell } from "./legs.js";
 
 /** Columns of the results file, in order. */
 export const RESULT_COLUMNS = Object.freeze([
   "participant_code", "age_years", "gender", "test_key", "attempt_no", "app_value", "unit", "valid", "confidence", "reject_reason",
-  "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "build", "protocol_profile", "session_date",
+  "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -103,7 +104,7 @@ export function resultRows(x) {
       app_value: ok ? at.value : "", unit: at.unit || "", valid: ok ? "yes" : "no", confidence: at.confidence || "",
       reject_reason: ok ? "" : String(at.method || "").replace(/\s+/g, " ").slice(0, MAX_REASON_CHARS),
       fps: meta.fps ?? "", fps_effective: meta.fpsEffective ?? "", camera_w: meta.camW ?? "", camera_h: meta.camH ?? "", camera_fps: meta.camFps ?? "", tier: meta.tier ?? "", pose_ms: meta.poseMs ?? "", frames: meta.frames ?? "", usable_frames: meta.usableFrames ?? "", clip_seconds: meta.clipSec ?? "", go_ms: meta.goMs ?? "",
-      build: meta.build || x.build, protocol_profile: x.profileId, session_date: x.sessionDate,
+      legs_s: legsCell(at.legs), build: meta.build || x.build, protocol_profile: x.profileId, session_date: x.sessionDate,
     });
   }
   return out;

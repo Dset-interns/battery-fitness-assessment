@@ -488,6 +488,7 @@ body.cam .rotate{display:none!important}
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
+    import { legRows, validLegs } from "./src/export/legs.js";
     import { checkVideo, videoAction, applyVideoQuality, VIDEO_QUALITY_POLICY } from "./src/protocol/videoQuality.js";
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
@@ -3091,7 +3092,7 @@ body.cam .rotate{display:none!important}
         retest = te.id === "height" ? t("Lock a wall reference photo, then re-measure for a measured result", "दीवार संदर्भ फोटो लॉक करें, फिर मापें")
           : t("Place a physical reference (floor tape or box scale) in frame, then re-test for a measured result", "फ़्रेम में भौतिक संदर्भ (फ़र्श टेप / बॉक्स स्केल) रखकर दोबारा टेस्ट करें");
       }
-      const out = { status: "rec", band, best: r.value, reason, method: r.method || "", limit, retest, attempts, photo: r.photo || null };
+      const out = { status: "rec", band, best: r.value, reason, method: r.method || "", limit, retest, attempts, photo: r.photo || null, legs: te.id === "shuttle" && validLegs(r.legs) ? r.legs : null };
       if (te.id === "situps") {
         out.fouls = (r.audit || []).filter(x => x.valid === false).map(x => {
           const rep = parseInt((String(x.label).match(/#?(\d+)/) || [])[1], 10);
@@ -5270,6 +5271,14 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const al = `${tname(a, te)}: ${b === "G" || b === "A" ? fmtS(te, r.best) : bw[b]}`;
       return live ? `<button class="rec-r ${b}" id="tc-${te.id}" data-act="sheet" data-t="${te.id}" aria-label="${esc(al)}">${inner}</button>` : `<div class="rec-r ${b}">${inner}</div>`;
     }
+    // The 4 x 10 m shuttle's four legs and the total, on the report card (and so in the PDF, which prints the same body). Nothing for any other
+    // test, or for a shuttle result without legs (an older attempt, or one typed in by hand).
+    function shuttleLegsBox(a) {
+      const r = a.r.shuttle, v = r && r.status === "rec" ? legRows(r.legs) : null;
+      if (!v) return "";
+      const li = l => `<li><span class="rp" style="color:var(--ink)">${t("Leg", "चरण")} ${l.n}</span>${l.time} s · ${l.out ? t("to the far line", "दूर की रेखा तक") : t("back to the start line", "वापस शुरुआती रेखा तक")}</li>`;
+      return `<div class="rec-box"><h3>${t("4 × 10 m shuttle: the four legs", "4 × 10 मी शटल: चारों चरण")}</h3><ul>${v.legs.map(li).join("")}<li><b>${t("Total", "कुल")} ${v.total} s</b></li></ul></div>`;
+    }
     function recordBody(a, live) {
       const sm = athSummary(a), bw = BW(), sit = a.r.situps;
       const leg = [["G", sm.g, `${bw.G} · ${t("measured", "मापे")}`], ["A", sm.am, `${bw.A} · ${t("estimate", "अनुमान")}`], ["R", sm.rj, bw.R], ["P", sm.nr, t("Not recorded or planned", "दर्ज नहीं या प्रस्तावित")]];
@@ -5288,6 +5297,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   <div class="rec-h"><span>#</span><span>${t("Test", "टेस्ट")}</span><span>${t("Result", "परिणाम")}</span><span>${t("Confidence", "विश्वसनीयता")}</span><span>${t("Attempts", "प्रयास")}</span><span>${t("How it was measured", "कैसे मापा गया")}</span></div>
   ${GROUPS.map(g => `<div class="rec-g">${t(g.n[0], g.n[1])}</div>` + g.ids.map(id => recRow(a, dT(id), live)).join("")).join("")}
  </div>
+ ${shuttleLegsBox(a)}
  <div class="rec-two">
   <div class="rec-box"><h3>${t("Sit-up rule audit", "सिट-अप नियम ऑडिट")}</h3><ul>${audit}</ul></div>
   <div class="rec-box"><h3>${t("Re-test suggested", "दोबारा टेस्ट सुझाया")}</h3><ul>${rt.length ? rt.join("") : `<li>${t("None", "कोई नहीं")}</li>`}</ul></div>
