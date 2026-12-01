@@ -2,8 +2,7 @@
 
 The shipping Android build is the module `webapp`: the same web app that runs in the iPhone and Android browsers
 (`ios/iphone-pwa/`), shown in a WebView from the APK's own assets. The pose-AI runtime and models are inside the APK, so the
-whole battery works with no network. The earlier native Compose app in `app/app/` is kept for reference only: it predates the
-revised handbook and does not compile at the moment, so it is not part of the default build.
+whole battery works with no network.
 
 ## Needs
 
@@ -113,5 +112,4 @@ a PDF, and take the weight photo. The page itself has been tested in a desktop b
 
 The iPhone build lives in `ios/webapp/` (the same web app in a `WKWebView`, with the pose-AI files inside the app); see
 [`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md). It needs Xcode, which is not on this build machine, so it is written but has not
-been built or run. The web app also works on an iPhone added to the Home Screen from Safari. The Swift package in
-`ios/BatteryFitnessIOS/` predates the revised handbook and is not part of the app.
+been built or run. The web app also works on an iPhone added to the Home Screen from Safari.

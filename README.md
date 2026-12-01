@@ -113,20 +113,14 @@ processor costs latency, not precision. Teams that run everything live produce
 worse numbers on exactly the device the challenge specifies.
 
 ```
-lab/           Python reference implementation + validation harness
-  analyzers/   pose.py · situp_counter.py · jump_flight.py · height_scale.py
-app/           Android application (Kotlin, Compose, CameraX, MediaPipe Tasks)
+ios/iphone-pwa/  the app: one web page plus modules in src/ (measurement, protocol, integrity, sync)
+app/webapp/    Android shell (Kotlin WebView) that bundles the app, for the signed APK
+ios/webapp/    iPhone shell (written, built last when a Mac with Xcode is available)
 backend/       FastAPI sync service + Dockerfile
 docs/          HLD · LLD · Model Cards · Validation Report · User Guide
 models/        MediaPipe .task files (fetched by script, not committed)
 compliance/    Data-protection declaration, consent forms, data inventory
 ```
-
-**Why a Python lab as well as the app:** MediaPipe emits the same 33-landmark
-topology in Python and on Android, so thresholds tuned in the lab transfer
-directly to Kotlin. A tuning iteration takes seconds in Python and
-rebuild-deploy-record minutes on device. The lab also becomes the validation
-harness the accuracy report requires.
 
 ---
 
@@ -178,8 +172,8 @@ Non-negotiable, and enforced in the repository itself:
 
 - **No athlete video reaches any commercial cloud service.** All inference runs
   on-device or on local hardware.
-- `.gitignore` excludes every video, image and model binary. Footage lives in
-  `lab/clips/`, which is never committed and never uploaded.
+- `.gitignore` excludes every video, image and model binary. Footage is
+  never committed and never uploaded.
 - Validation footage uses consenting adults; any minor requires written
   parental consent obtained before recording.
 

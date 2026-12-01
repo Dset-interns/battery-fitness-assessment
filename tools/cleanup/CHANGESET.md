@@ -1,6 +1,6 @@
-# Cleanup change set (task G3): prepared, NOT applied
+# Cleanup change set (task G3): APPLIED on 1 Dec 2026
 
-For review. Nothing here has been run, tagged or committed. Apply on Sat 5 Dec (or when you say), in this order.
+Approved by the project owner on 1 Dec. The archive tag `archive/pre-final-cleanup` points at the last commit that still has the legacy code (8d52d35).
 
 ## 1. Archive the current state (you run these)
 

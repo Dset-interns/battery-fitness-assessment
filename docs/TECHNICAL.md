@@ -8,7 +8,6 @@
 | Pose AI | MediaPipe Tasks Vision 0.10.14 (Pose Landmarker full and lite), run in the browser on the phone |
 | Android shell | Kotlin, Android Gradle Plugin 9.3.1, Gradle 9.7, JDK 17, `compileSdk 37`, `minSdk 29`, `targetSdk 35` |
 | Backend | Python 3.10+, FastAPI, SQLAlchemy 2, Pydantic 2, PostgreSQL 16 (SQLite for development) |
-| Python lab | `lab/`, MediaPipe and OpenCV; the original research harness (still on the pre-revision rules) |
 
 ## Licences
 
@@ -21,11 +20,8 @@ intellectual property vested in SAI. Tesseract.js (optional wall-photo OCR) is A
 ```
 ios/iphone-pwa/    the app: index.html, sw.js, manifest.json, logos, fetch_vendor.py, serve_iphone.py
 app/webapp/        Android WebView shell (the shipping Android build)
-app/app/           earlier native Compose app, kept for reference, not in the default build
 backend/           sync service, openapi.json, schema.sql, tests, Dockerfile, compose file
 docs/              these documents
-lab/               Python reference harness
-ios/BatteryFitnessIOS/  earlier Swift package, kept for reference
 ```
 
 ## Run the app

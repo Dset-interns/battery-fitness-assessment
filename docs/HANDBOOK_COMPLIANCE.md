@@ -28,7 +28,7 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 
 | Ruling | Status | Notes |
 |---|---|---|
-| C01 iOS build mandatory | ⚠️ | The web app runs on an iPhone added to the Home Screen. A native iPhone app is written in `ios/webapp/` (the same page in a web view, pose files inside, as the Android app does) but has not been built: Xcode is not on the build machine. See [`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md). The old Swift package predates the handbook and is not part of the app |
+| C01 iOS build mandatory | ⚠️ | The web app runs on an iPhone added to the Home Screen. A native iPhone app is written in `ios/webapp/` (the same page in a web view, pose files inside, as the Android app does) but has not been built: Xcode is not on the build machine. See [`../ios/webapp/BUILD.md`](../ios/webapp/BUILD.md) |
 | C02 backend, API spec, DB schema | ✅ | `backend/`, `openapi.json`, `schema.sql`. Other "handover document" artefacts: not known |
 | C03 AI measures all tests (height, weight optional) | ✅ | Eight tests plus height are measured by AI; weight is typed from the scale (display photo optional) |
 | C04 production architecture: sync, de-identification gateway, 10,000+ users | ⚠️ | Sync and gateway built; stateless, scales by replicas. Not tested on PostgreSQL, behind a load balancer or at 10,000 users |
@@ -77,4 +77,3 @@ Status: ✅ built and checked as far as the notes say, ⚠️ built with a state
 4. Make the demo video and narration with consents (C06, C59); obtain and complete the 22-item checklist (C07, C47).
 5. Settle with SAI: the video retention period, the consent and declaration wording, the BMI reference for under-18s, and whether the
    videos should be uploaded (the consent wording currently says they are not).
-6. The Python lab, the old Compose app and the Swift package still carry the pre-revision rules. They are not part of the shipping app.

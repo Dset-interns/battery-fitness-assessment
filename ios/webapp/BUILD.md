@@ -62,6 +62,5 @@ The build copies the web app in with `scripts/copy-web.sh` and stops with a mess
 - No `.xcodeproj` is committed; it is generated, and `xcodegen` is the only supported way to make it.
 - No TestFlight or App Store submission, no distribution signing. Both need a paid Apple Developer account and the programme's
   decisions on who publishes the app.
-- The old Swift package in `../BatteryFitnessIOS/` predates the revised handbook and is not part of this app.
 - The app icon is the SAI logo scaled up from a 235 × 160 px file, so it is soft. Replace
   `Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png` with a 1024 × 1024 px file from SAI before any release.
