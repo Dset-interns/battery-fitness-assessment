@@ -47,14 +47,3 @@ describe("result formatting follows the handbook units", () => {
     expect(L.fmtV({ id: "situps" }, 23.4)).toEqual({ v: "23", u: "reps" });
   });
 });
-
-describe("known defect, pinned so the fix (task A5) shows up as a deliberate change", () => {
-  it("mmss rounds the seconds up to 60 (shows 1:60 for 119.7 s)", () => {
-    // mmss is a local helper inside the endurance branch, so the exact shipped line is taken from the page and compiled alone.
-    const line = pageScript().match(/const mmss = (x => .*);\n/)[1];
-    const mmss = new Function("return " + line)();
-    // This is the CURRENT behaviour. Task A5 changes it to 2:00 and updates this expectation in the same change.
-    expect(mmss(119.7)).toBe("1:60");
-    expect(mmss(125)).toBe("2:05");
-  });
-});

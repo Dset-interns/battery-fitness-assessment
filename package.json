@@ -18,7 +18,8 @@
     "backend:test": "cd backend && .venv/bin/python -m pytest -q -p no:cacheprovider",
     "evidence:privacy": "node tools/evidence/privacy_check.mjs",
     "evidence:situps": "node tools/evidence/situp_flow_check.mjs",
-    "evidence:csv": "node tools/evidence/csv_export_check.mjs"
+    "evidence:csv": "node tools/evidence/csv_export_check.mjs",
+    "evidence:limits": "node tools/evidence/limits_check.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",

@@ -432,6 +432,7 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .cam-hud-top,.hud-live-metric,.cam-hud-bottom{pointer-events:none}
 .cam-hud-top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .hud-pill{background:rgba(0,0,0,.6);color:#fff;padding:5px 10px;border-radius:999px;font-size:.75rem;font-weight:600;backdrop-filter:blur(6px)}
+.hud-pill.warn{background:#B45309}
 #hudTimer{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:1.125rem;font-weight:700;border-radius:12px;padding:4px 12px}
 .hud-live-metric{position:absolute;top:52px;left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:rgba(0,0,0,.6);color:#fff;padding:8px 14px;border-radius:14px;font-size:.875rem;font-weight:700;backdrop-filter:blur(6px)}
 .hud-live-metric.bad{background:#FF5A4E;color:#2A0300}
@@ -483,6 +484,9 @@ body.cam .rotate{display:none!important}
     import { rules, ACTIVE_PROFILE } from "./src/protocol/active.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, getLog } from "./src/core/log.js";
+    import { formatMinSec } from "./src/core/format.js";
+    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds } from "./src/protocol/limits.js";
+    import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
@@ -492,7 +496,6 @@ body.cam .rotate{display:none!important}
       {
         number: 1, key: "height",
         nameEn: "Height", nameHi: "ऊँचाई (Height)",
-        minSec: 5, maxSec: 30, minMB: 2, maxMB: 15,
         attempts: 1, unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "SAI wall stadiometer method: hold the phone steady about 2.5 m from the wall at waist height, level. The teacher locks the wall once (floor line + 150 cm mark + lens height). The athlete is barefoot and stands straight with heels, buttocks and upper back touching the wall, feet together, arms by the sides with palms facing the thighs. Tell the athlete to stretch up without raising the heels and to hold a full breath. Full body, head to heels, in frame.",
         guideHi: "SAI दीवार स्टेडियोमीटर: फ़ोन को दीवार से लगभग 2.5 m पर कमर की ऊँचाई पर स्थिर और समतल पकड़ें। शिक्षक एक बार दीवार लॉक करें (फ़र्श की रेखा + 150 cm निशान + कैमरे की ऊँचाई)। एथलीट नंगे पैर सीधा खड़ा हो; एड़ियाँ, नितंब और ऊपरी पीठ दीवार से सटी हों, पैर साथ-साथ, बाँहें बगल में, हथेलियाँ जाँघों की ओर। एथलीट को बिना एड़ियाँ उठाए ऊपर तनने और पूरी साँस रोकने को कहें। सिर से एड़ी तक पूरा शरीर फ्रेम में हो।"
@@ -508,7 +511,6 @@ body.cam .rotate{display:none!important}
       {
         number: 3, key: "sit_and_reach",
         nameEn: "Sit and Reach", nameHi: "सिट एंड रीच (Sit & Reach)",
-        minSec: 5, maxSec: 30, minMB: 2, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Side view; hold the phone steady. Floor tape 0–53 cm placed midway between the legs with the 23 cm mark exactly on the heel line. Sit with legs straight in a V, heels about 30 cm apart, knees flat, toes up. The tester or an assistant may help keep the knees straight. Reach slowly with one hand over the other or both side by side, palms down, fingertips aligned, and hold the farthest point for 2 seconds. No bouncing. The score is the tape reading, with nothing added or subtracted. Three attempts from the same position, best counts.",
         guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। दोनों पैरों के बीच फ़र्श पर 0–53 cm टेप, 23 cm का निशान एड़ी की रेखा पर। पैर सीधे V आकार में, एड़ियाँ लगभग 30 cm दूर, घुटने ज़मीन पर, पंजे ऊपर। घुटने सीधे रखने में परीक्षक या सहायक मदद कर सकता है। एक हाथ दूसरे के ऊपर या दोनों साथ-साथ, हथेलियाँ नीचे, उँगलियों के सिरे बराबर रखकर धीरे आगे बढ़ें और सबसे दूर बिंदु पर 2 सेकंड रुकें। झटका नहीं। स्कोर टेप की रीडिंग है, कुछ जोड़ना या घटाना नहीं। एक ही स्थिति से तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
@@ -516,7 +518,6 @@ body.cam .rotate{display:none!important}
       {
         number: 4, key: "vertical_jump",
         nameEn: "Standing Vertical Jump", nameHi: "स्टैंडिंग वर्टिकल जंप",
-        minSec: 5, maxSec: 30, minMB: 3, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Stand side-on to the wall scale. 1) Raise the dominant arm fully overhead, heels down, and hold 1 second with the middle fingertip at the wall. That is the standing reach. 2) Lower the arm, then jump straight up from the spot, with no shuffling or approach steps, and reach as high as you can. Score = jump reach minus standing reach. Three attempts, best counts.",
         guideHi: "दीवार के स्केल के बगल में खड़े हों। 1) प्रमुख हाथ को सिर के ऊपर पूरा उठाएँ, एड़ियाँ ज़मीन पर, बीच की उँगली दीवार पर 1 सेकंड रोकें। यही स्टैंडिंग रीच है। 2) हाथ नीचे करें, फिर बिना पैर खिसकाए या आगे बढ़े, उसी जगह से सीधा कूदकर जितना ऊँचा हो सके पहुँचें। स्कोर = जंप रीच − स्टैंडिंग रीच। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
@@ -524,7 +525,6 @@ body.cam .rotate{display:none!important}
       {
         number: 5, key: "broad_jump",
         nameEn: "Standing Broad Jump", nameHi: "स्टैंडिंग ब्रॉड जंप",
-        minSec: 5, maxSec: 30, minMB: 3, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Side profile view; hold the phone steady. Stand behind the take-off line with the feet slightly apart. Take off with both feet, swinging the arms and bending the knees, and land on both feet without falling backward. The distance is measured from the take-off line to the back of the heels (the nearest point of contact). Three attempts, one after the other; the greatest distance counts.",
         guideHi: "बगल से कैमरा रखें; फ़ोन स्थिर पकड़ें। टेक-ऑफ रेखा के पीछे पैर थोड़े खुले रखकर खड़े हों। बाँहें झुलाते और घुटने मोड़ते हुए दोनों पैरों से कूदें और पीछे गिरे बिना दोनों पैरों पर उतरें। दूरी टेक-ऑफ रेखा से एड़ियों के पिछले हिस्से (सबसे नज़दीकी संपर्क बिंदु) तक नापी जाती है। तीन प्रयास, एक के बाद एक; सबसे अधिक दूरी गिनी जाएगी।"
@@ -532,7 +532,6 @@ body.cam .rotate{display:none!important}
       {
         number: 6, key: "medicine_ball_throw",
         nameEn: "Backward Overhead Medicine Ball Throw", nameHi: "बैकवर्ड ओवरहेड मेडिसिन बॉल थ्रो",
-        minSec: 5, maxSec: 30, minMB: 3, maxMB: 15,
         attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
         guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
@@ -540,7 +539,6 @@ body.cam .rotate{display:none!important}
       {
         number: 7, key: "sprint_30m",
         nameEn: "30 m Run", nameHi: "30 मीटर दौड़",
-        minSec: 5, maxSec: 45, minMB: 2, maxMB: 25,
         attempts: 2, unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) at the side of the track, in landscape and far enough back that the start line and the finish line are both in view. Tap the start line and the finish line on the screen; the lines must be 30 m apart. The athlete stands still behind the start line. Start recording, then give “ready” and “go”. Timing starts at the first visible movement and stops when the torso reaches the finish line. One athlete at a time, two trials, best time counts, in seconds to two decimals.",
         guideHi: "फ़ोन को ट्रैक के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि शुरुआती और फ़िनिश दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती और फ़िनिश रेखा पर टैप करें; दोनों रेखाएँ 30 मीटर दूर होनी चाहिए। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। रिकॉर्डिंग शुरू करें, फिर “रेडी” और “गो” कहें। पहली दिखने वाली हरकत पर समय शुरू और धड़ के फ़िनिश रेखा पर पहुँचने पर रुकेगा। एक समय में एक एथलीट, दो प्रयास, सर्वश्रेष्ठ समय, सेकंड में दो दशमलव तक।"
@@ -548,7 +546,6 @@ body.cam .rotate{display:none!important}
       {
         number: 8, key: "shuttle_run",
         nameEn: "4 × 10 m Shuttle Run", nameHi: "4 × 10 मीटर शटल रन",
-        minSec: 8, maxSec: 60, minMB: 3, maxMB: 30,
         attempts: 1, unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) at the side of the course, in landscape, so both lines 10 m apart are in view. Tap the start line and the far line on the screen. One athlete runs at a time. The athlete stands still behind the start line. On “GO” run to the far line, touch it with one hand, turn, return and touch the start line, repeat for three runs, and on the fourth run cross the start line as fast as possible (40 m in total). One attempt, in seconds to two decimals. Touching the lines cannot be verified from video, so this result is marked amber.",
         guideHi: "फ़ोन को कोर्स के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में ताकि 10 मीटर दूर दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती रेखा और दूर वाली रेखा पर टैप करें। एक समय में एक एथलीट दौड़े। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। “गो” पर दूर की रेखा तक दौड़ें, एक हाथ से छुएँ, मुड़ें, लौटकर शुरुआती रेखा छुएँ, तीन बार दोहराएँ और चौथी बार शुरुआती रेखा पार करें (कुल 40 मीटर)। एक प्रयास, सेकंड में दो दशमलव तक। रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए यह परिणाम पीला चिह्नित है।"
@@ -556,7 +553,6 @@ body.cam .rotate{display:none!important}
       {
         number: 9, key: "sit_ups",
         nameEn: "Sit-Ups", nameHi: "सिट-अप्स (Sit-Ups)",
-        minSec: 10, maxSec: 60, minMB: 5, maxMB: 30,
         attempts: 1, unit: "reps", mode: "AI", isPhoto: false,
         guideEn: "Side view; hold the phone steady. Lie on your back, knees bent below 90°, heels within 30 cm of the buttocks, fingers clasped behind the neck, elbows on the floor, feet held by a partner. Curl up until the elbows touch the knees, then return with the elbows flat before the next sit-up. 45 seconds, one trial. A sit-up does not count if the fingers come unclasped (2a), an elbow pushes off the floor (2b), or the elbows do not return flat (2c).",
         guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। पीठ के बल लेटें, घुटने 90° से कम मुड़े, एड़ियाँ नितंब से 30 cm के भीतर, उँगलियाँ गर्दन के पीछे जुड़ी, कोहनियाँ ज़मीन पर, पैर साथी ने पकड़े हों। कोहनियाँ घुटनों से छूने तक उठें, फिर अगले सिट-अप से पहले कोहनियाँ ज़मीन पर सपाट लाएँ। 45 सेकंड, एक प्रयास। उँगलियाँ खुलें (2a), कोहनी से ज़मीन को धक्का दें (2b), या कोहनियाँ सपाट न लौटें (2c) तो सिट-अप नहीं गिना जाएगा।"
@@ -564,12 +560,13 @@ body.cam .rotate{display:none!important}
       {
         number: 10, key: "endurance_run",
         nameEn: "800 m Endurance Run", nameHi: "800 मीटर एंड्योरेंस रन",
-        minSec: 120, maxSec: 1020, minMB: 20, maxMB: 200,
         attempts: 1, unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) beside the start and finish line, in landscape, with the line in view, and tap the line on the screen. Choose the lap length: 400 m (2 laps) or 200 m (4 laps); with no track, mark a 400 m or 200 m loop and check it with a measuring wheel. One athlete runs at a time. The athlete stands still behind the line. On “ready” and the starting signal, run 800 m as fast as possible. Timing starts at the first movement and stops when the torso crosses the line after the last lap. One attempt (the assessor may allow a retake). Recording stops by itself 17 minutes after it starts. The time is recorded in minutes and seconds.",
         guideHi: "फ़ोन को शुरुआती/फ़िनिश रेखा के पास स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, रेखा फ्रेम में हो, और स्क्रीन पर रेखा पर टैप करें। चक्कर की लंबाई चुनें: 400 मीटर (2 चक्कर) या 200 मीटर (4 चक्कर); ट्रैक न हो तो 400 या 200 मीटर का लूप चिह्नित करें और मेज़रिंग व्हील से जाँचें। एक समय में एक एथलीट दौड़े। एथलीट रेखा के पीछे स्थिर खड़ा हो। “रेडी” और शुरुआती संकेत पर 800 मीटर पूरी गति से दौड़ें। पहली हरकत पर समय शुरू, अंतिम चक्कर के बाद धड़ के रेखा पार करने पर रुकेगा। एक प्रयास (मूल्यांकनकर्ता दोबारा की अनुमति दे सकता है)। रिकॉर्डिंग शुरू होने के 17 मिनट बाद अपने आप रुक जाती है। समय मिनट और सेकंड में दर्ज होता है।"
       }
     ];
+    // The recording limits (minimum and maximum seconds and megabytes) come from src/protocol/limits.js alone, so the page keeps no copy.
+    for (const b of BATTERY_TESTS) { const l = captureLimits(b.key); if (l) Object.assign(b, l); }
 
     const saved = JSON.parse(localStorage.getItem("sai_ios_state_v5") || "null");
     const state = saved || {
@@ -2479,9 +2476,10 @@ body.cam .rotate{display:none!important}
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
+          legs: an.legs.map(x => Number(x.toFixed(2))),       // the four runs, each ending at the turn (the last at the start line)
           confidence: "AMBER", // touching the lines cannot be verified from video
           method: `AI motion timing · first movement → torso over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame${handNote(camMove(ok))}`,
-          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · turns at ${an.splits.map(x => x.toFixed(2)).join(" · ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
+          audit: [{ label: "Timing", detail: `Total ${an.time.toFixed(2)} s · legs ${an.legs.map(x => x.toFixed(2)).join(" + ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
         };
       }
 
@@ -2509,7 +2507,7 @@ body.cam .rotate{display:none!important}
       if (test.key === "endurance_run") {
         const an = enduranceAnalyze(ok, calib && calib.trackLines);
         const R = (m, d) => rejected(test, m, d);
-        const mmss = x => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+        const mmss = formatMinSec;
         if (an.err === "lines") return R(t("Start and finish line not set", "शुरुआती और फ़िनिश रेखा तय नहीं"), t("Tap the line on the video and choose the lap length before recording.", "रिकॉर्डिंग से पहले वीडियो पर रेखा पर टैप करें और चक्कर की लंबाई चुनें।"));
         if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has finished the last lap.", "अंतिम चक्कर पूरा होने तक रिकॉर्डिंग जारी रखें।"));
         if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
@@ -3279,118 +3277,7 @@ body.cam .rotate{display:none!important}
       if (!n) return null;
       return { e: cnt / n, n: cnt, cx: cnt >= 4 ? ((sx / cnt) - cur.G.x) / w : null, gm: tot / n, gx: cur.G.x / w, gy: cur.G.y / w };
     }
-    // fr: [{t (ms), e, n, cx (0..1 or null), gm}], L: {startX, finishX} as fractions of the frame width
-    // Shared first half: validate the lines, find the noise floor and the first movement near the start line.
-    // How much the camera moved during the recording, as the spread of the per-frame shift, in per cent of the frame width.
-    // A phone on a stand gives about 0; a phone held in the hand gives a few tenths of a per cent or more.
-    function camMove(fr) {
-      const v = fr.map(f => f.gx).filter(x => x != null && isFinite(x)); if (v.length < 5) return 0;
-      const m = v.reduce((a, b) => a + b, 0) / v.length; return 100 * Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length);
-    }
-    const HANDHELD_PCT = 0.4;   // above this the phone was clearly moving; the result is rated amber and says so
     const handNote = cam => cam > HANDHELD_PCT ? ` · hand-held: the camera moved ${cam.toFixed(1)}% of the frame, so the time can be off by a few tenths of a second` : "";
-    function sprPrelude(fr, L, oneLine) {
-      if (oneLine) { if (!L || L.lineX == null) return { err: "lines" }; L = { startX: L.lineX, finishX: L.lineX }; }
-      if (!L || L.startX == null || L.finishX == null) return { err: "lines" };
-      const dir = Math.sign(L.finishX - L.startX);
-      if (!oneLine && (!dir || Math.abs(L.finishX - L.startX) < 0.2)) return { err: "lines" };
-      if (fr.length < 20) return { err: "short" };
-      const dts = []; for (let i = 1; i < fr.length; i++) if (fr[i].t > fr[i - 1].t) dts.push(fr[i].t - fr[i - 1].t);
-      const frameMs = median(dts) || 33.3;
-      const nb = Math.max(8, Math.min(24, Math.floor(fr.length * 0.15)));
-      const b0 = median(fr.slice(0, nb).map(f => f.e)), mad = median(fr.slice(0, nb).map(f => Math.abs(f.e - b0)));
-      const hi = b0 + Math.max(5 * mad, 0.0004), lo = b0 + Math.max(2.5 * mad, 0.00015);
-      const shake = median(fr.slice(0, nb).map(f => f.gm));
-      if (shake > 8) return { err: "shake", frameMs, shake };
-      // first movement: energy above the noise floor for 3 frames, close to the start line
-      let i0 = -1;
-      for (let i = nb; i < fr.length - 3; i++) {
-        if (fr[i].e > hi && fr[i + 1].e > hi && fr[i + 2].e > hi && fr[i].n >= 6 &&
-            [fr[i], fr[i + 1], fr[i + 2]].some(f => f.cx != null && Math.abs(f.cx - L.startX) <= 0.2)) { i0 = i; break; }
-      }
-      if (i0 < 0) return { err: "nostart", frameMs, shake };
-      let s0 = i0;                                                       // walk back to where the movement began, bridging gaps of up to 2 frames
-      for (;;) { let j = -1; for (let k = 1; k <= 3; k++) if (s0 - k >= nb && fr[s0 - k].e > lo) { j = s0 - k; break; } if (j < 0) break; s0 = j; }
-      const c = i => { const w = [fr[i - 1] && fr[i - 1].cx, fr[i].cx, fr[i + 1] && fr[i + 1].cx].filter(v => v != null); return w.length ? median(w) : null; };
-      return { dir, frameMs, shake, hi, i0, s0, c };
-    }
-    // fr: [{t (ms), e, n, cx (0..1 or null), gm}], L: {startX, finishX} as fractions of the frame width
-    function sprintAnalyze(fr, L) {
-      const P = sprPrelude(fr, L); if (P.err) return P;
-      const { dir, frameMs, shake, hi, i0, s0, c } = P;
-      let i1 = -1, prev = -1;
-      for (let i = s0; i < fr.length - 1; i++) {
-        const ci = c(i); if (ci == null) continue;
-        if (prev < 0) { if ((ci - L.finishX) * dir >= 0) return { err: "nofinish", frameMs, shake }; prev = i; continue; }
-        if ((ci - L.finishX) * dir >= 0) { i1 = i; break; }
-        prev = i;
-      }
-      if (i1 < 0) return { err: "nofinish", frameMs, shake, s0, i0 };
-      const cp = c(prev), ci = c(i1), frac = Math.min(1, Math.max(0, (L.finishX - cp) / (ci - cp || 1e-9)));
-      const finishT = fr[prev].t + frac * (fr[i1].t - fr[prev].t), startT = fr[s0].t;
-      let gaps = 0; for (let i = s0; i <= i1; i++) if (fr[i].n < 4) gaps++;
-      let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
-      return { startT, finishT, time: (finishT - startT) / 1000, frameMs, gaps, shake, ratio: peak / hi, s0, i0, i1 };
-    }
-    // 4 x 10 m shuttle: start line (startX) and far line (finishX). Out, back, out, back over the start line.
-    // p = 0 at the start line and 1 at the far line. Turns are counted from the motion centre so the course is
-    // covered four times; the clock stops when the torso crosses the start line on the last run.
-    function shuttleAnalyze(fr, L) {
-      const P = sprPrelude(fr, L); if (P.err) return P;
-      const { frameMs, shake, hi, i0, s0, c } = P;
-      const span = L.finishX - L.startX;
-      let phase = 0, prevP = null, prevT = null, finishT = null;
-      const marks = [];                                                  // times of reaching the far line, start line, far line
-      for (let i = s0; i < fr.length - 1 && finishT == null; i++) {
-        const ci = c(i); if (ci == null) continue;
-        const p = (ci - L.startX) / span, t = fr[i].t;
-        if (phase === 0 && p >= 0.88) { phase = 1; marks.push(t); }
-        else if (phase === 1 && p <= 0.7) phase = 2;
-        else if (phase === 2 && p <= 0.15) { phase = 3; marks.push(t); }
-        else if (phase === 3 && p >= 0.3) phase = 4;
-        else if (phase === 4 && p >= 0.88) { phase = 5; marks.push(t); }
-        else if (phase === 5 && p <= 0.7) phase = 6;
-        else if (phase === 6 && p <= 0 && prevP != null) {
-          const f = Math.min(1, Math.max(0, (0 - prevP) / ((p - prevP) || -1e-9)));
-          finishT = prevT + f * (t - prevT); phase = 7;
-        }
-        prevP = p; prevT = t;
-      }
-      if (finishT == null) return { err: "turns", frameMs, shake, lengths: [0, 1, 1, 2, 2, 3, 3, 4][phase] };
-      const startT = fr[s0].t;
-      let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
-      return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, splits: marks.map(m => (m - startT) / 1000) };
-    }
-    // 800 m endurance run: one line (start and finish) seen by a fixed phone, laps of 400 m (2) or 200 m (4).
-    // The athlete is tracked by the motion centre, and each pass of the line in the running direction is a crossing.
-    // The start departure is dropped (it happens within 8 s of the first movement); the last lap's crossing stops the clock.
-    function enduranceAnalyze(fr, L) {
-      const P = sprPrelude(fr, L, true); if (P.err) return P;
-      const { frameMs, shake, hi, i0, s0, c } = P;
-      const lapM = L.lapM === 200 ? 200 : 400, laps = 800 / lapM, X = L.lineX, startT = fr[s0].t;
-      let side0 = null;
-      for (let i = s0; i <= Math.min(fr.length - 1, i0 + 10); i++) { const ci = c(i); if (ci != null) { side0 = ci; break; } }
-      const dir = side0 != null && side0 > X ? -1 : 1;                    // the athlete starts behind the line
-      const events = []; let armed = false, prevC = null, prevT = null;
-      for (let i = s0; i < fr.length - 1; i++) {
-        const ci = c(i); if (ci == null) continue;
-        const q = (ci - X) * dir;
-        if (q <= -0.03) armed = true;
-        else if (armed && q >= 0) {
-          const pq = prevC == null ? q : (prevC - X) * dir, f = prevC == null ? 1 : Math.min(1, Math.max(0, (0 - pq) / ((q - pq) || 1e-9)));
-          events.push(prevT == null ? fr[i].t : prevT + f * (fr[i].t - prevT)); armed = false;
-        }
-        prevC = ci; prevT = fr[i].t;
-      }
-      const lapEv = events.filter(tm => tm - startT >= 8000);
-      if (lapEv.length < laps) return { err: "laps", seen: lapEv.length, laps, frameMs, shake };
-      const finishT = lapEv[laps - 1];
-      const marks = lapEv.slice(0, laps).map(tm => (tm - startT) / 1000);
-      const lapTimes = marks.map((m, k) => m - (k ? marks[k - 1] : 0));
-      const uneven = Math.max(...lapTimes) > 1.8 * Math.min(...lapTimes) || (laps > 1 && Math.min(...lapTimes.slice(1)) < 20);
-      let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
-      return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, splits: marks, lapTimes, uneven, seen: laps, laps, lapM };
-    }
     // ---- Medicine ball throw: where the ball first lands, read against a marker of known distance -----------------
     // A fixed phone sees the throw line and the lane. The coach taps the throw line and a marker on the ground; the
     // distance between them gives the scale along the lane. A background model (frozen when recording starts) makes the
@@ -3543,7 +3430,7 @@ body.cam .rotate{display:none!important}
     }
     function fmtV(te, v) {
       if (v == null) return { v: "", u: "" };
-      if (te.id === "run") { const s = Math.round(v); return { v: Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"), u: "min" }; }
+      if (te.id === "run") return { v: formatMinSec(v), u: "min" };
       if (te.id === "situps") return { v: String(Math.round(v)), u: UNIT.reps };
       const n = +v;
       if (te.id === "weight") return { v: String(Math.round(n)), u: "kg" }; // nearest kg
@@ -4045,6 +3932,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let finishedOnce = false;   // the attempt is scored once, whichever of timer, Stop button or auto-stop gets there first
       let srHold = null;          // Sit & Reach: { value (cm), at (ms) } of the farthest 2 s hold seen live in this recording
       let liveSit = null;         // Sit-ups: the counter state of this recording (the same machine scores the result), created at "go"
+      let recStartedAt = 0;       // performance.now() when the recording began, for the length the limits are checked against
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
       let recorder = null;
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump";
@@ -5168,11 +5056,14 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const attemptNo = prevHistory.length + 1;
         const videoMeta = stopRecorder(`v:${athlete.id}:${test.key}:${attemptNo}:${Date.now().toString(36)}`, attemptNo, captureElapsed, key, curDecl) // unique per recording, so resetting attempts can never overwrite earlier evidence;
         stopCamera();
-        const attemptOut = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
-        if (videoMeta) attemptOut.video = videoMeta;
+        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
+        // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
+        const clipSec = (performance.now() - recStartedAt) / 1000;
+        const attemptOut = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && attemptOut !== scored);
+        if (videoMeta && attemptOut) attemptOut.video = videoMeta;
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
         const newHistory = [...prevHistory, attemptOut];
@@ -5188,6 +5079,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           state.results[key] = { ...attemptOut, attemptsHistory: newHistory };
         }
         nav("saved", {}, true);
+        if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
@@ -5209,6 +5101,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (!readyOk()) return syncDecl();
           curDecl = { v: 1, athlete: athlete.name, minor: athlete.age < 18, assessor: state.assessor.trim(), at: Date.now() };
           isRecording = true;
+          recStartedAt = performance.now();
           captureElapsed = 0;
           let validSec = 0;
           recordedFrames.length = 0;
@@ -5216,13 +5109,23 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           startRecorder();
           btnRec.disabled = true;
           btnRec.textContent = `${t("Recording...", "रिकॉर्डिंग...")} (${test.minSec}s min)`;
+          // Every second: a countdown in the timer pill when the recording is near its maximum, and the stop at the maximum (C27, C38).
+          const limitWarning = () => {
+            const lim = durationState(test.key, captureElapsed);
+            if (lim === "near_max") {
+              const left = secondsLeft(test.key, captureElapsed);
+              hudTimer.textContent = `⚠ ${t("stops in", "रुकेगा")} ${left >= 60 ? formatMinSec(left) : left + " s"}`;
+              hudTimer.classList.add("warn");
+            }
+            if (lim === "at_max") finishRecording();
+          };
           captureTimer = setInterval(() => {
             captureElapsed++;
             if (isSprint && recordedFrames.length > 20 && (!isEndurance || captureElapsed % 3 === 0)) {
               const an = (isBall ? ballAnalyze : isEndurance ? enduranceAnalyze : isShuttle ? shuttleAnalyze : sprintAnalyze)(recordedFrames, trackL());
               if (isEndurance) enduranceLive = an;
               const doneT = an && (an.finishT || an.landT);
-              if (doneT && recordedFrames[recordedFrames.length - 1].t - doneT > (isEndurance ? 2500 : isBall ? 3000 : 1500)) { finishRecording(); return; }
+              if (doneT && captureElapsed >= test.minSec && recordedFrames[recordedFrames.length - 1].t - doneT > (isEndurance ? 2500 : isBall ? 3000 : 1500)) { finishRecording(); return; }
             }
             const validCount = recordedFrames.filter(f => f.postureOk).length;
             if (test.key === "height") {
@@ -5242,7 +5145,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               } else {
                 btnRec.textContent = `✅ ${t("Hold still...", "स्थिर रहें...")} (${Math.max(1, test.minSec - validSec)}s)`;
               }
-              if (captureElapsed >= 20) finishRecording();
+              limitWarning();
               return;
             }
             hudTimer.textContent = isEndurance ? `${Math.floor(captureElapsed / 60)}:${String(captureElapsed % 60).padStart(2, "0")} / ${Math.floor(test.maxSec / 60)}:00` : `${captureElapsed}s / ${test.minSec}–${test.maxSec}s (${validCount} ${t("valid", "मान्य")})`;
@@ -5256,7 +5159,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             } else {
               btnRec.textContent = `${t("Recording...", "रिकॉर्डिंग...")}`;
             }
-            if (captureElapsed >= test.maxSec) finishRecording();
+            limitWarning();
           }, 1000);
         } else {
           if (captureElapsed < 2) return;

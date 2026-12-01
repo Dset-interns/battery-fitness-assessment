@@ -496,22 +496,25 @@
   "text": "Over-length videos are auto-stopped; oversized videos are compressed to permissible limits; below-minimum-duration videos are evaluated.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5226",
-   "ios/iphone-pwa/index.html:5102",
-   "ios/iphone-pwa/index.html:5121",
-   "ios/iphone-pwa/src/protocol/limits.js:61"
+   "ios/iphone-pwa/index.html:569",
+   "ios/iphone-pwa/index.html:5113",
+   "ios/iphone-pwa/index.html:5062",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
-   "below the minimum is analysed with a warning, never rejected",
-   "warns 5 s before the maximum and stops at it"
+   "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
+   "the page keeps no limits of its own",
+   "caps a green result from a short clip at amber",
+   "applyShortClip: the rule applied to an attempt result"
   ],
   "status": "Partly",
-  "evidence": "Page: recording auto-stops at the per-test maximum, clips are held under the size limit by a bitrate budget (not compressed afterwards) and oversize is only flagged, and the assessor can stop early and still be analysed. The tested rules in limits.js are not imported by the page, whose own minimum seconds differ (for example Height 5 s against 10 s) and which has no near-maximum warning or amber cap for short clips.",
+  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason (tested on the pure rule); the page's limits all come from limits.js. Not Done: an oversized clip is kept under the size limit by a bitrate budget while recording, not compressed afterwards, and the page only flags a clip over 1.5 times the limit.",
   "see": [
    "R-C37",
    "R-C38",
    "R-C51"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "R-C28",
@@ -698,15 +701,14 @@
   "text": "Size limits are not a rejection criterion; they exist to keep the load on the server minimal.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5102",
-   "ios/iphone-pwa/index.html:5121",
-   "ios/iphone-pwa/src/protocol/limits.js:71"
+   "ios/iphone-pwa/index.html:569",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
    "size is advisory: oversize and undersize are reported but nothing rejects"
   ],
   "status": "Partly",
-  "evidence": "The page never rejects on size (a clip over 1.5 times the limit is only flagged) and the module's size rule is tested as advisory; the page does not import the module, so the test covers the module, not the shipped behaviour.",
+  "evidence": "The page never rejects on size (a clip over 1.5 times the limit is only flagged); the size limits it uses now come from limits.js; the module's size rule is tested as advisory, but the page does not call sizeState itself.",
   "see": [
    "R-C27"
   ]
@@ -718,20 +720,21 @@
   "text": "Endurance video: record the start and finish line; the hard stop is at 17 minutes and the video is cut off after that.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:563",
-   "ios/iphone-pwa/index.html:5226",
-   "ios/iphone-pwa/src/protocol/limits.js:24"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5113"
   ],
   "tests": [
+   "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
    "the recording limit is 1020 s",
-   "the endurance run warns at 1015 s and stops at 1020 s"
+   "a countdown warns before the stop and the recording stops at the maximum"
   ],
-  "status": "Partly",
-  "evidence": "The page's endurance maximum is 1020 s and the recording auto-stops there (endurance maxSec in index.html and the timer in startRecording), and the module constant is tested; the page value itself is not under test and the module is not imported by the page.",
+  "status": "Done",
+  "evidence": "The endurance recording stops at 17 minutes (1020 s) with a warning 102 s before, from the shared table the page uses; the table and the warning are tested, and the stop mechanism is shown in LIMITS-001 on the Height recording (a real 17 minute browser run was not made).",
   "see": [
    "R-C19",
    "R-C27"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "R-C39",
@@ -928,17 +931,19 @@
   "text": "Units and precision: yes (as in the handbook).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3526"
+   "ios/iphone-pwa/index.html:3526",
+   "ios/iphone-pwa/src/core/format.js"
   ],
   "tests": [
    "weight is shown to the nearest kg",
    "ball distance is stored in cm and shown in metres to two decimals",
    "the 30 m run and the shuttle show two decimals",
    "the 800 m run is minutes and seconds",
-   "sit-ups are whole counts"
+   "sit-ups are whole counts",
+   "never shows 60 seconds: 119.7 s is 2:00 (was 1:60)"
   ],
   "status": "Partly",
-  "evidence": "Weight kg, ball m and cm, 30 m and shuttle two decimals, 800 m min:sec and sit-up counts are tested. Height and the cm tests have no formatting test, and the endurance audit text still shows 1:60 for 119.7 s (a defect pinned in helpers.test.js).",
+  "evidence": "Weight kg, ball m and cm, 30 m and shuttle two decimals, 800 m min:sec (never 60 seconds: 119.7 s is 2:00) and sit-up counts are tested. Height and the cm tests have no formatting test.",
   "see": []
  },
  {
@@ -2365,16 +2370,16 @@
   "text": "On the 4th time the athlete runs over the starting line as fast as possible, covering a total distance of 40 m.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3332",
-   "ios/iphone-pwa/index.html:3347"
+   "ios/iphone-pwa/src/measure/motionTiming.js:74"
   ],
   "tests": [
    "reads four runs of 2.7 s as about 10.8 s",
    "reports how many lengths were seen when the athlete stops early",
-   "currently returns only THREE split times"
+   "reads four equal runs of 2.7 s as four legs of 2.7 s, within two frames each, and a total of 10.8 s",
+   "the four legs add up to the total exactly (to rounding)"
   ],
   "status": "Done",
-  "evidence": "The clock stops when the athlete crosses the start line on the fourth length; fewer than four lengths is reported. The analyser returns only three split times (pinned)."
+  "evidence": "The clock stops when the athlete crosses the start line on the fourth length; fewer than four lengths is reported. The analyser now returns all four legs and they add up to the total."
  },
  {
   "id": "K-8.7",
@@ -2816,16 +2821,17 @@
   "text": "The performance is measured with a stopwatch and recorded in minutes and seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3528",
-   "ios/iphone-pwa/index.html:2514",
-   "ios/iphone-pwa/index.html:3361"
+   "ios/iphone-pwa/src/core/format.js",
+   "ios/iphone-pwa/src/measure/motionTiming.js"
   ],
   "tests": [
    "the 800 m run is minutes and seconds",
-   "2 laps of 400 m at 90 s a lap read as about 180 s"
+   "2 laps of 400 m at 90 s a lap read as about 180 s",
+   "never shows 60 seconds: 119.7 s is 2:00 (was 1:60)",
+   "reads back to within half a second, and the seconds are always 0 to 59 (property)"
   ],
   "status": "Done",
-  "evidence": "Time comes from video lap timing (no manual entry), stored in seconds and shown as m:ss; the audit-text helper mmss still shows 1:60 for 119.7 s (pinned defect).",
+  "evidence": "Time comes from video lap timing and is stored in seconds and shown as m:ss through one formatter that rounds to whole seconds first, so 119.7 s is 2:00 (the old audit text showed 1:60).",
   "see": [
    "K-0.9"
   ]
@@ -3261,13 +3267,18 @@
   "text": "Shuttle run: per-leg splits for all four legs",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3365"
+   "ios/iphone-pwa/src/measure/motionTiming.js:74",
+   "ios/iphone-pwa/index.html:2479"
   ],
   "tests": [
-   "4 x 10 m shuttle (shuttleAnalyze)"
+   "reads four equal runs of 2.7 s as four legs of 2.7 s, within two frames each, and a total of 10.8 s",
+   "the four legs add up to the total exactly (to rounding)",
+   "tells fast legs from slow legs: 2.4, 2.9, 2.6, 3.1 are read within 0.1 s each",
+   "carries the four legs and the total to two decimals",
+   "legs are right at any start delay and run direction (property)"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: noted in the 30 Nov answers as Concept Note 5.8. The analyser returns turn times (three split times: far, start, far, pinned by a characterisation test as a known gap); the four-leg split (task A6) is not built."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage."
  },
  {
   "id": "CN-5.9-WINDOW",
@@ -3348,13 +3359,14 @@
   "text": "Shuttle run: turns detected, total time and per-leg splits shown",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3365"
+   "ios/iphone-pwa/src/measure/motionTiming.js:74"
   ],
   "tests": [
-   "4 x 10 m shuttle (shuttleAnalyze)"
+   "reads four equal runs of 2.7 s as four legs of 2.7 s, within two frames each, and a total of 10.8 s",
+   "carries the four legs and the total to two decimals"
   ],
   "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. Total time and the turn times are produced and tested on synthetic frames; the full four-leg split is not built (see CN-5.8-SPLITS).",
+  "evidence": "SECOND-HAND (document not available): Turns are detected and the four legs and the total are in the result and its audit line; the report card does not list the legs yet.",
   "see": [
    "CN-5.8-SPLITS"
   ]
@@ -3654,18 +3666,20 @@
   "text": "Medicine Ball Throw: recording length 15 to 30 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:15",
-   "ios/iphone-pwa/index.html:527"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "medicine_ball_throw: 15 to 30",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 30, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 15 s as the minimum (a shorter clip is analysed and capped at amber) and 30 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-BJUMP",
@@ -3674,18 +3688,20 @@
   "text": "Broad Jump: recording length 15 to 30 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:14",
-   "ios/iphone-pwa/index.html:519"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "broad_jump: 15 to 30",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 30, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 15 s as the minimum (a shorter clip is analysed and capped at amber) and 30 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-ENDURANCE",
@@ -3694,15 +3710,14 @@
   "text": "Endurance Run: recording length 120 to 900 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:19",
-   "ios/iphone-pwa/index.html:559"
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
    "duration limits, Concept Note 6.3.1 (seconds)",
    "the Concept Note's 900 s is kept for the record"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 120 and maxSec 1020, and a clip below the minimum is not flagged or capped at amber (C27); the Concept Note's 900 s maximum is overridden by ruling C38 (see CN-6.3.1-DUR-ENDURANCE-C38).",
+  "status": "N/A",
+  "evidence": "SECOND-HAND (document not available): Superseded by ruling C38: the in-force maximum is 1020 s (see CN-6.3.1-DUR-ENDURANCE-C38); the 120 s minimum is applied from limits.js.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
@@ -3715,16 +3730,16 @@
   "text": "Endurance run hard-stops at 17 minutes (1020 s) and the video is cut off, instead of the Concept Note's 15 minutes",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:24",
-   "ios/iphone-pwa/index.html:559",
-   "ios/iphone-pwa/index.html:5274"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5113"
   ],
   "tests": [
-   "the recording limit is 1020 s",
-   "the endurance run warns at 1015 s and stops at 1020 s"
+   "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
+   "the recording limit is 1020 s"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's note says C38 replaces the 900 s of 6.3.1. The constant is tested and the page's endurance maxSec is 1020 with an auto-stop at maxSec (but that stop is hard-coded in the page, not read from limits.js, and not tested on the page)."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): Endurance recording stops at 1020 s from the shared table (see R-C38).",
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-HEIGHT",
@@ -3733,18 +3748,20 @@
   "text": "Height: recording length 10 to 30 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:11",
-   "ios/iphone-pwa/index.html:487"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "height: 10 to 30",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 30, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 10 s as the minimum (a shorter clip is analysed and capped at amber) and 30 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-SHUTTLE",
@@ -3753,18 +3770,20 @@
   "text": "Shuttle Run: recording length 15 to 60 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:17",
-   "ios/iphone-pwa/index.html:543"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "shuttle_run: 15 to 60",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 8 and maxSec 60, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 15 s as the minimum (a shorter clip is analysed and capped at amber) and 60 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-SITREACH",
@@ -3773,18 +3792,20 @@
   "text": "Sit and Reach: recording length 10 to 30 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:12",
-   "ios/iphone-pwa/index.html:503"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "sit_and_reach: 10 to 30",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 30, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 10 s as the minimum (a shorter clip is analysed and capped at amber) and 30 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-SITUPS",
@@ -3793,18 +3814,20 @@
   "text": "Sit-ups: recording length 30 to 60 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:18",
-   "ios/iphone-pwa/index.html:551"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "sit_ups: 30 to 60",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 10 and maxSec 60, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 30 s as the minimum (a shorter clip is analysed and capped at amber) and 60 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-SPRINT",
@@ -3813,18 +3836,20 @@
   "text": "30 m Sprint: recording length 10 to 45 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:16",
-   "ios/iphone-pwa/index.html:535"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "sprint_30m: 10 to 45",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 45, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 10 s as the minimum (a shorter clip is analysed and capped at amber) and 45 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-DUR-VJUMP",
@@ -3833,18 +3858,20 @@
   "text": "Vertical Jump: recording length 15 to 30 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:13",
-   "ios/iphone-pwa/index.html:511"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "duration limits, Concept Note 6.3.1 (seconds)"
+   "vertical_jump: 15 to 30",
+   "the page keeps no limits of its own"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's 6.3.1 list. Pinned in limits.js and tested, but the capture screen is not wired to that policy: its own fields say minSec 5 and maxSec 30, and a clip below the minimum is not flagged or capped at amber (C27).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen takes 15 s as the minimum (a shorter clip is analysed and capped at amber) and 30 s as the maximum (countdown, then it stops) from limits.js alone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN",
    "CN-6.3.1-ENFORCE-MAX"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-ENFORCE-COMPRESS",
@@ -3868,14 +3895,16 @@
   "text": "Warn near the maximum duration and auto-stop at it",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:39",
-   "ios/iphone-pwa/index.html:5274"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5113"
   ],
   "tests": [
-   "warns 5 s before the maximum and stops at it"
+   "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
+   "a countdown warns before the stop and the recording stops at the maximum"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's note (C27). The policy is tested; the page auto-stops at its own maxSec but gives no warning 5 s before the limit."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): A countdown shows before the maximum (10 percent of it, at least 5 s) and the recording stops at the maximum (LIMITS-001).",
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "CN-6.3.1-ENFORCE-MIN",
@@ -3884,14 +3913,16 @@
   "text": "A clip below the minimum duration is rejected at capture (in force: analyse it with a warning and cap the confidence at amber, rulings C27 and C37)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js:61",
-   "ios/iphone-pwa/index.html:4205"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5062"
   ],
   "tests": [
+   "caps a green result from a short clip at amber",
+   "applyShortClip: the rule applied to an attempt result",
    "below the minimum is analysed with a warning, never rejected"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's note says the Concept Note says reject and C27 and C37 override it. The policy function is tested; the page only shows the minimum in the timer and never caps the confidence at amber for a short clip."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): A clip below the minimum is analysed, never rejected, and a green result is capped at amber with the reason (ruling C27 in force)."
  },
  {
   "id": "CN-6.3.1-ENFORCE-STRICT",
@@ -6018,13 +6049,15 @@
   "text": "Shuttle: per-leg split times for all four legs.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3332"
+   "ios/iphone-pwa/src/measure/motionTiming.js:74"
   ],
   "tests": [
-   "currently returns only THREE split times"
+   "reads four equal runs of 2.7 s as four legs of 2.7 s, within two frames each, and a total of 10.8 s",
+   "the four legs add up to the total exactly (to rounding)",
+   "carries the four legs and the total to two decimals"
   ],
-  "status": "Partly",
-  "evidence": "shuttleAnalyze returns only three marks (far, start, far); the fourth leg is the total. A characterisation test pins this as a known defect to be fixed (task A6).",
+  "status": "Done",
+  "evidence": "Four leg times and the total, to two decimals, in the result and its audit line.",
   "see": [
    "S-TEST.18"
   ]
@@ -6069,18 +6102,19 @@
   "text": "Endurance run hard-stops at 17 minutes (C38).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:563",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5113"
   ],
   "tests": [
-   "the recording limit is 1020 s",
-   "the endurance run warns at 1015 s and stops at 1020 s"
+   "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
+   "the recording limit is 1020 s"
   ],
-  "status": "Partly",
-  "evidence": "limits.js holds 1020 s and is tested, but the page does not import it: the recorder uses the literal maxSec 1020 in BATTERY_TESTS, which no test reads.",
+  "status": "Done",
+  "evidence": "Endurance recording hard-stops at 1020 s (17 minutes, ruling C38) from the shared table, with a warning 102 s before.",
   "see": [
    "U-VID.11"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "U-AI.21",
@@ -7549,7 +7583,7 @@
   "text": "The app launches in under 3 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5678",
+   "ios/iphone-pwa/index.html:5642",
    "ios/iphone-pwa/sw.js:12"
   ],
   "tests": [],
@@ -8517,17 +8551,18 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:487"
+   "ios/iphone-pwa/index.html:569"
   ],
   "tests": [
-   "covers exactly the nine camera tests",
-   "every other test stops at its Concept Note maximum"
+   "the page keeps no limits of its own",
+   "the timed tests do not stop on a finish before the minimum length, so the clip is not short by design"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): limits.js holds the 6.3.1 table and is tested, but the page does not import it; the page uses its own minSec/maxSec, whose minima differ (for example Height 5 s against 10 s, Sit-ups 10 s against 30 s).",
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The capture screen's per-test minimum and maximum come from limits.js alone; the timed tests wait for the minimum before they stop on a finish.",
   "see": [
    "U-AI.20"
-  ]
+  ],
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "U-VID.13",
@@ -8553,13 +8588,14 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5229"
+   "ios/iphone-pwa/index.html:5062"
   ],
   "tests": [
-   "below the minimum is analysed with a warning, never rejected"
+   "caps a green result from a short clip at amber",
+   "applyShortClip: the rule applied to an attempt result"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): Ruling C27 (analyse with a warning, cap at amber) replaces the Concept Note block. limits.js durationState returns below_min and is tested, but the page only blocks stops before 2 s and never warns or caps at amber.",
+  "status": "N/A",
+  "evidence": "SECOND-HAND (document not available): Superseded by ruling C27 (read directly): a clip under the minimum is not blocked; it is analysed, warned about and capped at amber. The owner's checklist wording ('blocked') conflicts with the ruling and the ruling is first in the order of sources; to be confirmed with the organisers.",
   "see": [
    "U-VID.12"
   ]
@@ -8571,15 +8607,16 @@
   "text": "The app warns near the maximum duration.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5198"
+   "ios/iphone-pwa/index.html:5113",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
-   "warns 5 s before the maximum and stops at it",
-   "the endurance run warns at 1015 s and stops at 1020 s"
+   "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
+   "a countdown warns before the stop and the recording stops at the maximum"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): The 5 s warning exists only in limits.js (tested); the page shows an elapsed / maximum counter and no warning."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The timer pill shows 'stops in N s' with a countdown before the maximum (LIMITS-001, English and Hindi).",
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "U-VID.16",
@@ -8588,13 +8625,16 @@
   "text": "Recording stops automatically at the maximum duration (C27).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5226"
+   "ios/iphone-pwa/index.html:5113",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
-   "warns 5 s before the maximum and stops at it"
+   "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
+   "a countdown warns before the stop and the recording stops at the maximum"
   ],
-  "status": "Partly",
-  "evidence": "SECOND-HAND (document not available): The page calls finishRecording at maxSec (matches the 6.3.1 maxima, endurance 1020 s); the test covers the limits.js function, not the page timer."
+  "status": "Done",
+  "evidence": "SECOND-HAND (document not available): The recording stops by itself at the maximum (Height at 30 s in LIMITS-001; the endurance 1020 s by the same mechanism).",
+  "manual": "docs/test-evidence/LIMITS-001.md"
  },
  {
   "id": "U-VID.17",
@@ -9201,7 +9241,7 @@
   "text": "Budget: launch under 3 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5678"
+   "ios/iphone-pwa/index.html:5642"
   ],
   "tests": [],
   "status": "Missing",

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
-import { situpFrames } from "./helpers/gen.js";
+import { situpFrames, motionFrames, shuttleAt } from "./helpers/gen.js";
 
 const WEB = path.resolve(import.meta.dirname, "../ios/iphone-pwa");
 const page = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
@@ -61,5 +61,41 @@ describe("pilot file buttons", () => {
   it("the export reads only the athlete's id, age and gender: no name, school or ID number is passed to it", () => {
     const src = fs.readFileSync(path.join(WEB, "src/export/pilotCsv.js"), "utf8");
     expect(src).not.toMatch(/\.name\b|\.school\b|idNo|\.consent\b/);
+  });
+});
+
+describe("shuttle result", () => {
+  let L;
+  beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+  it("carries the four legs and the total to two decimals", () => {
+    const frames = motionFrames({ seconds: 16, at: shuttleAt({ legs: [2.4, 2.9, 2.6, 3.1] }) }).map(f => ({ ...f, postureOk: true }));
+    const r = L.computeAttemptResult({ key: "shuttle_run", number: 8, attempts: 1, unit: "s", mode: "AI" }, { id: 1, age: 16, gender: "M" }, frames, 30, { trackLines: { startX: 0.1, finishX: 0.9 } });
+    expect(r.valid).toBe(true);
+    expect(r.legs).toHaveLength(4);
+    expect(r.legs.reduce((a, b) => a + b, 0)).toBeCloseTo(r.value, 1);
+    expect(String(r.value)).toMatch(/^\d+(\.\d{1,2})?$/);
+    expect(r.audit[0].detail).toMatch(/^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/);
+  });
+});
+
+describe("capture limits (rulings C27, C37, C38)", () => {
+  it("the page keeps no limits of its own: the per-test minima and maxima come from limits.js", () => {
+    expect(page).toMatch(/Object\.assign\(b, l\)/);
+    expect(page).not.toMatch(/minSec: [1-9]\d*, maxSec: [1-9]/);       // only weight keeps 0 and 0: it has no camera recording
+  });
+  it("the timed tests do not stop on a finish before the minimum length, so the clip is not short by design", () => {
+    expect(page).toMatch(/doneT && captureElapsed >= test\.minSec/);
+  });
+  it("a countdown warns before the stop and the recording stops at the maximum", () => {
+    expect(page).toMatch(/lim === "near_max"[\s\S]{0,300}secondsLeft/);
+    expect(page).toMatch(/lim === "at_max"\) finishRecording\(\)/);
+  });
+  it("a short clip is capped through the pure rule, and the clip length is stored with the attempt", () => {
+    expect(page).toMatch(/applyShortClip\(scored, test\.key, clipSec\)/);
+    expect(page).toMatch(/clipSec: Math\.round\(clipSec \* 10\) \/ 10/);
+  });
+  it("the endurance run's hard stop is the 17 minutes of ruling C38, through the shared table", async () => {
+    const { maxSeconds } = await import("@src/protocol/limits.js");
+    expect(maxSeconds("endurance_run")).toBe(1020);
   });
 });

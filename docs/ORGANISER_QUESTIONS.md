@@ -5,7 +5,7 @@ Subject: MEIT-929652 (AthleteIQ, DSeT Consulting): four clarifications before th
 
 Hello,
 
-We are preparing the final submission and need four clarifications. Until you answer, the app follows the revised KHOJ handbook
+We are preparing the final submission and need five clarifications. Until you answer, the app follows the revised KHOJ handbook
 (Oct 2026), as SAI's guidance of 4 Nov directs. Every rule that differs from the Concept Note sits behind a single configuration
 switch, so we can change to the other document in minutes.
 
@@ -24,6 +24,10 @@ appropriate to age and gender. For under-18s should we show the universal adult 
 
 **(d) What is the endurance run's hard stop?** Ruling C38 says a hard stop at 17 minutes, after which the video is cut off; Concept Note 6.3.1 gives a
 maximum of 15 minutes (900 s). We use 17 minutes for the endurance run only. Is that right?
+
+**(e) What happens to a recording shorter than the minimum duration?** Concept Note 6.3.1 says such a clip is rejected; ruling C27 says it is evaluated.
+We follow C27: the clip is analysed, the assessor is warned, and the result is capped at amber with the reason. Is that right, and may we cap
+at amber, or must the result be reported as it is?
 
 Thank you,
 DSeT Consulting (AthleteIQ)

@@ -31,13 +31,18 @@ export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
   };
 }
 
-/** Four runs of the shuttle, `leg` seconds each: out to the far line, back, out, back. p=0 start line, p=1 far line. */
-export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7 }) {
+/**
+ * Four runs of the shuttle: out to the far line, back, out, back. p=0 start line, p=1 far line. `leg` is the time of each run in seconds;
+ * `legs` gives each run its own time. The athlete reverses at the line (a triangle wave), so the turns are at the exact leg boundaries.
+ */
+export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7, legs = null }) {
+  const L = legs || [leg, leg, leg, leg], ends = L.reduce((a, v) => (a.push((a.at(-1) || 0) + v), a), []);
   return tSec => {
     if (tSec < t0) return { cx: startX, active: false };
-    const k = (tSec - t0) / leg, run = Math.floor(k), u = k - run;
-    if (run >= 4) return { cx: startX, active: false };
-    const p = run % 2 === 0 ? u : 1 - u;
+    const u = tSec - t0;
+    const run = ends.findIndex(e => u < e);
+    if (run < 0) return { cx: startX, active: false };
+    const f = (u - (run ? ends[run - 1] : 0)) / L[run], p = run % 2 === 0 ? f : 1 - f;
     return { cx: startX + (finishX - startX) * p, active: true };
   };
 }

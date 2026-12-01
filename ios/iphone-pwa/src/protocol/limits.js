@@ -35,8 +35,28 @@ export const SIZE_TOLERANCE = 0.5;
 /** The weight photo, in bytes: 100 KB to 1 MB (Concept Note 6.3.1). */
 export const WEIGHT_PHOTO_BYTES = Object.freeze([100 * 1024, 1024 * 1024]);
 
-/** Warn this many seconds before the maximum. */
-export const NEAR_MAX_WARNING_SEC = 5;
+/**
+ * The warning before the maximum is proportional: this share of the maximum, but never less than the floor below. Own design under C27
+ * ("warn near the limit"; the rulings give no number): 3 s of warning on a 30 s clip is too little to act on, and 5 s on a 17 minute
+ * run is far too little.
+ */
+export const NEAR_MAX_SHARE = 0.10;
+/** The shortest warning, in seconds. */
+export const NEAR_MAX_FLOOR_SEC = 5;
+
+/** Seconds of warning before the maximum for this test. @param {string} testKey @returns {number} */
+export function nearMaxWarningSec(testKey) {
+  const hi = maxSeconds(testKey);
+  if (hi === null) throw new Error(`Unknown test "${testKey}"`);
+  return Math.max(NEAR_MAX_FLOOR_SEC, Math.round(hi * NEAR_MAX_SHARE));
+}
+
+/** Seconds left until the recording stops by itself, for the countdown. @param {string} testKey @param {number} seconds @returns {number} */
+export function secondsLeft(testKey, seconds) {
+  const hi = maxSeconds(testKey);
+  if (hi === null) throw new Error(`Unknown test "${testKey}"`);
+  return Math.max(0, Math.ceil(hi - seconds));
+}
 
 /** The longest a recording of this test may run: the Concept Note maximum, except the endurance run (C38). */
 export function maxSeconds(testKey) {
@@ -55,14 +75,14 @@ export function minSeconds(testKey) {
  * Where a recording of `seconds` stands against the limits.
  *   below_min  shorter than the minimum: analyse it, warn, cap the confidence at amber (C27)
  *   ok         within the limits
- *   near_max   within NEAR_MAX_WARNING_SEC of the maximum: warn
+ *   near_max   within nearMaxWarningSec of the maximum: warn
  *   at_max     at or over the maximum: stop recording
  */
 export function durationState(testKey, seconds) {
   const lo = minSeconds(testKey), hi = maxSeconds(testKey);
   if (lo === null) throw new Error(`Unknown test "${testKey}"`);
   if (seconds >= hi) return "at_max";
-  if (seconds >= hi - NEAR_MAX_WARNING_SEC) return "near_max";
+  if (seconds >= hi - nearMaxWarningSec(testKey)) return "near_max";
   if (seconds < lo) return "below_min";
   return "ok";
 }
@@ -75,4 +95,46 @@ export function sizeState(testKey, bytes) {
   if (mb > r[1] * (1 + SIZE_TOLERANCE)) return "oversize";
   if (mb < r[0] * (1 - SIZE_TOLERANCE)) return "undersize";
   return "ok";
+}
+
+/**
+ * The limits the capture screen uses for a test, from the tables above, so the page keeps no copy of its own.
+ * @param {string} testKey
+ * @returns {{minSec: number, maxSec: number, minMB: number, maxMB: number} | null} null for a test with no camera recording (weight)
+ */
+export function captureLimits(testKey) {
+  const d = DURATION_SEC[testKey], v = VIDEO_MB[testKey];
+  if (!d || !v) return null;
+  return { minSec: d[0], maxSec: maxSeconds(testKey), minMB: v[0], maxMB: v[1] };
+}
+
+/**
+ * A recording shorter than the minimum is still analysed (C27) but its confidence is capped at amber, with the reason shown.
+ * @param {string} testKey
+ * @param {number} seconds recorded length
+ * @param {"GREEN"|"AMBER"|"RED"} confidence what the analysis gave
+ * @returns {{confidence: "GREEN"|"AMBER"|"RED", belowMin: boolean, minSec: number|null, seconds: number}}
+ */
+export function capForDuration(testKey, seconds, confidence) {
+  const lo = minSeconds(testKey);
+  const belowMin = lo !== null && seconds < lo;
+  return { confidence: belowMin && confidence === "GREEN" ? "AMBER" : confidence, belowMin, minSec: lo, seconds };
+}
+
+/**
+ * Apply the short-clip rule to an attempt result: a valid result from a clip under the minimum keeps its value but is capped at amber,
+ * with the reason in `method` and in the audit list. A result that is not valid, or a clip long enough, comes back unchanged.
+ * Pure: returns a new object.
+ * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
+ * @param {R} result
+ * @param {string} testKey
+ * @param {number} seconds recorded length
+ * @returns {R}
+ */
+export function applyShortClip(result, testKey, seconds) {
+  if (!result || !result.valid) return result;
+  const cap = capForDuration(testKey, seconds, /** @type {any} */ (result.confidence));
+  if (!cap.belowMin) return result;
+  const why = `Short clip: ${seconds.toFixed(0)} s recorded, under the ${cap.minSec} s minimum, so the result is capped at amber`;
+  return { ...result, confidence: cap.confidence, method: `${result.method} · ${why}`, audit: [...(result.audit || []), { label: "Short clip", detail: why, valid: true }] };
 }

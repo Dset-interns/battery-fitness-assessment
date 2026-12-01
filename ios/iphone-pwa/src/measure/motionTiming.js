@@ -1,0 +1,131 @@
+// Timing the runs from video motion, with no pose model: the 30 m sprint, the 4 x 10 m shuttle and the 800 m run.
+//
+// The capture loop gives one record per frame: { t (ms), e (share of pixels that changed), n (changed cells), cx (0..1 across the
+// frame, or null), gm (global motion) }. The analysers read those records and a set of lines the assessor tapped on the picture, as
+// fractions of the frame width. They are pure: no DOM, no clock, no global state; the result is a plain object, or { err } when the
+// recording cannot be read, with the reason.
+//
+// Moved unchanged from ios/iphone-pwa/index.html (task A1).
+import { median } from "../core/numeric.js";
+
+// How much the camera moved during the recording, as the spread of the per-frame shift, in per cent of the frame width.
+// A phone on a stand gives about 0; a phone held in the hand gives a few tenths of a per cent or more.
+export function camMove(fr) {
+  const v = fr.map(f => f.gx).filter(x => x != null && isFinite(x)); if (v.length < 5) return 0;
+  const m = v.reduce((a, b) => a + b, 0) / v.length; return 100 * Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length);
+}
+export const HANDHELD_PCT = 0.4;   // above this the phone was clearly moving; the result is rated amber and says so
+function sprPrelude(fr, L, oneLine) {
+  if (oneLine) { if (!L || L.lineX == null) return { err: "lines" }; L = { startX: L.lineX, finishX: L.lineX }; }
+  if (!L || L.startX == null || L.finishX == null) return { err: "lines" };
+  const dir = Math.sign(L.finishX - L.startX);
+  if (!oneLine && (!dir || Math.abs(L.finishX - L.startX) < 0.2)) return { err: "lines" };
+  if (fr.length < 20) return { err: "short" };
+  const dts = []; for (let i = 1; i < fr.length; i++) if (fr[i].t > fr[i - 1].t) dts.push(fr[i].t - fr[i - 1].t);
+  const frameMs = median(dts) || 33.3;
+  const nb = Math.max(8, Math.min(24, Math.floor(fr.length * 0.15)));
+  const b0 = median(fr.slice(0, nb).map(f => f.e)), mad = median(fr.slice(0, nb).map(f => Math.abs(f.e - b0)));
+  const hi = b0 + Math.max(5 * mad, 0.0004), lo = b0 + Math.max(2.5 * mad, 0.00015);
+  const shake = median(fr.slice(0, nb).map(f => f.gm));
+  if (shake > 8) return { err: "shake", frameMs, shake };
+  // first movement: energy above the noise floor for 3 frames, close to the start line
+  let i0 = -1;
+  for (let i = nb; i < fr.length - 3; i++) {
+    if (fr[i].e > hi && fr[i + 1].e > hi && fr[i + 2].e > hi && fr[i].n >= 6 &&
+        [fr[i], fr[i + 1], fr[i + 2]].some(f => f.cx != null && Math.abs(f.cx - L.startX) <= 0.2)) { i0 = i; break; }
+  }
+  if (i0 < 0) return { err: "nostart", frameMs, shake };
+  let s0 = i0;                                                       // walk back to where the movement began, bridging gaps of up to 2 frames
+  for (;;) { let j = -1; for (let k = 1; k <= 3; k++) if (s0 - k >= nb && fr[s0 - k].e > lo) { j = s0 - k; break; } if (j < 0) break; s0 = j; }
+  const c = i => { const w = [fr[i - 1] && fr[i - 1].cx, fr[i].cx, fr[i + 1] && fr[i + 1].cx].filter(v => v != null); return w.length ? median(w) : null; };
+  return { dir, frameMs, shake, hi, i0, s0, c };
+}
+// fr: [{t (ms), e, n, cx (0..1 or null), gm}], L: {startX, finishX} as fractions of the frame width
+export function sprintAnalyze(fr, L) {
+  const P = sprPrelude(fr, L); if (P.err) return P;
+  const { dir, frameMs, shake, hi, i0, s0, c } = P;
+  let i1 = -1, prev = -1;
+  for (let i = s0; i < fr.length - 1; i++) {
+    const ci = c(i); if (ci == null) continue;
+    if (prev < 0) { if ((ci - L.finishX) * dir >= 0) return { err: "nofinish", frameMs, shake }; prev = i; continue; }
+    if ((ci - L.finishX) * dir >= 0) { i1 = i; break; }
+    prev = i;
+  }
+  if (i1 < 0) return { err: "nofinish", frameMs, shake, s0, i0 };
+  const cp = c(prev), ci = c(i1), frac = Math.min(1, Math.max(0, (L.finishX - cp) / (ci - cp || 1e-9)));
+  const finishT = fr[prev].t + frac * (fr[i1].t - fr[prev].t), startT = fr[s0].t;
+  let gaps = 0; for (let i = s0; i <= i1; i++) if (fr[i].n < 4) gaps++;
+  let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
+  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, gaps, shake, ratio: peak / hi, s0, i0, i1 };
+}
+// 4 x 10 m shuttle: start line (startX) and far line (finishX). Out, back, out, back over the start line (KHOJ Test 8).
+// p = 0 at the start line and 1 at the far line. The athlete is followed by the motion centre. The course is covered four times;
+// the clock stops when the torso crosses the start line on the last run.
+//
+// Result: `time` (first movement to that crossing) and `legs`, the four runs. A leg ends at the athlete's turn: the middle of the time
+// spent within VERTEX_BAND of the end of the course (the reversal instant); the last leg ends at the crossing of the start line. So the
+// four legs add up to `time` exactly. `splits` is the same as running times since the start.
+/** Share of the course length around the extreme of a turn that counts as "at the line end" when the turn time is read (own design: 3% of 10 m is 30 cm). */
+const VERTEX_BAND = 0.03;
+const vertexTime = (pts, sign) => {
+  const best = Math.max(...pts.map(q => sign * q.p)), near = pts.filter(q => sign * q.p >= best - VERTEX_BAND);
+  return (near[0].t + near[near.length - 1].t) / 2;
+};
+export function shuttleAnalyze(fr, L) {
+  const P = sprPrelude(fr, L); if (P.err) return P;
+  const { frameMs, shake, hi, i0, s0, c } = P;
+  const span = L.finishX - L.startX;
+  let phase = 0, prevP = null, prevT = null, finishT = null, turn = [];
+  const marks = [];                                                  // times of the turns: far line, start line, far line
+  for (let i = s0; i < fr.length - 1 && finishT == null; i++) {
+    const ci = c(i); if (ci == null) continue;
+    const p = (ci - L.startX) / span, t = fr[i].t, here = { t, p };
+    if (phase === 0 && p >= 0.88) { phase = 1; turn = [here]; }
+    else if (phase === 1) { if (p <= 0.7) { phase = 2; marks.push(vertexTime(turn, 1)); } else turn.push(here); }
+    else if (phase === 2 && p <= 0.15) { phase = 3; turn = [here]; }
+    else if (phase === 3) { if (p >= 0.3) { phase = 4; marks.push(vertexTime(turn, -1)); } else turn.push(here); }
+    else if (phase === 4 && p >= 0.88) { phase = 5; turn = [here]; }
+    else if (phase === 5) { if (p <= 0.7) { phase = 6; marks.push(vertexTime(turn, 1)); } else turn.push(here); }
+    else if (phase === 6 && p <= 0 && prevP != null) {
+      const f = Math.min(1, Math.max(0, (0 - prevP) / ((p - prevP) || -1e-9)));
+      finishT = prevT + f * (t - prevT); phase = 7;
+    }
+    prevP = p; prevT = t;
+  }
+  if (finishT == null) return { err: "turns", frameMs, shake, lengths: [0, 1, 1, 2, 2, 3, 3, 4][phase] };
+  const startT = fr[s0].t;
+  let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
+  const edges = [startT, ...marks, finishT];
+  const legs = edges.slice(1).map((e, k) => (e - edges[k]) / 1000);
+  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, legs, splits: edges.slice(1).map(e => (e - startT) / 1000) };
+}
+// 800 m endurance run: one line (start and finish) seen by a fixed phone, laps of 400 m (2) or 200 m (4).
+// The athlete is tracked by the motion centre, and each pass of the line in the running direction is a crossing.
+// The start departure is dropped (it happens within 8 s of the first movement); the last lap's crossing stops the clock.
+export function enduranceAnalyze(fr, L) {
+  const P = sprPrelude(fr, L, true); if (P.err) return P;
+  const { frameMs, shake, hi, i0, s0, c } = P;
+  const lapM = L.lapM === 200 ? 200 : 400, laps = 800 / lapM, X = L.lineX, startT = fr[s0].t;
+  let side0 = null;
+  for (let i = s0; i <= Math.min(fr.length - 1, i0 + 10); i++) { const ci = c(i); if (ci != null) { side0 = ci; break; } }
+  const dir = side0 != null && side0 > X ? -1 : 1;                    // the athlete starts behind the line
+  const events = []; let armed = false, prevC = null, prevT = null;
+  for (let i = s0; i < fr.length - 1; i++) {
+    const ci = c(i); if (ci == null) continue;
+    const q = (ci - X) * dir;
+    if (q <= -0.03) armed = true;
+    else if (armed && q >= 0) {
+      const pq = prevC == null ? q : (prevC - X) * dir, f = prevC == null ? 1 : Math.min(1, Math.max(0, (0 - pq) / ((q - pq) || 1e-9)));
+      events.push(prevT == null ? fr[i].t : prevT + f * (fr[i].t - prevT)); armed = false;
+    }
+    prevC = ci; prevT = fr[i].t;
+  }
+  const lapEv = events.filter(tm => tm - startT >= 8000);
+  if (lapEv.length < laps) return { err: "laps", seen: lapEv.length, laps, frameMs, shake };
+  const finishT = lapEv[laps - 1];
+  const marks = lapEv.slice(0, laps).map(tm => (tm - startT) / 1000);
+  const lapTimes = marks.map((m, k) => m - (k ? marks[k - 1] : 0));
+  const uneven = Math.max(...lapTimes) > 1.8 * Math.min(...lapTimes) || (laps > 1 && Math.min(...lapTimes.slice(1)) < 20);
+  let peak = 0; for (let i = i0; i < Math.min(fr.length, i0 + 30); i++) peak = Math.max(peak, fr[i].e);
+  return { startT, finishT, time: (finishT - startT) / 1000, frameMs, shake, ratio: peak / hi, splits: marks, lapTimes, uneven, seen: laps, laps, lapM };
+}
