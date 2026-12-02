@@ -92,3 +92,77 @@ Fix: in the `Standing Height` branch of `parseAuditLine` return an array (or pus
 
 ## Verdict
 **CHANGES REQUIRED** (0 BLOCKER, 2 MAJOR, 10 MINOR, 4 NIT). Fix M1 and M2, and take m1 to m4 in the same round; the measurement logic itself is approved.
+
+---
+
+# Round 2 (commit 14bccc9 on 6491be1)
+
+Method: read `git diff 6491be1..14bccc9` (code, tests, docs); ran `npm run verify` myself (exit 0: 864 Vitest in 57 files, tsc, eslint, hygiene, `matrix check passed`, backend 106 passed, coverage 97 %); read the cited source lines; ran the real `migrate.js` on hand-built old records; ran mutation checks on a scratch copy of the page and tests (outside the repo, nothing in the worktree changed). No video or photo was opened; all data is synthetic.
+
+## Round-1 findings, one by one
+
+**M1 (matrix rows, citations): FIXED for every row the review listed.** 29 cited lines checked against the code, all hold the code the row names: `index.html` 3133 (`buildSyncBatch`), 5234 (`durationState`), 5142 (`applyShortClip`), 3373 (`fmtV`), 2442 (`SITREACH_KNEES`), 2057 (`kneeOk`), 2437 (`kneeUpCount`), 2286 (`sitReachBestHold`), 2430 (`SITREACH_HOLD_NOT_HELD`), 2137, 2815 (`NOT_SIDE_ON`), 2800 (`VJ_RUNUP`), 2919-2920 (`stepBackCm`), 566 (shuttle test, K-8.4), 2520 (`SHUTTLE_LINES_UNVERIFIED`), 4870 (`time_up`), 5381 (report-card table), 5479-5481 (PDF head and foot), 2310/2316 (`computeAttemptResult`/`Core`), 710 (GPU/CPU delegate loop, CN-8.2.1), 5457 and 5504 (data wording, U-RPT.11), 482 (`KNEE_AMBER_DEG` import), 470 and 466 (splash text, S-I18N.1), 5696/5719/5185 (S-I18N.2 evidence); `situpCounter.js` 24, 142, 243, 244, 245, 262; `situps.js` 81. Statuses: only S-I18N.3 moved (Missing to Partly), and its evidence is true (a test fails on a catalogue code without Devanagari Hindi; scope stated). No row went to Done. The wording I called untrue is replaced. The note in `matrix.mjs` and `TIERS.md` is accurate. The row texts of S-ERR.3, S-CONST.1, K-9.10 match the code. See m-R2-1 for what this does not cover.
+
+**M2 (height scale, off-wall, posture): FIXED.** `parseAuditLine` returns the four lines. I ran a record with `scale: sticky note 150 cm`, `off-wall -12 cm`, posture phrase: the migrated audit holds `AUDIT_HEIGHT`, `AUDIT_HEIGHT_SCALE {scale}`, `AUDIT_HEIGHT_OFF_WALL {cm:-12}` and `AUDIT_HEIGHT_POSTURE_UNVERIFIED {valid:false}`, `valid` from the old line. Capture groups checked by hand (1 h, 2 dist, 3 px, 4 cm/px, 5 vertex, 6 scale, 7 off-wall, 8 spread, 9 posture, 10 build): correct. The base scorer writes off-wall with `toFixed(0)` (base `index.html:2371`), so `-?\d+` reads every value it could write. I also checked the base writes spread with ONE decimal: an old amber height whose text says "spread 3.5" gets `LEGACY_TEXT`, not an invented `HEIGHT_SPREAD` (ran it: correct, no reason invented); "3.6" gets `HEIGHT_SPREAD`; a green one gets none.
+
+**m1 (guard per record): FIXED.** I ran `audit:[null]` on a result, on a history entry (`4:q#1`), `results:{k:5}`, `results:{k:null}`: the state comes back, the odd records are kept with `legacy.error`, reasons `LEGACY_TEXT` unless green, `onError` called with `{key, message}` (key like `1:x`, no names), and a second `migrateState` returns the same object. The page logs `MIGRATE_RESULT_FAILED`. The `catch { return old }` in `keepAsLegacy` is not empty and the error was already reported by `migrateOne`.
+
+**m2 (copy of the old state): FIXED, and the cap is sound.** `legacyBackupDecision` checked: 600 000 chars is kept, 600 001 is `too-large`, schema 2 and null are `not-needed`. The write is one synchronous `setItem` of at most 600 000 characters, inside `try/catch` with `MIGRATE_BACKUP_FAILED`, done once (not over an existing key) and before the first `persist()`, so it cannot block start-up for more than a few ms and cannot fill the store (the live state is at most that size, the copy at most that size; the only other keys are `sai_trackref_*`; a refused write is logged and the app goes on). Residual risk, not blocking: `persist()` at `index.html:625` is still an unguarded `setItem`, so on a phone whose storage is nearly full the extra copy could be what makes it throw; that gap is pre-existing, see m-R2-5. The 600 000 value is own design and is declared as such in TUNABLES (not an invented accuracy number).
+
+**m3 (named constants): FIXED.** `src/measure/bands.js` holds 12 constants with a source comment each and a `TUNABLES.md` row each ("Result bands", all own design, tune from pilot; no rationale invented). I grepped `index.html`: no bare `3.5`, `10`, `5.0`, `40`, `45`, `6`, `1.5`, `0.65`, `1.05`, `25`, `-12` remains in a band or reason (the other matches are unrelated pixel code). `crossCheckAgrees` and `travelAgrees` are the single predicate for band and reason. `migrate.js` imports the same constants and the sit-up angles from `situpCounter.js`. Values equal the round-1 literals one by one: no band changed.
+
+**m4 (boundary tests): FIXED, with two gaps (m-R2-2, m-R2-3).** I mutated the page and `bands.js` in a scratch copy: `spread <` (killed), `roll <` (killed), `valid` spread `<` (killed), `gaps <` (killed), `ratio >` (killed, 2 tests), ball frame `>=` (killed), `crossCheckAgrees <` (killed), `travelAgrees >` (killed).
+
+**m5 (rounding): FIXED; band never decided on the rounded value in the code.** Read every call: `ceilTo`/`floorTo` appear only as params of `rsn(...)`; every band (`band`, `valid`, `good`, `crossOk`, `travelOk`, `amber`) reads the raw number. Hand check: spread 3.504 -> `ceilTo` 3.51 (reads "3.51 cm, over the 3.5 cm"); `floorTo(9.996,2)` 9.99 ("9.99 s recorded, under the 10 s minimum"); `floorTo(1.4999,2)` 1.49; 3.5 exactly stays 3.5 and is green so no reason is made. The 12-significant-digit guard means a float error below 1e-12 of the limit that the band calls "over" would read "3.5 over 3.5": documented in `numeric.js`, practically unreachable, no action. But see m-R2-2: the test does not prove the band is not rounded.
+
+**N2 (Hindi marks): FIXED.** 16 codes marked `NEW-HI`; the counts for the native reviewer (नतीजा against परिणाम, cm against सेमी) are useful and unchanged wording is right: that is a KI-005 task.
+
+**Regression check: no band or measured value changed.** The diff of `index.html` changes conditions only by replacing literals with constants of equal value, and `crossOk`/`travelAgrees` by predicates with the same expression (`<= 25 && >= -12`; `>= 0.65*t && <= 1.05*t`). `limits.js` changes only `floorTo` on the stored seconds. Verify green.
+
+## Findings (round 2)
+
+### BLOCKER
+None.
+
+### MAJOR
+None.
+
+### MINOR
+
+**m-R2-1. `docs/matrix/requirements.json`: about 300 rows not touched by this job still cite stale `index.html` lines (CN-6.3.7 `:566`, CN-6.5.3 `:566`, K-4.4 `:2542`, K-8.5/K-8.7 `:2476`, CN-2.ACC-HEIGHT `:2321`, CN-5.8-SPLITS `:2479`, R-C03, and so on).** Of 427 `index.html:line` citations in rows this job did not edit, 410 point at a line whose text differs from the base commit's text at that line. Spot checks show they were mostly wrong at the base already (the check never caught it), and this job moved more lines. The round-1 fix asked for the listed rows and a check or a note; the rows and the note are done. But the matrix is evaluator evidence and its code column is now unreliable outside the rows this job covers. Fix expected (follow-up task, not for this merge): give each citation an anchor (function or code name) and have `matrix check` fail when the anchor is not found at or near the line, or replace line numbers by `path#symbol`; then re-point all rows once. Schedule before the 9 Dec freeze.
+
+**m-R2-2. `tests/result_reasons_page.test.js` (height edge test, the `const spread = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2)).reasons[0]` line, about line 450): it does not prove the band is decided on the unrounded spread.** Mutation: `band = isRung12 && Number(spread.toFixed(2)) <= HEIGHT_GREEN_SPREAD_CM && ...` leaves the suite green (53 of 53). With that change a spread of 3.501 returns `confidence: "GREEN"` with a `HEIGHT_SPREAD` reason, and nothing asserts the confidence on that call (`explained()` is not applied to it). The same kind of mutant on the frame time and on the start ratio was caught, so only height has the hole. Fix expected: assert `confidence` is `"AMBER"` there (use `explained(...)` and `toEqual(["HEIGHT_SPREAD"])` on the 3.501 case as well), so a band taken from the rounded number fails.
+
+**m-R2-3. `SITREACH_MIN_EXCURSION_CM` is not pinned on its edge, though `bands.js` and `TUNABLES.md` say each constant is.** Mutation `excursion <= SITREACH_MIN_EXCURSION_CM` survives (100 of 100 pass). Fix expected: add a case with an excursion of exactly 5.0 cm (accepted) and just under (rejected `SITREACH_SITTING_STILL`), or change the sentence in `bands.js` and TUNABLES to say which constants are pinned.
+
+**m-R2-4. Sit-up `KNEE_OVER` and `SITREACH_KNEES` still show an angle at 0 decimals beside its limit** (`reasons.js`, `{kneeDeg:0}` against `{limit}`), so a knee of 90.4 reads "90 degrees (over 90)". The developer disclosed it. It is the same contradiction m5 removed elsewhere, on a handbook limit. Fix expected: `ceilTo(kneeDeg, 1)` (or two decimals) for the stored param of `KNEE_OVER` in `situpCounter.js:265` and the template; `floorTo` for the 165 limit of `SITREACH_KNEES` at `index.html:2442`. Follow-up task acceptable if it lands before the freeze.
+
+**m-R2-5. The state copy `sai_ios_state_v5_schema1` holds athlete names and ages (including minors) and nothing deletes it.** `docs/Known_Issues.md` KI-009 says to remove it in a later release, but no erase function exists yet, and when one is added it must remove this key too. Fix expected: add one sentence to KI-009 ("any future erase of athlete data must also remove `sai_ios_state_v5_schema1`") and put the removal in the plan of the first release after a real-phone run. Also `persist()` (`index.html:625`) should get a guarded `try/catch` with a bilingual message and a log entry (S-ERR) since the copy takes space; follow-up.
+
+### NIT
+
+- `tests/core_round_past.test.js` uses bare `3.5`, `40`, `10`, `5`, `1.5` where the constants from `bands.js` exist; import them so a tuning of a constant moves the test too.
+- `docs/Known_Issues.md` KI-009 is dated "3 Dec 2026"; the commit is of 2 Dec.
+- `index.html:593` `JSON.parse(rawSaved)` is still unguarded: a corrupt state string stops the app at start-up (pre-existing; one `try/catch` with `logEvent` and a clean start would match the standard).
+- N1 dead code is still there (see below).
+
+## The items not done: acceptable as follow-ups?
+
+| Item | Verdict |
+|---|---|
+| m6 (`calib` with no `cmPerPx` is green, no reason) | Acceptable. `usableCalibration` returns null unless `calibrationState` is "ok", so the page does not normally pass a `calib` without a scale; the broad-jump path is unchanged from base. A band change needs the owner. Add the "page never passes it" test or comment in the follow-up. Not blocking. |
+| m7 (`SITREACH_KNEES` merges bent and lifted) | Acceptable. The code and `foul: true` are right; only the wording quotes an angle that may pass. Needs Hindi review; do it with KI-005. Not blocking. |
+| m8 (second foul's rule number not shown in the rep list) | Acceptable. The rule is in the stored `fouls` codes; display only. Not blocking. |
+| m9 (golden records from the old scorers) | Acceptable only because the raw old state is now kept (m2) and I checked the old formats against the base source by hand (spread with one decimal, off-wall with `toFixed(0)`). Must be done before the first real-phone migration of pilot data. Not blocking this merge. |
+| m10 (LLD, `API_Spec.yaml`, `AuditItem`, backend test) | Acceptable: the backend stores the fields through `extra="allow"` (checked in round 1). Docs drift only. Do it before the freeze; not blocking. |
+| N1 (dead code) | Acceptable as a Haiku-sized clean-up ticket (`void amber`, `void _m; void _a`, redundant clause at `migrate.js:35`, unreachable pattern at `:205`, unused `_label`/`_hint`, `handsChecked`). CLAUDE.md says no dead code, so schedule it with the next job. Not blocking. |
+| N3 (unrounded floats in stored params) | Acceptable. Storage size only. |
+| N4 (`adaptResult` builds a sentence by concatenation) | Acceptable. Move with the Hindi review. |
+
+None of them should block this merge.
+
+## Round-2 verdict
+
+0 BLOCKER, 0 MAJOR, 5 MINOR (m-R2-1 to m-R2-5), 4 NIT. The two MAJOR findings are fixed and verified, the measurement logic is unchanged (constants equal the old literals, bands read raw values), and `npm run verify` is green. Take m-R2-2 and m-R2-3 as one small test commit before or right after the merge, since they are test-only and cheap; m-R2-1, m-R2-4, m-R2-5 as tracked follow-ups before the 9 Dec freeze.
+
+**APPROVED**
