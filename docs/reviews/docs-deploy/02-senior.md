@@ -104,3 +104,70 @@ Fix: drop the `sw.js` change from this branch (rebase it away) and merge after t
 B1, M1, M2. m1, m3, m4, m8 and m9 should be done in the same round (small); m5, m6, m7 and m10 may be recorded as follow-ups in `docs/Known_Issues.md` if the owner agrees.
 
 CHANGES REQUIRED
+
+---
+
+# Round 2 (2 Dec 2026)
+
+Reviewed `git diff 4e7ff0f..59c3fc4` on `job/docs-deploy` (commit 59c3fc4), the round-2 section of `01-developer.md`, and the code each corrected statement cites (by grep and line ranges in `index.html`, not read whole).
+`npm run verify` run again by the reviewer in the worktree: exit 0 (53 test files, 756 Vitest tests, hygiene incl. the new "no symbolic link tracked" check, matrix check 622 rows, mypy, OpenAPI contract check, backend 154 passed, coverage 97.33 percent). No video or photo was opened; nothing in the diff opens, reads or uploads footage.
+
+## Verdict: APPROVED
+
+No BLOCKER and no MAJOR finding remains. Two new MINOR findings and two NITs are below; none blocks the merge.
+
+## Round-1 findings, checked
+
+| Finding | Result |
+|---|---|
+| **B1** symlinks | Fixed. `git ls-files -s` shows no mode 120000 entry. `.gitignore` uses `node_modules`, `.cache`, `.venv`, `/backend/.venv` with no trailing slash; `git check-ignore -v` confirms all three on-disk links are ignored and `git status` is clean. `trackedSymlinks` (`tools/release/hygiene.mjs`) is wired into `runAll` and prints "ok no symbolic link tracked" in `npm run hygiene`; it fails closed (`git ls-files -s` failing reports a problem). The test is real: synthetic `git ls-files -s` lines, mode 120000 caught with the path named, 100644, 100755 and 160000 (submodule) left alone, empty input, path with a space. The line format (`120000 <sha> 0<TAB><path>`) is git's own. |
+| **M1** Sit & Reach stop | Fixed and correct against `index.html:5054-5075`. Gate (steady 2 s hold, `kneeOk` in the mask, live tolerance 4.5 cm, `captureElapsed >= test.minSec`), (a) `satBack` after 600 ms of not reaching (posture ok, `isReaching`, reach within 10 cm of the best hold), (b) `stillHolding` within 1.5 cm of the best hold and more than 4 s since the hold was last improved by more than 1 cm (`h.value > srHold.value + 1.0` resets `at`), and "while moving only (a) can stop it" all match the code. |
+| **M2** confidence rules | Fixed and correct. Height (`index.html:2345-2362`): reference method in the five measured kinds, spread of the middle 60 percent (`core` is the 20th to 80th percentile of the steadiest window of about 55 percent of the frames), median head roll at most 10, posture verified in at least 80 percent of the frames; `valid = spread <= 5`, otherwise RED with `value: null`; freshness is `calibrationState`. Vertical jump (`:2808-2814`): `crossDiffCm = jumpCm - footClearanceCm`, guard `<= 25 && >= -12` matches "rise exceeds lift by at most 25, falls short by at most 12"; `sideOnShare` at 0.7 is `MIN_SIDE_ON_SHARE` in `verticalJump.js:23`; note that a missing shoulder reading counts as side-on (share null, ok true), which the LLD does not say (see n6). Broad jump (`:2948-2954`): `0.65` and `1.05` times `centerTravelCm`, `calib && travelAgrees`. |
+| **m1** | Fixed. FSR-4.2.API and FSR-4.2.8 are Partly with the reason in the evidence; FSR-4.2.ER stays Done. |
+| **m2** | Fixed. The corpus is `.js .mjs .html .py .kt` only (the `walk` skips `node_modules`, `.venv`, `.cache`, so the links cannot inflate it); the self-test asserts no `.md/.json/.yml/.sql/.sh` file is in it and that a name absent from the corpus is reported. |
+| **m3** | Fixed. `evaluate` judges the error limit on the sync endpoint (`sync.errors / sync.requests`); the overall rate is reported and does not decide. The new test (1 of 100 syncs fails, two clean read endpoints, overall 0.33 percent) fails the run, and the old behaviour would have passed it, so the test can fail. The FakeClient now fails only syncs, so no order dependence. The 0.1 percent boundary (1 of 1000) passes in float (`100.0 * 1 / 1000 == 0.1`). `docs/TUNABLES.md` "Load test" section: 500 ms attributed to U-SYNC.11, p95, the sync endpoint and 0.1 percent labelled "the team's engineering choice, not a programme figure", status "engineering choice; not measured". No programme figure is invented; the docstring, HLD, runbook, matrix row and test name agree. |
+| **m4** | Fixed for the paths (`scripts/load_test.py` from `backend/`); see m11 for a broken code span introduced in the same line. |
+| **m5** | Fixed. `ports: ["127.0.0.1:8000:8000"]`, a comment on TLS and one on the URL-safe password; the checker flags `8000:8000` and `0.0.0.0:8000:8000` and the mutation test proves it. See m11 for the knock-on effect on the runbook. |
+| **m6** | Handled as agreed: README and KI-011 say the tags are unconfirmed and old, no digest guessed. |
+| **m7** | Done and sound; see the `/healthz` analysis below. |
+| **m8** | Left to the orchestrator at rebase, as instructed. Not blocking. |
+| **m9** | Fixed. HLD measurement-modules row, structured-results row and section 5 marked planned; psycopg 3 is stated as LGPL-3.0 (dynamically linked, unmodified). LLD G and the card paragraph now say the stored text is in the language of the screen it was made on (KI-007). |
+| **m10** | Fixed. KI-009 (media route without `check_bound`), KI-010, KI-011 are in `docs/Known_Issues.md` with owner and fix; TIERS.md rule and U-ANS.29 evidence cite KI-009. The KI-number collision with `job/structured-results` is the orchestrator's. |
+| n1 to n5 | Fixed: `migrate` has `healthcheck: {disable: true}` (and a test asserts it); the health check is defined once in the Dockerfile and the compose checker accepts the image's (test asserts it exists); camera-permission row has one status word; `fileURLToPath` replaces `import.meta.dirname`. |
+
+## The new `/healthz` 503 (`backend/app/main.py:84-89`)
+
+- **OpenAPI contract.** `npm run backend:contract` passes: FastAPI lists only declared responses, so `/healthz` still shows `200` alone in `openapi.json` and `docs/API_Spec.yaml`. The 503 is therefore not documented in the contract (m12), but the contract check is not broken. No other `HTTPException(503, ...)` in the service is declared either.
+- **Docker healthcheck.** The image `HEALTHCHECK` uses `urllib.request.urlopen(...)`, which raises `HTTPError` on a 503, so the process exits non-zero and the container goes unhealthy after the retries. That is the intended result (reachable but never migrated). In compose it cannot occur in normal order because `api` waits for `migrate` to complete.
+- **Other clients.** Nothing in the page or `src/` calls `/healthz`. The only other users are the Node test `tests/sync/uploader_backend.test.js:42` (waits for `.ok`; the schema exists there, unaffected) and `load_test.py:188` (a 503 is counted as a read error and reported, not judged). No client breaks.
+- **Cost and safety under load.** `inspect(s.connection())` builds a fresh Inspector on every call, so there is no stale cache that could report a table as present or absent after a later migration. On PostgreSQL it is one catalogue query (`pg_class`/`pg_namespace`) on the connection the request already holds; the call comes from the Docker healthcheck every 30 s and once per simulated phone in the load test, so it adds nothing measurable. The session is closed in `Database.session()`'s `finally`, also when the `HTTPException` is raised, so no connection leaks. When the database itself is unreachable, `select(1)` raises as before (unchanged behaviour). SQLite development and tests are unaffected.
+- **Test.** `test_healthz_answers_503_...` asserts 200 first, drops all tables with `Base.metadata.drop_all`, asserts 503 with "alembic upgrade head" in the detail, and then shows that `select(1)` alone would still succeed, so it proves the new check is what changes the answer. It was run on SQLite only (stated in the developer file).
+
+## Findings
+
+### MINOR
+
+**m11. `backend/LOAD_TEST.md`: the runbook now contradicts the loopback binding, and one command line is broken.**
+- Line 15 says to run the load generator from a **second** machine on the same network. Since the API is published on `127.0.0.1` only, and `URL=http://localhost:8000` (line 53), a second machine cannot reach it, and a reader who changes the binding to make it work removes the safeguard silently.
+  Fix: say either "run the generator on the same machine (the result is then labelled as such, it competes for CPU)" or "from a second machine, use an SSH tunnel (`ssh -L 8000:127.0.0.1:8000 <host>`) or a compose override that binds the port on purpose behind a TLS proxy", and record which in the results table "Generator machine" column.
+- Line 15, `` `pip install -r requirements-dev.txt (from `backend/`)` `` has backticks inside a code span, so Markdown ends the span early and renders garbled. Fix: ``(`pip install -r requirements-dev.txt`, run from `backend/`)``.
+
+**m12. The `/healthz` 503 is behaviour that is not written down in the contract or the documents.**
+- `docs/LLD.md:451` still reads "liveness and database check", `backend/README.md:51` "Liveness", `backend/LOAD_TEST.md:35` shows only the 200 body, and `openapi.json` and `docs/API_Spec.yaml` list only 200.
+- Fix: declare `responses={503: {"description": "..."}}` on the route (regenerate `openapi.json` and `API_Spec.yaml`, run `backend:contract`), and say in the LLD H table and the runbook that `/healthz` answers 503 when the `devices` table is missing and that this makes it a readiness check: an orchestrator that uses it as a liveness probe will restart the API in a loop while a migration is pending. In the runbook, add the expected 503 text to step "curl .../healthz".
+
+### NIT
+
+- n6. LLD section C, Vertical jump row: `sideOnShare` is ok when no frame carries a shoulder reading (share null, ok true, `verticalJump.js:37-41`). Add "a recording with no shoulder reading is not held against the athlete".
+- n7. `/healthz` checks only the `devices` table, so a half-migrated or an old-version schema passes. Comment it as "a missing schema, not a version check", or compare `alembic_version` with the head revision in a later task.
+- n8. `.gitignore` keeps the comment "# Backend test environment (npm run backend:setup)" with no entry under it now; move `/backend/.venv` under it or delete the comment.
+
+## Standards and footage
+
+No empty catch, no secret, no new network call, no debug output. The compose file has no secret with a default; the API port is loopback-only. English only for developer documents is right. Nothing opens, reads or uploads real video or photos, and the `.cache` symlink to the synthetic footage folder is no longer tracked.
+
+## Not blocking, handled by the orchestrator
+
+`ios/iphone-pwa/sw.js` conflict with `job/structured-results` and `job/measurement-guide` (round-1 m8; if the two cache file lists differ the last merge must raise the cache version), and the KI-009..011 numbering collision with `job/structured-results`.
+
+APPROVED
