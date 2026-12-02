@@ -7,6 +7,7 @@
 // The 27 and 29 are "confirm from probe": they are checked against the device probe results (docs/TUNABLES.md).
 //
 // Pure: no DOM, no clock.
+import { reason, withReasons } from "../core/reasons.js";
 
 /** The shortest side and the longest side of a 720p picture, and the frame rate asked for. The shape of the phone (portrait or landscape) does not matter. */
 export const VIDEO_REQUIRED = Object.freeze({ shortSide: 720, longSide: 1280, fps: 30 });
@@ -46,24 +47,22 @@ export function videoAction(check) {
 }
 
 /**
- * The shortfall in one English sentence, for the result's method and audit line.
+ * The shortfall as a reason, for the result: what the camera gave and what is required.
  * @param {ReturnType<typeof checkVideo>} c
- * @returns {string}
+ * @returns {import("../core/reasons.js").Reason}
  */
-export function videoShortfallText(c) {
-  const have = `${c.width ?? "?"}x${c.height ?? "?"} at ${c.fps === null ? "an unknown rate of" : Math.round(c.fps * 10) / 10} fps`;
-  return `Video quality: the camera gave ${have}, below ${VIDEO_REQUIRED.longSide}x${VIDEO_REQUIRED.shortSide} at ${VIDEO_REQUIRED.fps} fps, so the result is capped at amber`;
+export function videoShortfallReason(c) {
+  return reason("VIDEO_BELOW_REQUIRED", { w: c.width, h: c.height, fps: c.fps === null ? null : Math.round(c.fps * 10) / 10, reqW: VIDEO_REQUIRED.longSide, reqH: VIDEO_REQUIRED.shortSide, reqFps: VIDEO_REQUIRED.fps });
 }
 
 /**
- * Cap a green result at amber when the video was below the requirement. Never raises a confidence, never changes the input.
- * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
+ * Cap a green result at amber when the video was below the requirement, with the reason VIDEO_BELOW_REQUIRED. Never raises a confidence, never changes the input.
+ * @template {{valid?: boolean, confidence?: string, reasons?: Array<import("../core/reasons.js").Reason>}} R
  * @param {R} result
  * @param {ReturnType<typeof checkVideo>|null|undefined} check
  * @returns {R}
  */
 export function applyVideoQuality(result, check) {
   if (!result || !result.valid || result.confidence !== "GREEN" || !check || check.ok) return result;
-  const why = videoShortfallText(check);
-  return { ...result, confidence: "AMBER", method: `${result.method} · ${why}`, audit: [...(result.audit || []), { label: "Video quality", detail: why, valid: true }] };
+  return { ...withReasons(result, videoShortfallReason(check)), confidence: "AMBER" };
 }

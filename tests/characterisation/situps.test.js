@@ -1,3 +1,4 @@
+import { present } from "../helpers/narrow.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { evalSitUps, scoreSitUps } from "@src/measure/situps.js";
@@ -44,12 +45,12 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
   it("straight knees no longer reject the attempt: the reps count and the set is rated amber with the angle (owner answer of 30 Nov)", () => {
     const r = score(situpFrames({ seconds: 50, knee: 150 }));
     expect([r.valid, r.value, r.confidence]).toEqual([true, 22, "AMBER"]);
-    expect(r.method).toContain("150");
+    expect(r.reasons).toEqual([{ code: "KNEE_OVER", params: { kneeDeg: 150, limit: 90 } }]);
   });
   it("rejects hands off the neck on every rep (rule 2a)", () => {
     const r = score(situpFrames({ seconds: 50, wrist: 1.3 }));
     expect([r.valid, r.confidence]).toEqual([false, "RED"]);
-    expect(r.audit.some((/** @type {{ detail: string }} */ a) => /2a/.test(a.detail))).toBe(true);
+    expect(r.audit.some((/** @type {{ code: string, rule?: string }} */ a) => a.code === "REP_FOUL" && a.rule === "2a")).toBe(true);
   });
   it("counts only the first 45 s even when the recording runs to 60 s", () => {
     expect(score(situpFrames({ seconds: 60 })).value).toBe(22);
@@ -67,6 +68,6 @@ describe("the counting window comes from the protocol profile (task G7)", () => 
   it("a 30 s window (Concept Note, under 12) scores 15 reps of the same set (the 15th ends exactly at 30 s and counts)", () => {
     const r = scoreSitUps(ok(situpFrames({ seconds: 50 })), 30);
     expect(r.value).toBe(15);
-    expect(r.method).toContain("30s window");
+    expect(present(r.method).params).toMatchObject({ windowSec: 30 });
   });
 });

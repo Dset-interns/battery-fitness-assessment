@@ -42,19 +42,24 @@ const input = {
   athletes: ATHS, cellKey: keyOf, testKeys: ["height", "sit_ups", "sprint_30m"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "0.2.0 · 2026-11-30",
   results: {
     [keyOf(ATHS[0].id, "sit_ups")]: { valid: true, value: 22, attemptsHistory: [
-      { valid: false, value: null, unit: "reps", confidence: "RED", method: "REJECTED — 0/3 valid reps (rule foul)\nsecond line", meta: { fps: 30, frames: 900, usableFrames: 880, build: "0.2.0 · 2026-11-30" } },
-      { valid: true, value: 22, unit: "reps", confidence: "AMBER", method: "AI State Machine", meta: { fps: 29, frames: 1500, usableFrames: 1490, goMs: 3500 } }] },
-    [keyOf(ATHS[1].id, "sprint_30m")]: { valid: true, value: 6.12, unit: "s", confidence: "GREEN", method: "x", meta: { fps: 30, frames: 300, usableFrames: 300 } },
+      { valid: false, value: null, unit: "reps", confidence: "RED", method: null, reasons: [{ code: "SITUP_ALL_FOULED", params: { reps: 3 } }], meta: { fps: 30, frames: 900, usableFrames: 880, build: "0.2.0 · 2026-11-30" } },
+      { valid: true, value: 22, unit: "reps", confidence: "AMBER", method: { code: "METHOD_SITUPS" }, reasons: [{ code: "KNEE_OVER", params: { kneeDeg: 95, limit: 90 } }, { code: "SHORT_CLIP", params: { seconds: 20, minSec: 30 } }], meta: { fps: 29, frames: 1500, usableFrames: 1490, goMs: 3500 } }] },
+    [keyOf(ATHS[1].id, "sprint_30m")]: { valid: true, value: 6.12, unit: "s", confidence: "GREEN", method: { code: "METHOD_SPRINT_TORSO" }, reasons: [], meta: { fps: 30, frames: 300, usableFrames: 300 } },
   },
 };
 
 describe("the results file", () => {
   const rows = resultRows(input);
   it("has one row per attempt: two sit-up attempts and one sprint", () => { expect(rows.map(r => [r.test_key, r.attempt_no])).toEqual([["sit_ups", 1], ["sit_ups", 2], ["sprint_30m", 1]]); });
-  it("marks a rejected attempt with its reason on one line and no value", () => {
+  it("marks a rejected attempt with its reason code and an English label, and no value", () => {
     expect([rows[0].valid, rows[0].app_value, rows[0].confidence]).toEqual(["no", "", "RED"]);
-    expect(rows[0].reject_reason).toBe("REJECTED — 0/3 valid reps (rule foul) second line");
+    expect([rows[0].reason_codes, rows[0].reason_labels]).toEqual(["SITUP_ALL_FOULED", "Situp all fouled"]);
   });
+  it("lists the codes of an amber result joined with semicolons, the labels with semicolon and space, and nothing for a green one", () => {
+    expect([rows[1].reason_codes, rows[1].reason_labels]).toEqual(["KNEE_OVER;SHORT_CLIP", "Knee over; Short clip"]);
+    expect([rows[2].reason_codes, rows[2].reason_labels]).toEqual(["", ""]);
+  });
+  it("has no reject_reason column any more", () => { expect(RESULT_COLUMNS).not.toContain("reject_reason"); expect(RESULT_COLUMNS).toContain("reason_codes"); });
   it("carries the value, the confidence, the frame rate and the go time of a counted attempt", () => {
     expect([rows[1].app_value, rows[1].unit, rows[1].confidence, rows[1].fps, rows[1].go_ms]).toEqual([22, "reps", "AMBER", 29, 3500]);
   });
@@ -102,7 +107,7 @@ describe("the reference template", () => {
 
 describe("agreement between the app and the reference", () => {
   /** @param {number} n @param {string} test @param {number|string} v @param {string} [conf] @param {string} [valid] @param {Record<string, string>} [extra] */
-  const app = (n, test, v, conf = "GREEN", valid = "yes", extra = {}) => ({ participant_code: "P" + n, test_key: test, attempt_no: "1", app_value: String(v), unit: test === "sit_ups" ? "reps" : "cm", valid, confidence: conf, reject_reason: "", age_years: "16", gender: "M", ...extra });
+  const app = (n, test, v, conf = "GREEN", valid = "yes", extra = {}) => ({ participant_code: "P" + n, test_key: test, attempt_no: "1", app_value: String(v), unit: test === "sit_ups" ? "reps" : "cm", valid, confidence: conf, reason_labels: "", age_years: "16", gender: "M", ...extra });
   /** @param {number} n @param {string} test @param {number} v @param {Record<string, string>} [extra] */
   const ref = (n, test, v, extra = {}) => ({ participant_code: "P" + n, test_key: test, attempt_no: "1", unit: test === "sit_ups" ? "reps" : "cm", reference_value: String(v), reference_value_b: "", ...extra });
   it("height: differences +1, -1, 0, +2 give bias 0.5, sd 1.291, limits -2.030 to 3.030, three of four within 1 cm", () => {
@@ -121,9 +126,9 @@ describe("agreement between the app and the reference", () => {
     expect([s.compared, s.disagreeingAssessors, s.exactAgreement, s.meetsTarget, s.largestError]).toEqual([5, 1, 0.8, false, 2]);
   });
   it("rejected attempts are counted with their reasons and left out of the error figures", () => {
-    const a = [app(1, "height", "", "RED", "no", { reject_reason: "TOO CLOSE" }), app(2, "height", 150)];
+    const a = [app(1, "height", "", "RED", "no", { reason_labels: "Too close" }), app(2, "height", 150)];
     const h = agreement(join(a, [ref(1, "height", 150), ref(2, "height", 150)]).pairs).height;
-    expect([h.attempts, h.compared, h.rejected, h.rejectReasons]).toEqual([2, 1, 1, { "TOO CLOSE": 1 }]);
+    expect([h.attempts, h.compared, h.rejected, h.rejectReasons]).toEqual([2, 1, 1, { "Too close": 1 }]);
   });
   it("reports a missing reference row, a reference row with no attempt, a duplicate, and a unit mismatch", () => {
     const a = [app(1, "height", 150), app(2, "height", 150)];

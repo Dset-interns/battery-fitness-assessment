@@ -52,7 +52,7 @@ export function evalSitUps(lm, mask, W, H) {
   for (const i of [s.sh, s.hip, s.kn, s.an]) {
     if (!vis(lm, i, 0.38)) {
       return fail(t("Side profile needed (Show Full Legs)", "बगल से दृश्य चाहिए (पूरे पैर दिखाएँ)"),
-        t("Lie side-on to the camera: shoulder, hip, bent knees, and ankles must all be visible.", "कैमरे की ओर बगल से लेटें: कंधा, कूल्हा, मुड़े घुटने और टखने साफ़ दिखने चाहिए।"));
+        t("Lie side-on to the camera: shoulder, hip, bent knees, and ankles must all be visible.", "कैमरे की ओर बगल से लेटें: कंधा, कूल्हा, मुड़े घुटने और टखने साफ़ दिखने चाहिए।"), { gate: "GATE_SITUP_SIDE_PROFILE" });
     }
   }
   /** @param {number} i */
@@ -69,7 +69,7 @@ export function evalSitUps(lm, mask, W, H) {
       t("🚫 FOUL: Standing — Lie on Floor!", "🚫 फाउल: खड़े हैं — ज़मीन पर लेटें!"),
       t("Sit-Ups must be performed lying on the floor with knees bent (standing/vertical posture is rejected).",
         "सिट-अप्स ज़मीन पर पीठ के बल लेटकर घुटने मोड़कर करें (खड़े होना अमान्य है)।"),
-      { isWrongExercise: true }
+      { isWrongExercise: true, gate: "GATE_SITUP_STANDING" }
     );
   }
 

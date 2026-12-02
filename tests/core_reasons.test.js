@@ -1,0 +1,92 @@
+// The catalogue of result codes (src/core/reasons.js): every code has English and Hindi, every number a template names is a number the
+// producers supply, and the renderers make the words from the stored code at the moment of showing.
+import { describe, it, expect } from "vitest";
+import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit, renderReasons, englishLabel, isFoulCode, rejectKindOf, reason, foulCode, finishWhyCode, withReasons } from "@src/core/reasons.js";
+import { FINISH_REASONS } from "@src/measure/sprintFinish.js";
+
+const KINDS = ["reject", "reason", "method", "audit", "part"];
+const DEVANAGARI = /[ऀ-ॿ]/;
+
+describe("the catalogue", () => {
+  const entries = Object.entries(CATALOGUE);
+  it("is large enough to cover the app's results", () => { expect(entries.length).toBeGreaterThan(140); });
+  it("names every code in UPPER_SNAKE", () => { for (const [code] of entries) expect(code, code).toMatch(/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/); });
+  it("gives every code a known kind and non-empty English AND Hindi text, the Hindi in Devanagari", () => {
+    for (const [code, e] of entries) {
+      expect(KINDS, code).toContain(e.kind);
+      expect(e.en.trim().length, `${code} en`).toBeGreaterThan(3);
+      expect(e.hi.trim().length, `${code} hi`).toBeGreaterThan(3);
+      expect(e.hi, `${code} hi is Hindi`).toMatch(DEVANAGARI);
+    }
+  });
+  it("uses well-formed placeholders, and the Hindi names no number the English does not", () => {
+    for (const [code, e] of entries) {
+      for (const text of [e.en, e.hi]) expect(text.replace(/\{\w+(:[^:}]*(:[^}]*)?)?\}/g, ""), `${code}: a stray brace`).not.toMatch(/[{}]/);
+      const en = new Set(placeholders(e.en));
+      for (const name of placeholders(e.hi)) expect(en.has(name), `${code}: Hindi names {${name}} that the English does not`).toBe(true);
+    }
+  });
+  it("marks only rejections as fouls", () => { for (const [code, e] of entries) if (e.foul) expect(e.kind, code).toBe("reject"); });
+  it("lists the rule fouls the handbook names (sit-and-reach hold, knees, two hands; jump run-up, standing reach; broad-jump fouls; sit-up rules)", () => {
+    const fouls = entries.filter(([, e]) => e.foul).map(([c]) => c).sort();
+    expect(fouls).toEqual(["BJ_STEPPED_BACK", "BJ_TWO_FOOT", "BJ_WALKUP", "SITREACH_HOLD_NOT_HELD", "SITREACH_KNEES", "SITREACH_UNEVEN_REACH", "SITUP_ALL_FOULED", "SITUP_NEVER_FLAT", "VJ_NO_STANDING_REACH", "VJ_RUNUP"]);
+  });
+  it("has the code behind every sub-phrase a template points at (the finish reasons and the sit-up fouls)", () => {
+    for (const v of Object.values(FINISH_REASONS)) expect(CATALOGUE[finishWhyCode(v)], v).toBeDefined();
+    expect(finishWhyCode("nonsense")).toBe("FINISH_WHY_UNKNOWN");
+    for (const label of ["2a", "2b-pushoff", "2b-partial", "2b-knees", "2c"]) expect(CATALOGUE[foulCode(label)], label).toBeDefined();
+  });
+  it("has the codes the spec names", () => {
+    for (const c of ["SHORT_CLIP", "FRAME_RATE_LOW", "VIDEO_BELOW_REQUIRED", "NOT_SIDE_ON", "NO_TAPE_REFERENCE", "FINISH_FROM_MOTION_CENTRE", "REP_FOUL", "NO_START", "LEGACY_TEXT"]) expect(CATALOGUE[c], c).toBeDefined();
+  });
+});
+
+describe("the renderers", () => {
+  it("make the words of the stored code in either language from the same data", () => {
+    const r = { code: "SHORT_CLIP", params: { seconds: 20, minSec: 30 } };
+    expect(renderReason(r, "en")).toBe("Short clip: 20 s recorded, under the 30 s minimum, so the result is capped at amber");
+    expect(renderReason(r, "hi")).toContain("20");
+    expect(renderReason(r, "hi")).toMatch(DEVANAGARI);
+    expect(renderReason(r, "en")).not.toBe(renderReason(r, "hi"));
+  });
+  it("format numbers by their placeholder: decimals, percent of a share, minutes and seconds, a list, a code", () => {
+    expect(renderMethod({ code: "METHOD_VJUMP", params: { jumpCm: 30.66, ankleCm: 30.2, flightMs: 500.4 } }, "en")).toBe("AI Reach Jump · jump reach − standing reach 30.7 cm · Ankle lift 30.2 cm · Flight 500 ms");
+    expect(renderReason({ code: "NOT_SIDE_ON", params: { share: 0.123 } }, "en")).toContain("only 12% of the frames");
+    expect(renderAudit({ code: "AUDIT_TIMING_RUN", params: { time: 183.4, lapTimes: [91.2, 92.3], ratio: 4 } }, "en")).toBe("3:03 · laps 1:31 · 1:32 · start signal 4.0 times the noise");
+    expect(renderAudit({ code: "AUDIT_TIMING_SHUTTLE", params: { time: 10.8, legs: [2.7, 2.71, 2.69, 2.7], ratio: 4 } }, "en")).toContain("legs 2.70 + 2.71 + 2.69 + 2.70 s");
+    expect(renderReason({ code: "FINISH_FROM_MOTION_CENTRE", params: { why: "FINISH_WHY_GAP" } }, "en")).toContain("because the pose frames around the crossing were too far apart;");
+    expect(renderAudit({ code: "REP_FOUL", params: { n: 3, rule: "2b", fouls: ["FOUL_2B_PARTIAL", "FOUL_2C"] } }, "en")).toBe("Rep #3: foul (rule 2b): partial curl · elbows did not return flat to the floor");
+  });
+  it("show a missing or non-finite number as a dash and never print undefined or NaN", () => {
+    expect(renderReason({ code: "FRAME_RATE_LOW", params: { fps: null } }, "en")).toContain("frame rate of – fps is under the – fps");
+    expect(renderReason({ code: "HAND_HELD", params: { camPct: NaN } }, "en")).not.toMatch(/NaN|undefined/);
+    expect(renderReason({ code: "HAND_HELD" }, "hi")).not.toMatch(/undefined/);
+  });
+  it("show an unknown code as the code itself, never as a guess, and nothing for no item", () => {
+    expect(renderReason({ code: "FROM_A_NEWER_APP" }, "hi")).toBe("FROM_A_NEWER_APP");
+    expect([renderReason(null, "en"), renderMethod(undefined, "en"), renderAudit(null, "hi")]).toEqual(["", "", ""]);
+  });
+  it("treat any language but hi as English, and join several reasons", () => {
+    expect(renderReason({ code: "LAPS_UNEVEN" }, /** @type {any} */ ("fr"))).toBe(renderReason({ code: "LAPS_UNEVEN" }, "en"));
+    expect(renderReasons([{ code: "LAPS_UNEVEN" }, { code: "TRAVEL_DISAGREE" }], "en", " | ").split(" | ")).toHaveLength(2);
+    expect(renderReasons(undefined, "en")).toBe("");
+  });
+  it("give a short English label for exports, with the rep number where there is one", () => {
+    expect(englishLabel("SHORT_CLIP")).toBe("Short clip");
+    expect(englishLabel("NO_TAPE_REFERENCE_AGE")).toBe("No tape reference age");
+    expect(englishLabel("REP_FOUL", { n: 4 })).toBe("Rep #4");
+    expect(englishLabel("REP_FOUL")).toBe("Rep #?");
+  });
+  it("know which rejections count as an attempt", () => {
+    expect([isFoulCode("VJ_RUNUP"), isFoulCode("NO_START"), isFoulCode("X")]).toEqual([true, false, false]);
+    expect([rejectKindOf("SITUP_NEVER_FLAT"), rejectKindOf("TOO_CLOSE")]).toEqual(["foul", "nothing"]);
+  });
+  it("build stored items without empty params, and add reasons without repeating a code or changing the result", () => {
+    expect(reason("LAPS_UNEVEN")).toEqual({ code: "LAPS_UNEVEN" });
+    expect(reason("SHORT_CLIP", { seconds: 1, minSec: 2 })).toEqual({ code: "SHORT_CLIP", params: { seconds: 1, minSec: 2 } });
+    const base = { reasons: [reason("LAPS_UNEVEN")] }, more = withReasons(base, reason("LAPS_UNEVEN"), reason("TRAVEL_DISAGREE"));
+    expect(more.reasons.map(r => r.code)).toEqual(["LAPS_UNEVEN", "TRAVEL_DISAGREE"]);
+    expect(base.reasons).toHaveLength(1);
+    expect(withReasons(/** @type {{reasons?: import("@src/core/reasons.js").Reason[]}} */ ({}), reason("LAPS_UNEVEN")).reasons).toHaveLength(1);
+  });
+});

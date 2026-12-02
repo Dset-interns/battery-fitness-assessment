@@ -9,6 +9,8 @@
 // Everything here is pure: no DOM, no clock, no model. The page supplies pose landmarks and records `tx` (the torso x, 0..1 across the
 // frame, in the same coordinates as `cx` and the lines) on the frames it ran the pose on.
 
+import { renderAudit, finishWhyCode } from "../core/reasons.js";
+
 /** Half-width of the window around the approximate crossing in which the pose is read, in ms (owner decision, 2 Dec 2026: ±0.5 s). */
 export const POSE_WINDOW_MS = 500;
 /** How early before the predicted crossing the live loop starts the pose (the window plus a margin for the motion centre being ahead of the torso). Own design. */
@@ -141,20 +143,19 @@ export function refineFinish(fr, lineX, dir, motionT) {
   return { finishT: c.t, source: "pose", reason: null, deltaMs: delta, poseFrames: c.frames };
 }
 
-const REASON_TEXT = Object.freeze({
-  [FINISH_REASONS.NO_POSE]: "the pose AI was not read near the line (it may still have been loading, or the athlete was too small or hidden)",
-  [FINISH_REASONS.TOO_FEW]: "fewer than two usable pose frames near the line",
-  [FINISH_REASONS.NO_CROSSING]: "the torso was not seen on both sides of the line",
-  [FINISH_REASONS.GAP]: "the pose frames around the crossing were too far apart",
-  [FINISH_REASONS.DISAGREE]: "the pose and the motion disagreed by more than half a second (the wrong person may have been followed)",
-});
+/**
+ * What the finish time follows, as a stored item (resultSchema 2): FINISH_FROM_POSE (valid) or FINISH_FROM_MOTION_CENTRE with the reason the
+ * torso was not read. The same code is the reason that caps the result at amber when the motion centre stood in.
+ * @param {{finishSource?: string, finishReason?: string|null, finishDeltaMs?: number|null, poseFrames?: number}} an  a result of sprintAnalyze or shuttleAnalyze
+ * @returns {{code: string, params: Record<string, unknown>, valid: boolean}}
+ */
+export function finishAudit(an) {
+  if (an.finishSource === "pose") return { code: "FINISH_FROM_POSE", params: { poseFrames: an.poseFrames, deltaMs: Math.round(an.finishDeltaMs ?? 0) }, valid: true };
+  return { code: "FINISH_FROM_MOTION_CENTRE", params: { why: finishWhyCode(an.finishReason) }, valid: false };
+}
 
 /**
- * One English sentence for the audit line and the method: what the finish time follows, and when it is the motion centre, why.
+ * One English sentence for tools and logs: what the finish time follows, and when it is the motion centre, why.
  * @param {{finishSource?: string, finishReason?: string|null, finishDeltaMs?: number|null, poseFrames?: number}} an  a result of sprintAnalyze or shuttleAnalyze
  */
-export function finishNote(an) {
-  if (an.finishSource === "pose") return `finish read from the torso midpoint with the pose AI (${an.poseFrames} pose frames; ${Math.round(an.finishDeltaMs ?? 0)} ms from the motion estimate)`;
-  const why = /** @type {Readonly<Record<string, string>>} */ (REASON_TEXT)[/** @type {string} */ (an.finishReason)] || "the pose AI could not be read";
-  return `finish read from the motion centre, not the torso, because ${why}; capped at amber`;
-}
+export function finishNote(an) { return renderAudit(finishAudit(an), "en"); }

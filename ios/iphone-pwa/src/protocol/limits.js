@@ -5,6 +5,7 @@
 //   - below the minimum duration: do NOT reject. Warn clearly, still analyse, and cap the confidence at amber with the reason.
 //   - over the maximum: warn near the limit and auto-stop at it.
 //   - oversized: compress. Size never rejects a clip (C37).
+import { reason, withReasons } from "../core/reasons.js";
 
 /** [minimum, maximum] seconds, Concept Note 6.3.1. */
 export const DURATION_SEC = Object.freeze({
@@ -166,9 +167,9 @@ export function capForDuration(testKey, seconds, confidence) {
 
 /**
  * Apply the short-clip rule to an attempt result: a valid result from a clip under the minimum keeps its value but is capped at amber,
- * with the reason in `method` and in the audit list. A result that is not valid, or a clip long enough, comes back unchanged.
+ * with the reason SHORT_CLIP in `reasons`. A result that is not valid, or a clip long enough, comes back unchanged.
  * Pure: returns a new object.
- * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
+ * @template {{valid?: boolean, confidence?: string, reasons?: Array<import("../core/reasons.js").Reason>}} R
  * @param {R|null|undefined} result
  * @param {string} testKey
  * @param {number} seconds recorded length
@@ -178,6 +179,5 @@ export function applyShortClip(result, testKey, seconds) {
   if (!result || !result.valid) return /** @type {R} */ (result);      // null or undefined comes back as it came
   const cap = capForDuration(testKey, seconds, /** @type {any} */ (result.confidence));
   if (!cap.belowMin) return result;
-  const why = `Short clip: ${seconds.toFixed(0)} s recorded, under the ${cap.minSec} s minimum, so the result is capped at amber`;
-  return { ...result, confidence: cap.confidence, method: `${result.method} · ${why}`, audit: [...(result.audit || []), { label: "Short clip", detail: why, valid: true }] };
+  return { ...withReasons(result, reason("SHORT_CLIP", { seconds: Math.round(seconds * 10) / 10, minSec: cap.minSec })), confidence: cap.confidence };
 }

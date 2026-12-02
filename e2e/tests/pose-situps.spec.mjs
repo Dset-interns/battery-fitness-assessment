@@ -73,9 +73,13 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(r.value, "stored value = the number of clean reps").toBe(N);
     expect(r.unit).toBe("reps");
     expect(r.confidence, "knee angle of the figure is 75 degrees (under 90), 30 fps, 49 s clip: nothing caps it").toBe("GREEN");
-    expect(r.method).toContain(`${N}/${N} valid reps`);
-    expect(r.method, "the method text is in the language the app was in").toContain(`${WORDS[lang].knees} 75° ✓`);
-    expect(r.audit.filter((/** @type {any} */ a) => a.valid).length).toBe(N);
+    // stored as codes and numbers, in no language (KI-007)
+    expect(r.method.code).toBe("METHOD_SITUPS");
+    expect(r.method.params).toMatchObject({ windowSec: 45, counted: N, reps: N });
+    expect(r.method.params.kneeDeg).toBeCloseTo(75, 6);
+    expect(r.reasons).toEqual([]);
+    expect(r.audit.filter((/** @type {any} */ a) => a.valid && a.code === "REP_VALID").length).toBe(N);
+    expect(JSON.stringify({ method: r.method, reasons: r.reasons, audit: r.audit }), "no sentence is stored").not.toMatch(/"(label|detail)"|valid reps|घुटने/);
     expect(r.attemptsHistory).toHaveLength(1);
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280);
     expect(r.meta.clipSec, "the clip is longer than the 30 s minimum").toBeGreaterThan(45);
@@ -84,7 +88,8 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     // what the app said and showed while it ran
     const log = await readInjectionLog(page);
     expect(log.cues.map(c => c.text), "ready, go, stop in the page's language").toEqual(WORDS[lang].cues);
-    expectLiveCount(log.reps, sc);
+    expectLiveCount(log.reps, sc);      // read from the text of the live region, not from the canvas (KI-008)
+    expect(log.region, "the live count is a polite status region").toBe("status|polite");
 
     // the saved screen and the report card show the count
     const saved = await page.evaluate(() => document.body.innerText);
@@ -107,12 +112,37 @@ test("sit-ups: reps with the hands off the neck are not counted, the clean ones 
   expect(r.valid).toBe(true);
   expect(r.value, "10 reps done, 2 with the hands off the neck: 8 count").toBe(8);
   expect(r.confidence).toBe("GREEN");
-  expect(r.method).toContain("8/10 valid reps");
+  expect(r.method.params).toMatchObject({ counted: 8, reps: 10 });
   const fouled = r.audit.filter((/** @type {any} */ a) => !a.valid);
-  expect(fouled.map((/** @type {any} */ a) => a.label)).toEqual(["Rep #3", "Rep #7"]);
-  for (const a of fouled) expect(a.detail).toContain("Rule 2a: hands unclasped from neck/head");
+  expect(fouled.map((/** @type {any} */ a) => [a.code, a.params.n, a.rule, a.params.fouls])).toEqual([["REP_FOUL", 3, "2a", ["FOUL_2A"]], ["REP_FOUL", 7, "2a", ["FOUL_2A"]]]);
   expect(r.audit.filter((/** @type {any} */ a) => a.valid)).toHaveLength(8);
 
-  expectLiveCount((await readInjectionLog(page)).reps, sc);
+  const liveLog = await readInjectionLog(page);      // before the reloads below, which start the page's log afresh
+
+  // The same stored result in the other language: the report card, the PDF print area and the rep list are made from the codes at the moment of showing.
+  const showIn = async (/** @type {"en"|"hi"} */ lang) => {
+    await page.evaluate(([k, l]) => { const s = JSON.parse(localStorage.getItem(k) || "{}"); s.route = "report"; s.lang = l; localStorage.setItem(k, JSON.stringify(s)); }, /** @type {[string, string]} */ ([STATE_KEY, lang]));
+    await page.reload();
+    await expect(page.locator(".recsheet")).toBeVisible();
+    const card = await page.locator(".recsheet").innerText();
+    await page.locator('[data-act="modal"][data-v="share"]').click();
+    await page.locator('.sheet [data-act="print"]').click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__printCalls)).toBeGreaterThan(0);
+    const pdf = await page.evaluate(() => /** @type {HTMLElement} */ (document.getElementById("print-root")).innerText);
+    return { card, pdf };
+  };
+  const hi = await showIn("hi");
+  for (const [where, text] of Object.entries(hi)) {
+    expect(text, `${where} in Hindi lists the fouled reps by number and rule`).toContain("हाथ गर्दन/सिर से हटे");
+    expect(text, `${where} in Hindi`).toMatch(/रेप\s*3/);
+    expect(text).not.toContain("hands unclasped");
+  }
+  const en = await showIn("en");
+  for (const [where, text] of Object.entries(en)) {
+    expect(text, `${where} back in English`).toContain("hands unclasped from neck/head");
+    expect(text).not.toContain("हाथ गर्दन/सिर से हटे");
+  }
+
+  expectLiveCount(liveLog.reps, sc);
   expect(watch.errors).toEqual([]);
 });

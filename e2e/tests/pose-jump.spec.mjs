@@ -72,16 +72,18 @@ const TOL_CM = 1.0;
 /**
  * Green, or amber for the frame rate ALONE. The jump needs an effective frame rate of at least 30 fps for green (MIN_FPS_FOR_GREEN), measured as 1000 over
  * the median gap of the analysed frame times. Chrome's fake camera delivers 30 fps, and the measured value comes out 29.9 or 30.0 from run to run, so the
- * result is green or amber on the page's own cap "frame rate 30 fps is under the 30 fps this test needs" (see the report: a nominal 30 fps camera
- * cannot be told apart from 29.9). Nothing else may cap it: no side-on text, no video-quality text, no device-tier text.
- * @param {{confidence: string, method: string}} r
+ * result is green or amber on the page's own cap, the reason FRAME_RATE_LOW (see the report: a nominal 30 fps camera
+ * cannot be told apart from 29.9). Nothing else may cap it: no side-on, no video-quality and no device-tier reason, no disagreement of the fingertip and the ankles.
+ * @param {{confidence: string, reasons: Array<{code: string}>}} r
  */
 function expectGreenOrOnlyFrameRateCap(r) {
-  if (r.confidence === "GREEN") return;
+  if (r.confidence === "GREEN") { expect(r.reasons).toEqual([]); return; }
   expect(r.confidence).toBe("AMBER");
-  expect(r.method).toContain("Reduced accuracy: frame rate");
-  expect(r.method).not.toMatch(/not side-on|Video quality|pose model on the CPU|differ/);
+  expect(r.reasons.map(x => x.code)).toEqual(["FRAME_RATE_LOW"]);
 }
+
+/** The codes of a stored result's reasons. @param {{reasons: Array<{code: string}>}} r */
+const codesOf = r => r.reasons.map(x => x.code);
 
 for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`vertical jump: a 38 cm rise with a tape reference is read within ${TOL_CM} cm, green, side-on (${lang})`, async ({ page, watch }) => {
@@ -91,9 +93,9 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(r.unit).toBe("cm");
     expect(Math.abs(r.value - 38), `read ${r.value} cm for a true 38 cm`).toBeLessThanOrEqual(TOL_CM);
     expectGreenOrOnlyFrameRateCap(r);
-    expect(r.method).not.toContain("not side-on");
-    expect(r.audit.filter((/** @type {any} */ a) => /^Jump #/.test(a.label)), "one jump found").toHaveLength(1);      // (a frame-rate cap adds a second, "Phone limits" entry)
-    expect(r.audit[0].detail).toMatch(/Airborne 5\d\d ms/);      // a 38 cm rise is 0.56 s in the air
+    expect(r.method.code).toBe("METHOD_VJUMP");
+    expect(r.audit.filter((/** @type {any} */ a) => a.code === "AUDIT_JUMP"), "one jump found").toHaveLength(1);
+    expect(r.audit[0].params.flightMs).toBeGreaterThan(500); expect(r.audit[0].params.flightMs).toBeLessThan(600);      // a 38 cm rise is 0.56 s in the air
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280);
     expect(await storedVideoSize(page, r.video.key), "the attempt's video is in the media store, whole").toBe(r.video.sizeBytes);
 
@@ -115,7 +117,9 @@ test("vertical jump: with no tape the scale comes from the Height result; the sa
   expect(r.valid).toBe(true);
   expect(Math.abs(r.value - 30), `read ${r.value} cm for a true 30 cm`).toBeLessThanOrEqual(TOL_CM);
   expect(r.confidence, "no measured reference for the station: amber").toBe("AMBER");
-  expect(r.method).not.toContain("not side-on");
+  expect(codesOf(r), "KI-006: it says why: the scale came from the athlete's Height result").toEqual(["NO_TAPE_REFERENCE"]);
+  expect(r.reasons[0].params.cm).toBeGreaterThan(100);
+  await expect(page.locator("#savedWhy"), "and the saved screen shows the reason in words").toContainText("scale comes from the athlete's height");
   expect(watch.errors).toEqual([]);
 });
 
@@ -125,7 +129,9 @@ test("vertical jump: seen from the front (not side-on) is capped at amber and sa
   expect(r.valid).toBe(true);
   expect(Math.abs(r.value - 38), `read ${r.value} cm for a true 38 cm`).toBeLessThanOrEqual(TOL_CM);
   expect(r.confidence, "everything else as in the green test, but front-on").toBe("AMBER");
-  expect(r.method).toContain("not side-on to the wall (0% of frames): stand side-on");
+  expect(codesOf(r)).toEqual(["NOT_SIDE_ON"]);
+  expect(r.reasons[0].params.share).toBe(0);
+  await expect(page.locator("#savedWhy")).toContainText("only 0% of the frames were side-on");
   expect(watch.errors).toEqual([]);
 });
 
@@ -145,6 +151,8 @@ test("vertical jump: no standing reach before the jump is a foul and gives no nu
   const r = await storedJump(page);
   expect(r.valid).toBe(false);
   expect(r.value).toBeNull();
-  expect(r.method).toContain("Standing reach not recorded");
+  expect(codesOf(r)).toEqual(["VJ_NO_STANDING_REACH"]);
+  expect(r.rejectKind, "a rule foul uses up an attempt").toBe("foul");
+  expect(r.method).toBeNull();
   expect(watch.errors).toEqual([]);
 });

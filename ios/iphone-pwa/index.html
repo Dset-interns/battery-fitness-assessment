@@ -485,6 +485,9 @@ body.cam .rotate{display:none!important}
     import { permittedAttempts } from "./src/protocol/profiles.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, logOnce, errText, getLog } from "./src/core/log.js";
+    import { reason as rsn, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
+    import { migrateState, RESULT_SCHEMA } from "./src/core/migrate.js";
+    import { syncAttemptText } from "./src/export/syncText.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
@@ -501,7 +504,7 @@ body.cam .rotate{display:none!important}
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
-    import { torsoMidX, pickAthleteByMotion, wantPose, finishNote } from "./src/measure/sprintFinish.js";
+    import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
@@ -583,8 +586,10 @@ body.cam .rotate{display:none!important}
     // The recording limits (minimum and maximum seconds and megabytes) come from src/protocol/limits.js alone, so the page keeps no copy.
     for (const b of BATTERY_TESTS) { const l = captureLimits(b.key); if (l) Object.assign(b, l); }
 
-    const saved = JSON.parse(localStorage.getItem("sai_ios_state_v5") || "null");
+    // A state saved by an earlier version holds display text in its results; migrateState turns it into codes and numbers (resultSchema 2, KI-007).
+    const saved = migrateState(JSON.parse(localStorage.getItem("sai_ios_state_v5") || "null"));
     const state = saved || {
+      resultSchema: RESULT_SCHEMA,
       lang: "en",
       route: "home",
       sequencing: "ATHLETE_WISE",
@@ -857,12 +862,10 @@ body.cam .rotate{display:none!important}
       return refHeightInfo(athlete).cm;
     }
 
-    // Which height scaled this test, for the audit line: the athlete's Test 1 result, or the age table.
-    function refHeightNote(athlete) {
+    // Which height scaled this test, as the reason a result without a tape reference is amber: the athlete's Test 1 result, or the age table.
+    function refHeightReason(athlete) {
       const r = refHeightInfo(athlete);
-      return r.fromTest1
-        ? `scale from Height ${r.cm.toFixed(1)} cm (Test 1)`
-        : `scale from age-table height ${r.cm} cm (Height not measured yet)`;
+      return r.fromTest1 ? rsn("NO_TAPE_REFERENCE", { cm: Number(r.cm.toFixed(1)) }) : rsn("NO_TAPE_REFERENCE_AGE", { cm: r.cm });
     }
 
     function refHeightInfo(athlete) {
@@ -1574,7 +1577,7 @@ body.cam .rotate{display:none!important}
         return fail(t("A4 marker not seen", "A4 मार्कर नहीं दिखा"),
           t("Stick the printed A4 marker flat on the wall beside the athlete and keep its whole black frame in view.",
             "छपा A4 मार्कर एथलीट के बगल में दीवार पर सपाट लगाएँ और उसका पूरा काला फ्रेम दिखाएँ।") +
-            (_a4Why ? " [" + _a4Why + "]" : ""));
+            (_a4Why ? " [" + _a4Why + "]" : ""), { gate: "GATE_A4_MARKER" });
       }
       const hasSticky150 = !!(stickyNote && stickyNote.topY > 0) || (activeCalib && activeCalib.method === "sticky150");
       const sticky = (stickyNote && stickyNote.isMarker) ? stickyNote : (activeCalib && activeCalib.method === "sticky150")
@@ -1594,7 +1597,7 @@ body.cam .rotate{display:none!important}
           return fail(t("Step into view", "कैमरे के सामने आएँ"),
             hasSticky150
               ? t("Stand next to your wall reference mark with your head and shoulders clearly visible.", "दीवार के निशान के पास खड़े हों ताकि सिर और कंधे साफ़ दिखें।")
-              : t("Whole body — top of head to heels — must be inside the frame (or upload/mark a wall height reference).", "सिर से एड़ी तक पूरा शरीर फ्रेम में रखें (या दीवार के निशान की फोटो अपलोड करें)।"));
+              : t("Whole body — top of head to heels — must be inside the frame (or upload/mark a wall height reference).", "सिर से एड़ी तक पूरा शरीर फ्रेम में रखें (या दीवार के निशान की फोटो अपलोड करें)।"), { gate: hasSticky150 ? "GATE_STEP_INTO_VIEW_MARK" : "GATE_STEP_INTO_VIEW_BODY" });
         }
       }
 
@@ -1606,7 +1609,7 @@ body.cam .rotate{display:none!important}
       const torsoPx = Math.max(H * 0.08, dist2D(shMid, hipMid));
 
       if (Math.abs(p(11).x - p(12).x) < 0.25 * torsoPx) {
-        return fail(t("Face the camera", "कैमरे की ओर मुँह करें"), t("Stand facing the camera with shoulders square.", "कैमरे की ओर सीधा मुँह करके खड़े हों।"));
+        return fail(t("Face the camera", "कैमरे की ओर मुँह करें"), t("Stand facing the camera with shoulders square.", "कैमरे की ओर सीधा मुँह करके खड़े हों।"), { gate: "GATE_FACE_CAMERA" });
       }
 
       // Standing posture is checked whenever the legs are visible, with or without a wall mark (a seated person must
@@ -1617,7 +1620,7 @@ body.cam .rotate{display:none!important}
         const legDropPx = hasHips ? (anMid.y - hipMid.y) : Infinity;
         if (kneeMin < 155 || hipAng < 152 || legDropPx < 1.2 * torsoPx) {
           return fail(`${t("Not upright", "सीधे नहीं")} (${t("knee", "घुटना")} ${kneeMin.toFixed(0)}°)`,
-            t("Stand tall: heels against the wall, knees straight (≥155°).", "दीवार से एड़ी सटाकर, घुटने सीधे रखकर खड़े हों।"));
+            t("Stand tall: heels against the wall, knees straight (≥155°).", "दीवार से एड़ी सटाकर, घुटने सीधे रखकर खड़े हों।"), { gate: "GATE_NOT_UPRIGHT", gateParams: { kneeDeg: kneeMin } });
         }
       }
 
@@ -1649,7 +1652,7 @@ body.cam .rotate{display:none!important}
       if (vertexY <= H * 0.008) {
         return fail(t("Head cut off — Step BACK!", "सिर कट रहा है — पीछे हटें!"),
           t("🚫 Top of head touches the frame edge — tilt camera up slightly or step back.", "🚫 सिर फ्रेम के किनारे पर है — कैमरा थोड़ा ऊपर करें या पीछे हटें।"),
-          { vertexY });
+          { gate: "GATE_HEAD_CUT_OFF", vertexY });
       }
 
       const headRoll = (vis(lm, 7, 0.35) && vis(lm, 8, 0.35))
@@ -1668,7 +1671,7 @@ body.cam .rotate{display:none!important}
         return fail(
           t("⏸ Hold Still at Wall...", "⏸ दीवार पर स्थिर खड़े हों..."),
           t("⏸ Timer paused while you walk — stand completely still against the wall.", "⏸ चलते समय टाइमर रुका है — दीवार से सटकर बिल्कुल स्थिर खड़े हों।"),
-          { vertexY }
+          { gate: "GATE_HOLD_STILL", vertexY }
         );
       }
 
@@ -1706,7 +1709,7 @@ body.cam .rotate{display:none!important}
                   "सहेजी गई संदर्भ फ़ोटो उपयोग में है, जिसके लिए कैमरे को लाइव में पीला स्टिकी नोट दिखना चाहिए; सफ़ेद शीट या कमरे को गलती से नोट समझा गया। उपाय: सहेजी फ़ोटो पर 'Clear' दबाएँ, फिर '1-Tap Wall Mark' दबाकर लाइव तस्वीर में 150 cm रेखा पर टैप करें (कोई भी रंग चलेगा)।")
               : t("The note seen now is not where the saved reference says it should be (the phone moved, or this is not the note). Tap '1-Tap Wall Mark' on the note, or retake the reference photo from this phone position.",
                   "अभी दिख रहा नोट सहेजे गए संदर्भ की जगह पर नहीं है (फ़ोन हिला है या यह नोट नहीं है)। नोट पर '1-Tap Wall Mark' दबाएँ, या इसी स्थिति से संदर्भ फ़ोटो दोबारा लें।"),
-            { vertexY }
+            { gate: sticky.lockedFromPhoto ? "GATE_WALL_MARK_MOVED_PHOTO" : "GATE_WALL_MARK_MOVED", vertexY }
           );
         }
         if (!markConfirmed && phoneMoved) {
@@ -1714,7 +1717,7 @@ body.cam .rotate{display:none!important}
             t("Phone moved — set the mark again", "फ़ोन हिल गया — निशान फिर से सेट करें"),
             t("The phone was moved or turned after the wall mark was set, so the saved mark no longer matches this view. Put the phone back, or tap '1-Tap Wall Mark' on the note again.",
               "निशान सेट करने के बाद फ़ोन हिला या घुमाया गया, इसलिए सहेजा निशान इस दृश्य से मेल नहीं खाता। फ़ोन वापस रखें, या नोट पर फिर से '1-Tap Wall Mark' दबाएँ।"),
-            { vertexY }
+            { gate: "GATE_PHONE_MOVED_MARK", vertexY }
           );
         }
         if (!markConfirmed) {
@@ -1722,7 +1725,7 @@ body.cam .rotate{display:none!important}
             t("Wall mark not confirmed", "दीवार का निशान पक्का नहीं हुआ"),
             t("The saved wall mark is only used while the camera can see it. Keep the note in view, or tap '1-Tap Wall Mark' on it in the live picture.",
               "सहेजा गया निशान तभी इस्तेमाल होता है जब कैमरा उसे देख सके। नोट को फ्रेम में रखें, या लाइव तस्वीर में उस पर '1-Tap Wall Mark' दबाएँ।"),
-            { vertexY }
+            { gate: "GATE_MARK_NOT_CONFIRMED", vertexY }
           );
         }
         const sy = H / (sticky.frameH || H);
@@ -1742,7 +1745,7 @@ body.cam .rotate{display:none!important}
             t("⏸ Stand Tall Against Wall Mark", "⏸ दीवार के निशान के पास सीधे खड़े हों"),
             t("⏸ Timer paused while reaching for the phone — stand tall with your back against the wall next to the 150 cm mark!",
               "⏸ फ़ोन छूते समय टाइमर रुका है — 150 सेमी निशान के पास दीवार से पीठ सटाकर सीधे खड़े हों!"),
-            { vertexY, stickyTopY: yMark }
+            { gate: "GATE_STAND_AT_MARK", vertexY, stickyTopY: yMark }
           );
         }
 
@@ -1806,7 +1809,7 @@ body.cam .rotate{display:none!important}
             t("Height out of range — check the wall mark", "ऊँचाई सीमा से बाहर — दीवार का निशान जाँचें"),
             t(`The wall mark gives ${cmSticky.toFixed(0)} cm, which is not a plausible height. Check that the note really is at ${markCm} cm (measure with a tape) and set the mark again.`,
               `दीवार का निशान ${cmSticky.toFixed(0)} सेमी दे रहा है, जो संभव ऊँचाई नहीं है। जाँचें कि नोट सच में ${markCm} सेमी पर है (टेप से नापें) और निशान फिर से सेट करें।`),
-            { vertexY }
+            { gate: "GATE_HEIGHT_OUT_OF_RANGE", gateParams: { cm: cmSticky, markCm }, vertexY }
           );
         }
         const estWallDistM = Math.max(0.95, Math.min(3.50, (fPx * cmPerPxWall) / 100.0));
@@ -1857,7 +1860,7 @@ body.cam .rotate{display:none!important}
           t("Feet Blocked by Table — Upload Wall Mark or Step Back", "मेज़ से पैर ढके हैं — दीवार का निशान अपलोड करें या पीछे हटें"),
           t("🚫 A table/object is hiding your feet! Either keep a 150 cm sticky note on the wall, or place the phone where your heels are visible.",
             "🚫 मेज़ आपके पैरों को ढक रही है! या तो दीवार पर 150 सेमी का स्टिकी नोट लगाएँ, या फ़ोन ऐसी जगह रखें जहाँ एड़ी साफ़ दिखे।"),
-          { soleY: rawSoleY, vertexY }
+          { gate: "GATE_FEET_BLOCKED", soleY: rawSoleY, vertexY }
         );
       }
 
@@ -1865,7 +1868,7 @@ body.cam .rotate{display:none!important}
       if (rawSoleY >= H * 0.992) {
         return fail(t("Feet cut off — Step BACK!", "पैर कट रहे हैं — पीछे हटें!"),
           t("🚫 Feet touch the bottom edge — step back until heels are inside the Green Zone.", "🚫 पैर नीचे किनारे पर हैं — पीछे हटें जब तक एड़ी हरे ज़ोन में न आ जाए।"),
-          { soleY: rawSoleY, vertexY });
+          { gate: "GATE_FEET_CUT_OFF", soleY: rawSoleY, vertexY });
       }
 
       const bodyPx = soleY - vertexY;
@@ -1880,7 +1883,7 @@ body.cam .rotate{display:none!important}
       if (Math.abs(shMid.x - anMid.x) > 0.14 * bodyPx) {
         return fail(t("Leaning — Stand Straight", "झुके हुए — सीधे खड़े हों"),
           t("🚫 Stand straight and vertical with weight evenly on both feet.", "🚫 बिल्कुल सीधे खड़े हों।"),
-          { soleY: rawSoleY, vertexY, estDistM });
+          { gate: "GATE_LEANING", soleY: rawSoleY, vertexY, estDistM });
       }
 
       // ---------------------------------------------------------------
@@ -1958,11 +1961,11 @@ body.cam .rotate{display:none!important}
       for (const i of [s.sh, s.hip, s.kn, s.an]) {
         if (!vis(lm, i, 0.42)) {
           return fail(t("Side profile required", "बगल से दृश्य चाहिए"),
-            t("Camera at your side: shoulder, hip, knee, ankle, toes and hands visible.", "कैमरा बगल में रखें: कंधा, कूल्हा, घुटना, टखना और हाथ दिखें।"));
+            t("Camera at your side: shoulder, hip, knee, ankle, toes and hands visible.", "कैमरा बगल में रखें: कंधा, कूल्हा, घुटना, टखना और हाथ दिखें।"), { gate: "GATE_SITREACH_SIDE_PROFILE" });
         }
       }
       if (!vis(lm, s.wr, 0.38) && !vis(lm, s.idx, 0.38)) {
-        return fail(t("Hands not visible", "हाथ नहीं दिख रहे"), t("Keep your reaching hands visible in frame.", "अपने हाथ फ्रेम में रखें।"));
+        return fail(t("Hands not visible", "हाथ नहीं दिख रहे"), t("Keep your reaching hands visible in frame.", "अपने हाथ फ्रेम में रखें।"), { gate: "GATE_HANDS_NOT_VISIBLE" });
       }
       const p = (i) => P(lm, i, W, H);
       const hip = p(s.hip), kn = p(s.kn), an = p(s.an), sh = p(s.sh);
@@ -1975,12 +1978,12 @@ body.cam .rotate{display:none!important}
       if (legSlope > 34 || legLen < 0.14 * Math.max(W, H)) {
         return fail(`${t("Not seated on floor", "ज़मीन पर नहीं बैठे")} (${legSlope.toFixed(0)}°)`,
           t("Wrong posture/exercise: Sit flat on the floor with legs extended horizontally!", "ज़मीन पर बैठकर पैर सीधे फैलाएँ (खड़े होने पर अमान्य)।"),
-          { isWrongExercise: true });
+          { gate: "GATE_NOT_SEATED", isWrongExercise: true });
       }
       if (sh.y > hip.y + 0.08 * legLen) {
         return fail(t("Lying flat (not seated)", "लेटे हुए हैं"),
           t("Sit upright with legs extended forward for Sit & Reach.", "सिट एंड रीच के लिए बैठकर आगे झुकें।"),
-          { isWrongExercise: true });
+          { gate: "GATE_LYING_FLAT", isWrongExercise: true });
       }
 
       const kneeDegPrimary = angleDeg(hip, kn, an);
@@ -2095,7 +2098,7 @@ body.cam .rotate{display:none!important}
       for (const i of [11, 12, 23, 24, 25, 26, 27, 28]) {
         if (!vis(lm, i, 0.45)) {
           return fail(t("Full body needed", "पूरा शरीर चाहिए"),
-            t("Shoulders, hips, knees and ankles must stay clearly in frame.", "कंधे, कूल्हे, घुटने और टखने फ्रेम में रहें।"));
+            t("Shoulders, hips, knees and ankles must stay clearly in frame.", "कंधे, कूल्हे, घुटने और टखने फ्रेम में रहें।"), { gate: "GATE_FULL_BODY" });
         }
       }
       const p = (i) => P(lm, i, W, H);
@@ -2151,7 +2154,7 @@ body.cam .rotate{display:none!important}
       for (const i of [s.sh, s.hip, s.kn, s.an]) {
         if (!vis(lm, i, 0.40)) {
           return fail(t("Full body side profile needed", "पूरा शरीर बगल से दिखना चाहिए"),
-            t("Stand sideways (90° side profile) so shoulder, hip, knee and ankle stay clearly inside the frame.", "कैमरे के सामने बगल से (90° साइड प्रोफ़ाइल) खड़े हों ताकि कंधा, कूल्हा, घुटना और टखना साफ़ दिखें।"));
+            t("Stand sideways (90° side profile) so shoulder, hip, knee and ankle stay clearly inside the frame.", "कैमरे के सामने बगल से (90° साइड प्रोफ़ाइल) खड़े हों ताकि कंधा, कूल्हा, घुटना और टखना साफ़ दिखें।"), { gate: "GATE_FULL_BODY_SIDE" });
         }
       }
       const p = (i) => P(lm, i, W, H);
@@ -2172,7 +2175,7 @@ body.cam .rotate{display:none!important}
         return fail(
           t("🚫 FOUL: Seated/Lying — Stand Upright!", "🚫 फाउल: बैठे/लेटे हैं — सीधे खड़े हों!"),
           t("Standing Broad Jump starts from an upright two-foot standing posture.", "स्टैंडिंग ब्रॉड जंप सीधे खड़े होकर दोनों पैरों से किया जाता है।"),
-          { isWrongExercise: true }
+          { gate: "GATE_BJ_NOT_UPRIGHT", isWrongExercise: true }
         );
       }
 
@@ -2186,7 +2189,7 @@ body.cam .rotate{display:none!important}
           t("🚫 Turn Sideways (Side Profile Required)!", "🚫 बगल की ओर मुड़ें (साइड प्रोफ़ाइल आवश्यक)!"),
           t("You are facing the camera! Turn 90° sideways so you jump across the screen (left-to-right or right-to-left).",
             "आप कैमरे की ओर मुँह करके खड़े हैं! 90° बगल की ओर मुड़ें ताकि आप स्क्रीन के एक तरफ़ से दूसरी तरफ़ कूद सकें।")
-        );
+        , { gate: "GATE_TURN_SIDEWAYS" });
       }
 
       const nearLegPx = dist2D(p(s.hip), p(s.kn)) + dist2D(p(s.kn), p(s.an));
@@ -2287,33 +2290,30 @@ body.cam .rotate{display:none!important}
       return best;
     }
 
-    function rejected(test, method, detail) {
-      return { valid: false, value: null, unit: test.unit, confidence: "RED", method, audit: [{ label: "Rejected", detail, valid: false }] };
+    // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers), and whether it was a rule foul (counts as an attempt)
+    // or a capture failure / "nothing happened" (a free retake). Nothing here is display text: the words are made when the result is shown.
+    function rejected(test, code, params) {
+      const why = rsn(code, params);
+      return { valid: false, value: null, unit: test.unit, confidence: "RED", rejectKind: rejectKindOf(code), reasons: [why], method: null, audit: [{ ...why, valid: false }] };
     }
 
-    // Tags every rejected result so the attempt counter can tell a rule foul (counts as an attempt)
-    // from a capture failure or "nothing happened" result (free retake).
+    // A rejection that carries no kind (the scorers set it on the paths above) is a free retake.
     function computeAttemptResult(test, athlete, recordedFrames, fps, calib, opts = {}) {
       const r = computeAttemptResultCore(test, athlete, recordedFrames, fps, calib, opts);
-      if (r && !r.valid && !r.rejectKind) {
-        r.rejectKind = /FOUL|फाउल|नियम उल्लंघन/i.test(r.method || "") ? "foul" : "nothing";
-      }
+      if (r && !r.valid && !r.rejectKind) r.rejectKind = "nothing";
       return r;
     }
 
     function computeAttemptResultCore(test, athlete, recordedFrames, fps, calib, opts = {}) {
       const ok = recordedFrames.filter(f => f.postureOk);
       if (ok.length < 8) {
+        // The posture gate that stopped the attempt: a wrong exercise first, then a distance error, then the last gate that failed (each names itself with a code).
         const wrongEx = recordedFrames.find(f => f.isWrongExercise);
         const distErr = [...recordedFrames].reverse().find(f => f.distanceError);
-        const last = [...recordedFrames].reverse().find(f => f.reason);
-        const rejMethod = distErr
-          ? (distErr.distanceError === "TOO_CLOSE"
-              ? t("REJECTED — 📏 TOO CLOSE to camera (Step BACK)", "अस्वीकृत — कैमरे के बहुत पास (पीछे हटें)")
-              : t("REJECTED — 📏 TOO FAR from camera (Step CLOSER)", "अस्वीकृत — कैमरे से बहुत दूर (पास आएँ)"))
-          : t("REJECTED — posture / landmark gate", "अस्वीकृत — पोस्चर गेट");
-        return rejected(test, rejMethod,
-          wrongEx ? wrongEx.reason : (distErr ? distErr.reason : (last?.reason || t("Required posture not detected.", "आवश्यक पोस्चर नहीं मिला।"))));
+        const last = [...recordedFrames].reverse().find(f => f.gate);
+        if (wrongEx && wrongEx.gate) return rejected(test, wrongEx.gate, wrongEx.gateParams);
+        if (distErr) return rejected(test, distErr.distanceError === "TOO_CLOSE" ? "TOO_CLOSE" : "TOO_FAR");
+        return rejected(test, last ? last.gate : "POSTURE_NOT_DETECTED", last ? last.gateParams : undefined);
       }
 
       // ---------------- TEST 1: HEIGHT ----------------
@@ -2355,22 +2355,31 @@ body.cam .rotate{display:none!important}
         const band = (isRung12 && spread <= 3.5 && roll <= 10 && postureVerified) ? "GREEN" : "AMBER";
         const valid = spread <= 5.0;
         // No numeric tolerance is claimed: accuracy has not been field-validated (see Known Issues).
-        const tol = sample.calibMethod === "a4marker" ? "A4 marker scale, unvalidated"
-          : isWall ? "wall reference, unvalidated"
-          : (isRung12 ? "tape/person reference, unvalidated" : "assumes camera distance, unvalidated");
+        const methodCode = sample.calibMethod === "a4marker" ? "METHOD_HEIGHT_A4"
+          : isWall ? "METHOD_HEIGHT_WALL"
+          : (isRung12 ? "METHOD_HEIGHT_TAPE" : "METHOD_HEIGHT_DISTANCE");
+        const hCm = Number(h.toFixed(1));
+        // Why the band is not green: the four conditions of `band`, each written as the exact opposite of what green needs
+        const whyAmber = [];
+        if (!isRung12) whyAmber.push(rsn("HEIGHT_NO_REFERENCE"));
+        if (!(spread <= 3.5)) whyAmber.push(rsn("HEIGHT_SPREAD", { spread: Number(spread.toFixed(2)), maxCm: 3.5 }));
+        if (!(roll <= 10)) whyAmber.push(rsn("HEIGHT_HEAD_ROLL", { roll: Number(roll.toFixed(1)), maxDeg: 10 }));
+        if (!postureVerified) whyAmber.push(rsn("HEIGHT_POSTURE_UNVERIFIED"));
+        const audit = [{ code: "AUDIT_HEIGHT", params: { h: hCm, distM: Number(medDistM.toFixed(2)), bodyPx: Math.round(median(ok.map(f => f.bodyPx))), cmPerPx: Number(medCmPerPx.toFixed(4)), vertex: sample.vertexSource, spread: Number(spread.toFixed(2)), build: BUILD_ID }, valid }];
+        if (sample.scaleSource) audit.push({ code: "AUDIT_HEIGHT_SCALE", params: { scale: sample.scaleSource }, valid });
+        if (isWall) audit.push({ code: "AUDIT_HEIGHT_OFF_WALL", params: { cm: Math.round(median(ok.map(f => f.offWallCm || 0))) }, valid });
+        if (!postureVerified) audit.push({ code: "AUDIT_HEIGHT_POSTURE_UNVERIFIED", valid: false });
 
         return {
           valid,
           // A rejected attempt carries no number (it used to keep e.g. 194.6 and pre-fill the manual-entry box)
-          value: valid ? Number(h.toFixed(1)) : null,
+          value: valid ? hCm : null,
           unit: "cm",
           confidence: valid ? band : "RED",
-          method: `Height: ${h.toFixed(1)} cm (${tol}) · Dist ${medDistM.toFixed(2)} m · ${vals.length} frames median`,
-          audit: [{
-            label: "Standing Height",
-            detail: `Height: ${h.toFixed(1)} cm (${tol}) · Dist ${medDistM.toFixed(2)} m · Body ${median(ok.map(f => f.bodyPx)).toFixed(0)} px × ${medCmPerPx.toFixed(4)} cm/px · vertex: ${sample.vertexSource}${sample.scaleSource ? ` · scale: ${sample.scaleSource}` : ""}${isWall ? ` · off-wall ${median(ok.map(f => f.offWallCm || 0)).toFixed(0)} cm (corrected)` : ""} · spread ${spread.toFixed(1)} cm${postureVerified ? "" : " · ⚠ posture not verified (legs not in view)"} · build ${BUILD_ID}`,
-            valid
-          }]
+          ...(valid ? {} : { rejectKind: "nothing" }),
+          reasons: valid ? whyAmber : [rsn("HEIGHT_UNSTEADY", { spread: Number(spread.toFixed(2)), maxCm: 5 })],
+          method: valid ? rsn(methodCode, { h: hCm, distM: Number(medDistM.toFixed(2)), frames: vals.length }) : null,
+          audit
         };
       }
 
@@ -2394,13 +2403,11 @@ body.cam .rotate{display:none!important}
         }
 
         if (reachingIndices.length < 5 || peakReachAll < -18.0) {
-          return rejected(test, t("REJECTED — no forward reach attempt", "अस्वीकृत — आगे झुकने का प्रयास नहीं किया गया"),
-            t("Sitting upright without reaching: Bend your torso forward (≤78°) and slide both hands past your knees toward your toes.", "बिना झुके बैठे हैं: कमर से आगे झुकें और दोनों हाथों को घुटनों से आगे पंजों की ओर बढ़ाएँ।"));
+          return rejected(test, "SITREACH_NO_REACH");
         }
 
         if (excursion < 5.0) {
-          return rejected(test, t("REJECTED — sitting still (<5.0 cm forward reach)", "अस्वीकृत — स्थिर बैठे हैं (<5.0 सेमी गति)"),
-            t("No forward reach movement detected. Start seated, slide your hands forward along the scale, and hold your maximum reach for 1–2s.", "आगे झुकने की गति नहीं मिली। बैठकर हाथों को आगे पंजों की ओर बढ़ाएँ और 1–2 सेकंड रोकें।"));
+          return rejected(test, "SITREACH_SITTING_STILL", { minCm: 5.0 });
         }
 
         // Audit knee straightness and flatness across ALL reaching frames and especially the peak reach window:
@@ -2411,9 +2418,7 @@ body.cam .rotate{display:none!important}
         reachingIndices.forEach(i => { isReachIdx[i] = true; });
         const hold = sitReachBestHold(ok.map(f => f.t), rAll, isReachIdx);
         if (!hold) {
-          return rejected(test, t("FOUL — Reach not held for 2 s", "फाउल — 2 सेकंड नहीं रोका"),
-            t("SAI rule: reach forward smoothly and hold your farthest reach steady for 2 seconds. No steady 2-second hold was found (bouncing, or moving the whole time).",
-              "SAI नियम: धीरे आगे झुकें और सबसे दूर की पहुँच को 2 सेकंड स्थिर रखें। 2 सेकंड का स्थिर ठहराव नहीं मिला (झटका, या लगातार हिलना)।"));
+          return rejected(test, "SITREACH_HOLD_NOT_HELD");
         }
         const peakIndices = [];
         for (let i = hold.i0; i <= hold.i1; i++) peakIndices.push(i);
@@ -2425,20 +2430,13 @@ body.cam .rotate{display:none!important}
 
         if (minKneeAtPeak < 165 || minKneeDuringReach < 162 || kneeFoulRatio > 0.15) {
           const worstKnee = Math.min(minKneeAtPeak, minKneeDuringReach);
-          const why = (worstKnee < 165 || minKneeDuringReach < 162)
-            ? `knees bent (${worstKnee.toFixed(0)}° < 165°)`
-            : `knee lifted off the floor during the hold`;
-          return rejected(test, `FOUL — ${why}`,
-            t(`Attempt nullified: Knees bent or lifted off the floor during reach (${worstKnee.toFixed(0)}°, must stay flat ≥165°).`,
-              `फाउल: पहुँचते समय घुटने मुड़ गए या ज़मीन से उठ गए (${worstKnee.toFixed(0)}°, ≥165° आवश्यक)।`));
+          return rejected(test, "SITREACH_KNEES", { kneeDeg: worstKnee });      // knees bent, or a knee lifted off the floor, during the hold
         }
 
         // SAI Handbook Test III Two-Hand Symmetry Check (both hands must reach together, not a one-arm reach):
         const asymVals = auditIndices.map(i => ok[i].handAsymmetryCm || 0).filter(v => v > 0);
         if (asymVals.length >= 3 && median(asymVals) > 5.0) {
-          return rejected(test, t("FOUL — One-handed / uneven reach", "फाउल — एक हाथ आगे / असमान पहुँच"),
-            t(`SAI Rule Foul: Both hands must be placed on top of each other or side-by-side (hand offset ${median(asymVals).toFixed(1)} cm > 5 cm).`,
-              `SAI नियम उल्लंघन: दोनों हाथ एक-दूसरे के ऊपर या बराबर में होने चाहिए।`));
+          return rejected(test, "SITREACH_UNEVEN_REACH", { offsetCm: median(asymVals) });
         }
 
         const reachingFrames = reachingIndices.map(i => ok[i]);
@@ -2461,99 +2459,122 @@ body.cam .rotate{display:none!important}
           value: Number(score.toFixed(1)),
           unit: "cm",
           confidence: isCalib ? "GREEN" : "AMBER",
-          method: `${reachingFrames[0].scaleMode} · Held reach ${score.toFixed(1)} cm (tape reading, 23 cm = heel line)`,
-          audit: [{
-            label: "Peak Held Reach",
-            detail: `${score.toFixed(1)} cm (tape reading, 23 cm = heel line) · Excursion ${excursion.toFixed(1)} cm · Hold ${(nearPeakHoldMs / 1000).toFixed(2)}s · Knee ≥${minKnee.toFixed(0)}° PASS`,
-            valid: true
-          }]
+          reasons: isCalib ? [] : [rsn("SITREACH_NO_REFERENCE")],
+          method: rsn(reachingFrames[0].scaleMode === "Rung 1/2 Ruler" ? "METHOD_SIT_REACH_RULER" : "METHOD_SIT_REACH_SEGMENT", { score: Number(score.toFixed(1)) }),
+          audit: [{ code: "AUDIT_SITREACH", params: { score: Number(score.toFixed(1)), excursion, holdSec: nearPeakHoldMs / 1000, kneeDeg: minKnee }, valid: true }]
         };
       }
 
       // ---------------- TEST 7: 30 M RUN (video motion timing) ----------------
       if (test.key === "sprint_30m") {
         const an = sprintAnalyze(ok, calib && calib.trackLines);
-        const R = (m, d) => rejected(test, m, d);
-        if (an.err === "lines") return R(t("Start and finish lines not set", "शुरू और फ़िनिश रेखा तय नहीं"), t("Tap the start line and the finish line on the video before recording. They must be 30 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती और फ़िनिश रेखा पर टैप करें। दोनों 30 मीटर दूर हों।"));
-        if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has crossed the finish line.", "एथलीट के फ़िनिश रेखा पार करने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
-        if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the start line. The athlete stands still behind the start line, then runs after recording begins. Keep the start line in view.", "शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"));
-        if (an.err === "nofinish") return R(t("Finish line not crossed", "फ़िनिश रेखा पार नहीं हुई"), t("The athlete's torso was not seen reaching the finish line. Keep the finish line in view and record until the athlete is past it.", "एथलीट का धड़ फ़िनिश रेखा तक पहुँचता नहीं दिखा। फ़िनिश रेखा फ्रेम में रखें और एथलीट के पार जाने तक रिकॉर्ड करें।"));
-        if (an.time < 2.5 || an.time > 20) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${an.time.toFixed(2)} s. Check that the two lines are 30 m apart and that only the athlete moved.`, `मापा गया समय ${an.time.toFixed(2)} s था। जाँचें कि दोनों रेखाएँ 30 मीटर दूर हैं और केवल एथलीट हिला।`));
+        const R = (code, params) => rejected(test, code, params);
+        if (an.err === "lines") return R("LINES_NOT_SET_SPRINT");
+        if (an.err === "short") return R("RECORDING_TOO_SHORT_SPRINT");
+        if (an.err === "shake") return R("PHONE_NOT_STEADY");
+        if (an.err === "nostart") return R("NO_START");
+        if (an.err === "nofinish") return R("NO_FINISH");
+        if (an.time < 2.5 || an.time > 20) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 30 });
         // The clock stops at the torso midpoint (C48). Without a pose reading at the line the motion centre stands in and the result is capped at amber.
         const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
+        const fin = finishAudit(an);
+        // Why it is not green: each of the five conditions of `good`, written as its exact opposite
+        const whyAmber = [];
+        if (an.finishSource !== "pose") whyAmber.push(rsn(fin.code, fin.params));
+        if (!(an.frameMs <= 40)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 40 }));
+        if (!(an.gaps <= 6)) whyAmber.push(rsn("TRACKING_GAPS", { gaps: an.gaps, maxGaps: 6 }));
+        if (!(an.ratio >= 1.5)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: an.ratio, minRatio: 1.5 }));
+        if (!(cam <= HANDHELD_PCT)) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
-          method: `AI motion timing · first movement → ${an.finishSource === "pose" ? "torso at the finish line" : "motion centre at the finish line (torso not read)"} · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
-          audit: [{ label: "Timing", detail: `${an.time.toFixed(2)} s · ${an.i1 - an.s0 + 1} frames · ${an.gaps} tracking gaps · start signal ${an.ratio.toFixed(1)}× noise${handNote(cam)}`, valid: true },
-            { label: "Finish", detail: finishNote(an), valid: an.finishSource === "pose" }]
+          reasons: whyAmber,
+          method: rsn(an.finishSource === "pose" ? "METHOD_SPRINT_TORSO" : "METHOD_SPRINT_MOTION", { frameMs: Math.round(an.frameMs) }),
+          audit: [{ code: "AUDIT_TIMING_SPRINT", params: { time: an.time, frames: an.i1 - an.s0 + 1, gaps: an.gaps, ratio: an.ratio }, valid: true }, fin]
         };
       }
 
       // ---------------- TEST 8: 4 x 10 M SHUTTLE RUN (video motion timing) ----------------
       if (test.key === "shuttle_run") {
         const an = shuttleAnalyze(ok, calib && calib.trackLines);
-        const R = (m, d) => rejected(test, m, d);
-        if (an.err === "lines") return R(t("Start and far lines not set", "शुरुआती और दूर की रेखा तय नहीं"), t("Tap the start line and the far line on the video before recording. They must be 10 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती रेखा और दूर की रेखा पर टैप करें। दोनों 10 मीटर दूर हों।"));
-        if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has crossed the start line on the fourth run.", "चौथी दौड़ में एथलीट के शुरुआती रेखा पार करने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
-        if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the start line. The athlete stands still behind it, then runs after recording begins. Keep the start line in view.", "शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट उसके पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"));
-        if (an.err === "turns") return R(t(`Only ${an.lengths} of 4 lengths seen`, `4 में से केवल ${an.lengths} चरण दिखे`), t("The course must be covered four times: out, back, out, then back over the start line. Keep both lines in view and make sure the athlete reaches the far line each time.", "कोर्स चार बार पूरा होना चाहिए: जाना, लौटना, जाना, फिर शुरुआती रेखा के पार लौटना। दोनों रेखाएँ फ्रेम में रखें और एथलीट हर बार दूर की रेखा तक पहुँचे।"));
-        if (an.time < 7 || an.time > 30) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${an.time.toFixed(2)} s. Check that the two lines are 10 m apart and that only the athlete moved.`, `मापा गया समय ${an.time.toFixed(2)} s था। जाँचें कि दोनों रेखाएँ 10 मीटर दूर हैं और केवल एथलीट हिला।`));
+        const R = (code, params) => rejected(test, code, params);
+        if (an.err === "lines") return R("LINES_NOT_SET_SHUTTLE");
+        if (an.err === "short") return R("RECORDING_TOO_SHORT_SHUTTLE");
+        if (an.err === "shake") return R("PHONE_NOT_STEADY");
+        if (an.err === "nostart") return R("NO_START");
+        if (an.err === "turns") return R("SHUTTLE_TURNS", { lengths: an.lengths });
+        if (an.time < 7 || an.time > 30) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 10 });
+        const cam = camMove(ok), fin = finishAudit(an);
+        // Always amber: touching the lines cannot be verified from video. The other notes explain a time that may be less sure.
+        const whyAmber = [rsn("SHUTTLE_LINES_UNVERIFIED")];
+        if (an.finishSource !== "pose") whyAmber.push(rsn(fin.code, fin.params));
+        if (cam > HANDHELD_PCT) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           legs: an.legs.map(x => Number(x.toFixed(2))),       // the four runs, each ending at the turn (the last at the start line)
           confidence: "AMBER", // touching the lines cannot be verified from video
-          method: `AI motion timing · first movement → ${an.finishSource === "pose" ? "torso" : "motion centre"} over the start line after 4 lengths · ${Math.round(an.frameMs)} ms per frame${handNote(camMove(ok))}`,
-          audit: [{ label: "Timing", detail: `Total ${an.time.toFixed(2)} s · legs ${an.legs.map(x => x.toFixed(2)).join(" + ")} s · start signal ${an.ratio.toFixed(1)}× noise`, valid: true },
-            { label: "Finish", detail: finishNote(an), valid: an.finishSource === "pose" }]
+          reasons: whyAmber,
+          method: rsn(an.finishSource === "pose" ? "METHOD_SHUTTLE_TORSO" : "METHOD_SHUTTLE_MOTION", { frameMs: Math.round(an.frameMs) }),
+          audit: [{ code: "AUDIT_TIMING_SHUTTLE", params: { time: an.time, legs: an.legs, ratio: an.ratio }, valid: true }, fin]
         };
       }
 
       // ---------------- TEST 6: MEDICINE BALL THROW (landing point from video) ----------------
       if (test.key === "medicine_ball_throw") {
         const an = ballAnalyze(ok, calib && calib.trackLines);
-        const R = (m, d) => rejected(test, m, d);
-        if (an.err === "lines") return R(t("Throw line and marker not set", "थ्रो रेखा और मार्कर तय नहीं"), t("Tap the throw line and the marker on the ground in the video, and choose the marker distance, before recording.", "रिकॉर्डिंग से पहले वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें।"));
-        if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the ball has landed.", "गेंद के गिरने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone or lighting changed", "फ़ोन या रोशनी बदली"), t("The scene changed before the throw. Hold the phone still (or rest it on something steady), keep the lane clear and record again.", "थ्रो से पहले दृश्य बदल गया। फ़ोन स्थिर पकड़ें, लेन खाली रखें और फिर रिकॉर्ड करें।"));
-        if (an.err === "noball") return R(t("Ball not seen in flight", "उड़ान में गेंद नहीं दिखी"), t("The ball was not tracked beyond 1.2 m from the line. Make sure the camera sees the whole flight and landing, the ball stands out from the ground and sky, and nobody else moves in the lane.", "गेंद रेखा से 1.2 मी के आगे ट्रैक नहीं हुई। कैमरे को पूरी उड़ान और गिरने की जगह दिखे, गेंद ज़मीन और आसमान से अलग दिखे, और लेन में कोई और न हिले।"));
-        if (an.err === "noland") return R(t("Landing not seen", "गिरने की जगह नहीं दिखी"), t("The ball was followed in the air but its first contact with the ground was not seen. Keep the landing area in view and make sure the marker and line are tapped on the ground.", "गेंद हवा में दिखी पर ज़मीन से पहला संपर्क नहीं दिखा। गिरने की जगह फ्रेम में रखें और रेखा तथा मार्कर ज़मीन पर टैप किए हों।"));
-        if (an.err === "range") return R(t("Distance not realistic", "दूरी यथार्थ नहीं"), t(`The distance read was ${an.m.toFixed(2)} m. Check the marker distance and that both taps are on the ground along the lane.`, `पढ़ी गई दूरी ${an.m.toFixed(2)} m थी। मार्कर की दूरी जाँचें और कि दोनों टैप लेन में ज़मीन पर हैं।`));
+        const R = (code, params) => rejected(test, code, params);
+        if (an.err === "lines") return R("LINES_NOT_SET_BALL");
+        if (an.err === "short") return R("RECORDING_TOO_SHORT_BALL");
+        if (an.err === "shake") return R("SCENE_CHANGED");
+        if (an.err === "noball") return R("BALL_NOT_SEEN");
+        if (an.err === "noland") return R("BALL_NO_LANDING");
+        if (an.err === "range") return R("BALL_DISTANCE_NOT_REALISTIC", { m: an.m });
+        const cam = camMove(ok);
+        // Why it is amber: the three parts of `an.amber` (beyond the marker, sparse tracking, a slow frame) and a hand-held phone
+        const whyAmber = [];
+        if (an.beyond) whyAmber.push(rsn("BALL_BEYOND_MARKER"));
+        if (an.sparse) whyAmber.push(rsn("BALL_SPARSE_TRACKING"));
+        if (an.frameMs > 45) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 45 }));
+        if (cam > HANDHELD_PCT) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
           value: Math.round(an.m * 100),
           unit: "cm",
-          confidence: (an.amber || camMove(ok) > HANDHELD_PCT) ? "AMBER" : "GREEN",
-          method: `AI ball tracking · first ground contact ${an.m.toFixed(2)} m from the line · scale from the marker at ${(calib.trackLines.refM)} m${handNote(camMove(ok))}`,
-          audit: [{ label: "Landing", detail: `${an.m.toFixed(2)} m · ${an.airPoints} tracked points in flight${an.beyond ? " · beyond the marker, scale extended" : ""}${an.sparse ? " · sparse tracking near the landing" : ""}`, valid: true }]
+          confidence: (an.amber || cam > HANDHELD_PCT) ? "AMBER" : "GREEN",
+          reasons: whyAmber,
+          method: rsn("METHOD_BALL", { m: an.m, refM: calib.trackLines.refM }),
+          audit: [{ code: "AUDIT_LANDING", params: { m: an.m, airPoints: an.airPoints }, valid: true }]
         };
       }
 
       // ---------------- TEST 10: 800 M ENDURANCE RUN (video lap timing) ----------------
       if (test.key === "endurance_run") {
         const an = enduranceAnalyze(ok, calib && calib.trackLines);
-        const R = (m, d) => rejected(test, m, d);
-        const mmss = formatMinSec;
-        if (an.err === "lines") return R(t("Start and finish line not set", "शुरुआती और फ़िनिश रेखा तय नहीं"), t("Tap the line on the video and choose the lap length before recording.", "रिकॉर्डिंग से पहले वीडियो पर रेखा पर टैप करें और चक्कर की लंबाई चुनें।"));
-        if (an.err === "short") return R(t("Recording too short", "रिकॉर्डिंग बहुत छोटी"), t("Keep recording until the athlete has finished the last lap.", "अंतिम चक्कर पूरा होने तक रिकॉर्डिंग जारी रखें।"));
-        if (an.err === "shake") return R(t("Phone moved", "फ़ोन हिला"), t("The phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"));
-        if (an.err === "nostart") return R(t("Start not detected", "शुरुआत नहीं मिली"), t("No movement was seen at the line. The athlete stands still behind the line, then runs after recording begins. Keep the line in view.", "रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। रेखा फ्रेम में रखें।"));
-        if (an.err === "laps") return R(t(`${an.seen} of ${an.laps} laps seen`, `${an.laps} में से ${an.seen} चक्कर दिखे`), t(`The athlete was seen crossing the line ${an.seen} time(s) after the start, ${an.laps} are needed for 800 m. Keep the line in view and record until the athlete finishes (the recording stops itself at 17 minutes).`, `एथलीट शुरुआत के बाद रेखा ${an.seen} बार पार करता दिखा, 800 मीटर के लिए ${an.laps} चाहिए। रेखा फ्रेम में रखें और एथलीट के पूरा करने तक रिकॉर्ड करें (17 मिनट पर रिकॉर्डिंग अपने आप रुकती है)।`));
-        if (an.time < 80 || an.time > 1020) return R(t("Time not realistic", "समय यथार्थ नहीं"), t(`The measured time was ${mmss(an.time)}. Check the lap length, that the line is the start and finish line, and that only the athlete moved.`, `मापा गया समय ${mmss(an.time)} था। चक्कर की लंबाई, कि रेखा शुरुआती और फ़िनिश रेखा है, और केवल एथलीट हिला, यह जाँचें।`));
+        const R = (code, params) => rejected(test, code, params);
+        if (an.err === "lines") return R("LINES_NOT_SET_RUN");
+        if (an.err === "short") return R("RECORDING_TOO_SHORT_RUN");
+        if (an.err === "shake") return R("PHONE_NOT_STEADY");
+        if (an.err === "nostart") return R("NO_START");
+        if (an.err === "laps") return R("RUN_LAPS_SEEN", { seen: an.seen, laps: an.laps });
+        if (an.time < 80 || an.time > 1020) return R("TIME_NOT_REALISTIC_RUN", { time: an.time });
         const cam = camMove(ok), good = !an.uneven && an.frameMs <= 40 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
+        const whyAmber = [];
+        if (an.uneven) whyAmber.push(rsn("LAPS_UNEVEN"));
+        if (!(an.frameMs <= 40)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 40 }));
+        if (!(an.ratio >= 1.5)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: an.ratio, minRatio: 1.5 }));
+        if (!(cam <= HANDHELD_PCT)) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
-          method: `AI lap timing · ${an.laps} crossings of the line over 800 m (${an.lapM} m laps) · ${Math.round(an.frameMs)} ms per frame${handNote(cam)}`,
-          audit: [{ label: "Timing", detail: `${mmss(an.time)} · laps ${an.lapTimes.map(x => mmss(x)).join(" · ")} · start signal ${an.ratio.toFixed(1)}× noise`, valid: true }]
+          reasons: whyAmber,
+          method: rsn("METHOD_ENDURANCE", { laps: an.laps, lapM: an.lapM, frameMs: Math.round(an.frameMs) }),
+          audit: [{ code: "AUDIT_TIMING_RUN", params: { time: an.time, lapTimes: an.lapTimes, ratio: an.ratio }, valid: true }]
         };
       }
 
@@ -2763,59 +2784,36 @@ body.cam .rotate{display:none!important}
         }
 
         if (!candidates.length) {
-          // Not the athlete's fault, so these are free retakes (no "FOUL" in the text: they do not use up an attempt)
-          if (cameraMoved) {
-            return rejected(test, t("REJECTED — the phone moved", "अस्वीकृत — फ़ोन हिला"),
-              t("The whole picture moved because the phone was tilted or touched during the recording, which looks like a jump. Keep the phone fixed on a stand and do not touch it after pressing Start.",
-                "रिकॉर्डिंग के दौरान फ़ोन झुका या छुआ गया, इसलिए पूरी तस्वीर हिली जो कूद जैसी दिखती है। फ़ोन को स्टैंड पर स्थिर रखें और Start के बाद उसे न छुएँ।"));
-          }
-          if (scaleChanged) {
-            return rejected(test, t("REJECTED — moved toward or away from the camera", "अस्वीकृत — कैमरे की ओर या दूर गए"),
-              t("Your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.",
-                "हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।"));
-          }
-          if (noDip) {
-            return rejected(test, t("REJECTED — no jump take-off seen", "अस्वीकृत — कूदने की शुरुआत नहीं दिखी"),
-              t("A jump starts by bending the knees (the hips go down) just before leaving the ground. That was not seen, so this was not counted as a jump. Bend your knees, then jump straight up.",
-                "कूद ज़मीन छोड़ने से ठीक पहले घुटने मोड़ने (कूल्हे नीचे जाने) से शुरू होती है। यह नहीं दिखा, इसलिए इसे कूद नहीं माना गया। घुटने मोड़ें, फिर सीधा ऊपर कूदें।"));
-          }
-          if (horizontalRunupFoul) {
-            return rejected(test, t("FOUL — Horizontal run-up / broad jump", "फाउल — दौड़कर या आगे कूदना अमान्य है"),
-              t("SAI Rule Foul: Standing Vertical Jump must be performed straight up from a stationary two-foot stance (no horizontal run-up or broad jump).",
-                "SAI नियम उल्लंघन: एक स्थान पर स्थिर खड़े होकर सीधा ऊपर कूदें (आगे की ओर कूदना अमान्य है)।"));
-          }
-          if (missingStanding) {
-            return rejected(test, t("FOUL — Standing reach not recorded", "फाउल — स्टैंडिंग रीच दर्ज नहीं हुई"),
-              t("Before jumping, stand side-on to the wall, raise the dominant arm fully and hold it still for 1 second with both heels down. That is the standing reach. Then lower the arm and jump.",
-                "कूदने से पहले दीवार के बगल में खड़े होकर प्रमुख हाथ पूरा ऊपर उठाएँ और दोनों एड़ियाँ ज़मीन पर रखकर 1 सेकंड स्थिर रहें। यही स्टैंडिंग रीच है। फिर हाथ नीचे करके कूदें।"));
-          }
-          if (missingTip) {
-            return rejected(test, t("Fingertip not visible at the top of the jump", "कूद के शिखर पर उँगली दिखाई नहीं दी"),
-              t("Keep the reaching hand in view and stretched overhead at the top of the jump so the jump reach can be read.",
-                "कूद के शिखर पर पहुँचने वाला हाथ फ्रेम में और सिर के ऊपर रखें ताकि जंप रीच पढ़ी जा सके।"));
-          }
-          if (lowReach) {
-            return rejected(test, t("Jump reach not above standing reach", "जंप रीच स्टैंडिंग रीच से ऊपर नहीं"),
-              t("The fingertip did not rise above the standing reach. Reach up as high as you can at the top of the jump.",
-                "उँगली स्टैंडिंग रीच से ऊपर नहीं गई। कूद के शिखर पर जितना ऊँचा हो सके पहुँचें।"));
-          }
-          return rejected(test, t("No vertical jump detected", "कोई वर्टिकल जंप नहीं मिली"),
-            t("Stand still on your spot for 1s, jump straight up with both feet, and land on the same spot.", "एक स्थान पर 1 सेकंड स्थिर खड़े रहें, दोनों पैरों से सीधा ऊपर कूदें और उसी स्थान पर उतरें।"));
+          // Not the athlete's fault, so these are free retakes (VJ_RUNUP and VJ_NO_STANDING_REACH are the rule fouls and do use up an attempt)
+          if (cameraMoved) return rejected(test, "VJ_PHONE_MOVED");
+          if (scaleChanged) return rejected(test, "VJ_MOVED_TOWARD_CAMERA");
+          if (noDip) return rejected(test, "VJ_NO_TAKEOFF");
+          if (horizontalRunupFoul) return rejected(test, "VJ_RUNUP");
+          if (missingStanding) return rejected(test, "VJ_NO_STANDING_REACH");
+          if (missingTip) return rejected(test, "VJ_TIP_NOT_VISIBLE");
+          if (lowReach) return rejected(test, "VJ_REACH_NOT_ABOVE");
+          return rejected(test, "VJ_NO_JUMP");
         }
 
         const best = candidates.reduce((a, b) => (b.jumpCm > a.jumpCm ? b : a), candidates[0]);
         // Engineering guard (not a handbook rule): if the fingertip rise and the ankle lift disagree a lot, a landmark is likely off.
         const crossOk = best.crossDiffCm <= 25 && best.crossDiffCm >= -12;
         const side = sideOnShare(ok);        // green needs the athlete side-on to the wall for most of the recording
+        // Why it is amber: the three conditions of the band. Without a tape reference the scale comes from the athlete's height (KI-006).
+        const whyAmber = [];
+        if (!calib) whyAmber.push(refHeightReason(athlete));
+        if (!crossOk) whyAmber.push(rsn("CROSS_CHECK_DISAGREE"));
+        if (!side.ok) whyAmber.push(rsn("NOT_SIDE_ON", { share: side.share }));
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),
           unit: "cm",
           confidence: (calib && crossOk && side.ok) ? "GREEN" : "AMBER",
-          method: `AI Reach Jump · jump reach − standing reach ${best.jumpCm.toFixed(1)} cm · Ankle lift ${best.footClearanceCm.toFixed(1)} cm · Flight ${(best.flightSec * 1000).toFixed(0)} ms${crossOk ? "" : " · fingertip and ankle readings differ, check the recording"}${side.ok ? "" : ` · not side-on to the wall (${Math.round(100 * side.share)}% of frames): stand side-on`}`,
+          reasons: whyAmber,
+          method: rsn("METHOD_VJUMP", { jumpCm: Number(best.jumpCm.toFixed(1)), ankleCm: best.footClearanceCm, flightMs: best.flightSec * 1000 }),
           audit: candidates.map((c, idx) => ({
-            label: `Jump #${idx + 1}`,
-            detail: `${c.jumpCm.toFixed(1)} cm (Ankles +${c.footClearanceCm.toFixed(1)} cm · Hips +${c.hipRiseCm.toFixed(1)} cm · Shoulders +${c.shRiseCm.toFixed(1)} cm · Airborne ${(c.flightSec * 1000).toFixed(0)} ms)`,
+            code: "AUDIT_JUMP",
+            params: { n: idx + 1, jumpCm: c.jumpCm, ankleCm: c.footClearanceCm, hipCm: c.hipRiseCm, shCm: c.shRiseCm, flightMs: c.flightSec * 1000 },
             valid: true
           }))
         };
@@ -2879,11 +2877,7 @@ body.cam .rotate{display:none!important}
 
         // 1. Reject standing in place without jumping horizontally
         if (horizDispCm < 25.0 || hipTravelCm < 20.0) {
-          return rejected(
-            test,
-            t(`REJECTED — No horizontal jump (${horizDispCm.toFixed(1)} cm < 25 cm)`, "अस्वीकृत — आगे की ओर कूद नहीं मिली"),
-            t("Stand still on both feet, bend your knees, and jump forward horizontally across the frame.", "दोनों पैरों पर स्थिर खड़े हों, घुटने मोड़ें और आगे की ओर कूदें।")
-          );
+          return rejected(test, "BJ_NO_HORIZONTAL", { cm: horizDispCm });
         }
 
         // 2. Check for preliminary walk-up / run-up before takeoff (SAI Handbook Rule: must start stationary behind take-off line)
@@ -2891,12 +2885,7 @@ body.cam .rotate{display:none!important}
           const initialAnkX = median(ankXSm.slice(0, Math.min(5, preStart)));
           const preWalkCm = (startAnkX - initialAnkX) * dir * cmPerPx;
           if (preWalkCm > 25.0) {
-            return rejected(
-              test,
-              t(`FOUL — Preliminary walk-up before takeoff (${preWalkCm.toFixed(0)} cm)`, "फाउल — कूदने से पहले आगे चलना अमान्य है"),
-              t("SAI Rule Foul: Stand stationary behind the take-off line before jumping (no walk-up or run-up permitted).",
-                "SAI नियम उल्लंघन: कूदने से पहले टेक-ऑफ लाइन के पीछे स्थिर खड़े रहें (चलकर या दौड़कर कूदना अमान्य है)।")
-            );
+            return rejected(test, "BJ_WALKUP", { cm: preWalkCm });
           }
         }
 
@@ -2910,12 +2899,7 @@ body.cam .rotate{display:none!important}
         const verticalClearanceCm = Math.max(0, (baselineFootY - minFootY) * cmPerPx);
 
         if ((maxSpreadCm > 38.0 && verticalClearanceCm < 2.2) || startSpreadCm > 26.0 || endSpreadCm > 28.0 || peakVelCmPerSec < 55.0) {
-          return rejected(
-            test,
-            t("FOUL — Walking / Single-foot step detected", "फाउल — चलना या एक पैर से कूदना अमान्य है"),
-            t(`SAI Rule Foul: You must take off and land with BOTH feet together (foot separation ${Math.max(startSpreadCm, endSpreadCm, maxSpreadCm).toFixed(0)} cm, vertical lift ${verticalClearanceCm.toFixed(1)} cm).`,
-              `SAI नियम उल्लंघन: दोनों पैरों से एक साथ कूदें और दोनों पैरों पर उतरें।`)
-          );
+          return rejected(test, "BJ_TWO_FOOT", { sepCm: Math.max(startSpreadCm, endSpreadCm, maxSpreadCm), liftCm: verticalClearanceCm });
         }
 
         // 4. Check for stepping or falling backward after landing (SAI Handbook Rule)
@@ -2925,12 +2909,7 @@ body.cam .rotate{display:none!important}
             : Math.max(...ankXSm.slice(postStart));
           const stepBackCm = (endAnkX - afterLandRearX) * dir * cmPerPx;
           if (stepBackCm > 15.0) {
-            return rejected(
-              test,
-              t(`FOUL — Stepped/fell backward after landing (-${stepBackCm.toFixed(0)} cm)`, "फाउल — उतरने के बाद पीछे कदम रखना/गिरना"),
-              t("SAI Rule Foul: Do not fall or step backward after landing! Hold your two-foot landing steady.",
-                "SAI नियम उल्लंघन: उतरने के बाद पीछे न हटें! दोनों पैरों पर संतुलन बनाए रखें।")
-            );
+            return rejected(test, "BJ_STEPPED_BACK", { cm: stepBackCm });
           }
         }
 
@@ -2947,17 +2926,18 @@ body.cam .rotate{display:none!important}
         const jumpCm = rawToeToHeelCm;
         const travelAgrees = rawToeToHeelCm >= 0.65 * centerTravelCm && rawToeToHeelCm <= 1.05 * centerTravelCm;
 
+        // Why it is amber: the two conditions of the band. Without a tape reference the scale comes from the athlete's height.
+        const whyAmber = [];
+        if (!calib) whyAmber.push(refHeightReason(athlete));
+        if (!travelAgrees) whyAmber.push(rsn("TRAVEL_DISAGREE"));
         return {
           valid: true,
           value: Number(jumpCm.toFixed(1)),
           unit: "cm",
           confidence: (calib && travelAgrees) ? "GREEN" : "AMBER",
-          method: `AI Broad Jump (Toe-to-Heel) · ${jumpCm.toFixed(1)} cm · Two-foot lift +${verticalClearanceCm.toFixed(1)} cm · Knee ${minKnee.toFixed(0)}°${calib?.cmPerPx ? "" : " · " + refHeightNote(athlete)}`,
-          audit: [{
-            label: "Standing Broad Jump",
-            detail: `✅ Valid Two-Foot Jump: ${jumpCm.toFixed(1)} cm (Toe→Heel ${rawToeToHeelCm.toFixed(1)} cm · CoM ΔX ${centerTravelCm.toFixed(1)} cm · Lift +${verticalClearanceCm.toFixed(1)} cm · Landing spread ${endSpreadCm.toFixed(1)} cm ✓)${travelAgrees ? "" : " ⚠ toe/heel landmarks disagree with body travel — confidence lowered"}`,
-            valid: true
-          }]
+          reasons: whyAmber,
+          method: rsn("METHOD_BJUMP", { jumpCm: Number(jumpCm.toFixed(1)), liftCm: verticalClearanceCm, kneeDeg: minKnee }),
+          audit: [{ code: "AUDIT_BJUMP", params: { jumpCm: Number(jumpCm.toFixed(1)), toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
         };
       }
 
@@ -2965,9 +2945,7 @@ body.cam .rotate{display:none!important}
       if (test.key === "sit_ups") {
         const windowSec = rules(athlete).sitUpWindowSec;
         if (windowSec == null) {     // only under the Concept Note profile, and only when the registration has no age
-          return { valid: false, value: null, unit: "reps", confidence: "RED",
-            method: t("Age needed: the counting window depends on the athlete's age", "आयु चाहिए: गिनती की अवधि एथलीट की आयु पर निर्भर है"),
-            audit: [{ label: "Age needed", detail: "Register the athlete's age; under the Concept Note profile the sit-up window is 30 s under 12 and 45 s from 12.", valid: false }] };
+          return rejected(test, "SITUP_AGE_NEEDED");
         }
         return scoreSitUps(ok, windowSec, opts.goMs ?? null);
       }
@@ -3060,12 +3038,16 @@ body.cam .rotate{display:none!important}
     const canManual = te => te.m === "manual" || te.id === "height";
 
     // ---- Data adapter: real result objects -> design shape --------------------
+    // Why an attempt was rejected, in the language the screen is in now (the words are made here, from the stored code and its numbers).
     function shortWhy(x) {
-      let s = (x && x.audit && x.audit[0] && x.audit[0].detail) || (x && x.method) || "Rejected";
-      s = String(s).replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").replace(/^FOUL\s*[—–-]\s*/i, "");
+      let s = x && x.reasons && x.reasons[0] ? renderReason(x.reasons[0], state.lang) : (x && x.legacy && x.legacy.method) || t("Rejected", "अस्वीकृत");
+      if (x && x.reasons && x.reasons[0] && x.reasons[0].code === "LEGACY_TEXT" && x.legacy && x.legacy.method) s = x.legacy.method;      // an older record: its own words, as they were
+      s = s.replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "");
       return s.length > 170 ? s.slice(0, 167) + "…" : s;
     }
-    const isManualEntry = x => x && (x.method === "Assessor Protocol Entry" || x.method === "Rung 5 Manual Override");
+    // How a valid result was measured, as words. An older record whose method could not be read shows its own text.
+    function methodText(r) { return (r.method && r.method.code === "LEGACY_TEXT" && r.legacy && r.legacy.method) ? r.legacy.method : renderMethod(r.method, state.lang); }
+    function isManualEntry(x) { return !!(x && x.method && (x.method.code === "METHOD_MANUAL_ENTRY" || x.method.code === "METHOD_MANUAL_OVERRIDE")); }
     function adaptResult(a, te) {
       if (te.m === "planned") return { status: "notrec", reason: X("plan"), method: X("plan"), attempts: [] };
       const r = state.results[cellKey(a.id, te.key)];
@@ -3074,7 +3056,7 @@ body.cam .rotate{display:none!important}
       const attempts = hist.map(x => (x.valid && x.value !== null) ? { v: x.value, ok: 1, video: x.video || null } : { ok: 0, why: shortWhy(x), video: x.video || null });
       if (!(r.valid && r.value !== null)) {
         const why = shortWhy(r);
-        return { status: "rejected", band: "R", reason: hist.length > 1 ? `${t("All", "सभी")} ${hist.length} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: r.method || "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
+        return { status: "rejected", band: "R", reason: hist.length > 1 ? `${t("All", "सभी")} ${hist.length} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
       }
       const manual = isManualEntry(r);
       const band = (!manual && r.confidence === "GREEN") || (manual && te.m === "manual") ? "G" : "A";
@@ -3098,14 +3080,14 @@ body.cam .rotate{display:none!important}
         retest = te.id === "height" ? t("Lock a wall reference photo, then re-measure for a measured result", "दीवार संदर्भ फोटो लॉक करें, फिर मापें")
           : t("Place a physical reference (floor tape or box scale) in frame, then re-test for a measured result", "फ़्रेम में भौतिक संदर्भ (फ़र्श टेप / बॉक्स स्केल) रखकर दोबारा टेस्ट करें");
       }
-      const out = { status: "rec", band, best: r.value, reason, method: r.method || "", limit, retest, attempts, photo: r.photo || null, legs: te.id === "shuttle" && validLegs(r.legs) ? r.legs : null };
+      // Every amber result says why, from the stored reasons (KI-006); a green one has none.
+      const whys = band === "A" ? (r.reasons || []).map(x => renderReason(x, state.lang)) : [];
+      const out = { status: "rec", band, best: r.value, reason, whys, method: methodText(r), limit, retest, attempts, photo: r.photo || null, legs: te.id === "shuttle" && validLegs(r.legs) ? r.legs : null };
       if (te.id === "situps") {
-        out.fouls = (r.audit || []).filter(x => x.valid === false).map(x => {
-          const rep = parseInt((String(x.label).match(/#?(\d+)/) || [])[1], 10);
-          const rule = (String(x.detail).match(/Rule\s*([0-9a-z/]+)/i) || [])[1] || "";
-          const text = String(x.detail).replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").replace(/^FOUL\s*[—–-]\s*/i, "").replace(/^Rule\s*[0-9a-z/]+\s*:\s*/i, "");
-          return { rep: isNaN(rep) ? "?" : rep, rule, t: text };
-        });
+        // The rep list comes from the structured audit: the rep number, the rule id and the foul codes, never from reading words.
+        out.fouls = (r.audit || []).filter(x => x.code === "REP_FOUL" || x.code === "REP_IN_PROGRESS").map(x => x.code === "REP_FOUL"
+          ? { rep: x.params.n, rule: x.rule || "", t: (x.params.fouls || []).map(c => renderReason({ code: c }, state.lang)).join(" · ") }
+          : { rep: x.params.n, rule: "", t: renderAudit(x, state.lang) });
       }
       return out;
     }
@@ -3155,8 +3137,7 @@ body.cam .rotate{display:none!important}
           const hist = (r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r]).slice(-12);
           results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: hist.map((h, i) => ({
             attempt_id: h.video ? h.video.key : `${a.id}:${te.key}:${i + 1}`, attempt_no: i + 1, valid: !!(h.valid && h.value != null), value: h.valid && h.value != null ? +h.value : null,
-            unit: h.unit || "", confidence: ["GREEN", "AMBER", "RED"].includes(h.confidence) ? h.confidence : "RED", method: String(h.method || ""),
-            audit: (h.audit || []).map(x => ({ label: String(x.label || ""), detail: String(x.detail || ""), valid: x.valid == null ? null : !!x.valid })),
+            unit: h.unit || "", confidence: ["GREEN", "AMBER", "RED"].includes(h.confidence) ? h.confidence : "RED", ...syncAttemptText(h),
             video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null })) });
         }
       }
@@ -3230,7 +3211,6 @@ body.cam .rotate{display:none!important}
         const bin = atob(o.d), g = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) g[i] = bin.charCodeAt(i); return { g, w, h }; } catch (e) { return null; }
     }
     function trackRefDrop(key) { try { localStorage.removeItem("sai_trackref_" + key); } catch (e) { logEvent("warn", "TRACKREF_DROP_FAILED", { key, message: errText(e) }); } }
-    const handNote = cam => cam > HANDHELD_PCT ? ` · hand-held: the camera moved ${cam.toFixed(1)}% of the frame, so the time can be off by a few tenths of a second` : "";
     // ---- Medicine ball throw: where the ball first lands, read against a marker of known distance -----------------
     // A fixed phone sees the throw line and the lane. The coach taps the throw line and a marker on the ground; the
     // distance between them gives the scale along the lane. A background model (frozen when recording starts) makes the
@@ -3672,7 +3652,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
       else { val = parseFloat(String(E.val).replace(",", ".")); if (te.id === "weight") val = Math.round(val); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
       const key = cellKey(a.id, te.key);
-      const entry = { valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", method: te.m === "manual" ? "Assessor Protocol Entry" : "Rung 5 Manual Override", audit: [{ label: "Manual", detail: `Assessor entered ${val} ${te.b.unit}`, valid: true }] };
+      const entry = { valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
       if (te.id === "weight") {
         const pk = `p:${a.id}:weight`;
         if (E.photoBlob) {
@@ -3694,7 +3674,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       return `<div class="saved-wrap"><div class="scrim" style="background:rgba(0,0,0,.35)"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("Saved", "सहेजा")}"><div class="grab"></div><div class="sbody" style="padding-top:14px;gap:10px">
   <div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
   ${b === "R" ? `<div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Rejected", "अस्वीकृत")}</span></div>` : valH(a, te, "big").replace('class="val', 'style="justify-content:flex-start" class="val')}
-  <div class="sub">${esc(r.reason)}</div>${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}</div>
+  <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}</div>
   <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${used < te.b.attempts ? `<button class="btn q" data-act="go" data-s="capture">${t("Re-take", "फिर से लें")}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}</div></div></div>`;
     };
 
@@ -4031,6 +4011,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
+        ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>` : ""}
         <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
         <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
@@ -4835,6 +4816,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const left = !counting ? S.windowSec : Math.max(0, S.windowSec - (S.lastT - S.goMs) / 1000);
         const done = counting && liveSit.done;
         const reps = counting ? liveSit.valid : 0, fouls = counting ? liveSit.reps.filter(r => !r.valid).length : 0;
+        // The same count as text beside the canvas, for a screen reader (a polite live region) and for tests; written only when it changes, so a reader hears each rep once.
+        const lrc = document.getElementById("liveRepCount"), lrcText = `${t("REPS", "सिट-अप")} ${reps} · ${t("FOULS", "फाउल")} ${fouls}`;
+        if (lrc && lrc.textContent !== lrcText) lrc.textContent = lrcText;
         const bh = Math.round(fs * 2.4), cy = 8 + bh / 2, F = (k) => `bold ${Math.round(fs * k)}px -apple-system, sans-serif`;
         const parts = [
           { txt: t("REPS", "सिट-अप"), font: F(0.8), color: "#9FB2D8", gap: 0.8 },
@@ -5020,10 +5004,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   stickyNote
                     ? t("✅ 150.0 cm wall note detected! Stand next to the note so your head is visible.", "✅ 150.0 सेमी निशान मिल गया! नोट के पास खड़े हों।")
                     : t("Step into the frame (or point at your 150 cm yellow sticky note).", "फ्रेम में आएँ (या 150 सेमी पीले स्टिकी नोट की ओर कैमरा करें)।")
-                );
+                , { gate: stickyNote ? "GATE_NO_PERSON_NOTE" : "GATE_NO_PERSON" });
                 drawMeasureOverlay(ev);
               } else if (secondVisible) {
-                ev = fail(t("Multiple people", "एक से अधिक व्यक्ति"), t("Only the athlete may be in the frame.", "फ्रेम में केवल एथलीट रहे।"));
+                ev = fail(t("Multiple people", "एक से अधिक व्यक्ति"), t("Only the athlete may be in the frame.", "फ्रेम में केवल एथलीट रहे।"), { gate: "GATE_MULTIPLE_PEOPLE" });
                 drawSkeleton(people[1], "#FF4D4F");
                 drawMeasureOverlay(ev);
               } else {
@@ -5189,7 +5173,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           await commitResult(VDB, recKey, () => { state.results[key] = { ...(best || attemptOut), attemptsHistory: newHistory }; persist(); });
         } catch (e) { logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) }); }      // the result is counted and saved; recovery cleans the journal next time
         nav("saved", {}, true);
-        if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
+        if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));      // (the stored reason is SHORT_CLIP; this is the toast of the moment)
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
@@ -5359,7 +5343,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function recRow(a, te, live) {
       const r = a.r[te.id], b = bandOf(a, te.id), bw = BW(), sub = tsub(a, te);
       const lbl = b === "N" ? t("Planned", "प्रस्तावित") : bw[b];
-      const inner = `<span class="n">${te.n}</span><span class="t"><b>${tname(a, te)}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="v">${valH(a, te)}</span><span class="c"><span class="cf ${b}">${shape(b, 13)}${lbl}</span></span><span class="a">${attH(te, r)}</span><span class="m">${b === "A" ? `<b>${t("Estimate", "अनुमान")}</b> · ` : ""}${esc(r.reason)}</span>`;
+      const inner = `<span class="n">${te.n}</span><span class="t"><b>${tname(a, te)}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="v">${valH(a, te)}</span><span class="c"><span class="cf ${b}">${shape(b, 13)}${lbl}</span></span><span class="a">${attH(te, r)}</span><span class="m">${b === "A" ? `<b>${t("Estimate", "अनुमान")}</b> · ` : ""}${esc(r.reason)}${r.whys && r.whys.length ? `<br>${r.whys.slice(0, 2).map(esc).join("<br>")}` : ""}</span>`;
       const al = `${tname(a, te)}: ${b === "G" || b === "A" ? fmtS(te, r.best) : bw[b]}`;
       return live ? `<button class="rec-r ${b}" id="tc-${te.id}" data-act="sheet" data-t="${te.id}" aria-label="${esc(al)}">${inner}</button>` : `<div class="rec-r ${b}">${inner}</div>`;
     }
@@ -5432,6 +5416,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <div class="shd"><div class="grow" style="padding-top:8px"><span class="eyebrow">${t("Test", "टेस्ट")} ${te.n} · ${te.m === "ai" ? "AI" : te.m === "manual" ? t("Manual", "मैन्युअल") : t("Planned", "प्रस्तावित")}${sub ? " · " + sub : ""}</span><h2 style="font-size:1.375rem;line-height:1.25;font-weight:700">${tname(a, te)}</h2></div><button class="ib" data-act="back" aria-label="${t("Close", "बंद करें")}">${IC.close}</button></div>
  <div class="sbody">
   <div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:flex-end">${valH(a, te, "big")}${chipH(b === "N" ? "P" : b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div><div class="sub">${esc(r.reason)}</div></div>
+  ${r.whys && r.whys.length ? `<div class="note am"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}
   ${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}
   ${r.attempts.length ? `<div class="sec"><div class="sec-h" style="padding:0"><span class="eyebrow">${r.attempts.length === 1 ? t("1 attempt", "1 प्रयास") : r.attempts.length + " " + t("attempts", "प्रयास")}</span><span class="small">${valid > 1 ? `${t("Spread", "अंतर")} <b class="num" style="color:var(--ink)">${fmtS(te, sp)}</b>` : valid === 1 ? t("One valid attempt", "एक वैध प्रयास") : t("No valid attempt", "कोई वैध प्रयास नहीं")}</span></div>${te.id !== "situps" ? plot(te, r) : ""}
    <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>`).join("")}</div></div>` : ""}

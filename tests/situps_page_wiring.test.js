@@ -1,5 +1,6 @@
 // The sit-up screen is driven by the page, which cannot be unit-tested as a whole. These checks pin the wiring that the measurement
 // rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in tests/measure/situpCounter.test.js.
+import { renderAudit } from "@src/core/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +27,10 @@ describe("sit-up screen wiring", () => {
   it("scores the recording from the same 'go' time, and scores nothing when 'go' was never reached", () => {
     expect(page).toMatch(/goMs: sitUi \? \(sitUi\.goMs \?\? Infinity\) : null/);
   });
+  it("shows the live rep count as text beside the canvas, in a polite status region, written only when it changes (KI-008)", () => {
+    expect(page).toMatch(/id="liveRepCount" role="status" aria-live="polite"/);
+    expect(page).toMatch(/lrc\.textContent !== lrcText\) lrc\.textContent = lrcText/);
+  });
   it("no longer treats knees over 90 degrees as a foul on the screen", () => {
     expect(page).not.toMatch(/KNEES STRAIGHT|kneeBentOk/);
   });
@@ -47,7 +52,7 @@ describe("the final score receives the 'go' time through computeAttemptResult", 
   });
   it("with 'go' never reached nothing counts, and it is a free retake, not a foul", () => {
     const r = L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 20 }), 30, null, { goMs: Infinity });
-    expect([r.valid, r.method, r.rejectKind]).toEqual([false, "No usable frames after 'go'", "nothing"]);
+    expect([r.valid, r.method, r.reasons, r.rejectKind]).toEqual([false, null, [{ code: "SITUP_NO_FRAMES" }], "nothing"]);
   });
   it("without a 'go' time the first usable frame starts the window (old recordings)", () => {
     expect(L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null).value).toBe(22);
@@ -76,7 +81,8 @@ describe("shuttle result", () => {
     expect(r.legs).toHaveLength(4);
     expect(r.legs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0)).toBeCloseTo(r.value, 1);
     expect(String(r.value)).toMatch(/^\d+(\.\d{1,2})?$/);
-    expect(r.audit[0].detail).toMatch(/^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/);
+    expect(r.audit[0].code).toBe("AUDIT_TIMING_SHUTTLE");
+    expect(renderAudit(r.audit[0], "en")).toMatch(/^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/);
   });
 });
 

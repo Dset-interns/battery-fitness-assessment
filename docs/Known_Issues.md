@@ -31,12 +31,17 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What is seen:** the Hindi messages written for the new screens (video quality, scale reference expiry, the shuttle legs, the pilot checklist) are mine, not reviewed.
 
 ## KI-006: The vertical jump without a tape reference is always amber and does not say why
-- **Status:** open (found 2 Dec by the pose end-to-end test).
-- **What is seen:** with no scale reference the jump uses the athlete's height and is rated amber; the broad jump explains this in its method text, the vertical jump does not.
-- **What we do:** the reason is to be added to the result text.
+- **Status:** fixed 3 Dec 2026 (found 2 Dec by the pose end-to-end test).
+- **What was seen:** with no scale reference the jump uses the athlete's height and is rated amber; the broad jump explained this in its method text, the vertical jump did not.
+- **Fix:** the vertical jump now carries the reason `NO_TAPE_REFERENCE` (the scale came from the athlete's Height result) or `NO_TAPE_REFERENCE_AGE` (from the age table), as the broad jump does. The rule behind it, owner decision of 3 Dec: every amber or red result carries at least one structured reason. `tests/result_reasons_page.test.js` drives every path of the scorer (the nine tests, the rejections, and the caps of the short clip, the phone limits, the video quality, the side-on rule, the stale reference and the finish from the motion centre) and fails when a green result has a reason or a result that is not green has none; a second check fails when a new `confidence` or `rejected(` site is added to `computeAttemptResultCore` without a code of the catalogue.
 
-## KI-007: The stored method text is in the language of the screen it was made on
-- **Status:** open (found 2 Dec). The English text of a result is therefore not stable data: a Hindi session stores Hindi words in `method` and `audit`. Reports and exports that need stable text should read the codes and numbers, not the text; the pilot CSV already exports numbers and the reject reason as written.
+## KI-007: The stored method text was in the language of the screen it was made on
+- **Status:** fixed 3 Dec 2026 (found 2 Dec).
+- **What was seen:** a Hindi session stored Hindi words in `method` and `audit`, so the English text of a result was not stable data.
+- **Fix:** results are stored as data (`resultSchema` 2): `reasons` (`{code, params}`), `method` (`{code, params}`, null for a rejection), `audit` (`{code, params, valid, rule?}`) and `rejectKind`; no sentence is stored. The words are made from the catalogue (`src/core/reasons.js`, English and Hindi for every code) when a screen, the report card, the PDF or an export shows them, so switching the language re-renders a saved result. The pilot CSV exports `reason_codes` and `reason_labels`; the sync sends the English `method` and `audit` lines as before and adds `reasons` and the codes. Records saved by earlier versions are migrated when the state is loaded (`src/core/migrate.js`): what is recognised becomes a code with its numbers; what is not is kept under `legacy` with the reason `LEGACY_TEXT`, and no reason is made up.
+- **Left open (small):** a result migrated from an earlier version shows its own old words where its method could not be read (they stay in the language they were written in). The Hindi of the new catalogue entries is not reviewed (KI-005).
 
-## KI-008: The sit-up live count is drawn only on the canvas
-- **Status:** accepted. A text element with the count (an aria-live region) would help screen readers and tests; the end-to-end test reads it by matching glyphs.
+## KI-008: The sit-up live count was drawn only on the canvas
+- **Status:** Fixed 3 Dec 2026.
+- **What was seen:** the count was painted on the canvas only, so a screen reader could not read it and the end-to-end test read it by matching glyphs.
+- **Fix:** an element with `role="status"` and `aria-live="polite"` (`#liveRepCount`) beside the canvas shows "REPS n · FOULS n" (in the page's language), written only when it changes. The canvas drawing is kept. The end-to-end test reads the count from this text.

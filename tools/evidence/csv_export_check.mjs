@@ -43,14 +43,16 @@ await p.goto(base + "/index.html", { waitUntil: "load" });
 const consent = { v: 2, at: Date.now(), signer: "x", rel: "self", minor: false, items: { assess: true, video: true, data: true, parent_height: false, location: false } };
 const A = [{ id: 1733050000123, name: "Madeup Namea", age: 16, gender: "M", school: "Madeup School A", consent }, { id: 1733050000456, name: "Madeup Nameb", age: 11, gender: "F", school: "Madeup School B", consent }];
 /** @param {number} v @param {string} unit @param {string} [conf] @param {boolean} [valid] @param {string} [method] */
-const res = (v, unit, conf = "GREEN", valid = true, method = "AI") => ({ valid, value: valid ? v : null, unit, confidence: conf, method, meta: { fps: 30, frames: 900, usableFrames: 880, build: "test" } });
+const res = (v, unit, conf = "GREEN", valid = true, method = "AI") => ({ valid, value: valid ? v : null, unit, confidence: conf, ...(valid
+  ? { method: { code: "METHOD_SITUPS", params: { windowSec: 45, counted: v, reps: v, kneeDeg: 80 } }, reasons: conf === "GREEN" ? [] : [{ code: "KNEE_OVER", params: { kneeDeg: 95, limit: 90 } }], audit: [] }
+  : { method: null, reasons: [{ code: "SITUP_ALL_FOULED", params: { reps: 3 } }], rejectKind: "foul", audit: [] }), meta: { fps: 30, frames: 900, usableFrames: 880, build: "test" } });
 const results = {
-  [`${A[0].id}:sit_ups`]: { ...res(22, "reps", "AMBER"), attemptsHistory: [res(0, "reps", "RED", false, "REJECTED — 0 valid reps"), res(22, "reps", "AMBER")] },
+  [`${A[0].id}:sit_ups`]: { ...res(22, "reps", "AMBER"), attemptsHistory: [res(0, "reps", "RED", false, "AI"), res(22, "reps", "AMBER")] },
   [`${A[0].id}:height`]: { ...res(150.2, "cm"), attemptsHistory: [res(150.2, "cm")] },
   [`${A[1].id}:sprint_30m`]: { ...res(6.12, "s"), attemptsHistory: [res(6.12, "s")] },
 };
 const today = new Date().toISOString().slice(0, 10);
-await p.evaluate((l, ath, r, d) => localStorage.setItem("sai_ios_state_v5", JSON.stringify({ lang: l, route: "roster", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Test Assessor",
+await p.evaluate((l, ath, r, d) => localStorage.setItem("sai_ios_state_v5", JSON.stringify({ resultSchema: 2, lang: l, route: "roster", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Test Assessor",
   athletes: ath, selectedAthleteId: ath[0].id, selectedTestKey: "sit_ups", results: r, session: { mode: "COACH", athleteIds: ath.map(a => a.id), date: d } })), lang, A, results, today);
 await p.reload({ waitUntil: "load" }); await sleep(1000);
 for (const act of ["csvresults", "csvreference"]) { await p.evaluate(a => /** @type {HTMLElement} */ (document.querySelector(`[data-act="${a}"]`)).click(), act); await sleep(800); }

@@ -7,6 +7,7 @@
 //
 // Pure: no DOM, no clock.
 import { median } from "../core/numeric.js";
+import { reason, withReasons } from "../core/reasons.js";
 
 /**
  * The frame rate the analysis really saw, from the frame times: 1000 divided by the median gap between frames. Not the camera's setting:
@@ -54,18 +55,17 @@ export function deviceTier(d) {
 
 /**
  * Apply the phone's limits to a result. A result that is not valid, or not green, is returned unchanged; a green one may be capped at amber,
- * with the reason in `method` and in the audit list. Pure: returns a new object when it changes anything.
- * @template {{valid?: boolean, confidence?: string, method?: string, audit?: Array<Object>}} R
+ * with the reasons FRAME_RATE_LOW and POSE_ON_CPU in `reasons`. Pure: returns a new object when it changes anything.
+ * @template {{valid?: boolean, confidence?: string, reasons?: Array<import("../core/reasons.js").Reason>}} R
  * @param {R|null|undefined} result
  * @param {{testKey: string, fps: number|null, tier: "high"|"mid"|"low"|"unknown"}} phone
  * @returns {R}
  */
 export function applyPhoneLimits(result, { testKey, fps, tier }) {
   if (!result || !result.valid || result.confidence !== "GREEN") return /** @type {R} */ (result);      // null or undefined comes back as it came
-  const need = /** @type {Readonly<Record<string, number|undefined>>} */ (MIN_FPS_FOR_GREEN)[testKey], reasons = [];
-  if (fps !== null && need !== undefined && fps < need - FPS_TOLERANCE) reasons.push(`frame rate ${fps.toFixed(0)} fps is under the ${need} fps this test needs for a green result`);
-  if (tier === "low" && DYNAMIC_POSE_TESTS.includes(testKey)) reasons.push("this phone ran the pose model on the CPU, which is too slow to follow a jump closely");
-  if (!reasons.length) return result;
-  const why = `Reduced accuracy: ${reasons.join("; ")}, so the result is capped at amber`;
-  return { ...result, confidence: "AMBER", method: `${result.method} · ${why}`, audit: [...(result.audit || []), { label: "Phone limits", detail: why, valid: true }] };
+  const need = /** @type {Readonly<Record<string, number|undefined>>} */ (MIN_FPS_FOR_GREEN)[testKey], why = [];
+  if (fps !== null && need !== undefined && fps < need - FPS_TOLERANCE) why.push(reason("FRAME_RATE_LOW", { fps: Math.round(fps * 10) / 10, need }));
+  if (tier === "low" && DYNAMIC_POSE_TESTS.includes(testKey)) why.push(reason("POSE_ON_CPU"));
+  if (!why.length) return result;
+  return { ...withReasons(result, ...why), confidence: "AMBER" };
 }

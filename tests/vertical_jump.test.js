@@ -36,7 +36,7 @@ describe("the standing reach is held for 1 s, as the screen says", () => {
   it("an arm raised for 2 s before the dip is a standing reach", () => { expect(score({ armUpSec: 2 }).valid).toBe(true); });
   it("an arm raised for only 0.3 s before the dip (0.65 s in all) is not: standing reach not recorded", () => {
     const r = score({ armUpSec: 0.3 });
-    expect([r.valid, r.method]).toEqual([false, expect.stringContaining("Standing reach not recorded")]);
+    expect([r.valid, r.reasons.map((/** @type {{code: string}} */ x) => x.code), r.rejectKind]).toEqual([false, ["VJ_NO_STANDING_REACH"], "foul"]);
   });
   it("an arm never raised is the same failure", () => { expect(score({ armUpSec: 0 }).valid).toBe(false); });
 });
@@ -45,7 +45,7 @@ describe("side-on to the wall", () => {
   it("a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why", () => {
     const r = score({ shoulderRatio: 0.9 });
     expect([r.valid, r.confidence]).toEqual([true, "AMBER"]);
-    expect(r.method).toMatch(/not side-on/);
+    expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toContain("NOT_SIDE_ON");
   });
   it("a frame set with no shoulder reading claims nothing about the stance", () => {
     const fr = jumpFrames({}).map(f => { const rest = /** @type {Partial<typeof f>} */ ({ ...f }); delete rest.shoulderRatio; return rest; });
@@ -57,12 +57,14 @@ describe("the scale reference decides green", () => {
   it("with no reference the scale comes from the athlete's height and the result is amber", () => {
     const r = L.computeAttemptResult(TEST, ATH, jumpFrames({}), 30, null);
     expect(r.confidence).toBe("AMBER");
+    expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["NO_TAPE_REFERENCE_AGE"]);      // KI-006: the jump without a tape says why
+    expect(r.reasons[0].params.cm).toBeGreaterThan(100);
   });
 });
 
 describe("things that are not a vertical jump", () => {
-  it("no knee bend before take-off: no jump take-off seen", () => { expect(score({ dipCm: 0 }).method).toMatch(/no jump take-off seen/); });
-  it("drifting 40 cm sideways is a foul (jump from the spot)", () => { expect(score({ driftCm: 40 }).method).toMatch(/Horizontal run-up/); });
+  it("no knee bend before take-off: no jump take-off seen", () => { expect(score({ dipCm: 0 }).reasons[0].code).toBe("VJ_NO_TAKEOFF"); });
+  it("drifting 40 cm sideways is a foul (jump from the spot)", () => { expect(score({ driftCm: 40 }).reasons[0].code).toBe("VJ_RUNUP"); });
   it("standing still scores nothing", () => {
     const r = score({ flightSec: 0.0, dipCm: 0 });
     expect(r.valid).toBe(false);
