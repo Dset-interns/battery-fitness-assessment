@@ -42,3 +42,6 @@ outside it.
   consent fail closed.
 - Update `docs/REQUIREMENTS_MATRIX.md` in the same commit as the code it covers.
 - A regression test comes first for every bug fix.
+- Long subagent jobs run on their own branch in a separate git worktree (`git worktree add ../bfa-<job> -b job/<job>`).
+  The main working tree stays green at all times. A job merges into `dev-hemanth` only after `npm run verify` is green on
+  its branch and the diff has been reviewed. Delete the worktree and the branch after merging.
