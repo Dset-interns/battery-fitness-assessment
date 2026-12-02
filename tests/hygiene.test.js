@@ -6,7 +6,7 @@ const PEM = (kind = "") => "-----BEGIN " + kind + "PRIVATE KEY" + "-----";
 const AWS = "AKIA" + "ABCDEFGHIJKLMNOP";
 /** @param {string} key @param {string} v */
 const PASS = (key, v) => key + "Password" + v;
-import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, ALLOWED_PERMISSIONS } from "../tools/release/hygiene.mjs";
+import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, ALLOWED_PERMISSIONS, trackedSymlinks } from "../tools/release/hygiene.mjs";
 
 describe("findSecrets", () => {
   it("finds a private key block anywhere, even in a document", () => {
@@ -120,5 +120,24 @@ describe("test hooks must not ship", () => {
     expect(b.status).toBe(1); expect(b.stdout).toMatch(/__e2ePose/);
     expect(a.stdout).toMatch(/has no test hook/); expect(a.stdout).not.toMatch(/__e2ePose/);
     expect(a.status).toBe(0);
+  });
+});
+
+describe("trackedSymlinks", () => {
+  // `git ls-files -s` lines: "<mode> <sha> <stage>\t<path>". Synthetic: no real repository is touched.
+  /** @param {string} mode @param {string} p */
+  const line = (mode, p) => `${mode} 0123456789abcdef0123456789abcdef01234567 0\t${p}`;
+  it("fails on a tracked symlink (mode 120000), naming the path", () => {
+    const out = trackedSymlinks([line("100644", "a.js"), line("120000", "node_modules"), line("120000", "backend/.venv")].join("\n"));
+    expect(out).toHaveLength(2);
+    expect(out[0]).toContain("node_modules");
+    expect(out[1]).toContain("backend/.venv");
+  });
+  it("leaves ordinary files, executables and submodule links alone, and an empty listing", () => {
+    expect(trackedSymlinks([line("100644", "a.js"), line("100755", "tools/x.sh"), line("160000", "vendor/sub")].join("\n"))).toEqual([]);
+    expect(trackedSymlinks("")).toEqual([]);
+  });
+  it("handles a path with spaces", () => {
+    expect(trackedSymlinks(line("120000", "my link"))).toHaveLength(1);
   });
 });

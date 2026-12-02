@@ -18,7 +18,7 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -84,6 +84,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/healthz", response_model=schemas.Health, tags=["ops"], summary="Liveness and database check")
     def healthz(s: Session = Depends(get_session)) -> schemas.Health:
         s.execute(select(1))
+        if not inspect(s.connection()).has_table(Device.__tablename__):          # reachable but never migrated: not healthy, whatever select(1) says
+            raise HTTPException(503, "The database has no schema: run `alembic upgrade head`")
         return schemas.Health(status="ok", version=__version__, database="up")
 
     @app.get("/v1/config", response_model=schemas.ServerConfig, tags=["ops"], summary="Limits the app should respect")

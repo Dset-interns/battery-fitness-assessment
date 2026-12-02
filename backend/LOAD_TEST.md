@@ -4,14 +4,15 @@
 started and no latency figure for PostgreSQL exists. This file is the procedure for a machine that has Docker, and an empty table for the results.
 Nothing below is a measurement. The only runs so far were on SQLite and are labelled "SQLite floor, not a production figure".
 
-The question the run answers: **does `POST /v1/sync` answer within 500 ms at the 95th percentile, with at most 0.1 percent of requests failing, when 50 phones
-sync at the same time and 500 athletes arrive in batches?** (Requirement U-SYNC.11, U-SYNC.13; the plan for 10,000 sessions is U-SYNC.10 and is not
+The question the run answers: **does `POST /v1/sync` answer within 500 ms at the 95th percentile, with at most 0.1 percent of sync requests failing, when 50 phones
+sync at the same time and 500 athletes arrive in batches?** The 500 ms is the target of requirement U-SYNC.11; taking it at the 95th percentile, and the 0.1 percent, are the team's
+own engineering choices (see `docs/TUNABLES.md`, "Load test"), not figures given by the programme. (Requirement U-SYNC.11, U-SYNC.13; the plan for 10,000 sessions is U-SYNC.10 and is not
 answered by this run: see "What this run does not show".)
 
 ## What you need
 
 - A machine with Docker Engine and Docker Compose v2 (`docker compose version`), 4 or more CPU cores and 8 GB or more of memory. Write the exact machine down.
-- Python 3.10 or newer with `httpx` (`pip install -r backend/requirements-dev.txt`). Run the load generator from a **second** machine on the same network if you
+- Python 3.10 or newer with `httpx` (`pip install -r requirements-dev.txt (from `backend/`)`). Run the load generator from a **second** machine on the same network if you
   can: on the same machine it competes with the database for CPU, and the result says so (record where it ran).
 - Ports: 8000 (API) free. The database port is not published.
 
@@ -44,7 +45,7 @@ the machine. The PostgreSQL server runs with its default settings; do not tune i
 ## 2. Run the scenarios
 
 The script prints, per endpoint, the requests, errors and the latency p50, p95, p99 and max, then PASS or FAIL. It exits 0 only when the p95 of
-`POST /v1/sync` is within `--budget-ms` (default 500) **and** the error rate over all requests is at most 0.1 percent; 1 when a limit is exceeded; 2 when
+`POST /v1/sync` is within `--budget-ms` (default 500) **and** the error rate of the sync requests is at most 0.1 percent (the rate over all requests, the three reads included, is printed too but does not decide); 1 when a limit is exceeded; 2 when
 nothing was measured. Every run creates new devices, so runs add data; start each scenario group from a clean database with
 `docker compose down -v && docker compose up -d --build` when you want counts you can check.
 
@@ -57,7 +58,7 @@ export URL=http://localhost:8000 KEY=$BFA_DEVICE_KEY EXPORT=$BFA_EXPORT_KEY
 
 ```bash
 for B in 25 50 100 500; do
-  python backend/scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
+  python scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
     --phones 1 --athletes 500 --batch-size $B --workers 1 --budget-ms 500 \
     --label "PostgreSQL <version>, compose, A: 1 phone, 500 athletes, batch $B"
 done
@@ -66,7 +67,7 @@ done
 **B. 50 concurrent phones, 500 athletes in all** (the case the requirement names): 50 phones at the same moment, each syncing 10 athletes in 2 batches of 5.
 
 ```bash
-python backend/scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
+python scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
   --phones 50 --athletes 10 --batch-size 5 --workers 50 --budget-ms 500 \
   --label "PostgreSQL <version>, compose, B: 50 concurrent phones x 10 athletes"
 ```
@@ -74,7 +75,7 @@ python backend/scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
 **C. 50 concurrent phones, sustained** (5,000 athletes; enough requests for the p95 and p99 to mean something): each phone syncs 100 athletes in batches of 25.
 
 ```bash
-python backend/scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
+python scripts/load_test.py --url $URL --key $KEY --export-key $EXPORT \
   --phones 50 --athletes 100 --batch-size 25 --workers 50 --budget-ms 500 \
   --label "PostgreSQL <version>, compose, C: 50 concurrent phones x 100 athletes"
 ```
@@ -122,11 +123,11 @@ For every run, one row in the table below, and keep the full text the script pri
 
 **Empty on purpose: no run has been made.** Fill one row per run. Do not round a failure into a pass: a p95 over 500 ms is a FAIL and is recorded as it is.
 
-| Date | Commit | Stack machine | Generator machine | PostgreSQL | Scenario | Batch | Phones / workers | Sync requests | Errors | Sync p50 ms | Sync p95 ms | Sync p99 ms | Sync max ms | Error rate % | Exit code | API CPU / mem | DB CPU / mem | Counts correct | Notes |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-|  |  |  |  |  | A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-|  |  |  |  |  | B |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-|  |  |  |  |  | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Date | Commit | Stack machine | Generator machine | PostgreSQL | Scenario | Batch | Phones / workers | Sync requests | Errors | Sync p50 ms | Sync p95 ms | Sync p99 ms | Sync max ms | Sync error rate % | Overall error rate % | Exit code | API CPU / mem | DB CPU / mem | Counts correct | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  |  |  |  |  | A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  |  |  |  |  | B |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  |  |  |  |  | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 **Verdict (write after the runs, from the table):** _not yet measured._
 

@@ -1,6 +1,6 @@
 # docs-deploy: developer hand-over (2 Dec 2026)
 
-Branch `job/docs-deploy`, worktree `/Users/harshitharp/bfa-docs-deploy`, from `dev-hemanth` 0f175ee. Not committed (the orchestrator commits).
+Branch `job/docs-deploy`, worktree `/Users/harshitharp/bfa-docs-deploy`, from `dev-hemanth` 0f175ee. Round 1 was committed by the orchestrator (9921296); round 2 is committed on the branch as described at the end.
 Did not touch `ios/iphone-pwa/index.html`, any result shape or any measurement code. No video or photo of a person was opened.
 
 ## Requirement IDs
@@ -97,3 +97,34 @@ from one phone in batches of 25, 50, 100 and 500; B: 50 concurrent phones x 10 a
 ## Verify
 
 `npm run verify`: exit 0 (lint, tsc, 752 Vitest tests with the coverage gate, hygiene, matrix check, mypy strict on `app` and `scripts`, contract check, backend pytest 149 passed, coverage 97.3 percent, gate 90).
+
+
+---
+
+# Round 2 (after 02-senior.md, CHANGES REQUIRED)
+
+I did not touch `ios/iphone-pwa/sw.js` (the orchestrator resolves it at rebase), `index.html`, any measurement code or the `POST /v1/media` endpoint. No video or photo of a person was opened.
+
+| Finding | What I did |
+|---|---|
+| **B1** symlinks | The three tracked links were already removed from the index by the orchestrator. Test first: `trackedSymlinks` in `tests/hygiene.test.js` (synthetic `git ls-files -s` lines: mode 120000 fails and names the path; ordinary files, executables and submodule links pass; a path with a space). Then `tools/release/hygiene.mjs` gets `trackedSymlinks` and a new check "no symbolic link tracked" in `npm run hygiene`. `.gitignore` now uses `node_modules`, `.cache`, `.venv` and `/backend/.venv` with no trailing slash (a trailing slash matches directories only, so a symlink was not ignored); `git status` no longer shows the links. |
+| **M1** Sit & Reach stop | LLD B2 rewritten from the code (`index.html`, the Sit & Reach block after the sit-up live count): applies only after a steady 2 s hold with straight knees (live tolerance 4.5 cm, against 3.5 cm in the scoring) and `captureElapsed >= test.minSec`; stops at the first of (a) `satBack`: not reaching for 600 ms, reaching meaning posture ok, `isReaching` and reach within 10 cm of the best hold, or (b) `stillHolding` (within 1.5 cm of the best hold) with more than 4 s since the best hold last improved by more than 1 cm. While moving, only (a) stops it. |
+| **M2** confidence rules | LLD section C rows corrected from `computeAttemptResultCore`: Height green needs a measured reference method (tape, person, wall, sticky150, a4marker), spread of the middle 60 percent of the best window at most 3.5 cm, median head roll at most 10 degrees, posture verified in at least 80 percent of frames; spread over 5 cm is rejected, red, no number; freshness of the reference is `calibrationState`, not `evalHeight`. Vertical jump: scale reference, `crossOk` (fingertip rise minus ankle lift between -12 and +25 cm) and `sideOnShare` at least 70 percent. Broad jump: scale reference and `travelAgrees` (toe-to-heel between 0.65 and 1.05 times the body-centre travel). Citations are by name; `tests/docs_lld.test.js` re-run. |
+| **m1** | FSR-4.2.API and FSR-4.2.8 set to Partly with what is missing (the route test does not compare method or scope; the case test checks a row exists, not that its content is right, and the first version of the section had wrong statements it did not catch; no FSR review). FSR-4.2.ER stays Done. |
+| **m2** | `tests/docs_lld.test.js` corpus is `.js .mjs .html .py .kt` only; a self-test asserts the corpus has no `.md`, `.json`, `.yml`, `.sql` or `.sh` file and that a name absent from it is reported. All names the LLD and HLD cite still exist in code. |
+| **m3** | Tests first (red, then green): the limit is judged on the sync endpoint alone (1 failed sync of 100 with clean reads now fails; failed reads are reported as "overall error rate" but do not decide). `docs/TUNABLES.md` has a new "Load test" section: 500 ms is U-SYNC.11 (it names neither percentile nor endpoint), p95 and 0.1 percent are our own engineering choices, "not a programme figure". The script docstring, `LOAD_TEST.md`, the HLD and the test name (`test_defaults_are_the_documented_limits`) say so. The FakeClient in the tests now fails only syncs, so the test no longer depends on the call order. |
+| **m4** | `LOAD_TEST.md`: paths are `scripts/load_test.py` and `requirements-dev.txt` (the commands run from `backend/`); the results table gained a column for the overall error rate. |
+| **m5** | Compose: the API port is `127.0.0.1:8000:8000` with a comment that a TLS proxy must sit in front; a comment and a test say `POSTGRES_PASSWORD` goes into the URL and must be URL-safe (`openssl rand -hex 16` is). Test first: `test_the_api_port_is_published_on_the_loopback_only_by_default`, the checker now flags a published-on-all-interfaces port (tested with `8000:8000` and `0.0.0.0:8000:8000`). |
+| **m6** | `backend/README.md` and new KI-011 say the tags are unconfirmed, old patch releases, with no digest; no digest was guessed. |
+| **m7** | Made small: `/healthz` now also checks that the `devices` table exists and answers 503 "run `alembic upgrade head`" otherwise. Test first: `test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there` (drops the tables of an in-memory SQLite app). OpenAPI contract unchanged (`--check` passes). |
+| **m9** | HLD: measurement modules "most of them", the structured-results row and section 5 marked planned (job structured-results; the page stores text today, KI-007); the licence sentence now says psycopg 3 is LGPL-3.0 (dynamically linked, unmodified), cryptography Apache 2.0 or BSD, and points to the planned `DEPENDENCIES.md`. LLD G corrected the same way (the stored method text is in the language of the screen it was made on). |
+| **m10** | `docs/Known_Issues.md`: KI-009 (`POST /v1/media` has no `check_bound` and no declaration check; owner, fix path), KI-010 (withdrawal leaves the partial file of an unfinished upload), KI-011 (images unconfirmed). `docs/matrix/TIERS.md` has a note that review findings outside a row's scope go to Known_Issues and are cited in the row they violate; U-ANS.29's evidence cites KI-009. The endpoint is not changed. |
+| **m8** | Left for the orchestrator (sw.js). |
+| n1 | This file updated: the "unsure" notes on Sit & Reach, Height and Broad jump were exactly the three wrong places; they are now corrected from the code. |
+| n2, n3 | `migrate` has `healthcheck: {disable: true}`; the health check is defined once, in the Dockerfile (compose's duplicate removed; the compose checker accepts the image's check, with a test that it exists). |
+| n4 | The camera-permission row of LLD section I now carries one status word ("gap"). |
+| n5 | `tests/docs_lld.test.js` uses `fileURLToPath` instead of `import.meta.dirname`. |
+
+## Not verifiable here (unchanged)
+
+No Docker or PostgreSQL: the image and the stack were never built or started, and no PostgreSQL latency figure exists. The `/healthz` schema check was tested on SQLite only. The Sit & Reach, Height, Broad jump and Vertical jump statements were read from the code; none was run on a phone.

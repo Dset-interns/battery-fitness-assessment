@@ -1,6 +1,10 @@
 # Local production-like stack: PostgreSQL, a one-off migration step, and the API.
 #   export POSTGRES_PASSWORD=... BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=...
 #   docker compose up --build
+# POSTGRES_PASSWORD is placed inside DATABASE_URL below, so it must be URL-safe (letters, digits, - . _ ~ only): `openssl rand -hex 16` is. A password with @ / : or %
+# breaks the URL and the failure message is unhelpful.
+# The API is published on 127.0.0.1 only. The service speaks plain HTTP: put a TLS-terminating proxy or load balancer in front of it before it is reachable
+# from another machine (then change the binding on purpose).
 # Order: db becomes healthy -> migrate runs `alembic upgrade head` and exits 0 -> api starts. No secret has a default here.
 # NOT RUN in the development environment (no Docker there); the first run on a machine with Docker is the real test (see LOAD_TEST.md).
 services:
@@ -21,6 +25,7 @@ services:
     build: .
     command: ["alembic", "upgrade", "head"]
     restart: "no"
+    healthcheck: {disable: true}        # a one-off container: it never serves, so the image's HEALTHCHECK does not apply
     depends_on:
       db: {condition: service_healthy}
     environment:
@@ -38,13 +43,8 @@ services:
       BFA_RETENTION_DAYS: ${BFA_RETENTION_DAYS:-0}
       BFA_CORS_ORIGINS: ${BFA_CORS_ORIGINS:-*}
     volumes: [media:/data/media]
-    ports: ["8000:8000"]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
-      interval: 30s
-      timeout: 5s
-      start_period: 20s
-      retries: 3
+    ports: ["127.0.0.1:8000:8000"]
+    # The health check is the image's own (Dockerfile HEALTHCHECK on /healthz): one place to change.
 volumes:
   dbdata:
   media:

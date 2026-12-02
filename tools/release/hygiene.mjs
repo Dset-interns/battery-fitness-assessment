@@ -60,6 +60,15 @@ export function forbiddenFiles(files) {
   return files.filter(f => FORBIDDEN_FILE.test(f) && !/\.example$/i.test(f)).map(f => `${f}: a keystore, password or .env file must never be tracked`);
 }
 
+/**
+ * A tracked symlink points outside the repository (or at itself in another checkout), so it dangles or collides with a real directory elsewhere. The worktree
+ * set-up links (node_modules, .cache, backend/.venv) are the usual culprits.
+ * @param {string} lsFilesStage the output of `git ls-files -s`: "<mode> <sha> <stage>\t<path>" per line @returns {string[]}
+ */
+export function trackedSymlinks(lsFilesStage) {
+  return lsFilesStage.split("\n").filter(l => l.startsWith("120000 ")).map(l => `${l.slice(l.indexOf("\t") + 1)}: a symbolic link is tracked (mode 120000); remove it from the index and ignore it`);
+}
+
 /** @param {string} gitignore @returns {string[]} */
 export function missingIgnores(gitignore) {
   const lines = new Set(gitignore.split(/\r?\n/).map(l => l.trim()));
@@ -170,6 +179,8 @@ function runAll(opt = {}) {
   const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.txt)$/.test(f));
   results.push(["no secrets in tracked files", text.flatMap(f => { try { return findSecrets(f, fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { return []; } })]);
   results.push(["no keystore, password or .env file tracked", forbiddenFiles(tracked)]);
+  const staged = spawnSync("git", ["ls-files", "-s"], { cwd: ROOT, encoding: "utf8" });
+  results.push(["no symbolic link tracked", staged.status === 0 ? trackedSymlinks(staged.stdout) : ["git ls-files -s failed"]]);
   results.push([".gitignore keeps keys and media out", missingIgnores(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"))]);
   const web = [...walk("ios/iphone-pwa/src"), "ios/iphone-pwa/index.html", "ios/iphone-pwa/sw.js", "ios/iphone-pwa/manifest.json"];
   results.push(["shipped web code makes no remote request", web.flatMap(f => remoteUrls(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);

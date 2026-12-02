@@ -46,20 +46,22 @@ class FakeClient:
     """A server that answers after `delay_s`, with a status chosen per call; accepts every athlete it is sent unless told to fail."""
 
     def __init__(self, delay_s: float = 0.0, fail_every: int = 0, sync_status: int = 200) -> None:
-        self.delay_s, self.fail_every, self.sync_status, self.calls = delay_s, fail_every, sync_status, 0
+        self.delay_s, self.fail_every, self.sync_status, self.calls, self.posts = delay_s, fail_every, sync_status, 0, 0
 
-    def _tick(self) -> bool:
+    def _tick(self) -> None:
         self.calls += 1
         time.sleep(self.delay_s)
-        return not (self.fail_every and self.calls % self.fail_every == 0)
 
     def post(self, url: str, **kw: Any) -> FakeResponse:
-        ok = self._tick()
+        time.sleep(self.delay_s)
+        self.posts += 1
+        ok = not (self.fail_every and self.posts % self.fail_every == 0)      # every nth SYNC fails, reads are always fine
         n = len(kw["json"]["athletes"])
         return FakeResponse(self.sync_status if ok else 500, {"accepted_athletes": n})
 
     def get(self, url: str, **kw: Any) -> FakeResponse:
-        return FakeResponse(200 if self._tick() else 500)
+        self._tick()
+        return FakeResponse(200)
 
 
 def stat(endpoint: str, requests: int, errors: int, p95: float) -> Any:
@@ -104,13 +106,22 @@ def test_budget_is_a_parameter() -> None:
 
 def test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast() -> None:
     v = lt.evaluate([stat(lt.SYNC, 1000, 2, 10.0)])        # 0.2 percent
-    assert v.exit_code == 1 and "error rate" in v.reasons[0]
+    assert v.exit_code == 1 and "sync error rate" in v.reasons[0]
     assert lt.evaluate([stat(lt.SYNC, 1000, 1, 10.0)]).exit_code == 0     # 0.1 percent
 
 
-def test_errors_on_a_read_endpoint_count_toward_the_error_rate() -> None:
+def test_the_error_limit_is_judged_on_sync_not_diluted_by_clean_reads() -> None:
+    """Reads are two thirds of the requests in scenario B: 1 failed sync in 100 (1 percent) must fail even though the overall rate is 0.33 percent."""
+    v = lt.evaluate([stat(lt.SYNC, 100, 1, 10.0), stat("GET /healthz", 100, 0, 1.0), stat("GET /v1/config", 100, 0, 1.0)])
+    assert v.exit_code == 1 and "sync error rate 1.000 percent" in v.reasons[0]
+    assert v.sync_error_rate_pct == pytest.approx(1.0) and v.overall_error_rate_pct == pytest.approx(1 / 3)
+
+
+def test_failures_on_a_read_endpoint_are_reported_but_do_not_fail_the_sync_verdict() -> None:
     v = lt.evaluate([stat(lt.SYNC, 900, 0, 10.0), stat("GET /healthz", 100, 5, 1.0)])
-    assert v.exit_code == 1 and v.error_rate_pct == pytest.approx(0.5)
+    assert v.exit_code == 0 and v.overall_error_rate_pct == pytest.approx(0.5) and v.sync_error_rate_pct == 0.0
+    text = lt.format_report([stat(lt.SYNC, 900, 0, 10.0), stat("GET /healthz", 100, 5, 1.0)], v, duration_s=1.0, athletes=1, budget_ms=500, max_error_pct=0.1, label="x")
+    assert "overall error rate 0.500 percent" in text and "sync error rate 0.000 percent" in text
 
 
 def test_both_limits_exceeded_gives_both_reasons() -> None:
@@ -133,7 +144,8 @@ def test_report_has_every_endpoint_and_percentile_and_the_verdict() -> None:
     assert "FAIL: sync p95 900.0 ms is over the budget of 500 ms" in lt.format_report(bad, lt.evaluate(bad), duration_s=1.0, athletes=1, budget_ms=500, max_error_pct=0.1, label="x")
 
 
-def test_defaults_are_the_programme_limits() -> None:
+def test_defaults_are_the_documented_limits() -> None:
+    """500 ms at p95 and 0.1 percent are the team's engineering choices (docs/TUNABLES.md), not figures given by the programme."""
     a = lt.build_parser().parse_args(["--key", "k"])
     assert (a.budget_ms, a.max_error_pct) == (500.0, 0.1)
 
@@ -161,7 +173,7 @@ def test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server(capsys: pyt
 
 def test_main_exits_1_when_the_server_fails_requests(capsys: pytest.CaptureFixture[str]) -> None:
     assert lt.main(argv("--budget-ms", "5000"), client=FakeClient(fail_every=3)) == 1
-    assert "error rate" in capsys.readouterr().out
+    assert "sync error rate" in capsys.readouterr().out
     assert lt.main(argv("--budget-ms", "5000"), client=FakeClient(sync_status=503)) == 1
 
 

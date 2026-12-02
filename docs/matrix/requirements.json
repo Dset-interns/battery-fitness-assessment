@@ -5455,9 +5455,9 @@
   "tests": [
    "has a row for"
   ],
-  "status": "Done",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. LLD section I has a row for each case (crash, storage full before and during, camera and location permission denied, athlete leaving the frame, dark or bright video, more than one person, low frame rate, moved camera, phone rotated, failed signature, failed sync, altered stored file and others) with how it is detected, what the assessor sees, what is logged and its status; a test fails if a case has no row. The row is about the document: the document says plainly that dark or bright video has no detector, that the log is in memory only, that localStorage-full is a gap, and that nothing on the phone detects an altered stored file."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. LLD section I has a row for each case (crash, storage full before and during, camera and location permission denied, athlete leaving the frame, dark or bright video, more than one person, low frame rate, moved camera, phone rotated, failed signature, failed sync, altered stored file and others) with how it is detected, what the assessor sees, what is logged and its status; a test fails if a case has no row or an empty cell. Partly, not Done: the test checks that a row exists, not that its content is right (the first version of the section had wrong statements that the test did not catch); the section has not been reviewed against the FSR; and several cases are listed as gaps in the product (dark or bright video has no detector, the log is in memory only, nothing on the phone detects an altered stored file)."
  },
  {
   "id": "FSR-4.2.API",
@@ -5473,9 +5473,9 @@
   "tests": [
    "test_lld_names_every_route_of_the_api"
   ],
-  "status": "Done",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a route of the real API is not named in it. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as gaps: the legacy POST /v1/media checks no declaration and no device binding.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as a gap: the legacy POST /v1/media checks no declaration and no device binding (KI-009).",
   "see": [
    "FSR-4.2"
   ]
@@ -7225,7 +7225,7 @@
   ],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation."
+  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation. Update 2 Dec: per-device tokens (bound to one device, stored as a SHA-256, revocable) exist and are tested; the legacy POST /v1/media route does not enforce the binding (KI-009)."
  },
  {
   "id": "U-ANS.30",
@@ -8800,11 +8800,12 @@
   "tests": [
    "test_p95_equal_to_the_budget_passes_and_over_it_fails",
    "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server",
-   "test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast"
+   "test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast",
+   "test_the_error_limit_is_judged_on_sync_not_diluted_by_clean_reads"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate is over 0.1 percent; pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
+  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate of the sync requests is over 0.1 percent (the rate over all requests is reported too); pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). The 500 ms is the requirement's number; p95 and 0.1 percent are the team's own choices (docs/TUNABLES.md, Load test). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
   "see": [
    "U-ANS.32"
   ]
@@ -8918,11 +8919,13 @@
    "test_dockerfile_follows_the_rules",
    "test_compose_follows_the_rules",
    "test_compose_secrets_have_no_default_and_the_variables_are_required",
-   "test_service_creates_tables_on_sqlite_only"
+   "test_service_creates_tables_on_sqlite_only",
+   "test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there",
+   "test_the_api_port_is_published_on_the_loopback_only_by_default"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Dockerfile reviewed and fixed (base image pinned to python:3.11.9-slim-bookworm, numeric non-root user, HEALTHCHECK with a start period, VOLUME for media, no secret in the image, .dockerignore keeps keys and data out); compose now has PostgreSQL 16.4 pinned, healthchecks, a migrate step that runs alembic upgrade head before the api, volumes for the database and media, and no secret with a default. A bug was fixed: the service created tables on PostgreSQL itself, which would make a later alembic upgrade fail; it now creates tables on SQLite only. pytest parses the files and asserts these rules. Still missing: the image was never built and the stack never started (no Docker here); no TLS or production deployment steps beyond the README.",
+  "evidence": "Dockerfile reviewed and fixed (base image pinned to python:3.11.9-slim-bookworm, numeric non-root user, HEALTHCHECK with a start period, VOLUME for media, no secret in the image, .dockerignore keeps keys and data out); compose now has PostgreSQL 16.4 pinned, healthchecks, a migrate step that runs alembic upgrade head before the api, volumes for the database and media, and no secret with a default. A bug was fixed: the service created tables on PostgreSQL itself, which would make a later alembic upgrade fail; it now creates tables on SQLite only. the API port is bound to 127.0.0.1 (a TLS proxy must sit in front), and /healthz now answers 503 when the database has no schema. pytest parses the files and asserts these rules. The image tags are unconfirmed and carry no digest (KI-011). Still missing: the image was never built and the stack never started (no Docker here); no TLS or production deployment steps beyond the README.",
   "see": [
    "U-ANS.33"
   ]

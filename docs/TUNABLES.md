@@ -56,6 +56,13 @@ How to read the last column: *what to look at* is the measurement that tells you
 | `MAX_FIX_AGE_MS`, `MAX_GOOD_ACCURACY_M` | `src/integrity/gps.js` | 60 s; 100 m | A position older than 60 s at the moment of recording does not say where the test was done; one less accurate than 100 m is kept but flagged. | Real fixes on the Narzo. | tune from pilot |
 | `BASE_DELAY_MS`, `MAX_DELAY_MS`, `MAX_ATTEMPTS`, `MAX_RETRY_AFTER_MS` | `src/sync/backoff.js` | 2 s; 15 min; 12 tries; 1 h | First wait, longest wait, tries before an item is parked for the assessor, and the longest server `Retry-After` obeyed. The 30 s reconnection target (U-SYNC.12) needs the first tries to be quick. | Time to drain the queue after reconnection in the demo run. | tune from pilot |
 
+## Load test (`backend/scripts/load_test.py`, `backend/LOAD_TEST.md`)
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `DEFAULT_BUDGET_MS` | `backend/scripts/load_test.py` | 500 ms at the 95th percentile of `POST /v1/sync` | The 500 ms comes from requirement U-SYNC.11 ("API response under 500 ms", owner checklist, from the Concept Note). It does not say which percentile or which endpoint: **p95 and sync are the team's engineering choice, not a programme figure.** | The first run on PostgreSQL (`backend/LOAD_TEST.md`). Change the default or pass `--budget-ms`. | engineering choice; not measured |
+| `DEFAULT_MAX_ERROR_PCT` | same | 0.1 percent of sync requests | **No source in the programme documents: the team's engineering choice** for "almost no failed syncs"; it is judged on the sync endpoint alone, so clean reads cannot dilute it. | Same. Change the default or pass `--max-error-pct`. | engineering choice; not measured |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:

@@ -4,8 +4,9 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** @param {string} d @param {string[]} [out] @returns {string[]} */
 const walk = (d, out = []) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -16,9 +17,10 @@ const walk = (d, out = []) => {
   return out;
 };
 const all = walk(ROOT).map(p => path.relative(ROOT, p));
-const CODE = /\.(js|mjs|html|py|kt|json|sql|yml|yaml|md|sh)$/;
-const codeText = all.filter(f => CODE.test(f) && !f.startsWith("docs/LLD.md") && !f.startsWith("docs/HLD.md") && !f.startsWith("docs/reviews/") && !f.startsWith("docs/matrix/") && f !== "docs/REQUIREMENTS_MATRIX.md" && f !== "tests/docs_lld.test.js" && !f.endsWith("package-lock.json"))
-  .map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
+// The corpus is code only. A name that exists only in another document (TUNABLES.md, Known_Issues.md, a JSON or YAML file) is not in the code.
+const CODE = /\.(js|mjs|html|py|kt)$/;
+const corpusFiles = all.filter(f => CODE.test(f) && f !== "tests/docs_lld.test.js");
+const codeText = corpusFiles.map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
 
 /** The backticked tokens of a document, outside the fenced code (diagram) blocks. @param {string} doc @returns {string[]} */
 const ticks = doc => {
@@ -48,6 +50,12 @@ export function missingNames(tokens, text = codeText) {
   }
   return [...names].filter(n => !["t", "fn", "e", "x", "p"].includes(n) && !new RegExp(`\\b${n}\\b`).test(text));
 }
+
+it("the corpus holds code files only, so a name that appears only in a document is reported", () => {
+  expect(corpusFiles.length).toBeGreaterThan(50);
+  expect(corpusFiles.filter(f => /\.(md|json|ya?ml|sql|sh)$/.test(f))).toEqual([]);
+  expect(missingNames(["onlyInAMarkdownFile(x)"], corpusFiles.map(() => "no such name here").join("\n"))).toEqual(["onlyInAMarkdownFile"]);
+});
 
 it("the check itself catches a name that is not in the code", () => {
   expect(missingNames(["renamedAwayFunction(x)", "NO_SUCH_CONSTANT_ANYWHERE", "x.js: nothingNamedThisAnywhere", "stepSitUpCount(state, frame)"])).toEqual(["renamedAwayFunction", "NO_SUCH_CONSTANT_ANYWHERE", "nothingNamedThisAnywhere"]);

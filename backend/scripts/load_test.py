@@ -7,10 +7,15 @@ Load test for the sync service: many phones, each sending athletes with all ten 
 
 Prints, for every endpoint, the number of requests, errors, and the latency p50, p95, p99 and max in milliseconds, then a verdict.
 The exit status is 0 only when BOTH hold:
-  * the p95 latency of the sync endpoint (POST /v1/sync) is within --budget-ms (default 500, the programme's response target);
-  * the error rate over all requests is within --max-error-pct (default 0.1 percent).
+  * the p95 latency of the sync endpoint (POST /v1/sync) is within --budget-ms (default 500);
+  * the error rate of the sync endpoint is within --max-error-pct (default 0.1 percent).
 It is 1 when a limit is exceeded and 2 when nothing could be measured. A request counts as an error when it raises (no connection, timeout), answers
-with a status other than 200, or (sync) accepts fewer athletes than were sent.
+with a status other than 200, or (sync) accepts fewer athletes than were sent. The error rate over all requests (the reads included) is reported too,
+but the limit is judged on sync alone, so clean reads cannot dilute it.
+
+Where the two limits come from: "API response under 500 ms" is the target of requirement U-SYNC.11 (owner checklist, from the Concept Note); it does not
+say "at the 95th percentile". Taking p95, and the limit of 0.1 percent errors, are the team's own engineering choices, not figures given by the
+programme: see docs/TUNABLES.md ("Load test").
 
 What the number means depends on where it is run. Against SQLite (the in-process test, or `BFA_DEV_OPEN=1 uvicorn`) it is the SQLite floor, not a
 production figure. The figure that answers the programme's question is the one measured against the PostgreSQL stack of docker-compose.yml on a machine
@@ -36,8 +41,8 @@ TESTS = [("height", "cm"), ("weight", "kg"), ("sit_and_reach", "cm"), ("vertical
          ("medicine_ball_throw", "cm"), ("sprint_30m", "s"), ("shuttle_run", "s"), ("sit_ups", "reps"), ("endurance_run", "s")]
 
 SYNC = "POST /v1/sync"
-DEFAULT_BUDGET_MS = 500.0
-DEFAULT_MAX_ERROR_PCT = 0.1
+DEFAULT_BUDGET_MS = 500.0         # U-SYNC.11 gives 500 ms; p95 is the team's choice, docs/TUNABLES.md
+DEFAULT_MAX_ERROR_PCT = 0.1       # the team's choice, docs/TUNABLES.md
 
 
 class Client(Protocol):
@@ -70,7 +75,8 @@ class Verdict:
     ok: bool
     exit_code: int
     sync_p95_ms: float | None
-    error_rate_pct: float
+    sync_error_rate_pct: float
+    overall_error_rate_pct: float
     reasons: list[str]
 
 
@@ -114,21 +120,21 @@ def summarize(samples: list[Sample]) -> list[EndpointStats]:
 
 
 def evaluate(stats: list[EndpointStats], budget_ms: float = DEFAULT_BUDGET_MS, max_error_pct: float = DEFAULT_MAX_ERROR_PCT) -> Verdict:
-    """The pass or fail of a run: p95 of the sync endpoint within the budget, and the error rate over all requests within the limit."""
+    """The pass or fail of a run: p95 of the sync endpoint within the budget, and the error rate of the sync endpoint within the limit."""
     total = sum(s.requests for s in stats)
     if total == 0:
-        return Verdict(False, 2, None, 0.0, ["no request was made, so nothing was measured"])
-    errors = sum(s.errors for s in stats)
-    rate = 100.0 * errors / total
+        return Verdict(False, 2, None, 0.0, 0.0, ["no request was made, so nothing was measured"])
+    overall = 100.0 * sum(s.errors for s in stats) / total
     sync = next((s for s in stats if s.endpoint == SYNC), None)
     if sync is None:
-        return Verdict(False, 2, None, rate, [f"{SYNC} was not measured, so the budget cannot be judged"])
+        return Verdict(False, 2, None, 0.0, overall, [f"{SYNC} was not measured, so the budget cannot be judged"])
+    sync_rate = 100.0 * sync.errors / sync.requests
     reasons = []
     if sync.p95_ms > budget_ms:
         reasons.append(f"sync p95 {sync.p95_ms:.1f} ms is over the budget of {budget_ms:g} ms")
-    if rate > max_error_pct:
-        reasons.append(f"error rate {rate:.3f} percent ({errors} of {total}) is over the limit of {max_error_pct:g} percent")
-    return Verdict(not reasons, 0 if not reasons else 1, sync.p95_ms, rate, reasons)
+    if sync_rate > max_error_pct:
+        reasons.append(f"sync error rate {sync_rate:.3f} percent ({sync.errors} of {sync.requests}) is over the limit of {max_error_pct:g} percent")
+    return Verdict(not reasons, 0 if not reasons else 1, sync.p95_ms, sync_rate, overall, reasons)
 
 
 def format_report(stats: list[EndpointStats], verdict: Verdict, *, duration_s: float, athletes: int, budget_ms: float, max_error_pct: float, label: str) -> str:
@@ -138,7 +144,8 @@ def format_report(stats: list[EndpointStats], verdict: Verdict, *, duration_s: f
     for s in stats:
         lines.append(f"{s.endpoint:<28}{s.requests:>9}{s.errors:>8}{s.p50_ms:>10.1f}{s.p95_ms:>10.1f}{s.p99_ms:>10.1f}{s.max_ms:>10.1f}")
     sync_p95 = "n/a" if verdict.sync_p95_ms is None else f"{verdict.sync_p95_ms:.1f} ms"
-    lines.append(f"sync p95 {sync_p95} against a budget of {budget_ms:g} ms; error rate {verdict.error_rate_pct:.3f} percent against {max_error_pct:g} percent")
+    lines.append(f"sync p95 {sync_p95} against a budget of {budget_ms:g} ms; sync error rate {verdict.sync_error_rate_pct:.3f} percent against {max_error_pct:g} percent; "
+                 f"overall error rate {verdict.overall_error_rate_pct:.3f} percent (reads included, reported only)")
     lines.append("PASS" if verdict.ok else "FAIL: " + "; ".join(verdict.reasons))
     return "\n".join(lines)
 
@@ -199,7 +206,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--batch-size", type=int, default=0, help="athletes per sync request (0 = all of a phone's athletes in one request)")
     p.add_argument("--workers", type=int, default=8, help="phones sending at the same time")
     p.add_argument("--budget-ms", type=float, default=DEFAULT_BUDGET_MS, help="limit for the p95 latency of POST /v1/sync (default 500)")
-    p.add_argument("--max-error-pct", type=float, default=DEFAULT_MAX_ERROR_PCT, help="limit for the error rate in percent (default 0.1)")
+    p.add_argument("--max-error-pct", type=float, default=DEFAULT_MAX_ERROR_PCT, help="limit for the sync endpoint's error rate in percent (default 0.1)")
     p.add_argument("--label", default="not labelled", help="what this run is, for the report: e.g. 'PostgreSQL 16.4, compose stack, 4 vCPU'")
     return p
 

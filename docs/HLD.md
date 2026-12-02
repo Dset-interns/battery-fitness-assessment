@@ -96,15 +96,15 @@ started**: there is no Docker on the development machine.
 | Pose runtime and models bundled and checksum-checked; no network fallback | offline requirement (Concept Note 7.1 and 7.3); an altered model must stop the test, not change a result | section 3 |
 | No Google Play Services, no AGPL-licensed model | the work is to be handed over with the intellectual property vested in SAI; MediaPipe and the pose models are Apache 2.0 | [TECHNICAL.md](TECHNICAL.md) |
 | Rules that differ between the handbook and the Concept Note sit behind one profile switch | the sources conflict and the organisers may choose either; changing one line changes the rules | section 1 |
-| Pure measurement modules, the page only wires them | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
+| Measurement rules are pure modules and the page only wires them (most of them: the four pose evaluators, the ball analyser and the scorer are still inside `index.html`, to be moved) | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
 | The video is stored and read back before a result is counted | no video, no result: a result with no evidence is not shown as a result | [LLD.md](LLD.md) section D |
-| Structured results, translated only when shown | a stored result must read the same in either language and be comparable; text stored in one language was a defect (KI-007) | `docs/reviews/structured-results` |
+| Structured results, translated only when shown: **planned** (job structured-results, not merged); the page today still stores the result text in the language of the screen | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/reviews/structured-results` |
 | A signed declaration binds each video to its metadata | one signature covers the video's hash and the confirmations, so changing either breaks it | section 6 |
 | Two data zones joined only by a keyed pseudonym | analysts need results, not identities; one person on two phones must still be one subject | section 5 |
 | A stateless service over PostgreSQL, with schema changes only through migrations | scale by adding replicas; a schema change is a reviewed step, never a side effect of a deployment | section 7, [LLD.md](LLD.md) section H |
 
 **Dependencies and licences.** The runtime dependencies are MediaPipe Tasks Vision and the two pose models (Apache 2.0) on the phone, and FastAPI,
-Pydantic, SQLAlchemy, Alembic, Uvicorn and the PostgreSQL driver on the server (MIT or BSD). The web app has no npm runtime dependency (the npm
+Pydantic, SQLAlchemy, Alembic and Uvicorn on the server (MIT or BSD). The PostgreSQL driver, psycopg 3, is **LGPL-3.0** (used as a dynamically linked library, unmodified); the cryptography package is Apache 2.0 or BSD. A hand-over that vests the intellectual property in SAI should list each licence; the full list is the planned `DEPENDENCIES.md`. The web app has no npm runtime dependency (the npm
 packages are test and build tools and do not ship). The full list with versions is to be written as `DEPENDENCIES.md` (planned: it does not exist yet).
 
 ## 3. Offline-first operation
@@ -163,8 +163,8 @@ because a hand touching the line cannot be seen from video. The bands are engine
 **On the phone.** Today the records (athletes, consents, results, session, settings) are one JSON string in `localStorage`, and the media are
 one record each in IndexedDB. Each recording is a journal, one-second pieces while recording, then the whole video, written and **read back before
 the result is counted**; a crash loses at most the last second, and `recover` puts every unfinished recording right at the next start. Results
-are stored as structured data (value, unit, band, reason codes, rule ids) and translated to English or Hindi only when shown; the exact stored
-shape is being reworked (see `docs/reviews/structured-results`). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
+are today stored with their text in the language of the screen they were made on (KI-007); **planned** (job structured-results, not merged): structured data
+(value, unit, band, reason codes, rule ids) translated to English or Hindi only when shown (see `docs/reviews/structured-results`). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
 athlete, atomic writes, tombstones for withdrawn athletes, so that at least 500 athletes fit and a crash can neither lose nor resurrect one) is
 built and tested but not yet used by the page. A single `localStorage` string holds about 5 million characters, which does not reach 500 athletes
 with their attempts.
@@ -221,7 +221,7 @@ container runs two workers, each with a connection pool of 10 plus 20 overflow);
 data zone its own schema and database role. The targets are **10,000 or more concurrent sessions and a response under 500 ms. Neither is
 measured.** The only load runs so far were on SQLite, which allows one writer at a time and is only a floor. The procedure for PostgreSQL (500
 athletes in batches, 50 concurrent phones) and an empty table for its results are in [`../backend/LOAD_TEST.md`](../backend/LOAD_TEST.md); the
-load-test script exits non-zero when the sync p95 is over a budget (500 ms by default) or more than 0.1 percent of requests fail. A claim about
+load-test script exits non-zero when the sync p95 is over a budget (500 ms by default) or more than 0.1 percent of the sync requests fail (500 ms is the target of requirement U-SYNC.11; p95 and 0.1 percent are our own engineering choices, see TUNABLES.md). A claim about
 10,000 sessions would need a run with that many phones, and none is planned beyond this design.
 
 ## 8. Security and privacy decisions

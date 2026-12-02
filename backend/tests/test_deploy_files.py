@@ -101,7 +101,7 @@ def secret_value_problems(env: dict[str, Any], where: str) -> list[str]:
     return problems
 
 
-def compose_problems(doc: dict[str, Any]) -> list[str]:
+def compose_problems(doc: dict[str, Any], image_has_healthcheck: bool = False) -> list[str]:
     problems: list[str] = []
     services: dict[str, Any] = doc.get("services", {})
     for need in ("db", "migrate", "api"):
@@ -113,8 +113,11 @@ def compose_problems(doc: dict[str, Any]) -> list[str]:
     problems += image_problems(db.get("image", ""))
     if not db.get("healthcheck"):
         problems.append("db has no healthcheck")
-    if not api.get("healthcheck"):
-        problems.append("api has no healthcheck")
+    if not api.get("healthcheck") and not image_has_healthcheck:
+        problems.append("api has no healthcheck (neither in compose nor in the image)")
+    for port in api.get("ports", []):
+        if not str(port).startswith("127.0.0.1:"):
+            problems.append(f"the api port {port} is published on every interface with no TLS: bind it to 127.0.0.1 and put a TLS proxy in front")
     if "ports" in db:
         problems.append("the database port is published")
     if not any(str(v).startswith("dbdata:") for v in db.get("volumes", [])) or "dbdata" not in doc.get("volumes", {}):
@@ -162,9 +165,30 @@ def test_dockerfile_health_check_targets_the_health_endpoint() -> None:
     assert len(hc) == 1 and "/healthz" in hc[0] and "--interval" in hc[0] and "--retries" in hc[0]
 
 
+def has_image_healthcheck() -> bool:
+    return any(ln.startswith("HEALTHCHECK ") for ln in docker_lines((BACKEND / "Dockerfile").read_text()))
+
+
 def test_compose_follows_the_rules() -> None:
     doc = yaml.safe_load((BACKEND / "docker-compose.yml").read_text())
-    assert compose_problems(doc) == []
+    assert compose_problems(doc, has_image_healthcheck()) == []
+
+
+def test_the_api_port_is_published_on_the_loopback_only_by_default() -> None:
+    doc = yaml.safe_load((BACKEND / "docker-compose.yml").read_text())
+    assert doc["services"]["api"]["ports"] == ["127.0.0.1:8000:8000"]
+
+
+def test_the_health_check_is_defined_once_in_the_image_and_the_one_off_migrate_has_none() -> None:
+    doc = yaml.safe_load((BACKEND / "docker-compose.yml").read_text())
+    assert "healthcheck" not in doc["services"]["api"], "defined in the Dockerfile only"
+    assert has_image_healthcheck()
+    assert doc["services"]["migrate"]["healthcheck"] == {"disable": True}
+
+
+def test_the_password_in_the_database_url_is_documented_as_url_safe() -> None:
+    text = (BACKEND / "docker-compose.yml").read_text()
+    assert "URL-safe" in text and "openssl rand -hex 16" in text
 
 
 def test_compose_secrets_have_no_default_and_the_variables_are_required() -> None:
@@ -227,12 +251,12 @@ def test_dockerfile_checker_catches_each_violation(bad: str, expect: str) -> Non
 
 def test_compose_checker_catches_each_violation() -> None:
     good = yaml.safe_load((BACKEND / "docker-compose.yml").read_text())
-    assert compose_problems(good) == []
+    assert compose_problems(good, True) == []
 
     def mutate(fn: Any) -> list[str]:
         d = yaml.safe_load((BACKEND / "docker-compose.yml").read_text())
         fn(d)
-        return compose_problems(d)
+        return compose_problems(d, False)
 
     def has(problems: list[str], text: str) -> bool:
         return any(text in p for p in problems)
@@ -240,7 +264,9 @@ def test_compose_checker_catches_each_violation() -> None:
     assert has(mutate(lambda d: d["services"]["db"].update(image="postgres:latest")), "not an exact version")
     assert has(mutate(lambda d: d["services"]["db"].update(image="postgres:16-alpine")), "not an exact version")
     assert has(mutate(lambda d: d["services"]["db"].pop("healthcheck")), "db has no healthcheck")
-    assert has(mutate(lambda d: d["services"]["api"].pop("healthcheck")), "api has no healthcheck")
+    assert has(mutate(lambda d: d["services"]["api"].update(healthcheck=None)), "api has no healthcheck")
+    assert has(mutate(lambda d: d["services"]["api"].update(ports=["8000:8000"])), "every interface")
+    assert has(mutate(lambda d: d["services"]["api"].update(ports=["0.0.0.0:8000:8000"])), "every interface")
     assert has(mutate(lambda d: d["services"]["db"].update(ports=["5432:5432"])), "database port is published")
     assert has(mutate(lambda d: d["services"]["migrate"].update(command=["true"])), "alembic upgrade head")
     assert has(mutate(lambda d: d["services"]["api"]["depends_on"].pop("migrate")), "wait for migrate")
@@ -260,3 +286,20 @@ def test_service_creates_tables_on_sqlite_only(tmp_path: Path) -> None:
     # No server is listening at this address: if the constructor tried create_all, it would raise OperationalError.
     pg = Database(Settings(database_url="postgresql+psycopg://bfa:x@127.0.0.1:1/bfa"))
     assert pg.engine.dialect.name == "postgresql"
+
+
+# ------------------------------------------------------------------ /healthz must notice a database with no schema (PostgreSQL never migrated)
+def test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there(make_client: Any) -> None:
+    from sqlalchemy import select
+
+    from app.models import Base
+    c = make_client()
+    ok = c.get("/healthz")
+    assert ok.status_code == 200 and ok.json()["database"] == "up"
+    from conftest import database
+    db = database(c)
+    Base.metadata.drop_all(db.engine)        # what an un-migrated PostgreSQL looks like: reachable, but no tables
+    bad = c.get("/healthz")
+    assert bad.status_code == 503 and "alembic upgrade head" in bad.json()["detail"]
+    with db.open() as s:                      # the select(1) alone would have said "up"
+        assert s.execute(select(1)).scalar() == 1

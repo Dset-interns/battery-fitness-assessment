@@ -40,3 +40,17 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 
 ## KI-008: The sit-up live count is drawn only on the canvas
 - **Status:** accepted. A text element with the count (an aria-live region) would help screen readers and tests; the end-to-end test reads it by matching glyphs.
+
+## KI-009: `POST /v1/media` does not check the device binding or a signed declaration
+- **Status:** open (found 2 Dec by the docs-deploy review). Severity: major for the server, a security defect. Owner: Hemanth (follow-up task, not part of the docs-deploy job).
+- **What is seen:** a per-device token can store a video or photo for an athlete of another device, and a video is accepted without any check of its signed declaration (only a hash the phone supplies is compared). The page uses this route today. The resumable upload (`/v1/uploads`) does both checks.
+- **Cause:** `upload_media` in `backend/app/main.py` never calls `check_bound`, and was written before the declarations existed.
+- **What we do:** the LLD (sections E, H and J) states it. The fix is to move the page to the resumable upload (`src/sync/uploader.js`) and then remove the route, or at least add `check_bound` and the declaration check with a regression test first. Related rows: U-ANS.29 (per-device keys), FSR-4.2.5.
+
+## KI-010: A withdrawal leaves the partial file of an unfinished upload
+- **Status:** open (found 2 Dec). `DELETE /v1/athletes/{uid}` removes the athlete's `Media` files and, by cascade, the `uploads` rows, but not the `.part` file of an upload that never completed, so some bytes of a withdrawn athlete's video can stay on disk.
+- **What we do:** stated in the LLD threat model. Fix: delete `Upload.part_path` files in `withdraw`, with a test.
+
+## KI-011: The container images have never been pulled or built, and their tags are not confirmed
+- **Status:** open (2 Dec). `backend/Dockerfile` and `backend/docker-compose.yml` name `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20`. There is no Docker on the development machine, so neither tag was pulled to confirm it exists, and both are old patch releases. No digest is recorded (none was guessed).
+- **What we do:** on the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and write the digests into the files. Until then every statement about the deployment says "not built".

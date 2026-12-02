@@ -78,6 +78,8 @@ docker compose up --build        # db -> migrate (alembic upgrade head, exits) -
 image tags, non-root user, health checks, no secret in the image or in a default, the migration step before the service, volumes for the database and the media).
 The first start, and the load test on it, are described in [`LOAD_TEST.md`](LOAD_TEST.md).
 
+**The image tags are unconfirmed.** `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20` were written from memory of published tags and could not be pulled here; both are old patch releases and no digest is recorded. On the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and record the digests (KI-011 in `docs/Known_Issues.md`). `POSTGRES_PASSWORD` goes into the database URL, so it must be URL-safe (`openssl rand -hex 16` is). The API is published on `127.0.0.1:8000` only; put a TLS proxy in front before exposing it.
+
 Keep those four values somewhere safe. Put the service behind HTTPS (a reverse proxy or load balancer): the phone app
 refuses to send to a plain `http://` server from an `https://` page.
 
