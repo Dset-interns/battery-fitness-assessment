@@ -166,3 +166,67 @@ None of them should block this merge.
 0 BLOCKER, 0 MAJOR, 5 MINOR (m-R2-1 to m-R2-5), 4 NIT. The two MAJOR findings are fixed and verified, the measurement logic is unchanged (constants equal the old literals, bands read raw values), and `npm run verify` is green. Take m-R2-2 and m-R2-3 as one small test commit before or right after the merge, since they are test-only and cheap; m-R2-1, m-R2-4, m-R2-5 as tracked follow-ups before the 9 Dec freeze.
 
 **APPROVED**
+
+---
+
+# Round 3 (diff 744fc7c..ae578c9, answers CTO conditions C1 to C4 and T5)
+
+Scope: correctness of this diff only. `npm run verify` run by me on ae578c9 in the worktree: exit 0 (backend 106 passed, coverage 97 %; Vitest 887 as the developer states). No video or photo opened; the tests use a fake storage and synthetic frames.
+
+## Summary of the checks
+
+| Item | Result |
+|---|---|
+| C1 order and fail-closed (`index.html` `removeAthlete`) | The copy is dropped first, before the recordings and before any state change. If the drop throws, or leaves the copy in place (`dropLegacyBackup` re-reads the key), the function returns with a bilingual toast and nothing is removed: athlete, results, recordings and copy all stay (test proves each). The log carries only `{why}` or the error message, no athlete data (test greps the names). Correct. Residual cases are findings m-R3-1 and M-R3-3 below. |
+| C1 "withdrawal tombstones" | The live page does not use `src/storage/stateStore.js` (no import in `index.html`; it is only cached in `sw.js`), so there are no tombstones on this path and nothing to order against. Noted as m-R3-4 for the day `stateStore` is wired in. |
+| C2 `saveState` retry-once | Logic is right: first `setItem` fails, drop the copy, retry once; no copy, a copy that cannot be deleted, and a retry that fails all return `{ok:false}` with the error and never throw. A save that worked after the drop logs only `MIGRATE_BACKUP_DROPPED` and shows nothing. Unit and page tests cover each branch. |
+| C2 no render/persist loop | `persist()` sets `VW.toast` directly and calls nothing that renders, so there is no loop. `toast()` still calls `render()` then `persist()`, and a failing save there only reassigns `VW.toast` (no recursion). I found no other loop. |
+| C2 `STATE_SAVE_FAILED` once per run | `createSaveWatch`: first failure logs, later failures do not, an `ok` resets (`failing=false`, `toldAt=-Infinity`). Correct and tested. |
+| C2 30 s throttle | Arithmetic is right (`nowMs - toldAt >= 30 000`). But it throttles only when the message is set, not when it is shown or cleared: see M-R3-2. |
+| C2 capture-screen exclusion | `render()` returns into `renderCapture` before the toast markup is built, so the toast is not drawn during a recording (the developer says so). The 30 s window is nevertheless consumed by a failure that happens during capture. It is shown on the next redraw only because the toast is never cleared (M-R3-2); if M-R3-2 is fixed the exclusion needs its own handling. |
+| T5 (copy only when a schema-1 result exists) | Correct. `legacyBackupDecision` returns `"not-needed"` unless some result is an object that is not `isStructured`; `"too-large"` is judged only after that. `migrateState` only changes `results` and `resultSchema`, so a state with no result to migrate loses nothing without the copy. Tests cover no results, empty, missing key, already structured, non-objects, one schema-1 result, and too-large-but-nothing-to-migrate. |
+| C3 mutants, re-run by me | Scratch copy outside the repo (`.../scratchpad/mut`, `node_modules` symlinked, repo untouched). Mutant 1, `excursion <= SITREACH_MIN_EXCURSION_CM` in place of `<`: `tests/result_reasons_page.test.js` fails on the new sit-and-reach boundary test (1 failed, 53 passed). Mutant 2, band decided on `Number(spread.toFixed(2)) <= HEIGHT_GREEN_SPREAD_CM`: fails on the height boundary test (1 failed, 53 passed). Both killed, as claimed. The two new assertions are real: 3.501 cm gives `AMBER` with exactly `["HEIGHT_SPREAD"]`; 5.0 cm is accepted, 4.99 cm is `SITREACH_SITTING_STILL` with `minCm` 5. Hand check: reach list is -20 for 40 frames then `-20+5` for 40, so excursion is 5.0 and `5 < 5` is false, accepted; at 4.99 it is rejected. Correct. |
+| C4 evidence | Judged below. |
+
+## Findings
+
+### M-R3-1 (MAJOR) `persist()` now hides a failed save from `commitResult`, so a recording can be released with its result only in memory
+`index.html:628-633` (`persist`), `index.html:5189` (caller), `src/storage/attemptStore.js:101-104` (`commitResult`).
+`commitResult` runs the callback `() => { state.results[key] = ...; persist(); }` and, only if it returns, deletes the recording journal ("only after it returns is the journal removed"). Before this round a full storage made `persist()` throw, the journal stayed, and recovery at the next start kept the video as an uncounted recording. Now `persist()` swallows the failure, so the journal is deleted although the result exists only in `state` in memory. If the app is killed or the page reloaded while storage is still full, the result is gone, the journal that would have recovered the video is gone, and the screen said "saved". The catch at `:5190` ("the result is counted and saved") is then false. Integrity must fail closed (CLAUDE.md).
+Fix: make `persist()` return `r.ok`. In the `commitResult` callback write `if (!persist()) throw new Error("state not saved");` so the journal is kept and the existing `JOURNAL_CLOSE_FAILED` path logs it; correct the comment at `:5190`; and tell the assessor that the attempt is not saved (a bilingual message, not only the storage-full banner). Regression test first: through the page's own code, a storage that always throws, `commitResult` must reject and the journal must remain.
+
+### M-R3-2 (MAJOR) The storage-full toast is never cleared, stays after the storage recovers, and the 30 s throttle does not do what the docs say
+`index.html:632` and `:5603`, `toast()` at `:5632`.
+`VW.toast` is nulled only by the timer inside `toast()`. `persist()` sets it with no timer, so once set it is redrawn on every non-capture render (and replays the `pop` animation each time), with no dismiss. It is not cleared when saves work again (`note(true)` resets the watch but not `VW.toast`), so after the assessor frees space the screen still says "nothing more is saved until then". Which message survives also depends on whether an earlier `toast()` timer happens to be pending. TUNABLES and the developer file describe "at most every 30 s"; in effect it is "forever until some other toast". The test hides this: `tests/state_save.test.js` ("after a failure that is over...") sets `ctx.VW.toast = null` by hand.
+Fix: use a flag, not the one-shot toast. `persist()` sets `VW.saveFailed = !r.ok` on every call; `render()` draws a banner (bilingual, `role="status"`) while the flag is true and nothing when it is false. Then the throttle and `toldAt` are not needed for display (keep `createSaveWatch` for the log only, or delete the tell part and its TUNABLES row). The banner must also show on leaving the capture screen. Tests: flag true while failing, false after the first successful save without any manual reset, banner text in both languages, banner not built on the capture route and present on the next route.
+
+### M-R3-3 (MAJOR) `removeAthlete` tells the user "removed" when the final save failed
+`index.html:5621-5622`.
+After the athlete is filtered out of `state`, `persist()` is called and the result ignored, then `toast(a.name + " removed")`. If that save fails, `persist()` sets the storage-full message, which `toast()` immediately overwrites with "removed" (`toast()` sets `VW.toast = msg; render()`, and the second `persist()` within 30 s does not tell again). The phone then holds the athlete's full data in `sai_ios_state_v5` while the screen says removed. That breaks the confirm text and CN-7.1.2 (withdrawal fails closed). It is unlikely (the state is smaller after the removal and the copy has just been dropped), but it is exactly the case the withdrawal rule exists for. Same root cause as M-R3-1.
+Fix: with `persist()` returning `ok`, `if (!persist()) return toast(t("Could not save the removal, the athlete is still stored on this phone", "हटाना सहेजा नहीं जा सका, एथलीट अब भी इस फ़ोन पर है"));` and log it. Test: storage that fails only the post-removal save; the athlete must not be reported as removed.
+
+### m-R3-1 (MINOR) The toast "nothing was removed" is untrue when the copy was dropped and the recordings then fail
+`index.html:5614-5615`. If `dropLegacyBackup` succeeded and `VDB.removeFor` throws, the function returns with "...so nothing was removed". State is consistent (athlete, results, videos intact; only the temporary copy is gone) and the user is told to retry, which is safe, but the sentence is not exact. No test covers this order.
+Fix: add a test for "drop works, `VDB.removeFor` throws": athlete and results stay, one toast, copy gone, `MIGRATE_BACKUP_DROPPED` logged. Either reword the sentence ("the athlete was not removed") or leave it and note it in KI-009.
+
+### m-R3-2 (MINOR) Tests that cannot fail or that hide behaviour
+- `tests/state_save.test.js` "C1: the toast has Hindi too": `const mods = await moduleGlobals(); ... expect(mods).toBeTruthy();` asserts nothing about the claim; remove both lines.
+- "C2: persist() ... tells the user once" pins `Date.now` at 1000, so it never exercises the 30 s window; `createSaveWatch` alone does. Once M-R3-2 is fixed, replace it with the flag tests above.
+- No page-level test for `persist()` on the capture route, none for `persist()` returning a value (M-R3-1, M-R3-3).
+
+### m-R3-3 (MINOR) `STATE_SAVE_FAILED` re-serialises the state
+`index.html:631`: `chars: JSON.stringify(state).length` stringifies the whole state a second time (one run of failures, so only once). Use `json.length` from `saveState`'s input by passing it back in the result, or build `json` once in `persist()` and reuse it.
+
+### m-R3-4 (MINOR, informational) Tombstones
+`src/storage/stateStore.js` documents "a withdrawn athlete is recorded as a tombstone BEFORE the record is deleted". It is not used by the page, so C1 has no tombstone path today. When `stateStore` is wired in, `removeAthlete` must write the tombstone and drop the copy before the delete, and the same fail-closed test must be repeated. Add this sentence to KI-009.
+
+### N-R3-1 (NIT) `saveState` re-reads the key after `dropLegacyBackup` already did (`existed && storage.getItem(backupKey) === null`); `dropLegacyBackup(...).ok && existed` is enough.
+
+## C4: is the evidence in 01-developer.md stated honestly?
+Yes, with one gap. The table adds up (2+2+6+2+3+2+2+6+3 = 28 tests in 9 specs), runs A and B are both reported with their failures (27/28 and 26/28), the three failures are described with their symptoms, no spec is said to have been changed or loosened (the diff touches no file under `e2e/`, which I checked), and the text says plainly "I cannot say from this that the failures are only environmental" and that the flake rate is about one to two specs in 28. That is the right wording. What it lacks is a baseline: none of the three failing specs was run on `dev-hemanth` without this branch by the developer. The lead's runs supply it for "7 clean reps (hi)" (failed 1 of 3 on `dev-hemanth`, 3 of 3 pass alone on this branch). The symptoms differ between the two observations (developer: "camera access is off" screen; lead: the cue-words assertion), which fits a family of timing flakes in the fake-camera set-up rather than one defect. The `main-path` offline-hi miss (result not yet in the stored state when read) and "hands off the neck (en)" (set slower than wall clock) are plausible under load and the code they exercise (`persist` happy path, `commitResult`) is unchanged in behaviour when storage works; but I note that M-R3-1 changes `persist()` and the `main-path` race is on the stored state, so I would like those two specs to be re-run after the M-R3 fixes. I accept C4 as met for this round: failures disclosed, reruns green, not hidden. Please add the lead's `dev-hemanth` baseline sentence to 01-developer.md.
+
+## Round-3 verdict
+
+0 BLOCKER, 3 MAJOR (M-R3-1 to M-R3-3, all about `persist()` hiding a failed save from the callers that rely on it, and a toast that never clears), 4 MINOR, 1 NIT. C1 (drop first, fail closed), the T5 rule and the C3 boundary tests are correct, and the two mutants I ran are killed. C2 is right inside `stateSave.js` but wrong at the page: it removes the throw that `commitResult` and `removeAthlete` depended on without replacing it with a result they check, and the message it shows cannot be dismissed or withdrawn. Fix M-R3-1 to M-R3-3 with the regression tests written first, then re-run `npm run verify` and the `main-path` and `pose-situps` Playwright specs.
+
+**CHANGES REQUIRED**
