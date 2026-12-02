@@ -81,6 +81,12 @@ Values moved here from the page without change (job structured-results, round 2)
 |---|---|---|---|---|---|
 | `LEGACY_BACKUP_MAX_CHARS` | `src/core/migrate.js` | 600 000 characters | The raw state of schema 1 is kept under a second key before the migrated state replaces it. The copy sits in the same `localStorage` and doubles what the state uses, so a larger state is migrated without a copy (log entry `MIGRATE_BACKUP_SKIPPED`). Own design; the real size of a state on a phone is not known yet. | Entries `MIGRATE_BACKUP_SKIPPED` and `MIGRATE_BACKUP_FAILED` after the first run on the Narzo. Change the constant. | tune from pilot |
 
+## Saving the state
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `SAVE_TELL_AGAIN_MS` | `src/storage/stateSave.js` | 30 s | A save is tried on every redraw; a failed save is told to the assessor at most this often, so the message is seen but does not cover the screen. Own design value. | `STATE_SAVE_FAILED` entries and whether assessors notice the message. Change the constant. | tune from pilot |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:

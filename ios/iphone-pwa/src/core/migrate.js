@@ -461,13 +461,16 @@ export const LEGACY_BACKUP_KEY = "sai_ios_state_v5_schema1";
 export const LEGACY_BACKUP_MAX_CHARS = 600_000;
 
 /**
- * Should the raw text of a stored state be kept as a copy before the migrated state replaces it? Yes when it holds results of schema 1 and is not
- * too large. Pure: the page does the storing.
+ * Should the raw text of a stored state be kept as a copy before the migrated state replaces it? Yes when it holds at least one result of
+ * schema 1 to migrate, and is not too large. A state with nothing to migrate is not copied: the copy would only duplicate personal data with
+ * nothing to recover. Pure: the page does the storing.
  * @param {string|null|undefined} raw the text as it was in storage
  * @param {any} parsed the state parsed from `raw`, before migration
  * @returns {"keep"|"too-large"|"not-needed"}
  */
 export function legacyBackupDecision(raw, parsed) {
   if (typeof raw !== "string" || !parsed || typeof parsed !== "object" || parsed.resultSchema === RESULT_SCHEMA) return "not-needed";
+  const results = parsed.results && typeof parsed.results === "object" ? Object.values(parsed.results) : [];
+  if (!results.some(r => !!r && typeof r === "object" && !isStructured(r))) return "not-needed";
   return raw.length <= LEGACY_BACKUP_MAX_CHARS ? "keep" : "too-large";
 }

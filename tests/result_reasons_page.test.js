@@ -11,7 +11,7 @@ import { isStructured, migrateResult } from "@src/core/migrate.js";
 import { applyShortClip } from "@src/protocol/limits.js";
 import { applyPhoneLimits } from "@src/measure/confidence.js";
 import { applyVideoQuality, checkVideo } from "@src/protocol/videoQuality.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
 import { MIN_SIDE_ON_SHARE } from "@src/measure/verticalJump.js";
 import { HANDHELD_PCT } from "@src/measure/motionTiming.js";
 
@@ -447,12 +447,25 @@ describe("on the limit is green with no reason; just past it is amber with exact
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);
     expect(explained(go(h(1, HEIGHT_GREEN_ROLL_DEG + 0.01)), "height roll past")).toEqual(["HEIGHT_HEAD_ROLL"]);
     // the stored numbers read as past the limit once written with the decimals the text shows
-    const spread = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2)).reasons[0];
+    // 3.501 cm: the BAND (not only the reason) must see the unrounded spread: a band decided on the spread rounded to 3.50 would be green
+    const past = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2));
+    expect([past.confidence, explained(past, "height 3.501")]).toEqual(["AMBER", ["HEIGHT_SPREAD"]]);
+    const spread = past.reasons[0];
     expect(renderReason(spread, "en")).toBe("The height readings varied by 3.51 cm, over the 3.5 cm allowed for a green result");
     // the edge of "valid": exactly 5 cm is a result (amber), a hair over is not
     const edge = go(h(HEIGHT_VALID_SPREAD_CM / 2, 2));
     expect([edge.valid, explained(edge, "height 5")]).toEqual([true, ["HEIGHT_SPREAD"]]);
     expect([go(h(HEIGHT_VALID_SPREAD_CM / 2 + 0.005, 2)).valid, explained(go(h(HEIGHT_VALID_SPREAD_CM / 2 + 0.005, 2)), "height 5+")]).toEqual([false, ["HEIGHT_UNSTEADY"]]);
+  });
+  it("sit and reach: a forward reach of exactly SITREACH_MIN_EXCURSION_CM is a result, just under it is rejected as SITREACH_SITTING_STILL (a free retake)", () => {
+    const reach = (/** @type {number} */ peak) => Array.from({ length: 80 }, (_, i) => ({
+      postureOk: true, t: i * 100, reachCm: i < 40 ? -20 : peak, kneeDeg: 175, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: 0, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler",
+    }));
+    const on = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM), 30, TAPE, {});
+    expect([on.valid, on.value !== null, explained(on, "reach on")]).toEqual([true, true, []]);
+    expect(on.audit[0].params.excursion).toBe(SITREACH_MIN_EXCURSION_CM);
+    const under = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM - 0.01), 30, TAPE, {});
+    expect([under.valid, explained(under, "reach under"), under.rejectKind, under.reasons[0].params]).toEqual([false, ["SITREACH_SITTING_STILL"], "nothing", { minCm: SITREACH_MIN_EXCURSION_CM }]);
   });
   it("vertical jump: the share of side-on frames at exactly MIN_SIDE_ON_SHARE is green, one frame fewer is amber with NOT_SIDE_ON alone", () => {
     const base = jumpFrames({ afterSec: 2.65 });

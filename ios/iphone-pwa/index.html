@@ -487,6 +487,7 @@ body.cam .rotate{display:none!important}
     import { logEvent, logOnce, errText, getLog } from "./src/core/log.js";
     import { reason as rsn, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
     import { migrateState, legacyBackupDecision, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS, RESULT_SCHEMA } from "./src/core/migrate.js";
+    import { dropLegacyBackup, saveState, createSaveWatch } from "./src/storage/stateSave.js";
     import { syncAttemptText } from "./src/export/syncText.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
@@ -621,8 +622,14 @@ body.cam .rotate{display:none!important}
     if (state.boxZeroCm === undefined || state.boxZeroCm === null) state.boxZeroCm = 23.0;
     if (!state.calib) state.calib = {};
 
+    // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more;
+    // if that fails too the assessor is told (at most every 30 s) and the screen is still drawn. One log entry per run of failures.
+    const saveWatch = createSaveWatch();
     function persist() {
-      localStorage.setItem("sai_ios_state_v5", JSON.stringify(state));
+      const r = saveState(localStorage, { stateKey: "sai_ios_state_v5", backupKey: LEGACY_BACKUP_KEY, json: JSON.stringify(state), log: logEvent });
+      const n = saveWatch.note(r.ok, Date.now());
+      if (n.log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: JSON.stringify(state).length });
+      if (n.tell) VW.toast = t("Could not save on this phone: storage is full. Free some space; nothing more is saved until then.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है। जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।");
     }
 
 
@@ -5602,6 +5609,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.
     async function removeAthlete(id) {
       const a = state.athletes.find(x => x.id === id); if (!a) return;
+      // The copy of the old state (KI-009) holds every athlete of the first start of this version: it goes first, and if it cannot be deleted nothing is removed.
+      if (!dropLegacyBackup(localStorage, LEGACY_BACKUP_KEY, logEvent, "athlete_removed").ok) return toast(t("Could not delete the saved copy of the old data, so nothing was removed", "पुराने डेटा की सहेजी प्रति हटाई नहीं जा सकी, इसलिए कुछ नहीं हटाया गया"));
       try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so nothing was removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए कुछ नहीं हटाया गया")); }
       state.athletes = state.athletes.filter(x => x.id !== id);
       Object.keys(state.results).forEach(k => { if (k.startsWith(id + ":")) delete state.results[k]; });

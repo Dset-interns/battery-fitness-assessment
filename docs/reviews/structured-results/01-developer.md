@@ -87,3 +87,49 @@ On the limit: green with no reason; just past: amber with exactly the one reason
 ## Unsure about
 - The size limit of the state copy (600 000 characters) is a guess: the real size of a state on a phone has not been seen. It is logged when exceeded, so the first run on the Narzo will tell.
 - Rounding the stored reason numbers away from the limit changes the stored number by at most 0.01 against what the band saw; the band and the measurement are untouched.
+
+---
+
+# Round 3 (after 03-cto.md: NOT APPROVED, conditions C1 to C4, and T5)
+
+Requirement IDs: U-DP.3, CN-7.1.2 (withdrawal deletes everything), S-ERR.3 (failures are logged), CN-8.2.2 (the band/reason tests). No band or measurement value changed (the bands in `computeAttemptResultCore` and `bands.js` are untouched). Regression tests were written first for each bug and seen to fail before the code was written.
+
+**Verify:** `npm run verify` exit 0: Vitest 887 passed in 58 files (864 in 57 before), tsc, eslint, hygiene, `matrix check passed` (622 rows), backend pytest 106 passed, coverage 97 %.
+
+## C1 removing an athlete deletes the copy of the old state
+- New `ios/iphone-pwa/src/storage/stateSave.js` (pure apart from the storage it is given; cached in `sw.js`): `dropLegacyBackup(storage, key, log, why)` deletes the whole copy and checks it is gone; a delete that throws, or that leaves the copy, is a failure (log `MIGRATE_BACKUP_DROP_FAILED`, message only). A drop that worked logs `MIGRATE_BACKUP_DROPPED` with `{why}` and no personal data.
+- `removeAthlete` (index.html) drops the copy FIRST, before the recordings or the athlete are touched. If that fails it returns with a bilingual toast ("Could not delete the saved copy of the old data, so nothing was removed" / Hindi) and removes nothing, so the confirm text "This deletes the athlete's results, signed consent, videos and photos from this phone" stays true. Any athlete's removal deletes the whole copy (it is a temporary safety net), as the CTO asked.
+- Tests (`tests/state_save.test.js`, driving the page's own `removeAthlete` through the legacy loader with a fake storage and fake `VDB`): copy gone, then recordings, athlete and results removed; copy cannot be deleted: nothing removed (athlete, results, recordings, copy all stay), one toast, only `MIGRATE_BACKUP_DROP_FAILED` logged; the toast has Devanagari; no copy (fresh install): removal as before and nothing logged; the log holds no athlete name. Mutant check: `if (false) return toast(` in place of the drop check makes the tests fail.
+- KI-009 (`docs/Known_Issues.md`), U-DP.3 and CN-7.1.2 (matrix evidence, code now points at `removeAthlete` and `stateSave.js`, the two new test titles added) updated in the same commit. KI-009 now also says: "Any future erase or reset action must remove the copy too", and its date is 2 Dec.
+
+## C2 persist() cannot blank the app
+- `saveState(storage, {stateKey, backupKey, json, log})`: tries the save; on an error drops the copy (if there is one), logs `MIGRATE_BACKUP_DROPPED` with `why: "storage_full"`, tries once more; never throws and returns `{ok, droppedBackup, error?}`.
+- `persist()` in the page uses it. A failure that remains: `STATE_SAVE_FAILED` (message and size, no personal data) logged once per run of failures, and a bilingual toast ("Could not save on this phone: storage is full. Free some space; nothing more is saved until then.") set on `VW.toast` directly (not through `toast()`, which calls `render()` and so `persist()` again: that would loop), at most every `SAVE_TELL_AGAIN_MS` = 30 s (`createSaveWatch`, own design value, `docs/TUNABLES.md` "Saving the state"). `render()` goes on and draws the screen.
+- Tests: fake storage with a quota and a `QuotaExceededError`: the module (full storage drops the copy and the retry works; still full after the drop; full with no copy; the copy cannot be deleted), and the page's own `persist()`: with a storage that always throws, three calls do not throw, one `STATE_SAVE_FAILED`, the toast is set (English and Hindi); with a copy and a small quota the copy is dropped and the state saved with no message; a failure after a recovered one is told again. Mutant check: replacing `saveState(...)` in `persist()` by a bare `setItem` makes the tests fail.
+- S-ERR.3 evidence updated.
+
+## C3 test holes closed (tests only)
+- `tests/result_reasons_page.test.js`: the 3.501 cm height case now asserts `confidence === "AMBER"` and exactly `["HEIGHT_SPREAD"]`. New test for `SITREACH_MIN_EXCURSION_CM` through the page: a reach of exactly 5.0 cm is a result (stored excursion 5.0, no reason); 4.99 cm is rejected as `SITREACH_SITTING_STILL`, `rejectKind` "nothing", with `minCm` 5.
+- Mutants, each made in the page and each failing the suite: band on the rounded spread (`Number(spread.toFixed(2)) <= 3.5`); `excursion <= 5` (instead of `<`); `excursion < 5 - 0.5`; excursion rounded to one decimal before the comparison. The earlier six boundary mutants still fail. So the sentence in `bands.js` and TUNABLES that each limit is pinned on its edge is now true (the cross-check and travel limits are pinned exactly through their pure predicates and inside/outside through the page, as stated in round 2).
+
+## T5 the copy is written only when there is something to recover
+`legacyBackupDecision` returns "not-needed" unless at least one result of the old state is an object that is not already schema 2; only then "keep" or "too-large". Tests first (`state_save.test.js`): no results, empty results, no `results` key, results already structured, results that are not objects: "not-needed"; one schema-1 result: "keep"; a too-large state with nothing to migrate is "not-needed", not "too-large".
+
+## C4 the full Playwright set (`npm run e2e`, 28 tests in 9 spec files, run twice on this commit's code, plus reruns)
+| Spec | Run A (full) | Run B (full) |
+|---|---|---|
+| camera-kill (2: en, hi) | pass | pass |
+| coach-order (2) | pass | pass |
+| main-path (6: online en/hi x two orders, offline en, offline hi) | 5 pass, **offline hi FAILED** (the result of the 800 m attempt was not yet in the stored state when the test read it: `endurance_run` key missing) | pass |
+| network-guard (2) | pass | pass |
+| camera-location (3) | pass | pass |
+| camera-quality (2) | pass | pass |
+| camera-sprint (2: en, hi) | pass | pass |
+| pose-jump (6) | pass | pass |
+| pose-situps (3) | pass | **2 FAILED**: "7 clean reps (hi)": the capture screen showed "camera access is off" (the fake camera permission was not granted at that start), `#btnRecToggle` never appeared; "hands off the neck (en)": the 45 s set had not stopped after 90 s (the snapshot shows 36 s elapsed at 1066 frames, REPS 8, FOULS 2) |
+Totals: run A 27 of 28 passed, run B 26 of 28 passed. Reruns of the failed specs on the same code: `main-path` 6 of 6 passed three times in a row; `pose-situps` 3 of 3 passed. No spec was changed, skipped or loosened. I cannot say from this that the failures are only environmental: the three failures are different in each run, none touches the code of this round (the failures are a result not yet stored, a fake-camera permission screen, and a set that ran slower than the wall clock), the same specs passed in round 2 and pass on rerun, but the flake rate under a full run is about one to two specs in 28, and that should be known before a release gate that treats a red spec as a blocker. The machine was meant to be idle; I did not check for other load.
+
+## Also this round
+- Matrix: citations of `index.html` shifted by this round's edit were re-mapped by the text of the line they pointed to (430 citations moved); U-DP.3, CN-7.1.2, S-ERR.3 updated as above. The roughly 410 citations in rows this job did not edit are as stale as before (task T1).
+- Not done (unchanged from round 2 plus the CTO's list T1 to T12): the unguarded `JSON.parse` of the saved state at start-up (T4), removal of the copy after the pilot (T6), the calibration thumbnail (T7), the structured log has no viewer and is lost when the app closes (T3).
+- Unsure about: whether `VW.toast` is shown on every screen. It is drawn by `render()` on every route except the capture screen (`renderCapture` returns before it), so a failed save during a recording is told on the next redraw outside the capture screen, not during it.

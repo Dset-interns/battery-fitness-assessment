@@ -34,7 +34,7 @@ function topLevelFunctions(src) {
 }
 
 // Plain single-line constants the pure functions read. Listed by name so nothing with a side effect is ever evaluated.
-const CONSTS = ["sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
+const CONSTS = ["saveWatch", "sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
 /** @param {string} src */
 function constLines(src) {
   const out = [];
@@ -53,7 +53,9 @@ function constLines(src) {
  */
 export function loadLegacy(globals = {}) {
   const src = pageScript(), fns = topLevelFunctions(src);
-  const names = Object.keys(fns);
+  // A test may replace page functions with its own (it passes them as globals and names them in `__replace`): the ones named are not compiled.
+  const replaced = new Set(/** @type {string[]} */ (globals.__replace || []));
+  const names = Object.keys(fns).filter(n => !replaced.has(n));
   const code = [...constLines(src), ...names.map(n => fns[n]), `this.__api = { ${names.join(", ")} };`].join("\n");
   const ctx = vm.createContext({ Math, Number, Array, Object, JSON, String, Date, isFinite, parseFloat, parseInt, ...globals });
   vm.runInContext(code, ctx, { filename: "index.html(legacy)" });
@@ -74,7 +76,7 @@ export async function moduleGlobals() {
   const mods = await Promise.all([
     import("../../ios/iphone-pwa/src/core/numeric.js"), import("../../ios/iphone-pwa/src/core/geometry.js"),
     import("../../ios/iphone-pwa/src/core/result.js"), import("../../ios/iphone-pwa/src/core/i18n.js"), import("../../ios/iphone-pwa/src/core/format.js"), import("../../ios/iphone-pwa/src/measure/calibration.js"), import("../../ios/iphone-pwa/src/measure/verticalJump.js"),
-    import("../../ios/iphone-pwa/src/measure/situps.js"), import("../../ios/iphone-pwa/src/measure/motionTiming.js"), import("../../ios/iphone-pwa/src/measure/sprintFinish.js"), import("../../ios/iphone-pwa/src/protocol/active.js"), import("../../ios/iphone-pwa/src/core/reasons.js"), import("../../ios/iphone-pwa/src/export/legs.js"), import("../../ios/iphone-pwa/src/measure/bands.js"),
+    import("../../ios/iphone-pwa/src/measure/situps.js"), import("../../ios/iphone-pwa/src/measure/motionTiming.js"), import("../../ios/iphone-pwa/src/measure/sprintFinish.js"), import("../../ios/iphone-pwa/src/protocol/active.js"), import("../../ios/iphone-pwa/src/core/reasons.js"), import("../../ios/iphone-pwa/src/export/legs.js"), import("../../ios/iphone-pwa/src/measure/bands.js"), import("../../ios/iphone-pwa/src/storage/stateSave.js"),
   ]);
   // The page imports `reason` as `rsn`, so the sandbox has it under that name too.
   const all = Object.assign({}, ...mods);
