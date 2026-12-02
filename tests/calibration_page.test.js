@@ -32,7 +32,7 @@ describe("getCalib uses a stored reference only while it is fresh", () => {
 describe("page wiring", () => {
   it("the Broad Jump offers the calibration panel, so it can be rated green", () => { expect(page).toMatch(/const supportsCalib = [^;]*test\.key === "broad_jump"/); });
   it("an expired reference is shown as expired on the status line", () => { expect(page).toMatch(/cst === "stale" \|\| cst === "size_changed" \|\| cst === "other_session" \|\| cst === "moved"/); });
-  it("the Broad Jump is rated green only with a reference: no reference means amber", () => { expect(page).toMatch(/confidence: \(calib && travelAgrees\) \? "GREEN" : "AMBER"/); });
+  it("the Broad Jump is rated green only with a reference: no reference means amber", () => { expect(page).toMatch(/confidence: \(calib && travelOk\) \? "GREEN" : "AMBER"/); });
 });
 
 describe("getCalib: a reference from another session, or after the phone moved, is not used", () => {

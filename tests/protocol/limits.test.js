@@ -97,7 +97,7 @@ describe("applyShortClip: the rule applied to an attempt result", () => {
     const r = L.applyShortClip(green, "sit_ups", 20);
     expect([r.value, r.confidence, r.valid]).toEqual([22, "AMBER", true]);
     expect(r.reasons).toEqual([{ code: "SHORT_CLIP", params: { seconds: 20, minSec: 30 } }]);
-    expect(renderReason(r.reasons[0], "en")).toBe("Short clip: 20 s recorded, under the 30 s minimum, so the result is capped at amber");
+    expect(renderReason(r.reasons[0], "en")).toBe("Short clip: 20.00 s recorded, under the 30 s minimum, so the result is capped at amber");
     expect(r.method).toBe(green.method); expect(r.audit).toBe(green.audit);
   });
   it("does not change the object it was given", () => {

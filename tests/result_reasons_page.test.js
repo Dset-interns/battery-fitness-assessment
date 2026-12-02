@@ -11,6 +11,9 @@ import { isStructured, migrateResult } from "@src/core/migrate.js";
 import { applyShortClip } from "@src/protocol/limits.js";
 import { applyPhoneLimits } from "@src/measure/confidence.js";
 import { applyVideoQuality, checkVideo } from "@src/protocol/videoQuality.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
+import { MIN_SIDE_ON_SHARE } from "@src/measure/verticalJump.js";
+import { HANDHELD_PCT } from "@src/measure/motionTiming.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };
@@ -363,5 +366,120 @@ describe("the page cannot grow a result path without a code", () => {
       expect(t, f).not.toMatch(/\bdetail:\s*[`"]/);
       expect(t, f).not.toMatch(/\bmethod:\s*`/);
     }
+  });
+});
+
+// ---- m4: the limits on their edge ----
+// Each band is the exact opposite of its reason, so a value exactly ON a limit must be green with no reason, and a value just PAST it amber with
+// exactly one reason (the one that names it). The analysis numbers of the timed tests (frame time, gaps, start signal, camera shake) are set
+// through a thin wrapper around the real analysers, so that they can sit exactly on the limit; the others come from synthetic frames.
+describe("on the limit is green with no reason; just past it is amber with exactly that one reason", () => {
+  /** @type {Record<string, unknown>} */ let over = {};
+  /** @type {number|null} */ let cam = null;
+  /** @type {ReturnType<typeof loadLegacy>} */ let E;
+  beforeAll(async () => {
+    const real = await moduleGlobals();
+    const wrap = (/** @type {(fr: any, l: any) => any} */ f) => (/** @type {any} */ fr, /** @type {any} */ l) => { const a = f(fr, l); return a && !a.err ? { ...a, ...over } : a; };
+    const state = { lang: "en", athletes: [], results: {}, calib: {} };
+    E = loadLegacy({ ...real, rsn: real.reason, t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state,
+      sprintAnalyze: wrap(real.sprintAnalyze), enduranceAnalyze: wrap(real.enduranceAnalyze), shuttleAnalyze: wrap(real.shuttleAnalyze),
+      camMove: (/** @type {any} */ fr) => (cam === null ? real.camMove(fr) : cam) });
+  });
+  /** @param {Record<string, unknown>} o @param {number|null} c @param {() => any} fn */
+  const withAnalysis = (o, c, fn) => { over = o; cam = c; try { return fn(); } finally { over = {}; cam = null; } };
+  const LINES = { startX: 0.1, finishX: 0.9 }, RUN_LINES = { lineX: 0.5, lapM: 400 };
+  const ok = (/** @type {any[]} */ f) => f.map(x => ({ postureOk: true, ...x }));
+  const sprintFrames = () => ok(withPose(motionFrames({ fps: 30, seconds: 10, at: overrunAt({ T: 5, lead: 0.02 }) }), { torsoAt: linearTorso({ T: 5 }), from: 6200, to: 7700 }));
+  const runFrames = () => ok(motionFrames({ seconds: 2 + 182, at: lapsAt({ lapSeconds: 90 }) }));
+  const shuttleFrames = () => ok(withPose(motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) }), { torsoAt: x => x, from: 0, to: 0 }));
+  const runTest = (/** @type {string} */ key, /** @type {any[]} */ frames, /** @type {any} */ calib) => E.computeAttemptResult(TEST(key, "s"), ATH, frames, 30, calib, {});
+  /** The edge table: [name, limit, a value past it, the reason code]. `on` is the limit itself. */
+  const sprintEdges = /** @type {Array<[string, Record<string, number>, Record<string, number>, string]>} */ ([
+    ["frame time", { frameMs: GREEN_FRAME_MS }, { frameMs: GREEN_FRAME_MS + 0.01 }, "FRAME_TIME_HIGH"],
+    ["tracking gaps", { gaps: GREEN_MAX_GAPS }, { gaps: GREEN_MAX_GAPS + 1 }, "TRACKING_GAPS"],
+    ["start signal", { ratio: GREEN_MIN_START_RATIO }, { ratio: GREEN_MIN_START_RATIO - 0.01 }, "START_SIGNAL_WEAK"],
+  ]);
+  for (const [name, on, past, code] of sprintEdges) {
+    it(`30 m, ${name}: on the limit is green, just past it is amber with ${code} alone`, () => {
+      expect(explained(withAnalysis(on, 0, () => runTest("sprint_30m", sprintFrames(), { trackLines: LINES })), `sprint ${name} on`)).toEqual([]);
+      const r = withAnalysis(past, 0, () => runTest("sprint_30m", sprintFrames(), { trackLines: LINES }));
+      expect([explained(r, `sprint ${name} past`), r.confidence]).toEqual([[code], "AMBER"]);
+    });
+  }
+  it("30 m, camera shake: on HANDHELD_PCT is green, just past it is amber with HAND_HELD alone", () => {
+    expect(explained(withAnalysis({}, HANDHELD_PCT, () => runTest("sprint_30m", sprintFrames(), { trackLines: LINES })), "sprint cam on")).toEqual([]);
+    expect(explained(withAnalysis({}, HANDHELD_PCT + 0.001, () => runTest("sprint_30m", sprintFrames(), { trackLines: LINES })), "sprint cam past")).toEqual(["HAND_HELD"]);
+  });
+  it("800 m: frame time, start signal and camera shake on and past their limits", () => {
+    const go = (/** @type {Record<string, unknown>} */ o, /** @type {number} */ c) => withAnalysis(o, c, () => runTest("endurance_run", runFrames(), { trackLines: RUN_LINES }));
+    expect(explained(go({ frameMs: GREEN_FRAME_MS, ratio: GREEN_MIN_START_RATIO }, HANDHELD_PCT), "run on")).toEqual([]);
+    expect(explained(go({ frameMs: GREEN_FRAME_MS + 0.01 }, 0), "run frame")).toEqual(["FRAME_TIME_HIGH"]);
+    expect(explained(go({ ratio: GREEN_MIN_START_RATIO - 0.01 }, 0), "run ratio")).toEqual(["START_SIGNAL_WEAK"]);
+    expect(explained(go({}, HANDHELD_PCT + 0.001), "run cam")).toEqual(["HAND_HELD"]);
+  });
+  it("shuttle: always amber; the camera shake reason appears only past HANDHELD_PCT", () => {
+    const go = (/** @type {number} */ c) => withAnalysis({}, c, () => runTest("shuttle_run", shuttleFrames(), { trackLines: LINES }));
+    expect(explained(go(HANDHELD_PCT), "shuttle on")).not.toContain("HAND_HELD");
+    expect(explained(go(HANDHELD_PCT), "shuttle on")).toContain("SHUTTLE_LINES_UNVERIFIED");
+    expect(explained(go(HANDHELD_PCT + 0.001), "shuttle past")).toContain("HAND_HELD");
+  });
+  it("ball: a frame time of exactly BALL_GREEN_FRAME_MS is green, a hair over is amber with FRAME_TIME_HIGH alone; camera shake on and past", () => {
+    const ballAt = (/** @type {number} */ dtMs) => {
+      const out = [];
+      for (let i = 0; i < 45; i++) {
+        const u = Math.min(1, i / 36), x = 0.16 + 0.29 * u, y = 0.55 + 0.25 * u * u, seen = i >= 8 && i <= 36;
+        out.push({ postureOk: true, t: i * dtMs, fg: 0, blobs: seen ? [{ x, y, y0: y - 0.011, y1: y + 0.011 }] : [] });
+      }
+      return out;
+    };
+    const calib = { trackLines: { lineX: 0.1, lineY: 0.8, refX: 0.5, refY: 0.8, refM: 4 } };
+    const go = (/** @type {number} */ dt, /** @type {number|null} */ c) => withAnalysis({}, c, () => E.computeAttemptResult(TEST("medicine_ball_throw"), ATH, ballAt(dt), 30, calib, {}));
+    expect(explained(go(BALL_GREEN_FRAME_MS, 0), "ball on")).toEqual([]);
+    expect(explained(go(BALL_GREEN_FRAME_MS + 0.5, 0), "ball past")).toEqual(["FRAME_TIME_HIGH"]);
+    expect(explained(go(33, HANDHELD_PCT), "ball cam on")).toEqual([]);
+    expect(explained(go(33, HANDHELD_PCT + 0.001), "ball cam past")).toEqual(["HAND_HELD"]);
+  });
+  it("height: a spread of exactly 3.5 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
+    const h = (/** @type {number} */ half, /** @type {number} */ roll) => ok(Array.from({ length: 30 }, (_, i) => ({
+      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "mask", scaleSource: "marker", offWallCm: 4, postureVerified: true })));
+    const go = (/** @type {any[]} */ f) => E.computeAttemptResult(TEST("height"), ATH, f, 30, null, {});
+    expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2, HEIGHT_GREEN_ROLL_DEG)), "height on")).toEqual([]);
+    expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);
+    expect(explained(go(h(1, HEIGHT_GREEN_ROLL_DEG + 0.01)), "height roll past")).toEqual(["HEIGHT_HEAD_ROLL"]);
+    // the stored numbers read as past the limit once written with the decimals the text shows
+    const spread = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2)).reasons[0];
+    expect(renderReason(spread, "en")).toBe("The height readings varied by 3.51 cm, over the 3.5 cm allowed for a green result");
+    // the edge of "valid": exactly 5 cm is a result (amber), a hair over is not
+    const edge = go(h(HEIGHT_VALID_SPREAD_CM / 2, 2));
+    expect([edge.valid, explained(edge, "height 5")]).toEqual([true, ["HEIGHT_SPREAD"]]);
+    expect([go(h(HEIGHT_VALID_SPREAD_CM / 2 + 0.005, 2)).valid, explained(go(h(HEIGHT_VALID_SPREAD_CM / 2 + 0.005, 2)), "height 5+")]).toEqual([false, ["HEIGHT_UNSTEADY"]]);
+  });
+  it("vertical jump: the share of side-on frames at exactly MIN_SIDE_ON_SHARE is green, one frame fewer is amber with NOT_SIDE_ON alone", () => {
+    const base = jumpFrames({ afterSec: 2.65 });
+    expect(base.length).toBe(210);
+    const withShare = (/** @type {number} */ notSideOn) => base.map((f, i) => (i < notSideOn ? { ...f, shoulderRatio: 0.9 } : f));
+    expect((210 - 63) / 210).toBe(MIN_SIDE_ON_SHARE);
+    expect(explained(run("vertical_jump", withShare(63), TAPE), "share on")).toEqual([]);
+    const past = run("vertical_jump", withShare(64), TAPE);
+    expect([explained(past, "share past"), past.reasons[0].params.share < MIN_SIDE_ON_SHARE]).toEqual([["NOT_SIDE_ON"], true]);
+  });
+  it("vertical jump: the fingertip and ankle difference, through the page", () => {
+    expect(explained(run("vertical_jump", jumpFrames({ reachExtraCm: VJ_CROSS_MAX_CM - 0.5 }), TAPE), "cross in")).toEqual([]);
+    expect(explained(run("vertical_jump", jumpFrames({ reachExtraCm: VJ_CROSS_MAX_CM + 0.5 }), TAPE), "cross out")).toEqual(["CROSS_CHECK_DISAGREE"]);
+  });
+  it("the fingertip and ankle rule and the toe-heel against body travel rule are one predicate for the band and the reason, exact on each limit", () => {
+    expect([VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, 0].map(crossCheckAgrees)).toEqual([true, true, true]);
+    expect([VJ_CROSS_MAX_CM + 1e-9, VJ_CROSS_MIN_CM - 1e-9, NaN].map(crossCheckAgrees)).toEqual([false, false, false]);
+    expect([BJ_TRAVEL_MIN_RATIO * 200, BJ_TRAVEL_MAX_RATIO * 200, 200].map(x => travelAgrees(x, 200))).toEqual([true, true, true]);
+    expect([BJ_TRAVEL_MIN_RATIO * 200 - 1e-9, BJ_TRAVEL_MAX_RATIO * 200 + 1e-9, NaN].map(x => travelAgrees(x, 200))).toEqual([false, false, false]);
+  });
+  it("broad jump: a toe-heel distance at the share of the body's travel the rule allows is green, past it amber with TRAVEL_DISAGREE alone (through the page)", () => {
+    // frames({heelBack}) as in the broad-jump block above: the toe-heel distance grows with heelBack while the body travel stays the same
+    const frames = (/** @type {number} */ heelBack) => Array.from({ length: 150 }, (_, i) => {
+      const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + 600 * u;
+      return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300 };
+    });
+    expect(explained(run("broad_jump", frames(15), TAPE), "bj in")).toEqual([]);
+    expect(explained(run("broad_jump", frames(300), TAPE), "bj out")).toEqual(["TRAVEL_DISAGREE"]);
   });
 });

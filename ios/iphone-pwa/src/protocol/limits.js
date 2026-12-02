@@ -6,6 +6,7 @@
 //   - over the maximum: warn near the limit and auto-stop at it.
 //   - oversized: compress. Size never rejects a clip (C37).
 import { reason, withReasons } from "../core/reasons.js";
+import { floorTo } from "../core/numeric.js";
 
 /** [minimum, maximum] seconds, Concept Note 6.3.1. */
 export const DURATION_SEC = Object.freeze({
@@ -179,5 +180,5 @@ export function applyShortClip(result, testKey, seconds) {
   if (!result || !result.valid) return /** @type {R} */ (result);      // null or undefined comes back as it came
   const cap = capForDuration(testKey, seconds, /** @type {any} */ (result.confidence));
   if (!cap.belowMin) return result;
-  return { ...withReasons(result, reason("SHORT_CLIP", { seconds: Math.round(seconds * 10) / 10, minSec: cap.minSec })), confidence: cap.confidence };
+  return { ...withReasons(result, reason("SHORT_CLIP", { seconds: floorTo(seconds, 2), minSec: cap.minSec })), confidence: cap.confidence };
 }

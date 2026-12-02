@@ -44,7 +44,7 @@ describe("the catalogue", () => {
 describe("the renderers", () => {
   it("make the words of the stored code in either language from the same data", () => {
     const r = { code: "SHORT_CLIP", params: { seconds: 20, minSec: 30 } };
-    expect(renderReason(r, "en")).toBe("Short clip: 20 s recorded, under the 30 s minimum, so the result is capped at amber");
+    expect(renderReason(r, "en")).toBe("Short clip: 20.00 s recorded, under the 30 s minimum, so the result is capped at amber");
     expect(renderReason(r, "hi")).toContain("20");
     expect(renderReason(r, "hi")).toMatch(DEVANAGARI);
     expect(renderReason(r, "en")).not.toBe(renderReason(r, "hi"));

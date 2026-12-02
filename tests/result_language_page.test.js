@@ -31,7 +31,7 @@ describe("a stored result is shown in the language of the screen", () => {
     const en = adapt("en", "vertical_jump", amberJump, "vjump"), hi = adapt("hi", "vertical_jump", amberJump, "vjump"), en2 = adapt("en", "vertical_jump", amberJump, "vjump");
     expect(en.whys).toHaveLength(2);
     expect(en.whys[0]).toContain("scale comes from the height for the athlete's age, 165 cm");
-    expect(en.whys[1]).toBe("Short clip: 8 s recorded, under the 15 s minimum, so the result is capped at amber");
+    expect(en.whys[1]).toBe("Short clip: 8.00 s recorded, under the 15 s minimum, so the result is capped at amber");
     expect(en.method).toBe("AI Reach Jump · jump reach − standing reach 30.7 cm · Ankle lift 30.2 cm · Flight 500 ms");
     for (const w of hi.whys) expect(w).toMatch(DEVANAGARI);
     expect(hi.whys[0]).toContain("165");

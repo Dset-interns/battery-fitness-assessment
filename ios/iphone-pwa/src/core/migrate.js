@@ -14,6 +14,8 @@
 //
 // Pure: no DOM, no clock. Never changes its argument.
 import { reason, foulCode, rejectKindOf, CATALOGUE } from "./reasons.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "../measure/bands.js";
+import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "../measure/situpCounter.js";
 
 /** The version of the stored result shape. 1: display text in `method` and `audit`. 2: codes and numbers. */
 export const RESULT_SCHEMA = 2;
@@ -111,7 +113,7 @@ function parseMethod(base, amber, audit) {
     if (code === "METHOD_HEIGHT_DISTANCE") reasons.push(reason("HEIGHT_NO_REFERENCE"));
     const d = audit.detail(/^Standing Height$/);
     const sp = d.match(/ spread ([\d.]+) cm/);
-    if (sp && num(sp[1]) !== null && /** @type {number} */ (num(sp[1])) > 3.5) reasons.push(reason("HEIGHT_SPREAD", { spread: num(sp[1]), maxCm: 3.5 }));
+    if (sp && num(sp[1]) !== null && /** @type {number} */ (num(sp[1])) > HEIGHT_GREEN_SPREAD_CM) reasons.push(reason("HEIGHT_SPREAD", { spread: num(sp[1]), maxCm: HEIGHT_GREEN_SPREAD_CM }));
     if (/posture not verified/.test(d)) reasons.push(reason("HEIGHT_POSTURE_UNVERIFIED"));
     return { method: reason(code, { h: num(m[1]), distM: num(m[3]), frames: num(m[4]) }), reasons };
   }
@@ -123,10 +125,10 @@ function parseMethod(base, amber, audit) {
     if (hand.left) return null;
     const torso = m[1].startsWith("torso"), frameMs = num(m[2]), reasons = /** @type {Item[]} */ ([]);
     if (!torso) reasons.push(finishReasonFromAudit(audit.detail(/^Finish$/)));
-    if (frameMs !== null && frameMs > 40) reasons.push(reason("FRAME_TIME_HIGH", { frameMs, maxMs: 40 }));
+    if (frameMs !== null && frameMs > GREEN_FRAME_MS) reasons.push(reason("FRAME_TIME_HIGH", { frameMs, maxMs: GREEN_FRAME_MS }));
     const t = audit.detail(/^Timing$/).match(/ · (\d+) tracking gaps · start signal ([\d.]+)× noise/);
-    if (t && /** @type {number} */ (num(t[1])) > 6) reasons.push(reason("TRACKING_GAPS", { gaps: num(t[1]), maxGaps: 6 }));
-    if (t && /** @type {number} */ (num(t[2])) < 1.5) reasons.push(reason("START_SIGNAL_WEAK", { ratio: num(t[2]), minRatio: 1.5 }));
+    if (t && /** @type {number} */ (num(t[1])) > GREEN_MAX_GAPS) reasons.push(reason("TRACKING_GAPS", { gaps: num(t[1]), maxGaps: GREEN_MAX_GAPS }));
+    if (t && /** @type {number} */ (num(t[2])) < GREEN_MIN_START_RATIO) reasons.push(reason("START_SIGNAL_WEAK", { ratio: num(t[2]), minRatio: GREEN_MIN_START_RATIO }));
     return { method: reason(torso ? "METHOD_SPRINT_TORSO" : "METHOD_SPRINT_MOTION", { frameMs }), reasons: reasons.concat(hand.reasons) };
   }
   if ((m = base.match(/^AI motion timing · first movement → (torso|motion centre) over the start line after 4 lengths · (\d+) ms per frame(.*)$/))) {
@@ -148,9 +150,9 @@ function parseMethod(base, amber, audit) {
     const hand = handTail(m[4]);
     if (hand.left) return null;
     const frameMs = num(m[3]), reasons = /** @type {Item[]} */ ([]);
-    if (frameMs !== null && frameMs > 40) reasons.push(reason("FRAME_TIME_HIGH", { frameMs, maxMs: 40 }));
+    if (frameMs !== null && frameMs > GREEN_FRAME_MS) reasons.push(reason("FRAME_TIME_HIGH", { frameMs, maxMs: GREEN_FRAME_MS }));
     const t = audit.detail(/^Timing$/).match(/start signal ([\d.]+)× noise/);
-    if (t && /** @type {number} */ (num(t[1])) < 1.5) reasons.push(reason("START_SIGNAL_WEAK", { ratio: num(t[1]), minRatio: 1.5 }));
+    if (t && /** @type {number} */ (num(t[1])) < GREEN_MIN_START_RATIO) reasons.push(reason("START_SIGNAL_WEAK", { ratio: num(t[1]), minRatio: GREEN_MIN_START_RATIO }));
     return { method: reason("METHOD_ENDURANCE", { laps: num(m[1]), lapM: num(m[2]), frameMs }), reasons: reasons.concat(hand.reasons) };
   }
   if ((m = base.match(/^AI Reach Jump · jump reach − standing reach ([\d.]+) cm · Ankle lift ([\d.]+) cm · Flight (\d+) ms(.*)$/))) {
@@ -171,7 +173,7 @@ function parseMethod(base, amber, audit) {
   }
   if ((m = base.match(/^AI State Machine \((\d+)s window\) · (\d+)\/(\d+) valid reps · (?:Knees|घुटने) (–|\d+)°(.*)$/))) {
     const kneeDeg = m[4] === "–" ? null : num(m[4]), reasons = /** @type {Item[]} */ ([]);
-    if (/over 90°|90° से अधिक/.test(m[5])) reasons.push(reason("KNEE_OVER", { kneeDeg, limit: 90 }));
+    if (/over 90°|90° से अधिक/.test(m[5])) reasons.push(reason("KNEE_OVER", { kneeDeg, limit: KNEE_AMBER_DEG }));
     return { method: reason("METHOD_SITUPS", { windowSec: num(m[1]), counted: num(m[2]), reps: num(m[3]), kneeDeg }), reasons };
   }
   if (base === "Assessor Protocol Entry") return { method: reason("METHOD_MANUAL_ENTRY"), reasons: [] };
@@ -199,7 +201,7 @@ function parseRejection(head, detail) {
     [/TOO CLOSE|कैमरे के बहुत पास/, () => reason("TOO_CLOSE")],
     [/TOO FAR|कैमरे से बहुत दूर/, () => reason("TOO_FAR")],
     [/no forward reach attempt|आगे झुकने का प्रयास नहीं/, () => reason("SITREACH_NO_REACH")],
-    [/sitting still|स्थिर बैठे हैं/, () => reason("SITREACH_SITTING_STILL", { minCm: 5 })],
+    [/sitting still|स्थिर बैठे हैं/, () => reason("SITREACH_SITTING_STILL", { minCm: SITREACH_MIN_EXCURSION_CM })],
     [/Reach not held for 2 s|2 सेकंड नहीं रोका/, () => reason("SITREACH_HOLD_NOT_HELD")],
     [/^FOUL — knees bent \((\d+)°|^FOUL — knee lifted/, m => reason("SITREACH_KNEES", { kneeDeg: g(detail.match(/\((\d+)°/), 1) ?? g(m, 1) })],
     [/^फाउल: पहुँचते समय घुटने|^FOUL — knee/, () => reason("SITREACH_KNEES", { kneeDeg: g(detail.match(/\((\d+)°/), 1) })],
@@ -238,8 +240,8 @@ function parseRejection(head, detail) {
     [/Stepped\/fell backward after landing \(-(\d+) cm\)|उतरने के बाद पीछे कदम/, m => reason("BJ_STEPPED_BACK", { cm: g(m, 1) })],
     [/^Age needed|^आयु चाहिए/, () => reason("SITUP_AGE_NEEDED")],
     [/^No usable frames after 'go'|^'शुरू' के बाद कोई मान्य फ्रेम नहीं/, () => reason("SITUP_NO_FRAMES")],
-    [/never lay flat on the back \(lowest torso (\d+)°|पीठ के बल सीधा नहीं लेटे \(न्यूनतम धड़ (\d+)°/, m => reason("SITUP_NEVER_FLAT", { minTorso: num(m[1] ?? m[2]), maxFlat: 28, minHip: 104 })],
-    [/^No sit-up curl cycle \(torso (\d+)° range\)|^सिट-अप गति नहीं मिली/, m => reason("SITUP_NO_CYCLE", { range: g(m, 1), maxFlat: 28, minTop: 46 })],
+    [/never lay flat on the back \(lowest torso (\d+)°|पीठ के बल सीधा नहीं लेटे \(न्यूनतम धड़ (\d+)°/, m => reason("SITUP_NEVER_FLAT", { minTorso: num(m[1] ?? m[2]), maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG })],
+    [/^No sit-up curl cycle \(torso (\d+)° range\)|^सिट-अप गति नहीं मिली/, m => reason("SITUP_NO_CYCLE", { range: g(m, 1), maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG })],
     [/^REJECTED — 0\/(\d+) valid reps|^अस्वीकृत — 0\/(\d+) मान्य सिट-अप/, m => reason("SITUP_ALL_FOULED", { reps: num(m[1]) })],
   ];
   for (const [re, build] of table) { const m = head.match(re); if (m) return build(m); }
@@ -262,7 +264,7 @@ function gateFromText(detail) {
 /**
  * One old audit line as a code line, or null when it is not recognised.
  * @param {{label?: unknown, detail?: unknown, valid?: unknown}} a
- * @returns {AuditLine|"drop"|null}
+ * @returns {AuditLine|AuditLine[]|"drop"|null}  an array when one old line held several things
  */
 function parseAuditLine(a) {
   const label = String(a.label ?? ""), detail = String(a.detail ?? ""), valid = a.valid == null ? null : !!a.valid;
@@ -270,7 +272,7 @@ function parseAuditLine(a) {
   if (["Short clip", "Phone limits", "Video quality"].includes(label)) return "drop";      // these became reasons, read from the method
   if ((m = label.match(/^Rep #(\d+)$/))) {
     const n = num(m[1]);
-    if ((m = detail.match(/^✅ Valid rep · Flat (\d+)° → Curl (\d+)° \(Knee (\d+)°(⚠| ✓|✓)\)$/))) return { code: m[4] === "⚠" ? "REP_VALID_KNEE_OVER" : "REP_VALID", params: { n, flatDeg: num(m[1]), curlDeg: num(m[2]), kneeDeg: num(m[3]), limit: 90 }, valid };
+    if ((m = detail.match(/^✅ Valid rep · Flat (\d+)° → Curl (\d+)° \(Knee (\d+)°(⚠| ✓|✓)\)$/))) return { code: m[4] === "⚠" ? "REP_VALID_KNEE_OVER" : "REP_VALID", params: { n, flatDeg: num(m[1]), curlDeg: num(m[2]), kneeDeg: num(m[3]), limit: KNEE_AMBER_DEG }, valid };
     if (/^Not counted: still in progress/.test(detail)) return { code: "REP_IN_PROGRESS", params: { n }, valid };
     if ((m = detail.match(/^🚫 FOUL — (.*)$/))) {
       const labels = m[1].split(" · ").map(p => RULE_TEXT.find(r => r[1] === p || r[2] === p)?.[0]);
@@ -281,8 +283,14 @@ function parseAuditLine(a) {
     }
     return null;
   }
-  if (label === "Standing Height" && (m = detail.match(/^Height: ([\d.]+) cm \(.+?\) · Dist ([\d.]+) m · Body (\d+) px × ([\d.]+) cm\/px · vertex: (\S+?)(?: · scale: (.+?))?(?: · off-wall (\d+) cm \(corrected\))? · spread ([\d.]+) cm(?: · ⚠ posture not verified \(legs not in view\))? · build (.+)$/))) {
-    return { code: "AUDIT_HEIGHT", params: { h: num(m[1]), distM: num(m[2]), bodyPx: num(m[3]), cmPerPx: num(m[4]), vertex: m[5], spread: num(m[8]), build: m[9] }, valid };
+  if (label === "Standing Height" && (m = detail.match(/^Height: ([\d.]+) cm \(.+?\) · Dist ([\d.]+) m · Body (\d+) px × ([\d.]+) cm\/px · vertex: (\S+?)(?: · scale: (.+?))?(?: · off-wall (-?\d+) cm \(corrected\))? · spread ([\d.]+) cm( · ⚠ posture not verified \(legs not in view\))? · build (.+)$/))) {
+    // One old line held four things; the new scorer writes them as separate lines, so each that is present becomes its own line (nothing is dropped).
+    /** @type {AuditLine[]} */
+    const lines = [{ code: "AUDIT_HEIGHT", params: { h: num(m[1]), distM: num(m[2]), bodyPx: num(m[3]), cmPerPx: num(m[4]), vertex: m[5], spread: num(m[8]), build: m[10] }, valid }];
+    if (m[6] !== undefined) lines.push({ code: "AUDIT_HEIGHT_SCALE", params: { scale: m[6] }, valid });
+    if (m[7] !== undefined) lines.push({ code: "AUDIT_HEIGHT_OFF_WALL", params: { cm: num(m[7]) }, valid });
+    if (m[9] !== undefined) lines.push({ code: "AUDIT_HEIGHT_POSTURE_UNVERIFIED", valid: false });
+    return lines;
   }
   if (label === "Peak Held Reach" && (m = detail.match(/^([\d.]+) cm \(tape reading, 23 cm = heel line\) · Excursion ([\d.]+) cm · Hold ([\d.]+)s · Knee ≥(\d+)° PASS$/))) {
     return { code: "AUDIT_SITREACH", params: { score: num(m[1]), excursion: num(m[2]), holdSec: num(m[3]), kneeDeg: num(m[4]) }, valid };
@@ -340,7 +348,7 @@ export function migrateResult(old) {
       if (MIRROR_LABELS.includes(String(a.label ?? ""))) continue;
       const p = parseAuditLine(a);
       if (p === "drop") continue;
-      if (p) audit.push(p); else unparsedAudit.push(a);
+      if (Array.isArray(p)) audit.push(...p); else if (p) audit.push(p); else unparsedAudit.push(a);
     }
   };
 
@@ -351,7 +359,7 @@ export function migrateResult(old) {
     let why = null;
     if (/^Height: /.test(oldMethod)) {
       const sp = detailOf(oldAudit, /^Standing Height$/).match(/ spread ([\d.]+) cm/);
-      why = reason("HEIGHT_UNSTEADY", { spread: sp ? num(sp[1]) : null, maxCm: 5 });
+      why = reason("HEIGHT_UNSTEADY", { spread: sp ? num(sp[1]) : null, maxCm: HEIGHT_VALID_SPREAD_CM });
     }
     why = why || parseRejection(oldMethod, detail) || gateFromText(detail);
     if (why) {
@@ -386,20 +394,80 @@ export function migrateResult(old) {
 /** The detail of the first old audit line whose label matches. @param {any[]} lines @param {RegExp} re @returns {string} */
 function detailOf(lines, re) { return String((lines.find(x => re.test(String(x.label ?? ""))) || {}).detail ?? ""); }
 
+/** @param {unknown} x @returns {boolean} an entry that can hold an old audit line (a null in the list holds nothing and is not kept) */
+const isRecord = x => !!x && typeof x === "object";
+
 /**
- * The persisted page state with every stored result (and every entry of every attempts history) in schema 2. A state that is already at the
- * current `resultSchema` comes back as it is.
- * @param {any} st the page state (read from storage, so its shape is not known here)
+ * The record of a result the migration could not read: kept as it was, in the schema 2 shape the screens expect, with its old words under
+ * `legacy` and the reason LEGACY_TEXT when it is not green. Never throws.
+ * @param {any} old
  * @returns {any}
  */
-export function migrateState(st) {
+function keepAsLegacy(old) {
+  if (!old || typeof old !== "object" || Array.isArray(old)) return old;
+  try {
+    const valid = !!(old.valid && old.value !== null && old.value !== undefined);
+    const legacy = { error: true, ...(typeof old.method === "string" && old.method ? { method: old.method } : {}), ...(Array.isArray(old.audit) && old.audit.some(isRecord) ? { audit: old.audit.filter(isRecord) } : {}) };
+    const { method: _m, audit: _a, ...rest } = old;
+    void _m; void _a;
+    return { ...rest, reasons: old.confidence === "GREEN" ? [] : [reason("LEGACY_TEXT")], method: valid ? reason("LEGACY_TEXT") : null, audit: [], legacy };
+  } catch {
+    return old;
+  }
+}
+
+/**
+ * One record through `migrateResult`, never throwing: a record that cannot be read is kept (keepAsLegacy) and reported to `onError`.
+ * @param {any} r @param {string} where  for the report: the result key, with the position in the attempts history when it is one
+ * @param {((e: {key: string, message: string}) => void)|undefined} onError
+ * @returns {any}
+ */
+function migrateOne(r, where, onError) {
+  try {
+    return migrateResult(r);
+  } catch (e) {
+    if (onError) onError({ key: where, message: e instanceof Error ? e.message : String(e) });
+    return keepAsLegacy(r);
+  }
+}
+
+/**
+ * The persisted page state with every stored result (and every entry of every attempts history) in schema 2. A state that is already at the
+ * current `resultSchema` comes back as it is. A record that cannot be read is kept as it was (marked `legacy.error`) and reported through
+ * `onError`; one odd record never stops the app from starting (the page logs MIGRATE_RESULT_FAILED).
+ * @param {any} st the page state (read from storage, so its shape is not known here)
+ * @param {(e: {key: string, message: string}) => void} [onError]
+ * @returns {any}
+ */
+export function migrateState(st, onError) {
   if (!st || typeof st !== "object") return st;
   if (st.resultSchema === RESULT_SCHEMA) return st;
   /** @type {Record<string, any>} */
   const results = {};
-  for (const [k, r] of Object.entries(st.results || {})) {
-    const m = migrateResult(r);
-    results[k] = m && Array.isArray(m.attemptsHistory) ? { ...m, attemptsHistory: m.attemptsHistory.map(migrateResult) } : m;
+  const source = st.results && typeof st.results === "object" ? st.results : {};
+  for (const [k, r] of Object.entries(source)) {
+    const m = migrateOne(r, k, onError);
+    results[k] = m && typeof m === "object" && Array.isArray(m.attemptsHistory) ? { ...m, attemptsHistory: m.attemptsHistory.map((/** @type {any} */ h, /** @type {number} */ i) => migrateOne(h, `${k}#${i}`, onError)) } : m;
   }
   return { ...st, results, resultSchema: RESULT_SCHEMA };
+}
+
+/** Where the page keeps the raw state of schema 1 for one release, after it has migrated it (see docs/Known_Issues.md KI-009). */
+export const LEGACY_BACKUP_KEY = "sai_ios_state_v5_schema1";
+/**
+ * The most characters of old state worth keeping as a copy. The copy sits in the same storage as the live state and doubles what the state
+ * uses there, so a state larger than this is migrated without a copy (the page logs MIGRATE_BACKUP_SKIPPED). Own design value, TUNABLES.md.
+ */
+export const LEGACY_BACKUP_MAX_CHARS = 600_000;
+
+/**
+ * Should the raw text of a stored state be kept as a copy before the migrated state replaces it? Yes when it holds results of schema 1 and is not
+ * too large. Pure: the page does the storing.
+ * @param {string|null|undefined} raw the text as it was in storage
+ * @param {any} parsed the state parsed from `raw`, before migration
+ * @returns {"keep"|"too-large"|"not-needed"}
+ */
+export function legacyBackupDecision(raw, parsed) {
+  if (typeof raw !== "string" || !parsed || typeof parsed !== "object" || parsed.resultSchema === RESULT_SCHEMA) return "not-needed";
+  return raw.length <= LEGACY_BACKUP_MAX_CHARS ? "keep" : "too-large";
 }

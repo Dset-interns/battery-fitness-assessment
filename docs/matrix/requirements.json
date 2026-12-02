@@ -188,16 +188,17 @@
   "text": "Data can be synced along with the consent form.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3105",
+   "ios/iphone-pwa/index.html:3133",
    "backend/app/main.py:85"
   ],
   "tests": [
    "test_sync_stores_athlete_consent_and_results",
-   "test_incomplete_consent_is_rejected_and_nothing_is_stored"
+   "test_incomplete_consent_is_rejected_and_nothing_is_stored",
+   "keeps the old fields in English (method as one line, audit with label and detail) and adds the codes beside them"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The phone's batch carries the signed consent and its signature with the results (buildSyncBatch in index.html) and the server stores and checks it (tested). The phone-side batch builder has no test, and sync only runs from a manual button.",
+  "evidence": "The phone's batch carries the signed consent and its signature with the results (buildSyncBatch in index.html) and the server stores and checks it (tested). The text of each attempt in the batch now comes from src/export/syncText.js (the English method and audit lines as before, plus the reasons and the audit codes), tested in tests/core_migrate.test.js ('what the sync sends'); buildSyncBatch itself still has no test, and sync only runs from a manual button.",
   "see": [
    "R-C35",
    "R-C04"
@@ -527,20 +528,21 @@
   "text": "Over-length videos are auto-stopped; oversized videos are compressed to permissible limits; below-minimum-duration videos are evaluated.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:569",
-   "ios/iphone-pwa/index.html:5113",
-   "ios/iphone-pwa/index.html:5062",
+   "ios/iphone-pwa/index.html:588",
+   "ios/iphone-pwa/index.html:5234",
+   "ios/iphone-pwa/index.html:5142",
    "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
    "the page keeps no limits of its own",
    "caps a green result from a short clip at amber",
-   "applyShortClip: the rule applied to an attempt result"
+   "applyShortClip: the rule applied to an attempt result",
+   "each cap turns a green result amber with its own reason and numbers"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason (tested on the pure rule); the page's limits all come from limits.js. Not Done: an oversized clip is kept under the size limit by a bitrate budget while recording, not compressed afterwards, and the page only flags a clip over 1.5 times the limit.",
+  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason SHORT_CLIP (the seconds recorded, rounded down, and the minimum, in its numbers; tested on the pure rule); the page's limits all come from limits.js. Not Done: an oversized clip is kept under the size limit by a bitrate budget while recording, not compressed afterwards, and the page only flags a clip over 1.5 times the limit.",
   "see": [
    "R-C37",
    "R-C38",
@@ -1303,14 +1305,16 @@
   "text": "The 800 m Endurance Run is measured in minutes and seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3528"
+   "ios/iphone-pwa/index.html:3373",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [
-   "the 800 m run is minutes and seconds"
+   "the 800 m run is minutes and seconds",
+   "format numbers by their placeholder: decimals, percent of a share, minutes and seconds, a list, a code"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "fmtV shows m:ss. The local mmss helper that writes the audit and rejection text still shows 1:60 for 119.7 s (pinned defect); the displayed result does not use it.",
+  "evidence": "fmtV shows m:ss. The audit and rejection text of the 800 m run now use {time:mmss} through formatMinSec (src/core/reasons.js: TIME_NOT_REALISTIC_RUN, AUDIT_TIMING_RUN), so the old local mmss helper that showed 1:60 for 119.7 s is gone.",
   "see": [
    "K-10.7"
   ]
@@ -1631,14 +1635,16 @@
   "text": "Both knees remain fully extended and pressed flat against the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2394",
-   "ios/iphone-pwa/index.html:2015",
-   "ios/iphone-pwa/index.html:1962"
+   "ios/iphone-pwa/index.html:2442",
+   "ios/iphone-pwa/index.html:2057",
+   "ios/iphone-pwa/index.html:2437"
   ],
-  "tests": [],
+  "tests": [
+   "the rejections"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Both knees are measured; an attempt is fouled if the knee goes under 165 degrees or lifts off the floor line during the hold; built, no test yet."
+  "evidence": "Both knees are measured; an attempt is fouled (the catalogue code SITREACH_KNEES, rejectKind foul) if the knee goes under 165 degrees or lifts off the floor line during the hold. A test drives the rejection through the page (knees at 150 degrees); the measurement of the knee itself has no test of its own yet."
  },
  {
   "id": "K-3.9",
@@ -1712,18 +1718,19 @@
   "text": "The athlete holds the maximum reaching position for 2 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2242",
-   "ios/iphone-pwa/index.html:2380"
+   "ios/iphone-pwa/index.html:2286",
+   "ios/iphone-pwa/index.html:2430"
   ],
   "tests": [
    "finds a steady 2.5 s hold",
    "does not count a hold shorter than 2 s",
    "takes the farthest of two valid holds",
-   "breaks a hold at a gap in the data"
+   "breaks a hold at a gap in the data",
+   "the rejections"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "sitReachBestHold needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul."
+  "evidence": "sitReachBestHold needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul: the catalogue code SITREACH_HOLD_NOT_HELD, with rejectKind foul (tests/result_reasons_page.test.js, sit and reach)."
  },
  {
   "id": "K-3.14",
@@ -1866,16 +1873,18 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/verticalJump.js",
-   "ios/iphone-pwa/index.html:2074",
-   "ios/iphone-pwa/index.html:2542"
+   "ios/iphone-pwa/index.html:2137",
+   "ios/iphone-pwa/index.html:2815"
   ],
   "tests": [
    "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why",
-   "a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not"
+   "a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not",
+   "amber when facing the camera, and when the fingertip and the ankles disagree",
+   "on the limit is green with no reason; just past it is amber with exactly that one reason"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A raised near-straight arm (elbow 145 degrees or more) is needed to read the reach, and the stance is checked side-on: a person facing the camera keeps the score but is rated amber with the reason. Which arm is dominant is not checked."
+  "evidence": "A raised near-straight arm (elbow 145 degrees or more) is needed to read the reach, and the stance is checked side-on: a person facing the camera keeps the score but is rated amber with the reason NOT_SIDE_ON, which carries the share of side-on frames; the share is pinned on its edge (MIN_SIDE_ON_SHARE: green, one frame fewer: amber). Which arm is dominant is not checked."
  },
  {
   "id": "K-4.3",
@@ -1947,14 +1956,15 @@
   "text": "The athlete jumps from the spot, without shuffling of the feet and approach steps.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2542"
+   "ios/iphone-pwa/index.html:2800"
   ],
   "tests": [
-   "drifting 40 cm sideways is a foul (jump from the spot)"
+   "drifting 40 cm sideways is a foul (jump from the spot)",
+   "the rejections"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sideways drift over 30 cm is a foul (tested); a smaller shuffle passes."
+  "evidence": "Sideways drift over 30 cm is a foul, the catalogue code VJ_RUNUP with rejectKind foul (tested at 40 cm); a smaller shuffle passes."
  },
  {
   "id": "K-4.8",
@@ -2073,13 +2083,15 @@
   "text": "The athlete jumps as far as possible, landing on both feet without falling backward.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2890",
-   "ios/iphone-pwa/index.html:2875"
+   "ios/iphone-pwa/index.html:2920",
+   "ios/iphone-pwa/index.html:2919"
   ],
-  "tests": [],
+  "tests": [
+   "the rejections, the fouls counting as attempts"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A step or fall back of more than 15 cm after landing is a foul; built, no test yet."
+  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge."
  },
  {
   "id": "K-5.5",
@@ -2542,13 +2554,15 @@
   "text": "The athlete touches the line with one hand, turns and returns to the starting line.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:549",
-   "ios/iphone-pwa/index.html:2476"
+   "ios/iphone-pwa/index.html:566",
+   "ios/iphone-pwa/index.html:2520"
   ],
-  "tests": [],
+  "tests": [
+   "shuttle: always amber, because the lines cannot be verified; the motion centre adds its reason"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown; touching the lines cannot be seen, so the result is always rated amber."
+  "evidence": "Instruction shown; touching the lines cannot be seen, so the result is always rated amber, with the reason SHUTTLE_LINES_UNVERIFIED on every shuttle result (tests/result_reasons_page.test.js)."
  },
  {
   "id": "K-8.5",
@@ -2677,9 +2691,9 @@
   "text": "The angle at the knees is less than 90 degrees.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:21",
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:213"
+   "ios/iphone-pwa/src/measure/situpCounter.js:24",
+   "ios/iphone-pwa/src/measure/situps.js:81",
+   "ios/iphone-pwa/src/measure/situpCounter.js:262"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
@@ -2689,7 +2703,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A knee angle over 90 degrees is flagged amber with the measured angle (owner answer of 30 Nov) and never cancels a rep; 90 degrees is green. The set's angle is the largest of the start angle and each rep's 85th percentile on the smoothed angle."
+  "evidence": "A knee angle over 90 degrees is flagged amber with the reason KNEE_OVER, which carries the measured angle and the limit (owner answer of 30 Nov), and never cancels a rep; 90 degrees is green. The set's angle is the largest of the start angle and each rep's 85th percentile on the smoothed angle."
  },
  {
   "id": "K-9.5",
@@ -2796,8 +2810,8 @@
   "text": "Performance is stopped on the word 'stop'; the watch stops with 'stop'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4945",
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/index.html:4870",
+   "ios/iphone-pwa/src/measure/situpCounter.js:142",
    "ios/iphone-pwa/src/core/cues.js"
   ],
   "tests": [
@@ -2808,7 +2822,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The set stops by itself at the end of the window with a 'stop' cue (45.07 s after 'go' in SITUPS-001) and the score is made; reps in progress at the stop are not counted (tested). Not Done: the sound has not yet been heard on a phone.",
+  "evidence": "The set stops by itself at the end of the window with a 'stop' cue (45.07 s after 'go' in SITUPS-001) and the score is made; reps in progress at the stop are not counted (tested). The live count is text in #liveRepCount (role=status, aria-live=polite, KI-008). Not Done: the sound has not yet been heard on a phone.",
   "see": [
    "K-9.9"
   ],
@@ -2923,7 +2937,7 @@
   "text": "A foul nullifies the count for that sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:244"
   ],
   "tests": [
    "2a on one rep only: the other 21 count",
@@ -2933,7 +2947,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Only fouls-free reps are added to the score; fouled reps are counted in S.fouls and listed in the audit."
+  "evidence": "Only fouls-free reps are added to the score; fouled reps are counted in S.fouls and listed in the audit as REP_FOUL lines that carry the rep number, the rule and the foul codes."
  },
  {
   "id": "K-9.17",
@@ -2942,8 +2956,8 @@
   "text": "Scoring: the number of correctly executed sit-ups within the stipulated duration is the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/measure/situpCounter.js:213"
+   "ios/iphone-pwa/src/measure/situpCounter.js:142",
+   "ios/iphone-pwa/src/measure/situpCounter.js:243"
   ],
   "tests": [
    "scores 22 valid reps for the clean 2.0 s set, rated green",
@@ -2953,7 +2967,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The valid reps inside the window are the score, a whole number; the live count and the final count are the same state machine (tested on every prefix of a noisy set). Synthetic data only.",
+  "evidence": "The valid reps inside the window are the score, a whole number; the live count and the final count are the same state machine (tested on every prefix of a noisy set). The live count is also written as text in #liveRepCount (role=status, aria-live=polite, KI-008), and the Playwright pose-situps test reads it from there. Synthetic data only.",
   "see": [
    "K-0.8"
   ]
@@ -3062,17 +3076,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/core/format.js",
-   "ios/iphone-pwa/src/measure/motionTiming.js"
+   "ios/iphone-pwa/src/measure/motionTiming.js",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [
    "the 800 m run is minutes and seconds",
    "2 laps of 400 m at 90 s a lap read as about 180 s",
    "never shows 60 seconds: 119.7 s is 2:00 (was 1:60)",
-   "reads back to within half a second, and the seconds are always 0 to 59 (property)"
+   "reads back to within half a second, and the seconds are always 0 to 59 (property)",
+   "format numbers by their placeholder: decimals, percent of a share, minutes and seconds, a list, a code"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Time comes from video lap timing and is stored in seconds and shown as m:ss through one formatter that rounds to whole seconds first, so 119.7 s is 2:00 (the old audit text showed 1:60).",
+  "evidence": "Time comes from video lap timing and is stored in seconds and shown as m:ss through one formatter that rounds to whole seconds first, so 119.7 s is 2:00. The audit and rejection text use the same formatter ({time:mmss} in src/core/reasons.js); the old local helper that wrote 1:60 is gone.",
   "see": [
    "K-0.9"
   ]
@@ -3812,12 +3828,16 @@
   "text": "Report card is in Hindi and English",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5378"
+   "ios/iphone-pwa/index.html:5381",
+   "ios/iphone-pwa/index.html:5480"
   ],
-  "tests": [],
+  "tests": [
+   "amber reasons and the method: English, then Hindi, then English again, from the same record",
+   "the sit-up foul list uses the rep numbers and rule ids of the audit, and its words follow the language"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. The card text uses t(en, hi); no Devanagari font is bundled (the CSS names system fonts), so Hindi in the PDF depends on the phone; no test."
+  "evidence": "SECOND-HAND (document not available): from the 30 Nov checklist. The card text uses t(en, hi), and the result lines (reasons, method, audit, rep list) are made from the catalogue in the language of the moment: tests/result_language_page.test.js re-renders a saved result in English, Hindi and English, and the pose-situps Playwright test checks that the report card, the PDF area and the rep list change with the language. Partly: no Devanagari font is bundled (the CSS names system fonts), so Hindi in the PDF depends on the phone, and the Hindi of the catalogue is not reviewed (KI-005)."
  },
  {
   "id": "CN-6.1.RC-4",
@@ -3872,7 +3892,7 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5485"
+   "ios/iphone-pwa/index.html:5479"
   ],
   "tests": [],
   "status": "Partly",
@@ -3886,15 +3906,19 @@
   "text": "On-device AI shows what was detected, how it becomes cm, s or a count, and a confidence indicator",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:2368",
-   "ios/iphone-pwa/index.html:2292"
+   "ios/iphone-pwa/index.html:2316",
+   "ios/iphone-pwa/index.html:2310",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [
-   "final sit-up scoring (computeAttemptResult)"
+   "final sit-up scoring (computeAttemptResult)",
+   "green with a reference, steady",
+   "30 m: green with the torso at the line; the motion centre standing in is amber with the reason",
+   "green; amber with the knee angle; the rejections"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: section 6.2 per the map. Each result carries a GREEN, AMBER or RED band and an audit trail of the detected quantities; tested for sit-ups on synthetic data, not for the other tests."
+  "evidence": "SECOND-HAND (document not available): section 6.2 per the map. Each result carries a GREEN, AMBER or RED band, the method and an audit trail of the detected quantities, stored as codes with their numbers (resultSchema 2) and shown in the language of the screen. All nine scorers are driven through computeAttemptResult on synthetic data in tests/result_reasons_page.test.js, which checks that the reasons, method and audit are complete. Partly: the confidence is not yet compared with real error (pilot)."
  },
  {
   "id": "CN-6.2.2",
@@ -4226,16 +4250,17 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5062"
+   "ios/iphone-pwa/index.html:5142"
   ],
   "tests": [
    "caps a green result from a short clip at amber",
    "applyShortClip: the rule applied to an attempt result",
-   "below the minimum is analysed with a warning, never rejected"
+   "below the minimum is analysed with a warning, never rejected",
+   "each cap turns a green result amber with its own reason and numbers"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): A clip below the minimum is analysed, never rejected, and a green result is capped at amber with the reason (ruling C27 in force)."
+  "evidence": "SECOND-HAND (document not available): A clip below the minimum is analysed, never rejected, and a green result is capped at amber with the reason SHORT_CLIP (ruling C27 in force)."
  },
  {
   "id": "CN-6.3.1-ENFORCE-STRICT",
@@ -4498,15 +4523,17 @@
   "text": "Video is 720p, 30 fps, MP4 (H.264); below that is rejected",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/protocol/videoQuality.js"
+   "ios/iphone-pwa/src/protocol/videoQuality.js",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [
    "the policy",
-   "applyVideoQuality"
+   "applyVideoQuality",
+   "each cap turns a green result amber with its own reason and numbers"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): see U-VID.11: below 720p or under 27 fps is blocked; 27 to 29 fps is capped at amber. Not yet seen on a real phone.",
+  "evidence": "SECOND-HAND (document not available): see U-VID.11: below 720p or under 27 fps is blocked; 27 to 29 fps is capped at amber. A capped result carries the reason VIDEO_BELOW_REQUIRED (what the camera gave and what is required, in its numbers). Not yet seen on a real phone.",
   "see": [
    "CN-6.3.1-ENFORCE-MIN"
   ]
@@ -5100,18 +5127,20 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/measure/confidence.js",
-   "ios/iphone-pwa/index.html:5080",
-   "ios/iphone-pwa/index.html:689"
+   "ios/iphone-pwa/index.html:5144",
+   "ios/iphone-pwa/index.html:710",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [
    "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
    "the same jump at 30 fps on a CPU-only phone is capped for the tier",
    "the same jump at 30 fps on a good phone stays green",
-   "never raises a confidence, whatever the inputs (property)"
+   "never raises a confidence, whatever the inputs (property)",
+   "each cap turns a green result amber with its own reason and numbers"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): A green result is capped at amber, with the reason, when the frame rate the analysis really saw is under what that test needs (jumps 30 fps, timed runs and the ball 25, sit-ups 10 and so on) or when the pose model ran on the CPU for a jump. The frame rate, the tier and the pose time per frame are stored with each attempt and exported. The numbers are own design values to be tuned from the pilot."
+  "evidence": "SECOND-HAND (document not available): A green result is capped at amber, with the reason, when the frame rate the analysis really saw is under what that test needs (FRAME_RATE_LOW, with the rate and the need) or when the pose model ran on the CPU for a jump (POSE_ON_CPU). The frame rate, the tier and the pose time per frame are stored with each attempt and exported. The numbers are own design values to be tuned from the pilot."
  },
  {
   "id": "CN-8.2.2",
@@ -5120,15 +5149,22 @@
   "text": "The confidence indicator signals reduced accuracy instead of silently giving wrong results",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/src/measure/confidence.js"
+   "ios/iphone-pwa/src/measure/confidence.js",
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/src/protocol/videoQuality.js",
+   "ios/iphone-pwa/src/measure/bands.js"
   ],
   "tests": [
    "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
-   "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why"
+   "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why",
+   "each cap turns a green result amber with its own reason and numbers",
+   "on the limit is green with no reason; just past it is amber with exactly that one reason",
+   "gives every code a known kind and non-empty English AND Hindi, the Hindi in Devanagari"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Results carry green, amber or red with the reason in the method and the audit (sit-ups, jumps, short clips, references, frame rate and tier are tested). Not Done until the confidence is compared with real error in the pilot."
+  "evidence": "SECOND-HAND (document not available): Every amber or red result carries at least one reason, stored as data: `reasons[]` of `{code, params}` from the catalogue in src/core/reasons.js (green carries none). tests/result_reasons_page.test.js drives all nine scorers and the three caps (short clip, frame rate and device tier, video quality) on synthetic data and fails if a green result has a reason, or a result that is not green has none; each limit of a band is also pinned on its edge (exactly on it: green, no reason; just past it: amber with that one reason). The limits are named once in src/measure/bands.js. Not Done until the confidence is compared with real error in the pilot."
  },
  {
   "id": "CN-8.3.1",
@@ -6967,14 +7003,14 @@
   "text": "A knee angle over 90 degrees never cancels a rep.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:262"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A knee angle over 90 degrees never cancels a rep: 22 of 22 reps count with the knees at 150 degrees, rated amber."
+  "evidence": "A knee angle over 90 degrees never cancels a rep: 22 of 22 reps count with the knees at 150 degrees, rated amber with the reason KNEE_OVER."
  },
  {
   "id": "U-ANS.18",
@@ -7097,15 +7133,15 @@
   "text": "A rep in progress at 'stop' does not count.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/measure/situpCounter.js:213"
+   "ios/iphone-pwa/src/measure/situpCounter.js:142",
+   "ios/iphone-pwa/src/measure/situpCounter.js:245"
   ],
   "tests": [
    "a rep still in progress at the stop does not count"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep still going up when the window ends is not counted and is listed as 'not counted' rather than as a foul."
+  "evidence": "A rep still going up when the window ends is not counted and is listed in the audit as REP_IN_PROGRESS ('not counted'), not as a foul."
  },
  {
   "id": "U-ANS.25",
@@ -8576,8 +8612,9 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3661",
-   "ios/iphone-pwa/index.html:5387"
+   "ios/iphone-pwa/index.html:5457",
+   "ios/iphone-pwa/index.html:5481",
+   "ios/iphone-pwa/index.html:5504"
   ],
   "tests": [
    "no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists",
@@ -9546,14 +9583,18 @@
   "text": "Every threshold is a named constant that cites its source.",
   "secondHand": false,
   "code": [
+   "ios/iphone-pwa/src/measure/bands.js",
    "ios/iphone-pwa/src/measure/situps.js",
-   "ios/iphone-pwa/index.html:487",
+   "ios/iphone-pwa/index.html:482",
    "ios/iphone-pwa/src/measure/situpCounter.js"
   ],
-  "tests": [],
+  "tests": [
+   "no band condition and no reason in the page or in migrate.js carries a bare limit",
+   "migrate.js writes the same limits as the scorer's reasons, from the same constants"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Only the sit-up knee limit is a named constant in situps.js; the angles 28, 46 and 104, the visibility 0.38 and the many height, jump, ball and sprint thresholds in the page are inline numbers with comments, not named constants with a source."
+  "evidence": "Partly. Named, with a TUNABLES.md entry, and used once each by the band, the reason and the migration of old records: the sit-up angles and the knee limit (situpCounter.js), and since this job the band limits of the Height, 30 m, 800 m, ball, sit-and-reach, vertical-jump and broad-jump results (src/measure/bands.js); a test fails if a bare copy of one comes back into the page or migrate.js. Still inline numbers with comments, not named constants with a source: the visibility 0.38, the Height plateau window, the jump, ball-blob and sprint-detection thresholds listed in docs/TUNABLES.md under 'Not yet named constants'."
  },
  {
   "id": "S-CONST.2",
@@ -9635,13 +9676,17 @@
   "text": "User-facing error messages are in both languages.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5510",
-   "ios/iphone-pwa/index.html:5593"
+   "ios/iphone-pwa/index.html:5696",
+   "ios/iphone-pwa/index.html:5719",
+   "ios/iphone-pwa/index.html:5185",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
-  "tests": [],
+  "tests": [
+   "gives every code a known kind and non-empty English AND Hindi, the Hindi in Devanagari"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Toasts and most screens use t(en, hi) (743 calls); some messages are English only: 10 audit 'detail:' strings in the page, parts of situps.js, and the sync error text that appends e.message.",
+  "evidence": "Toasts and most screens use t(en, hi). Every reason, method, rejection and audit line of a result is now a catalogue entry with English and Hindi (src/core/reasons.js), so the earlier English-only audit 'detail:' strings are gone. Still short of the standard: the sync error text appends e.message (index.html:5696 and :5719, the message of the browser is not translated); the short-clip toast (index.html:5185) is written inline with t(en, hi) and not from the catalogue; parts of situps.js were not re-checked in this job.",
   "see": [
    "S-I18N.1"
   ]
@@ -9654,12 +9699,14 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/core/log.js",
-   "ios/iphone-pwa/index.html:666"
+   "ios/iphone-pwa/index.html:594"
   ],
-  "tests": [],
+  "tests": [
+   "a record that cannot be read is kept, marked and reported"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A logEvent ring buffer exists and the pose-model loader writes to it, but both are uncommitted and untested; the other failure paths (sync, storage full, recorder) do not log; the backend has no logging."
+  "evidence": "A logEvent ring buffer exists (src/core/log.js, tests/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added one failure path: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (the key and the message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED (tests/core_migrate.test.js; the page wiring is checked as source). The other failure paths (the sync message, storage full, the recorder) were not touched or re-checked in this job; the backend has no logging."
  },
  {
   "id": "S-ERR.4",
@@ -9853,13 +9900,14 @@
   "text": "No hard-coded user-facing string.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:469",
-   "ios/iphone-pwa/index.html:5388"
+   "ios/iphone-pwa/index.html:470",
+   "ios/iphone-pwa/index.html:5480",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Most strings go through t(en, hi); the splash 'Built by DSeT Consulting', the report header 'Sports Authority of India' and 10 audit 'detail:' strings are English literals.",
+  "evidence": "Most strings go through t(en, hi). The audit, method and reason lines of a result are now catalogue entries with English and Hindi (src/core/reasons.js), so the 10 English audit 'detail:' strings of the earlier version are gone. Still English literals: the splash 'Built by DSeT Consulting' (index.html:470) and the report header 'Sports Authority of India' (:466, :5480). `englishLabel` and `LABELS` in reasons.js are English by design: they feed only the CSV and the sync, never a screen.",
   "see": [
    "S-ERR.2"
   ]
@@ -9872,12 +9920,13 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/core/i18n.js",
-   "app/webapp/src/main/res/values-hi/strings.xml"
+   "app/webapp/src/main/res/values-hi/strings.xml",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "743 t(en, hi) calls carry both languages and the Android shell has values-hi; the English-only strings listed under S-I18N.1 are the gap.",
+  "evidence": "t(en, hi) calls carry both languages, the Android shell has values-hi, and every code of the result catalogue has Hindi (see S-I18N.3). Gaps: the English literals listed under S-I18N.1, and the Hindi of the catalogue is written by the model and not reviewed by a native speaker (KI-005): 90 of its entries are marked NEW-HI (grep NEW-HI ios/iphone-pwa/src/core/reasons.js).",
   "see": [
    "U-PLT.12"
   ]
@@ -9889,12 +9938,16 @@
   "text": "A test fails if a user-facing string has no Hindi form.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/core/i18n.js"
+   "ios/iphone-pwa/src/core/i18n.js",
+   "ios/iphone-pwa/src/core/reasons.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "gives every code a known kind and non-empty English AND Hindi, the Hindi in Devanagari",
+   "uses well-formed placeholders, and the Hindi names no number the English does not"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "No such test or lint rule; t() silently falls back to English when the Hindi argument is empty."
+  "evidence": "A test now fails the build if a code of the result catalogue (src/core/reasons.js) has no Hindi, has Hindi that is not in Devanagari, or has Hindi naming a number the English does not. Not covered: the t(en, hi) calls in the rest of the page and the Android strings; t() still falls back to English silently when its Hindi argument is empty."
  },
  {
   "id": "S-INP.1",
@@ -10159,7 +10212,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Playwright end-to-end tests (npm run e2e), both languages and both coach orders; the 30 m run through Chrome's fake camera with a synthetic clip; the camera-quality block; a kill of the page's process mid-recording; the signed declaration and the location sidecar through real recordings; and, with a test-side landmark injection that lives only under e2e/ (a fake vision_bundle.mjs served by the test; no hook in the app, proved absent from the web code and the APK by the hygiene check), sit-ups (exact count, a foul run, live count) and the vertical jump (within 1 cm of a known rise; amber without a tape reference or when not side-on). See E2E-001.",
+  "evidence": "Playwright end-to-end tests (npm run e2e), both languages and both coach orders; the 30 m run through Chrome's fake camera with a synthetic clip; the camera-quality block; a kill of the page's process mid-recording; the signed declaration and the location sidecar through real recordings; and, with a test-side landmark injection that lives only under e2e/ (a fake vision_bundle.mjs served by the test; no hook in the app, proved absent from the web code and the APK by the hygiene check), sit-ups (exact count, a foul run, and the live count read from the text region #liveRepCount, whose role=status and aria-live=polite are asserted) and the vertical jump (within 1 cm of a known rise; amber without a tape reference or when not side-on). See E2E-001.",
   "manual": "docs/test-evidence/E2E-001.md"
  },
  {
@@ -10550,18 +10603,21 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/index.html:5312",
-   "ios/iphone-pwa/index.html:3515"
+   "ios/iphone-pwa/index.html:5673",
+   "ios/iphone-pwa/index.html:3354"
   ],
   "tests": [
    "has one row per attempt: two sit-up attempts and one sprint",
    "does not show the observer the app's value",
    "the codes and attempt numbers match the results file, so the two join",
-   "the roster screen has both export buttons and both actions are wired in the page"
+   "the roster screen has both export buttons and both actions are wired in the page",
+   "marks a rejected attempt with its reason code and an English label, and no value",
+   "lists the codes of an amber result joined with semicolons, the labels with semicolon and space, and nothing for a green one",
+   "has no reject_reason column any more"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Results CSV (one row per attempt, no name, school or ID number) and a reference template without the app's value, both saved from the roster screen. Browser check CSV-001 in English and Hindi; saving through the Android bridge on a phone is still to be tried (human task).",
+  "evidence": "Results CSV (one row per attempt, no name, school or ID number) with reason_codes (the codes, joined with semicolons) and reason_labels (short English) in place of the earlier reject_reason, and a reference template without the app's value, both saved from the roster screen. Browser check CSV-001 in English and Hindi; saving through the Android bridge on a phone is still to be tried (human task).",
   "see": [],
   "manual": "docs/test-evidence/CSV-001.md"
  },
@@ -10582,7 +10638,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A script the team runs on a laptop; it reads two CSV files and prints numbers. Checked against hand-computed answers. The targets it uses are the Concept Note section 2 values as supplied (second-hand), and no real pilot data has been run through it yet.",
+  "evidence": "A script the team runs on a laptop; it reads two CSV files and prints numbers. It reads the reason from reason_labels (or from reject_reason in a file written before this change; only reason_labels is tested). Checked against hand-computed answers. The targets it uses are the Concept Note section 2 values as supplied (second-hand), and no real pilot data has been run through it yet.",
   "see": [
    "U-ANS.26"
   ]

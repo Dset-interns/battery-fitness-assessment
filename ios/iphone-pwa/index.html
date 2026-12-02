@@ -475,7 +475,7 @@ body.cam .rotate{display:none!important}
 
   <script type="module">
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
-    import { median, pct, medianFilter } from "./src/core/numeric.js";
+    import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -486,7 +486,7 @@ body.cam .rotate{display:none!important}
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, logOnce, errText, getLog } from "./src/core/log.js";
     import { reason as rsn, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
-    import { migrateState, RESULT_SCHEMA } from "./src/core/migrate.js";
+    import { migrateState, legacyBackupDecision, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS, RESULT_SCHEMA } from "./src/core/migrate.js";
     import { syncAttemptText } from "./src/export/syncText.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
@@ -502,6 +502,7 @@ body.cam .rotate{display:none!important}
     import { bestAttempt } from "./src/measure/best.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
+    import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
@@ -587,7 +588,15 @@ body.cam .rotate{display:none!important}
     for (const b of BATTERY_TESTS) { const l = captureLimits(b.key); if (l) Object.assign(b, l); }
 
     // A state saved by an earlier version holds display text in its results; migrateState turns it into codes and numbers (resultSchema 2, KI-007).
-    const saved = migrateState(JSON.parse(localStorage.getItem("sai_ios_state_v5") || "null"));
+    // A result that cannot be read is kept as it was and logged (MIGRATE_RESULT_FAILED); the raw old text is kept under a second key before the
+    // first persist() overwrites it, unless it is too large (KI-009).
+    const rawSaved = localStorage.getItem("sai_ios_state_v5"), parsedSaved = JSON.parse(rawSaved || "null");
+    const saved = migrateState(parsedSaved, e => logEvent("error", "MIGRATE_RESULT_FAILED", e));
+    const backupDecision = legacyBackupDecision(rawSaved, parsedSaved);
+    if (backupDecision === "too-large") logEvent("warn", "MIGRATE_BACKUP_SKIPPED", { chars: rawSaved.length, max: LEGACY_BACKUP_MAX_CHARS });
+    else if (backupDecision === "keep" && localStorage.getItem(LEGACY_BACKUP_KEY) === null) {
+      try { localStorage.setItem(LEGACY_BACKUP_KEY, rawSaved); } catch (e) { logEvent("warn", "MIGRATE_BACKUP_FAILED", { message: errText(e) }); }
+    }
     const state = saved || {
       resultSchema: RESULT_SCHEMA,
       lang: "en",
@@ -2352,8 +2361,8 @@ body.cam .rotate{display:none!important}
         const isWall = sample.calibMethod === "wall" || sample.calibMethod === "sticky150" || sample.calibMethod === "a4marker";
         // Wall-mark frames only need head and shoulders; if the legs were not visible the standing posture was never checked
         const postureVerified = ok.filter(f => f.postureVerified !== false).length >= 0.8 * ok.length;
-        const band = (isRung12 && spread <= 3.5 && roll <= 10 && postureVerified) ? "GREEN" : "AMBER";
-        const valid = spread <= 5.0;
+        const band = (isRung12 && spread <= HEIGHT_GREEN_SPREAD_CM && roll <= HEIGHT_GREEN_ROLL_DEG && postureVerified) ? "GREEN" : "AMBER";
+        const valid = spread <= HEIGHT_VALID_SPREAD_CM;
         // No numeric tolerance is claimed: accuracy has not been field-validated (see Known Issues).
         const methodCode = sample.calibMethod === "a4marker" ? "METHOD_HEIGHT_A4"
           : isWall ? "METHOD_HEIGHT_WALL"
@@ -2362,8 +2371,8 @@ body.cam .rotate{display:none!important}
         // Why the band is not green: the four conditions of `band`, each written as the exact opposite of what green needs
         const whyAmber = [];
         if (!isRung12) whyAmber.push(rsn("HEIGHT_NO_REFERENCE"));
-        if (!(spread <= 3.5)) whyAmber.push(rsn("HEIGHT_SPREAD", { spread: Number(spread.toFixed(2)), maxCm: 3.5 }));
-        if (!(roll <= 10)) whyAmber.push(rsn("HEIGHT_HEAD_ROLL", { roll: Number(roll.toFixed(1)), maxDeg: 10 }));
+        if (!(spread <= HEIGHT_GREEN_SPREAD_CM)) whyAmber.push(rsn("HEIGHT_SPREAD", { spread: ceilTo(spread, 2), maxCm: HEIGHT_GREEN_SPREAD_CM }));
+        if (!(roll <= HEIGHT_GREEN_ROLL_DEG)) whyAmber.push(rsn("HEIGHT_HEAD_ROLL", { roll: ceilTo(roll, 2), maxDeg: HEIGHT_GREEN_ROLL_DEG }));
         if (!postureVerified) whyAmber.push(rsn("HEIGHT_POSTURE_UNVERIFIED"));
         const audit = [{ code: "AUDIT_HEIGHT", params: { h: hCm, distM: Number(medDistM.toFixed(2)), bodyPx: Math.round(median(ok.map(f => f.bodyPx))), cmPerPx: Number(medCmPerPx.toFixed(4)), vertex: sample.vertexSource, spread: Number(spread.toFixed(2)), build: BUILD_ID }, valid }];
         if (sample.scaleSource) audit.push({ code: "AUDIT_HEIGHT_SCALE", params: { scale: sample.scaleSource }, valid });
@@ -2377,7 +2386,7 @@ body.cam .rotate{display:none!important}
           unit: "cm",
           confidence: valid ? band : "RED",
           ...(valid ? {} : { rejectKind: "nothing" }),
-          reasons: valid ? whyAmber : [rsn("HEIGHT_UNSTEADY", { spread: Number(spread.toFixed(2)), maxCm: 5 })],
+          reasons: valid ? whyAmber : [rsn("HEIGHT_UNSTEADY", { spread: ceilTo(spread, 2), maxCm: HEIGHT_VALID_SPREAD_CM })],
           method: valid ? rsn(methodCode, { h: hCm, distM: Number(medDistM.toFixed(2)), frames: vals.length }) : null,
           audit
         };
@@ -2406,8 +2415,8 @@ body.cam .rotate{display:none!important}
           return rejected(test, "SITREACH_NO_REACH");
         }
 
-        if (excursion < 5.0) {
-          return rejected(test, "SITREACH_SITTING_STILL", { minCm: 5.0 });
+        if (excursion < SITREACH_MIN_EXCURSION_CM) {
+          return rejected(test, "SITREACH_SITTING_STILL", { minCm: SITREACH_MIN_EXCURSION_CM });
         }
 
         // Audit knee straightness and flatness across ALL reaching frames and especially the peak reach window:
@@ -2476,14 +2485,14 @@ body.cam .rotate{display:none!important}
         if (an.err === "nofinish") return R("NO_FINISH");
         if (an.time < 2.5 || an.time > 20) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 30 });
         // The clock stops at the torso midpoint (C48). Without a pose reading at the line the motion centre stands in and the result is capped at amber.
-        const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= 40 && an.gaps <= 6 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
+        const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= GREEN_FRAME_MS && an.gaps <= GREEN_MAX_GAPS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
         const fin = finishAudit(an);
         // Why it is not green: each of the five conditions of `good`, written as its exact opposite
         const whyAmber = [];
         if (an.finishSource !== "pose") whyAmber.push(rsn(fin.code, fin.params));
-        if (!(an.frameMs <= 40)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 40 }));
-        if (!(an.gaps <= 6)) whyAmber.push(rsn("TRACKING_GAPS", { gaps: an.gaps, maxGaps: 6 }));
-        if (!(an.ratio >= 1.5)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: an.ratio, minRatio: 1.5 }));
+        if (!(an.frameMs <= GREEN_FRAME_MS)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: GREEN_FRAME_MS }));
+        if (!(an.gaps <= GREEN_MAX_GAPS)) whyAmber.push(rsn("TRACKING_GAPS", { gaps: an.gaps, maxGaps: GREEN_MAX_GAPS }));
+        if (!(an.ratio >= GREEN_MIN_START_RATIO)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: floorTo(an.ratio, 2), minRatio: GREEN_MIN_START_RATIO }));
         if (!(cam <= HANDHELD_PCT)) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
@@ -2538,7 +2547,7 @@ body.cam .rotate{display:none!important}
         const whyAmber = [];
         if (an.beyond) whyAmber.push(rsn("BALL_BEYOND_MARKER"));
         if (an.sparse) whyAmber.push(rsn("BALL_SPARSE_TRACKING"));
-        if (an.frameMs > 45) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 45 }));
+        if (an.frameMs > BALL_GREEN_FRAME_MS) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: BALL_GREEN_FRAME_MS }));
         if (cam > HANDHELD_PCT) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
@@ -2561,11 +2570,11 @@ body.cam .rotate{display:none!important}
         if (an.err === "nostart") return R("NO_START");
         if (an.err === "laps") return R("RUN_LAPS_SEEN", { seen: an.seen, laps: an.laps });
         if (an.time < 80 || an.time > 1020) return R("TIME_NOT_REALISTIC_RUN", { time: an.time });
-        const cam = camMove(ok), good = !an.uneven && an.frameMs <= 40 && an.ratio >= 1.5 && cam <= HANDHELD_PCT;
+        const cam = camMove(ok), good = !an.uneven && an.frameMs <= GREEN_FRAME_MS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
         const whyAmber = [];
         if (an.uneven) whyAmber.push(rsn("LAPS_UNEVEN"));
-        if (!(an.frameMs <= 40)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: an.frameMs, maxMs: 40 }));
-        if (!(an.ratio >= 1.5)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: an.ratio, minRatio: 1.5 }));
+        if (!(an.frameMs <= GREEN_FRAME_MS)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: GREEN_FRAME_MS }));
+        if (!(an.ratio >= GREEN_MIN_START_RATIO)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: floorTo(an.ratio, 2), minRatio: GREEN_MIN_START_RATIO }));
         if (!(cam <= HANDHELD_PCT)) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
           valid: true,
@@ -2797,7 +2806,7 @@ body.cam .rotate{display:none!important}
 
         const best = candidates.reduce((a, b) => (b.jumpCm > a.jumpCm ? b : a), candidates[0]);
         // Engineering guard (not a handbook rule): if the fingertip rise and the ankle lift disagree a lot, a landmark is likely off.
-        const crossOk = best.crossDiffCm <= 25 && best.crossDiffCm >= -12;
+        const crossOk = crossCheckAgrees(best.crossDiffCm);
         const side = sideOnShare(ok);        // green needs the athlete side-on to the wall for most of the recording
         // Why it is amber: the three conditions of the band. Without a tape reference the scale comes from the athlete's height (KI-006).
         const whyAmber = [];
@@ -2924,17 +2933,17 @@ body.cam .rotate{display:none!important}
         // The score is the Handbook distance (toe-to-heel). Body travel is only a sanity check: it includes the
         // foot offset, so blending it into the score over-read by roughly 8-12 cm.
         const jumpCm = rawToeToHeelCm;
-        const travelAgrees = rawToeToHeelCm >= 0.65 * centerTravelCm && rawToeToHeelCm <= 1.05 * centerTravelCm;
+        const travelOk = travelAgrees(rawToeToHeelCm, centerTravelCm);
 
         // Why it is amber: the two conditions of the band. Without a tape reference the scale comes from the athlete's height.
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
-        if (!travelAgrees) whyAmber.push(rsn("TRAVEL_DISAGREE"));
+        if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
         return {
           valid: true,
           value: Number(jumpCm.toFixed(1)),
           unit: "cm",
-          confidence: (calib && travelAgrees) ? "GREEN" : "AMBER",
+          confidence: (calib && travelOk) ? "GREEN" : "AMBER",
           reasons: whyAmber,
           method: rsn("METHOD_BJUMP", { jumpCm: Number(jumpCm.toFixed(1)), liftCm: verticalClearanceCm, kneeDeg: minKnee }),
           audit: [{ code: "AUDIT_BJUMP", params: { jumpCm: Number(jumpCm.toFixed(1)), toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
@@ -3308,7 +3317,7 @@ body.cam .rotate{display:none!important}
       const xLand = a.x + f * (b.x - a.x), landT = a.t + f * (b.t - a.t), m = (xLand - L.lineX) * dir / pxm;
       if (m < 1.2 || m > 25) return { err: "range", m, frameMs };
       const beyond = m > 1.6 * L.refM, sparse = k < 4 || (b.i - a.i) > 2;
-      return { m, landT, xLand, frameMs, airPoints: k, beyond, sparse, amber: beyond || sparse || frameMs > 45 };
+      return { m, landT, xLand, frameMs, airPoints: k, beyond, sparse, amber: beyond || sparse || frameMs > BALL_GREEN_FRAME_MS };
     }
     // Inside the Android and iPhone apps the page is shown in a WebView, which cannot print or download by itself; the app
     // offers a bridge (NB) for both. In a browser these fall through to the browser's own print and download.

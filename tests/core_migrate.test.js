@@ -1,7 +1,12 @@
 // Stored results of schema 1 (display text in `method` and `audit`) become schema 2 (codes and numbers): representative old records,
 // each written the way the earlier versions wrote them.
 import { describe, it, expect } from "vitest";
-import { migrateResult, migrateState, isStructured, RESULT_SCHEMA } from "@src/core/migrate.js";
+import fc from "fast-check";
+import fs from "node:fs";
+import path from "node:path";
+import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/core/migrate.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/measure/bands.js";
+import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "@src/measure/situpCounter.js";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/core/reasons.js";
 import { syncAttemptText, englishMethodLine } from "@src/export/syncText.js";
 
@@ -240,7 +245,7 @@ describe("what the sync sends for the words of an attempt", () => {
   };
   it("keeps the old fields in English (method as one line, audit with label and detail) and adds the codes beside them", () => {
     const t = syncAttemptText(attempt);
-    expect(t.method).toBe("AI Reach Jump · jump reach − standing reach 30.7 cm · Ankle lift 30.2 cm · Flight 500 ms · No scale reference in the frame: the scale comes from the height for the athlete's age, 165 cm (Height not measured yet), so the result is amber · Short clip: 8 s recorded, under the 15 s minimum, so the result is capped at amber");
+    expect(t.method).toBe("AI Reach Jump · jump reach − standing reach 30.7 cm · Ankle lift 30.2 cm · Flight 500 ms · No scale reference in the frame: the scale comes from the height for the athlete's age, 165 cm (Height not measured yet), so the result is amber · Short clip: 8.00 s recorded, under the 15 s minimum, so the result is capped at amber");
     expect(t.audit[0]).toMatchObject({ label: "Jump #1", valid: true, code: "AUDIT_JUMP", params: { n: 1 } });
     expect(t.audit[0].detail).toMatch(/^Jump #1: 30\.7 cm/);
     expect(t.audit[1]).toMatchObject({ label: "Rep #2", rule: "2a", valid: false });
@@ -256,5 +261,192 @@ describe("what the sync sends for the words of an attempt", () => {
     const t = syncAttemptText(legacy);
     expect(t.method).toBe("from a very old build");
     expect(t.audit).toEqual([{ label: "Odd", detail: "d", valid: true }]);
+  });
+});
+
+// ---- M2: nothing readable in an old height record is dropped ----
+describe("migrateResult: the scale, the off-wall correction and the posture line of an old height record", () => {
+  const heightLine = (/** @type {string} */ tail) => `Height: 170.2 cm (wall reference, unvalidated) · Dist 2.50 m · Body 630 px × 0.2700 cm/px · vertex: segmentation_mask${tail} · build 0.2.0 · 2026-11-30`;
+  const method = "Height: 170.2 cm (wall reference, unvalidated) · Dist 2.50 m · 120 frames median";
+  const old = (/** @type {string} */ tail) => ({ valid: true, value: 170.2, unit: "cm", confidence: "AMBER", method, audit: [{ label: "Standing Height", detail: heightLine(tail), valid: true }] });
+  it("a wall-mark record with all three: each becomes its own line, the way the scorer writes them now", () => {
+    const r = migrateResult(old(" · scale: sticky note 150 cm · off-wall 12 cm (corrected) · spread 2.1 cm · ⚠ posture not verified (legs not in view)"));
+    expect(r.audit).toEqual([
+      { code: "AUDIT_HEIGHT", params: { h: 170.2, distM: 2.5, bodyPx: 630, cmPerPx: 0.27, vertex: "segmentation_mask", spread: 2.1, build: "0.2.0 · 2026-11-30" }, valid: true },
+      { code: "AUDIT_HEIGHT_SCALE", params: { scale: "sticky note 150 cm" }, valid: true },
+      { code: "AUDIT_HEIGHT_OFF_WALL", params: { cm: 12 }, valid: true },
+      { code: "AUDIT_HEIGHT_POSTURE_UNVERIFIED", valid: false },
+    ]);
+    expect(codes(r)).toEqual(["HEIGHT_POSTURE_UNVERIFIED"]);
+    expect(r.legacy).toBeUndefined();
+    const words = r.audit.map((/** @type {any} */ a) => renderAudit(a, "en")).join(" | ");
+    expect(words).toContain("sticky note 150 cm");
+    expect(words).toContain("12 cm off the wall");
+    expect(words).toContain("Posture not verified");
+    complete(r);
+  });
+  it("only the parts that were there come back: none, or one of them", () => {
+    expect(migrateResult(old(" · spread 2.1 cm")).audit.map((/** @type {any} */ a) => a.code)).toEqual(["AUDIT_HEIGHT"]);
+    expect(migrateResult(old(" · scale: marker · spread 2.1 cm")).audit.map((/** @type {any} */ a) => a.code)).toEqual(["AUDIT_HEIGHT", "AUDIT_HEIGHT_SCALE"]);
+    expect(migrateResult(old(" · off-wall 0 cm (corrected) · spread 2.1 cm")).audit.map((/** @type {any} */ a) => [a.code, a.params && a.params.cm])).toEqual([["AUDIT_HEIGHT", undefined], ["AUDIT_HEIGHT_OFF_WALL", 0]]);
+  });
+  it("a rejected height keeps the same lines, and the validity of the old line", () => {
+    const bad = migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method, audit: [{ label: "Standing Height", detail: heightLine(" · scale: marker · off-wall 5 cm (corrected) · spread 7.5 cm · ⚠ posture not verified (legs not in view)"), valid: false }] });
+    expect(codes(bad)).toEqual(["HEIGHT_UNSTEADY"]);
+    expect(bad.audit.map((/** @type {any} */ a) => [a.code, a.valid])).toEqual([["AUDIT_HEIGHT", false], ["AUDIT_HEIGHT_SCALE", false], ["AUDIT_HEIGHT_OFF_WALL", false], ["AUDIT_HEIGHT_POSTURE_UNVERIFIED", false]]);
+  });
+});
+
+describe("migrateResult: every number of a recognised old audit line is in the migrated record (property)", () => {
+  /** Every number written in a piece of data, as numbers: from number values and from the digits of strings. @param {unknown} v @returns {number[]} */
+  const numbersIn = v => (JSON.stringify(v).match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  /** One old audit line of each kind the migration recognises, built from the numbers the property chooses (in the format the old code wrote). */
+  const d = (/** @type {number} */ n, /** @type {number} */ k) => (n / 10 ** k).toFixed(k);
+  const int = fc.integer({ min: 1, max: 9999 });
+  const lines = fc.oneof(
+    fc.record({ h: int, dist: int, px: int, cpp: int, spread: int, off: fc.option(fc.integer({ min: 0, max: 99 }), { nil: undefined }), scale: fc.boolean(), posture: fc.boolean() }).map(o => ({
+      label: "Standing Height", valid: true, nums: { h: o.h / 10, dist: o.dist / 100, px: o.px, cpp: o.cpp / 10000, spread: o.spread / 10, ...(o.off === undefined ? {} : { off: o.off }) },
+      detail: `Height: ${d(o.h, 1)} cm (wall reference, unvalidated) · Dist ${d(o.dist, 2)} m · Body ${o.px} px × ${d(o.cpp, 4)} cm/px · vertex: mask${o.scale ? " · scale: marker" : ""}${o.off === undefined ? "" : ` · off-wall ${o.off} cm (corrected)`} · spread ${d(o.spread, 1)} cm${o.posture ? " · ⚠ posture not verified (legs not in view)" : ""} · build x`,
+    })),
+    fc.record({ s: int, e: int, h: int, k: fc.integer({ min: 100, max: 180 }) }).map(o => ({
+      label: "Peak Held Reach", valid: true, nums: { s: o.s / 10, e: o.e / 10, h: o.h / 100, k: o.k },
+      detail: `${d(o.s, 1)} cm (tape reading, 23 cm = heel line) · Excursion ${d(o.e, 1)} cm · Hold ${d(o.h, 2)}s · Knee ≥${o.k}° PASS`,
+    })),
+    fc.record({ t: int, f: int, g: fc.integer({ min: 0, max: 99 }), r: int }).map(o => ({
+      label: "Timing", valid: true, nums: { t: o.t / 100, f: o.f, g: o.g, r: o.r / 10 },
+      detail: `${d(o.t, 2)} s · ${o.f} frames · ${o.g} tracking gaps · start signal ${d(o.r, 1)}× noise`,
+    })),
+    fc.record({ t: int, a: int, b: int, c: int, d: int, r: int }).map(o => ({
+      label: "Timing", valid: true, nums: { t: o.t / 100, a: o.a / 100, b: o.b / 100, c: o.c / 100, d: o.d / 100, r: o.r / 10 },
+      detail: `Total ${d(o.t, 2)} s · legs ${d(o.a, 2)} + ${d(o.b, 2)} + ${d(o.c, 2)} + ${d(o.d, 2)} s · start signal ${d(o.r, 1)}× noise`,
+    })),
+    fc.record({ p: fc.integer({ min: 1, max: 99 }), dt: fc.integer({ min: -900, max: 900 }) }).map(o => ({
+      label: "Finish", valid: true, nums: { p: o.p, dt: o.dt }, detail: `finish read from the torso midpoint with the pose AI (${o.p} pose frames; ${o.dt} ms from the motion estimate)`,
+    })),
+    fc.record({ m: int, a: fc.integer({ min: 0, max: 99 }) }).map(o => ({
+      label: "Landing", valid: true, nums: { m: o.m / 100, a: o.a }, detail: `${d(o.m, 2)} m · ${o.a} tracked points in flight`,
+    })),
+    fc.record({ n: fc.integer({ min: 1, max: 9 }), j: int, a: int, hp: int, sh: int, f: fc.integer({ min: 100, max: 900 }) }).map(o => ({
+      label: `Jump #${o.n}`, valid: true, nums: { n: o.n, j: o.j / 10, a: o.a / 10, hp: o.hp / 10, sh: o.sh / 10, f: o.f },
+      detail: `${d(o.j, 1)} cm (Ankles +${d(o.a, 1)} cm · Hips +${d(o.hp, 1)} cm · Shoulders +${d(o.sh, 1)} cm · Airborne ${o.f} ms)`,
+    })),
+    fc.record({ j: int, th: int, c: int, l: int, sp: int }).map(o => ({
+      label: "Standing Broad Jump", valid: true, nums: { j: o.j / 10, th: o.th / 10, c: o.c / 10, l: o.l / 10, sp: o.sp / 10 },
+      detail: `✅ Valid Two-Foot Jump: ${d(o.j, 1)} cm (Toe→Heel ${d(o.th, 1)} cm · CoM ΔX ${d(o.c, 1)} cm · Lift +${d(o.l, 1)} cm · Landing spread ${d(o.sp, 1)} cm ✓)`,
+    })),
+    fc.record({ n: fc.integer({ min: 1, max: 60 }), fl: fc.integer({ min: 0, max: 40 }), cu: fc.integer({ min: 45, max: 120 }), kn: fc.integer({ min: 40, max: 170 }) }).map(o => ({
+      label: `Rep #${o.n}`, valid: true, nums: { n: o.n, fl: o.fl, cu: o.cu, kn: o.kn },
+      detail: `✅ Valid rep · Flat ${o.fl}° → Curl ${o.cu}° (Knee ${o.kn}°✓)`,
+    })),
+    fc.record({ v: int }).map(o => ({ label: "Manual", valid: true, nums: { v: o.v / 10 }, detail: `Assessor entered ${d(o.v, 1)} cm` })),
+  );
+  it("the numbers the old line held are all found again, and the line is recognised (not kept as old text)", () => {
+    fc.assert(fc.property(lines, line => {
+      const out = migrateResult({ valid: true, value: 1, unit: "cm", confidence: "GREEN", method: "Assessor Protocol Entry", audit: [{ label: line.label, detail: line.detail, valid: line.valid }] });
+      expect(out.legacy, `${line.label}: recognised`).toBeUndefined();
+      const found = numbersIn(out.audit);
+      for (const [name, n] of Object.entries(line.nums)) expect(found, `${line.label}: ${name}=${n} in ${JSON.stringify(out.audit)}`).toContain(n);
+    }), { numRuns: 300 });
+  });
+});
+
+// ---- m1: one odd record never stops the start-up ----
+describe("migrateState: a record that cannot be read is kept, marked and reported", () => {
+  const odd = { valid: true, value: 5, unit: "cm", confidence: "AMBER", method: "Assessor Protocol Entry", audit: [null] };
+  it("audit [null]: migrateResult itself throws; migrateState keeps the record, marks it legacy, adds LEGACY_TEXT and reports the key", () => {
+    expect(() => migrateResult(odd)).toThrow();
+    /** @type {Array<{key: string, message: string}>} */ const seen = [];
+    const out = migrateState({ results: { "1:height": odd, "2:height": { valid: true, value: 1, unit: "cm", confidence: "GREEN", method: "Assessor Protocol Entry", audit: [] } } }, e => seen.push(e));
+    expect(seen.map(e => e.key)).toEqual(["1:height"]);
+    expect(seen[0].message).toMatch(/\S/);
+    const r = out.results["1:height"];
+    expect([r.value, r.confidence, r.legacy.error, r.legacy.method, r.method, r.audit]).toEqual([5, "AMBER", true, "Assessor Protocol Entry", { code: "LEGACY_TEXT" }, []]);
+    expect(codes(r)).toEqual(["LEGACY_TEXT"]);
+    expect(r.legacy.audit).toBeUndefined();      // a null holds nothing
+    expect(isStructured(r)).toBe(true);
+    expect(out.results["2:height"].reasons).toEqual([]);      // the next record is migrated as usual
+    expect(out.resultSchema).toBe(RESULT_SCHEMA);
+    expect(() => syncAttemptText(r)).not.toThrow();
+    expect(renderMethod(r.method, "en")).toBeTruthy();
+  });
+  it("a green record that cannot be read stays green with no reason; a rejection keeps its RED and its kind", () => {
+    const green = migrateState({ results: { a: { ...odd, confidence: "GREEN" } } }).results.a;
+    expect([green.confidence, green.reasons, green.legacy.error]).toEqual(["GREEN", [], true]);
+    const red = migrateState({ results: { a: { valid: false, value: null, unit: "cm", confidence: "RED", rejectKind: "foul", method: "x", audit: [null] } } }).results.a;
+    expect([red.confidence, red.rejectKind, red.method, codes(red)]).toEqual(["RED", "foul", null, ["LEGACY_TEXT"]]);
+  });
+  it("attemptsHistory [null] and a history entry that throws: the entry is kept, the others are migrated, each failure is reported with its place", () => {
+    /** @type {Array<{key: string}>} */ const seen = [];
+    const good = { valid: true, value: 3, unit: "cm", confidence: "GREEN", method: "Assessor Protocol Entry", audit: [] };
+    const st = migrateState({ results: { k: { ...good, attemptsHistory: [null, odd, good] } } }, e => seen.push(e));
+    const h = st.results.k.attemptsHistory;
+    expect(h[0]).toBeNull();
+    expect([h[1].legacy.error, h[2].method]).toEqual([true, { code: "METHOD_MANUAL_ENTRY" }]);
+    expect(seen.map(e => e.key)).toEqual(["k#1"]);
+    expect(migrateState({ results: { k: { ...good, attemptsHistory: [null] } } }).results.k.attemptsHistory).toEqual([null]);
+  });
+  it("a result that is not an object (results: { k: 5 }), a missing results, and no callback at all, do not throw", () => {
+    expect(migrateState({ results: { k: 5 } }).results).toEqual({ k: 5 });
+    expect(migrateState({}).results).toEqual({});
+    expect(migrateState({ results: "x" }).results).toEqual({});
+    expect(() => migrateState({ results: { a: odd } })).not.toThrow();
+    expect(migrateState(null)).toBeNull();
+  });
+  it("the page logs the failure as MIGRATE_RESULT_FAILED, with the key and the message", () => {
+    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    expect(page).toMatch(/migrateState\(parsedSaved, e => logEvent\("error", "MIGRATE_RESULT_FAILED", e\)\)/);
+  });
+});
+
+// ---- m2: a copy of the old state, before the first save of the migrated one ----
+describe("the copy of the old state", () => {
+  const old = { lang: "en", results: { a: { valid: true, value: 1, unit: "cm", confidence: "GREEN", method: "x", audit: [] } } };
+  it("is kept for a state of schema 1, not for one that is already schema 2, not for nothing", () => {
+    expect(legacyBackupDecision(JSON.stringify(old), old)).toBe("keep");
+    expect(legacyBackupDecision(JSON.stringify({ ...old, resultSchema: RESULT_SCHEMA }), { ...old, resultSchema: RESULT_SCHEMA })).toBe("not-needed");
+    expect(legacyBackupDecision(null, null)).toBe("not-needed");
+    expect(legacyBackupDecision("", null)).toBe("not-needed");
+  });
+  it("is limited in size: exactly the limit is kept, one more character is not", () => {
+    expect(legacyBackupDecision("x".repeat(LEGACY_BACKUP_MAX_CHARS), old)).toBe("keep");
+    expect(legacyBackupDecision("x".repeat(LEGACY_BACKUP_MAX_CHARS + 1), old)).toBe("too-large");
+  });
+  it("the page writes it before anything saves the migrated state, and logs when it is skipped or refused", () => {
+    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    const at = (/** @type {string} */ s) => page.indexOf(s);
+    expect(at("localStorage.setItem(LEGACY_BACKUP_KEY, rawSaved)")).toBeGreaterThan(0);
+    expect(at("localStorage.setItem(LEGACY_BACKUP_KEY, rawSaved)")).toBeLessThan(at("function persist()"));
+    expect(page).toContain('logEvent("warn", "MIGRATE_BACKUP_SKIPPED"');
+    expect(page).toContain('logEvent("warn", "MIGRATE_BACKUP_FAILED"');
+    expect(LEGACY_BACKUP_KEY).not.toBe("sai_ios_state_v5");
+  });
+});
+
+// ---- m3: one constant for the band, the reason and the migration ----
+describe("the limits of the bands are named once", () => {
+  const read = (/** @type {string} */ f) => fs.readFileSync(path.resolve(import.meta.dirname, "..", f), "utf8");
+  it("migrate.js writes the same limits as the scorer's reasons, from the same constants", () => {
+    const sprint = migrateResult({ valid: true, value: 5.2, unit: "s", confidence: "AMBER", method: "AI motion timing · first movement → torso at the finish line · 52 ms per frame",
+      audit: [{ label: "Timing", detail: "5.20 s · 160 frames · 9 tracking gaps · start signal 1.2× noise", valid: true }, finishPose] });
+    expect(sprint.reasons.map((/** @type {any} */ x) => x.params)).toEqual([{ frameMs: 52, maxMs: GREEN_FRAME_MS }, { gaps: 9, maxGaps: GREEN_MAX_GAPS }, { ratio: 1.2, minRatio: GREEN_MIN_START_RATIO }]);
+    const height = migrateResult({ valid: true, value: 170, unit: "cm", confidence: "AMBER", method: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · 120 frames median",
+      audit: [{ label: "Standing Height", detail: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · Body 630 px × 0.2700 cm/px · vertex: m · spread 4.1 cm · build x", valid: true }] });
+    expect(height.reasons[0].params.maxCm).toBe(HEIGHT_GREEN_SPREAD_CM);
+    const unsteady = migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · 120 frames median",
+      audit: [{ label: "Standing Height", detail: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · Body 630 px × 0.2700 cm/px · vertex: m · spread 7.5 cm · build x", valid: false }] });
+    expect(unsteady.reasons[0].params.maxCm).toBe(HEIGHT_VALID_SPREAD_CM);
+    expect(migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method: "REJECTED — sitting still (<5.0 cm forward reach)", audit: [{ label: "Rejected", detail: "x", valid: false }] }).reasons[0].params).toEqual({ minCm: SITREACH_MIN_EXCURSION_CM });
+    const never = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "FOUL (Rule 2c) — never lay flat on the back (lowest torso 40° > 28°)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
+    expect(never.reasons[0].params).toEqual({ minTorso: 40, maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG });
+    const cycle = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "No sit-up curl cycle (torso 12° range)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
+    expect(cycle.reasons[0].params).toMatchObject({ maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG });
+    const knee = migrateResult({ valid: true, value: 22, unit: "reps", confidence: "AMBER", method: "AI State Machine (45s window) · 22/22 valid reps · Knees 150° (over 90°)", audit: [] });
+    expect(knee.reasons[0].params).toEqual({ kneeDeg: 150, limit: KNEE_AMBER_DEG });
+  });
+  it("no band condition and no reason in the page or in migrate.js carries a bare limit", () => {
+    const page = read("ios/iphone-pwa/index.html"), mig = read("ios/iphone-pwa/src/core/migrate.js");
+    const bare = [/\ban\.frameMs\s*[<>]=?\s*\d/, /\ban\.gaps\s*[<>]=?\s*\d/, /\ban\.ratio\s*[<>]=?\s*\d/, /\bspread\s*[<>]=?\s*\d/, /\broll\s*[<>]=?\s*\d/, /\bframeMs\s*[<>]=?\s*\d/,
+      /max(?:Ms|Cm|Deg|Gaps)\s*:\s*\d/, /minRatio\s*:\s*\d/, /minCm\s*:\s*\d/, /limit\s*:\s*\d/, /maxFlat\s*:\s*\d/, /minHip\s*:\s*\d/, /minTop\s*:\s*\d/, /\bexcursion\s*<\s*\d/, /crossDiffCm\s*[<>]=?\s*-?\d/, /0\.65\s*\*\s*centerTravelCm|1\.05\s*\*\s*centerTravelCm/];
+    for (const re of bare) { expect(re.test(page), `index.html has a bare limit: ${re}`).toBe(false); expect(re.test(mig), `migrate.js has a bare limit: ${re}`).toBe(false); }
   });
 });
