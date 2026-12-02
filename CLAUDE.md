@@ -45,3 +45,10 @@ outside it.
 - Long subagent jobs run on their own branch in a separate git worktree (`git worktree add ../bfa-<job> -b job/<job>`).
   The main working tree stays green at all times. A job merges into `dev-hemanth` only after `npm run verify` is green on
   its branch and the diff has been reviewed. Delete the worktree and the branch after merging.
+
+## Review chain
+Every implementation task: developer → senior-developer (loop until APPROVED) → cto → merge only on "APPROVED TO MERGE".
+The main session orchestrates: it splits work into tasks, starts each in its own worktree, passes review files between
+agents, merges approved branches, and pushes daily. Mechanical jobs (lint, type clean-up, regenerating files) may skip the
+CTO step but not the senior review.
+Keep review files in the repo; they are evidence for the evaluators that the code was reviewed.
