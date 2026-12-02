@@ -9,13 +9,13 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v15";
+const CACHE = "bfa-shell-v16";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
 // The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
 const MODULES = [
   "src/core/numeric.js", "src/core/geometry.js", "src/core/result.js", "src/core/i18n.js", "src/core/build-info.js", "src/core/log.js",
   "src/models/manifest.js", "src/models/verify.js", "src/about/about.js",
-  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/core/format.js", "src/export/pilotCsv.js", "src/export/legs.js", "src/integrity/sha256.js", "src/integrity/declaration.js", "src/integrity/gps.js", "src/integrity/position.js", "src/integrity/seal.js", "src/integrity/signer.js", "src/sync/uploadPlan.js", "src/sync/backoff.js", "src/sync/queue.js", "src/sync/uploader.js", "src/measure/motionTiming.js", "src/measure/sprintFinish.js", "src/measure/frameMotion.js", "src/measure/calibration.js", "src/measure/verticalJump.js", "src/measure/confidence.js", "src/measure/best.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/storage.js", "src/storage/attemptStore.js", "src/protocol/videoQuality.js", "src/protocol/targets.js"
+  "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/core/format.js", "src/export/pilotCsv.js", "src/export/legs.js", "src/integrity/sha256.js", "src/integrity/declaration.js", "src/integrity/gps.js", "src/integrity/position.js", "src/integrity/seal.js", "src/integrity/signer.js", "src/sync/uploadPlan.js", "src/sync/backoff.js", "src/sync/queue.js", "src/sync/uploader.js", "src/measure/motionTiming.js", "src/measure/sprintFinish.js", "src/measure/frameMotion.js", "src/measure/calibration.js", "src/measure/verticalJump.js", "src/measure/confidence.js", "src/measure/best.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/storage.js", "src/storage/attemptStore.js", "src/storage/stateStore.js", "src/protocol/videoQuality.js", "src/protocol/targets.js"
 ];
 const VENDOR = [
   "vendor/mediapipe/vision_bundle.mjs",

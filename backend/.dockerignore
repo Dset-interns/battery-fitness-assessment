@@ -1,6 +1,14 @@
-tests
-scripts
 *.db
 media
 __pycache__
 .pytest_cache
+tests
+scripts
+.venv
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+*.md

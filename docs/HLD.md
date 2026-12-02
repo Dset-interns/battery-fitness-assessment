@@ -1,122 +1,287 @@
 # High-level design
 
-## What it is
+AthleteIQ: an app that lets an assessor record the ten tests of the SAI battery on a phone, measures each from video on the phone, keeps
+the result and its evidence on the phone, and sends results to a programme server. This document says what is built and what is
+planned; the design at code level is in [LLD.md](LLD.md). A statement marked **planned** is not in the code, or is in the code but not
+yet used by the app.
 
-An app for the assessor that records the ten SAI battery tests on a phone. Each test is measured from video on the phone,
-the result and the evidence are kept on the phone, and results go to a programme server after the video has been processed.
-It works with no network once installed.
+## 1. Purpose, scope and the rules we are held to
 
-## Components
+**Purpose.** Talent identification for the SAI Talent Hunt (KHOJ): an assessor with an ordinary Android phone, no equipment beyond tape,
+a marker, a scale and a wall, no network at the test site, and children as the athletes. The app must give a result for each of the ten
+tests, say how far to trust it, keep the evidence, and put the results on a server later.
 
+**The ten tests:** Height, Weight, Sit & Reach, Standing Vertical Jump, Standing Broad Jump, Medicine Ball Throw, 30 m Run, 4 x 10 m
+Shuttle Run, Sit-ups, 800 m Endurance Run. Nine are recorded on camera; Weight is typed from the scale with a photo of its display.
+
+**Sources of truth, in this order where they conflict:**
+
+1. The Hackathon Conflict Rulings (C01 to C59).
+2. The SAI "Talent Hunt, KHOJ, October 2026" handbook (SAI's guidance of 4 Nov says it must be followed).
+3. The Final Submission Requirements (FSR) and the Concept Note v3.0.
+
+Where the sources disagree, the rule sits behind one protocol profile switch (`ios/iphone-pwa/src/protocol/profiles.js`, default
+`KHOJ_2026`); no other file hard-codes a sit-up window, an endurance distance, a ball weight or an attempt count. The questions put to the
+organisers are in [ORGANISER_QUESTIONS.md](ORGANISER_QUESTIONS.md). Every requirement is a row of
+[REQUIREMENTS_MATRIX.md](REQUIREMENTS_MATRIX.md) with its status, code and tests.
+
+**Out of scope (design level only, nothing built):** integration with APAAR, Aadhaar e-KYC, the NSRS and the Khelo India Portal. The app
+stores an ID number and its type (`LOCAL`, `APAAR`, `AADHAAR`, `NSRS`) as text and uses it only to make a stable pseudonym; it calls none of
+those services. Also out of scope: an iPhone build (deferred until a Mac with Xcode exists), a hosted production server, live login
+accounts for assessors (the rulings ask for none), and dashboards.
+
+**Two rules that shape everything.** No video or photo of a person is sent to any commercial cloud or AI service; every measurement is
+made on the phone. And nothing is invented: a result carries a confidence band and a reason, a rejected attempt is shown as rejected with
+its reason and never turned into zero, and accuracy figures are reported only when measured.
+
+## 2. Context and architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone["Assessor's phone: Android app (WebView shell), or the web app in a browser"]
+    UI["Web app: screens and capture loop (index.html)"]
+    MOD["Pure modules: measure, protocol, integrity, sync (src/)"]
+    POSE["Pose model and runtime (bundled, SHA-256 checked)"]
+    STORE[("IndexedDB: videos, photo, signature. localStorage: records")]
+    KS["Android Keystore (signing key) through AndroidBridge"]
+    UI --> MOD
+    UI --> POSE
+    UI --> STORE
+    UI -- "sign declaration" --> KS
+  end
+  subgraph Server["Programme server (backend/, FastAPI)"]
+    API["API: sync, uploads, export, admin"]
+    GW["De-identification gateway"]
+    DBI[("PostgreSQL: identified zone")]
+    DBD[("PostgreSQL: de-identified zone")]
+    MEDIA[("Media volume")]
+    API --> DBI
+    API --> GW --> DBD
+    API --> MEDIA
+  end
+  UI -- "HTTPS: results, consent, declarations; optional media" --> API
+  EXPORT["Programme analysts (export scope)"] -- "read" --> DBD
+  ADMIN["Administrator (admin scope)"] -- "identity, withdrawal, tokens" --> API
 ```
- Assessor's phone (Android app, or the web app in Safari / Chrome)             Programme server
- ┌─────────────────────────────────────────────────────────────┐              ┌──────────────────────────────┐
- │ Web app (ios/iphone-pwa/index.html, one file)                │              │ Sync service (backend/)       │
- │  screens: opening, login, register, consent, setup, session, │              │  POST /v1/sync   idempotent   │
- │           test, capture, report, roster                      │   HTTPS      │  POST /v1/media               │
- │  measurement: pose model (5 tests) + video motion (5 tests)  │ ───────────▶ │  identified zone  (admin)     │
- │  evidence: video per attempt, scale photo, consent signature │  results,    │  de-identification gateway    │
- │  storage: localStorage (records) + IndexedDB (media)         │  consent,    │  de-identified zone (export)  │
- │  offline: service worker (browser) / bundled assets (APK)    │  optional    │  PostgreSQL + media store     │
- └─────────────────────────────────────────────────────────────┘  media       └──────────────────────────────┘
-        Android APK = the same page in a WebView shell (app/webapp), signed, reproducible
-```
 
-## Data flow for one athlete
+**Phone side.** The app is one web page with ES modules (`ios/iphone-pwa/`), run in the Android WebView shell (`app/webapp`, Kotlin) or in a
+browser. The shell serves the page and the pose files from the APK, forwards the camera and location permission and the file chooser, and
+exposes the bridge for printing, saving files and the Keystore. The pose runtime and models are inside the APK (or cached by the service
+worker in a browser). The phone asks only for the camera, the internet and, optionally, the fine location, and forbids backup and cleartext
+traffic.
 
-1. **Register** (name, age, gender, school, programme ID, optional parental height). Age is fixed at registration.
-2. **Consent**: the athlete, or a parent or guardian for under-18s, ticks the statements and signs on screen. No consent, no assessment.
-3. **Session**: coach or individual mode, by test or by athlete, a roster of consented athletes.
-4. **Each test**: the assessor confirms the declaration, sets up the scene if needed (taps lines), and records. The attempt is
-   analysed on the phone, the result and a rule audit are stored with the video. Height and weight can also be typed in; no other test can.
-5. **Report**: one A4 page per athlete (results, confidence, attempts, rule audit, BMI, consent, signatures) and a roster page; saved as PDF.
-6. **Sync** (optional, when a server is configured): athletes with a signed consent, their attempts and the declaration. Videos
-   and the scale photo are uploaded only if the assessor turns that on.
+**Server side.** A stateless FastAPI service (`backend/`) over PostgreSQL, with the media in a volume. It has two data zones (section 5),
+per-device credentials (section 6) and a resumable upload (section 7). The deployment files (`backend/Dockerfile`,
+`backend/docker-compose.yml`) run it with PostgreSQL and a migration step. They are checked by tests as files, but **the stack has not been
+started**: there is no Docker on the development machine.
 
-## Measurement
+**Data flow for one athlete.**
+
+1. **Register**: name, age, gender, school, programme ID, optional parental height. Age is fixed at registration (ruling C30).
+2. **Consent**: the athlete, or a parent or guardian for under-18s, ticks the statements and signs on the screen. No consent, no assessment.
+3. **Session**: individual or coach mode, by test or by athlete, from the roster of consented athletes.
+4. **Each test**: the assessor and the athlete confirm the declaration, set up the scene (tap lines or a reference) and record. The attempt
+   is analysed on the phone; the video is stored and read back before the result is counted; the declaration is signed; the result and its
+   audit are kept with the video. Height and weight can also be typed; no other test can.
+5. **Report**: one A4 page per athlete (results, bands, attempts, rule audit, BMI, consent, signatures) and a roster page, saved as PDF.
+6. **Sync** (when a server is set up): athletes with a signed consent, their attempts and declarations. Videos and the scale photo go only if
+   the assessor turns that on.
+
+**Key design decisions.** Each has a reason; the last column says where it is written down in more detail.
+
+| Decision | Why | Where |
+|---|---|---|
+| Measure on the phone, send results afterwards | rulings C29 and the privacy rule: no video to a cloud, and the test site has no network | [DATA_PROTECTION.md](DATA_PROTECTION.md) |
+| One web page with plain ES modules, no framework and no build step, run in a thin Android WebView shell | the same code runs in the Android app and in a browser, and the page itself has no build step (the APK is built reproducibly, ruling C57) | [TECHNICAL.md](TECHNICAL.md), `app/BUILD.md` |
+| Pose runtime and models bundled and checksum-checked; no network fallback | offline requirement (Concept Note 7.1 and 7.3); an altered model must stop the test, not change a result | section 3 |
+| No Google Play Services, no AGPL-licensed model | the work is to be handed over with the intellectual property vested in SAI; MediaPipe and the pose models are Apache 2.0 | [TECHNICAL.md](TECHNICAL.md) |
+| Rules that differ between the handbook and the Concept Note sit behind one profile switch | the sources conflict and the organisers may choose either; changing one line changes the rules | section 1 |
+| Pure measurement modules, the page only wires them | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
+| The video is stored and read back before a result is counted | no video, no result: a result with no evidence is not shown as a result | [LLD.md](LLD.md) section D |
+| Structured results, translated only when shown | a stored result must read the same in either language and be comparable; text stored in one language was a defect (KI-007) | `docs/reviews/structured-results` |
+| A signed declaration binds each video to its metadata | one signature covers the video's hash and the confirmations, so changing either breaks it | section 6 |
+| Two data zones joined only by a keyed pseudonym | analysts need results, not identities; one person on two phones must still be one subject | section 5 |
+| A stateless service over PostgreSQL, with schema changes only through migrations | scale by adding replicas; a schema change is a reviewed step, never a side effect of a deployment | section 7, [LLD.md](LLD.md) section H |
+
+**Dependencies and licences.** The runtime dependencies are MediaPipe Tasks Vision and the two pose models (Apache 2.0) on the phone, and FastAPI,
+Pydantic, SQLAlchemy, Alembic, Uvicorn and the PostgreSQL driver on the server (MIT or BSD). The web app has no npm runtime dependency (the npm
+packages are test and build tools and do not ship). The full list with versions is to be written as `DEPENDENCIES.md` (planned: it does not exist yet).
+
+## 3. Offline-first operation
+
+All ten tests, the recording, the measurement, the report card and the PDF work with no network. Only the sync needs one.
+
+- **Android app:** the page, the pose runtime and both pose models are inside the APK; the shell answers the page's requests from its assets.
+- **Browser:** a service worker (`ios/iphone-pwa/sw.js`) caches the page shell (network first, so a new version appears when online), the
+  modules and the pose files (cache first). It needs HTTPS or localhost with a certificate the browser trusts, which is one reason the Android
+  app is the shipping build. `tests/build_files.test.js` fails when a module the page imports is missing from the cache list.
+- **Checksums:** each pose model is checked against its pinned SHA-256 and size (`src/models/manifest.js`, generated from
+  `models/SHA256SUMS`; `src/models/verify.js: fetchVerified`) before it is used. A missing or altered file stops the pose tests with a message
+  in both languages; there is no fallback to a remote copy. The page's Content Security Policy allows its own files and `https:` connections
+  only.
+- **Evidence:** `npm run evidence:offline` and `docs/test-evidence/OFFLINE-001.md` record the offline check, and the release-hygiene checks
+  (`npm run hygiene`) fail if shipped web code makes a request to a remote address.
+- **Video never needs the network.** Recording, storage, hashing and signing are all local; the queue that would carry results out is
+  described in section 7.
+
+## 4. AI approach per test
+
+Two families, chosen by what has to be measured. A **pose model** (MediaPipe Pose Landmarker: the full model with lite and CPU fallbacks, up
+to two people, segmentation masks) is used where the measurement is a body position or an angle: a head top against a wall, a fingertip against
+a heel line or a wall mark, a take-off and a landing, the angles of a sit-up. **Classical video analysis** is used where the measurement is a time
+or a landing point at 10 to 30 metres or more, where a pose model is unreliable and slow on a mid-range phone: frame differencing and a motion
+centre for the runs, a background model and a blob track for the ball.
 
 | Test | Method | Needs |
 |---|---|---|
-| 1 Height | Pose model with segmentation, pixel-to-cm from a wall reference | Wall reference, athlete against the wall |
-| 2 Weight | Typed from the scale, with a photo of the display | The scale |
-| 3 Sit & Reach | Pose model: fingertip against the heel line, 23 cm tape zero | Tape on the floor, side view |
-| 4 Vertical jump | Pose model: fingertip at standing reach and at the top of the jump | Wall scale, side on |
-| 5 Broad jump | Pose model: take-off line to back of the heels | Floor tape, side view |
-| 6 Ball throw | Video: background model, ball flight, first ground contact against a marker of known distance | Stand or steady hands, tape, marker |
-| 7 30 m run | Video motion: first movement to torso at the finish line | Stand or steady hands, two lines 30 m apart |
-| 8 Shuttle | Video motion: four lengths, torso over the start line at the end | Stand or steady hands, two lines 10 m apart |
-| 9 Sit-ups | Pose model: state machine with the three handbook fouls | Side view |
-| 10 Endurance | Video motion: lap crossings of one line | Stand or steady hands, a 400 m or 200 m loop |
+| 1 Height | Pose model with segmentation: pixel-to-cm from a wall reference (sticky note, photo or taps), head top from the mask | wall reference, athlete against the wall |
+| 2 Weight | Typed from the scale, with a photo of the display | the scale |
+| 3 Sit & Reach | Pose model: fingertip against the heel line, tape zero at 23 cm, knees straight, best steady 2 s hold | tape on the floor, side view |
+| 4 Vertical jump | Pose model: fingertip at standing reach and at the top of the jump | wall scale, side on |
+| 5 Broad jump | Pose model: take-off line to the back of the heels, cross-checked by body travel | floor tape, side view |
+| 6 Ball throw | Video: background model, ball flight, first ground contact against a marker of known distance | stand or steady hands, tape, marker |
+| 7 30 m run | Video motion: first movement to the torso at the finish line | stand or steady hands, two lines 30 m apart |
+| 8 Shuttle | Video motion: four lengths with three turns, torso over the start line at the end | stand or steady hands, two lines 10 m apart |
+| 9 Sit-ups | Pose model: one state machine with the three handbook fouls, counted live and at the end | side view, a partner holds the feet |
+| 10 Endurance | Video motion: crossings of one line, two laps of 400 m or four of 200 m | stand or steady hands, a loop |
 
-Every result carries a confidence band (green, amber, red) and a reason. A rejected attempt is shown as rejected with why;
-it is never turned into zero.
+**The hybrid torso finish.** The handbook and ruling C48 stop the clock when the **torso** crosses the line, not the fastest-moving limb. The
+motion analyser finds the crossing approximately and cheaply; the pose model is then run only in a window of half a second either side of it, and
+the torso midpoint, interpolated between two frames, gives the time. If the pose cannot be read there, or disagrees with the motion by more than
+650 ms, the motion time stands and the result is amber with the reason.
 
-## Two data zones
-
-Identified data (name, school, ID, signed consent, every attempt, media) and de-identified data (a pseudonym, age band, gender,
-month, best results) live in separate tables with separate API scopes. The gateway writes the second from the first on every
-sync. See [DATA_PROTECTION.md](DATA_PROTECTION.md) and [`../backend/README.md`](../backend/README.md).
-
-## Offline
-
-- Browser: a service worker keeps the page and the pose runtime and models on the phone after one online visit. It needs HTTPS
-  with a certificate the browser trusts.
-- Android APK: the page and the pose files are inside the APK.
-- Video never needs the network. Only sync does.
-
-## Security and privacy decisions
-
-- No athlete video is sent anywhere unless the assessor ticks the upload option; consent wording says videos stay on the phone.
-- API keys are scoped (device, export, admin). The server refuses to start serving until keys and the pseudonym secret are set.
-- The pseudonym secret is separate from the database and must not change once data exists.
-- No Google Play Services; the Android build requests only camera and internet.
-
-## Known limits of the design
-
-- The video methods assume one athlete in view and a clear scene. A phone held in the hand is allowed: its movement is measured and removed, and a result taken that way is rated amber (see LLD).
-- The shuttle result is always amber: a hand touching the line cannot be seen from video.
-- The 10,000-user target is a design aim, not a measurement; see [VALIDATION.md](VALIDATION.md).
-
----
-
-# Skeleton to fill (2 Dec)
-
-The sections above describe the system as built for the first round. The final HLD (8 to 15 pages, `docs/DOCUMENT_SCHEDULE.md`) grows from them as each block finishes. Each heading below says what goes in it and when it can be written.
-
-## 1. Purpose, scope and the rules we are held to
-The programme, the ten tests, the sources of truth in order (rulings C01 to C59, KHOJ handbook, Concept Note, FSR), what is out of scope. *(draft 9 Dec)*
-
-## 2. Context and architecture diagram
-Phone app (Android WebView shell, offline web app), programme server, the two data zones, external systems (APAAR, Aadhaar e-KYC, NSRS, Khelo India Portal: design level only). *(draft 9 Dec)*
-
-## 3. Offline-first operation
-All ten tests, recording, measurement, report card and PDF with no network; what the service worker caches; checksums of the pose runtime and models verified before use. *(text exists above; update after block C)*
-
-## 4. AI approach per test
-Which tests use the pose model and which use classical video analysis, and why; the hybrid torso finish for the timed runs; confidence bands and what lowers them (phone limits, video quality, scale reference). *(draft 9 Dec; after the pilot results 8 Dec)*
+**Confidence bands and what lowers them.** Every result is green, amber or red, with a reason. Green means measured against a reference in the
+picture with nothing flagged; amber means an estimate or a stated limit; red means rejected. A green result is capped at amber for: no or stale
+scale reference; a phone that was moved or hand-held (a hand-held phone is allowed, and its movement is measured and removed); a video between 27
+and 29 fps; a frame rate the analysis really saw below the test's minimum; a CPU-only phone on a jump; a clip shorter than the test's minimum;
+and test-specific reasons (uneven laps, a ball landing beyond the marker, a knee angle over 90 degrees in sit-ups). The shuttle is always amber,
+because a hand touching the line cannot be seen from video. The bands are engineering judgements, not statistical intervals
+([MODEL_CARDS.md](MODEL_CARDS.md)). **No accuracy figure has been measured on real athletes yet** (section 9).
 
 ## 5. Data model and the two zones
 
-**On the phone.** One record per athlete (the athlete and all that athlete's results) and a small settings record, in the phone's IndexedDB, so that at least 500 athletes fit (a single localStorage string cannot: about 5 million characters) and a crash loses at most the change in flight: each write is atomic, athlete records are written before the settings, and a withdrawn athlete is entered as a tombstone before anything is deleted, so a crash cannot bring the athlete back. Each recording is one record: a journal, one-second pieces while recording, then the whole video, written and read back **before** the result is counted. Results are stored as structured data (value, unit, band, reason codes, rule ids), translated to English or Hindi only when shown. *(State store and recording store built and tested; wiring of the state store into the page: 3 Dec; the 500-athlete budget test: 3 Dec.)*
+**On the phone.** Today the records (athletes, consents, results, session, settings) are one JSON string in `localStorage`, and the media are
+one record each in IndexedDB. Each recording is a journal, one-second pieces while recording, then the whole video, written and **read back before
+the result is counted**; a crash loses at most the last second, and `recover` puts every unfinished recording right at the next start. Results
+are stored as structured data (value, unit, band, reason codes, rule ids) and translated to English or Hindi only when shown; the exact stored
+shape is being reworked (see `docs/reviews/structured-results`). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
+athlete, atomic writes, tombstones for withdrawn athletes, so that at least 500 athletes fit and a crash can neither lose nor resurrect one) is
+built and tested but not yet used by the page. A single `localStorage` string holds about 5 million characters, which does not reach 500 athletes
+with their attempts.
 
-**On the server.** Two zones. The *identified* zone holds the athlete, the signed consent, every attempt (with its structured reasons and the verdict on its declaration), the media index, the device registry (per-device tokens, hashed; the signing public key each phone registered). The *de-identified* zone holds a pseudonym, an age band and the results; the export endpoints read only that zone. Withdrawal of consent erases the athlete everywhere. Migrations are managed with Alembic.
-
+**On the server.** Two zones. The *identified* zone holds the athlete, the signed consent, every attempt (with its reasons and the verdict on its
+declaration), the results, the media index, the resumable uploads and the device registry (per-device tokens, stored only as a hash, and the
+signing public key each phone registered). The *de-identified* zone holds a pseudonym, an age band, gender, the assessment month and the best result
+per test; the export endpoints read only that zone. The pseudonym is an HMAC of a stable identifier under a secret that is not in the database, so
+one person on two phones is one subject. Withdrawal of consent erases the athlete everywhere. On PostgreSQL the schema is created by Alembic
+migrations. The tables, keys and indexes are in [LLD.md](LLD.md) section H (with an ER diagram that a test keeps equal to the models) and in
+[DB_Schema.sql](DB_Schema.sql).
 
 ## 6. Integrity: signed declarations
 
-Each recording carries a declaration: a small JSON document in a canonical form that names the athlete, test and attempt, says that the athlete (or parent or guardian of a minor) and the assessor confirmed the recording is live and unedited, and contains the SHA-256 and size of the video and either the hash of the location file or the reason there is none. The phone asks the **Android Keystore** to sign these exact bytes (ECDSA P-256, a key that never leaves the Keystore, StrongBox when the phone has it), checks the answer itself (a signature that does not verify is refused) and stores it with the attempt; with no Keystore (a plain browser) the attempt is marked **unsigned** with the reason and is never sent as signed. The server holds the public key each phone registered (the first registration is pinned; replacing it needs an admin) and verifies every declaration when the attempt arrives, storing the verdict. **A video is accepted only if its declaration verified and names exactly its hash and size**; at the end of the upload the server recomputes both from the bytes it holds. Location is optional and only with the person's own consent; without it the phone is never asked for its position. Stored files are sealed with AES-256-GCM (a fresh nonce per file, the record's key as authenticated data) under a data key wrapped by a Keystore key. *(Signing, verification, upload checks and sealing: built and tested; the Kotlin Keystore code: drafted, JVM-tested, to be run on the Narzo; wiring of the sealing into the page: block C step 5.)*
+Each recording carries a **declaration**: a small JSON document in a canonical form that names the athlete, test and attempt, says that the
+athlete (or the parent or guardian of a minor) and the assessor confirmed the recording is live and unedited, and contains the SHA-256 and size
+of the video and either the hash of the location file or the reason there is none. The phone asks the **Android Keystore** to sign these exact
+bytes (ECDSA P-256, a key that never leaves the Keystore, StrongBox when the phone has it), checks the answer itself (a signature that does not
+verify is refused) and stores it with the attempt. With no Keystore (a plain browser) the attempt is marked **unsigned** with the reason and is
+never queued as signed.
 
+The server holds the public key each phone registered (the first registration is pinned; replacing it needs an admin) and verifies every
+declaration when the attempt arrives, storing the verdict. **The resumable upload accepts a video only if its declaration verified and names
+exactly its hash and size**, and at the end of the upload the server recomputes both from the bytes it holds. Location is optional and only with
+the person's own consent; without it the phone is never asked for its position. Stored files would be sealed with AES-256-GCM under a data key
+wrapped by a Keystore key.
+
+**Status.** Signing, verification, the upload checks and the sealing module are built and tested. The Kotlin Keystore code is written and unit
+tested on a JVM but **has not been run on a phone**. **Planned:** the page does not yet register the phone's key or send the signed declaration with
+the sync, and the sealing and the wrapped-key bridge methods are neither wired nor built, so nothing is encrypted on the phone today. Until the
+wiring is done the strict upload path cannot accept a video from the app, and the page still uses the older upload (`POST /v1/media`), which
+checks a hash but no declaration. The details and the gaps are in [LLD.md](LLD.md) sections E and J.
 
 ## 7. Sync and the production architecture
 
-**Upload set (ruling C42):** the video of the best attempt of each of the nine camera tests (at most nine) and one photo per athlete; no override. **Queue:** an item is added once; failures are retried with exponential backoff and jitter, the server's Retry-After is honoured (capped at an hour), a request the server rejects for its content is parked for a hand retry, and when the network returns the items that were waiting for it are tried within seconds (target: a sync within 30 s). **Resumable, chunked upload with byte ranges:** the phone starts an upload, sends the bytes in order, resumes from the server's offset after any break, and may delete its local video **only** on the server's confirmation of the same SHA-256 and size that the signed declaration carries. **Corrections append** and keep the audit trail; synced results are not overwritten. **Production:** stateless API, PostgreSQL, per-device tokens and scoped keys, a plan for 10,000 or more concurrent sessions and a load test of the 500 ms response target. *(Queue rules, uploader and the server side built and tested together, phone code against the real backend; the page's sender and trigger: next; the load test: block D.)*
+**Upload set (ruling C42):** the video of the best attempt of each of the nine camera tests (at most nine) and one photo per athlete; no override.
 
+**Queue (built, not yet used by the page).** An item is added once. Failures are retried with exponential backoff and jitter (2 s, doubling,
+capped at 15 minutes); the server's `Retry-After` is honoured (capped at an hour); a request rejected for its content is parked for a retry by
+hand; and when the network returns, the items that were waiting for it are tried within 15 s (target: a sync within 30 s).
+
+**Resumable, chunked upload with byte ranges (built and tested against the real backend).** The phone starts an upload, sends the bytes in order,
+resumes from the server's offset after any break, and may delete its local video **only** on the server's confirmation of the same SHA-256 and size
+that the signed declaration carries. **Corrections that append and keep the audit trail are not built:** a repeated sync is idempotent, but a
+corrected value for the same attempt id replaces the stored one.
+
+**What the page does today.** A "Sync now" button sends the athletes that have a signed consent, in batches of 50, to `POST /v1/sync` with a key
+typed into the app and, if the media option is ticked, uploads each video and the photo once. There is no retry or backoff; a failure shows a
+message and the assessor presses the button again. Wiring the queue, the uploader and the signed declaration into the page is the next step.
+
+**Production architecture (planned beyond the compose stack).** The service keeps no state of its own: all state is in PostgreSQL and the media
+volume. To scale, run more replicas of the container behind a load balancer that terminates TLS; put PgBouncer in front of PostgreSQL (each
+container runs two workers, each with a connection pool of 10 plus 20 overflow); keep media in object storage instead of a volume; and give each
+data zone its own schema and database role. The targets are **10,000 or more concurrent sessions and a response under 500 ms. Neither is
+measured.** The only load runs so far were on SQLite, which allows one writer at a time and is only a floor. The procedure for PostgreSQL (500
+athletes in batches, 50 concurrent phones) and an empty table for its results are in [`../backend/LOAD_TEST.md`](../backend/LOAD_TEST.md); the
+load-test script exits non-zero when the sync p95 is over a budget (500 ms by default) or more than 0.1 percent of requests fail. A claim about
+10,000 sessions would need a run with that many phones, and none is planned beyond this design.
 
 ## 8. Security and privacy decisions
-Least privilege (camera and internet only), no cleartext, no backup, no video to any commercial cloud, the release-hygiene checks. *(text exists; 9 Dec)*
+
+- **Least privilege.** The Android app asks for the camera, the internet and the optional fine location only; backup and cleartext traffic are
+  off. `npm run hygiene` fails the build if the manifest asks for more, if a secret or key store is tracked, or if shipped web code makes a
+  remote request.
+- **No video to any commercial cloud.** Inference is on the phone. No video leaves it unless the assessor ticks the upload option, which is off by
+  default, and then it goes to the programme's own server. The consent wording says videos stay on the phone.
+- **Consent.** No consent, no assessment; under 18 needs a parent or guardian as the signer; the server refuses an athlete without a complete
+  consent. The location and parental-height items are separate and optional.
+- **Keys and credentials.** Shared scoped keys (`device`, `export`, `admin`) and per-device tokens bound to one device, stored only as a SHA-256 and
+  revocable. The server refuses to serve sync until keys and the pseudonym secret are set. The pseudonym secret is separate from the database and
+  must not change once data exists. No secret is baked into the container image, and compose has no default for any of them.
+- **Two zones.** The export scope reads only de-identified data; identity needs the admin scope; withdrawal erases everywhere.
+- **Container.** The image runs as a non-root user, has a health check, and keeps media in a volume (checked as files, not yet run).
+- **What is not done.** Encryption of data on the phone (the sealing is not wired); TLS termination and rate limiting in the stack (to be done at
+  the proxy); a retention period (SAI's to set; the default keeps data until purged); a data-protection impact assessment and a breach procedure
+  (the programme's); certificate pinning. The threat model, with what is and is not defended, is in [LLD.md](LLD.md) section J, and the data
+  inventory is in [DATA_PROTECTION.md](DATA_PROTECTION.md).
 
 ## 9. Quality: testing and validation
-Unit, property, synthetic, end-to-end and device tests; coverage gates; the validation study and where its results are. *(9 Dec; numbers 12 Dec)*
+
+**Automated tests.** `npm run verify` runs all of them and must be green before any commit: lint; type-checking of the JavaScript (`tsc` over
+JSDoc types) and of the Python (`mypy --strict`); the unit and property tests of the measurement, protocol, integrity, storage and sync modules
+(Vitest, synthetic data only, with a coverage gate); the release-hygiene checks; the requirements-matrix check (a row is "Done" only if every test it
+names exists and passes, or a manual check is recorded under `docs/test-evidence/`); and the backend tests (pytest, coverage gate 90 percent):
+the API, declaration verification, the resumable upload, the migrations, the generated OpenAPI contract, the deployment files, the ER diagram
+against the models, and the load-test reporting. End-to-end browser tests (`npm run e2e`) drive the real page with injected landmarks. No test uses
+a video or photo of a person; real footage is analysed only by local scripts that print numbers.
+
+**Device tests.** Smoke tests over adb on a test phone (`tools/adb/smoke.sh`, `tools/adb/webview_smoke.mjs`). The Keystore signing check described
+in [BRIDGE_SIGNING.md](BRIDGE_SIGNING.md) is **planned**: the native side is new and has not been run on a phone.
+
+**Validation, and where its results are.** The validation plan ([VALIDATION.md](VALIDATION.md)) calls for at least 50 subjects, reference
+measurements taken at the same time (a stadiometer or tape, gates or a stopwatch, a second counter for sit-ups), a device matrix, four conditions,
+and a report of the per-test mean error, standard deviation, minimum, maximum and n, with three failure cases and an honest assessment. **No
+validation result exists yet.** The accuracy targets in `src/protocol/targets.js` are production goals, not results. When the pilot and the device
+runs are done, their numbers go into the validation report, and no figure is quoted anywhere else before then.
 
 ## 10. Known limits and risks
-Taken from Known_Issues.md. *(continuous; final 15 Dec)*
+
+Taken from [Known_Issues.md](Known_Issues.md) and the requirements matrix.
+
+- **Not validated on real athletes.** The torso finish of the 30 m run and the shuttle has not been compared with a stopwatch or gates (KI-002);
+  the video-quality thresholds are not checked on real phones (KI-003); every threshold is an engineering value ([TUNABLES.md](TUNABLES.md)), not
+  a validated one.
+- **The video methods assume one athlete in view and a clear scene.** A phone held in the hand is allowed and its movement is measured and removed,
+  and the result is amber; only a shift is seen, not a turn or a zoom (KI-004). Two runners cannot be told apart by the motion methods. There is
+  no brightness check: a dark or over-exposed video is caught only indirectly (no person found, no start found).
+- **The shuttle result is always amber**: a hand touching the line cannot be seen from video. Leg times can be off by up to 0.13 s when the legs
+  are very unequal (KI-001).
+- **Hindi text is not checked by a native speaker** (KI-005). The stored method text is in the language of the screen it was made on (KI-007), one
+  reason for the structured-results rework.
+- **Integrity gaps until the wiring is done.** The signed declaration is made on the phone but not yet sent or registered; nothing is encrypted on
+  the phone; the Keystore code has not run on a phone; the legacy media upload does not check a declaration or the token's device binding. These
+  are in [LLD.md](LLD.md) sections E and J.
+- **Sync is manual and has no retry in the page**, and corrections overwrite rather than append (FSR-4.2.5).
+- **Not measured:** the report card's 10 s budget, the 500 ms response target and the 10,000-session target.
+- **The deployment stack has never been started** (no Docker on the development machine), and `alembic upgrade head` has been run on SQLite only.
+- **The Python used for the tests is 3.10; the container uses 3.11.9.** The two have not been run together.
+- **The release APK** is to be signed with the team's release key, which is not in the repository; the native Keystore code and the location
+  prompt have not been tested on a phone.

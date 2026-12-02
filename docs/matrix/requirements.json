@@ -5389,12 +5389,15 @@
   "text": "HLD of 8 to 15 pages with the required contents",
   "secondHand": true,
   "code": [
-   "docs/HLD.md"
+   "docs/HLD.md",
+   "docs/DOCUMENT_SCHEDULE.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. docs/HLD.md is 78 lines of markdown, not 8 to 15 pages; the full contents list is unknown. Update 2 Dec: HLD skeleton with the section list and dates added; dated schedule in docs/DOCUMENT_SCHEDULE.md.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. Update 2 Dec: docs/HLD.md is filled (ten sections: purpose and sources, architecture with a diagram, offline, AI approach per test, data model and zones, integrity, sync and production, security, quality, limits; about 4,400 words) and every statement is marked built or planned; a test fails if it cites a file, function or constant that does not exist. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: the FSR's own list of required contents is unknown (second-hand), so a match cannot be claimed; no senior or CTO review yet; no validation results to quote (none exist); no measured capacity or latency (not run).",
   "see": [
    "FSR-12.1"
   ]
@@ -5406,12 +5409,18 @@
   "text": "LLD of 10 to 20 pages",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "backend/tests/test_er_diagram.py",
+   "tests/docs_lld.test.js"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "test_lld_names_every_route_of_the_api",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. docs/LLD.md is 71 lines, not 10 to 20 pages. Update 2 Dec: LLD skeleton (module map, state machines, model integration, video pipeline, integrity, sync queue, report, API and database, error cases, threat model) added with dates.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. Update 2 Dec: docs/LLD.md is rewritten (sections A to J: module map, five state diagrams as Mermaid (battery and session, capture, sit-up counting, shuttle turns, upload queue), per-test model integration, video pipeline, integrity and storage, sync queue and uploader, report generation, API and database with an ER diagram, error cases, threat model; about 9,400 words, seven diagrams), every statement marked built, planned or a gap, and the pre-modularisation text removed. Checks: the ER diagram equals backend/app/models.py, every API route is named, and every file, function and constant it cites exists in the code. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: no senior or CTO review; the requirement is second-hand; two cases (dark or bright video, a persistent log) are described as not built.",
   "see": [
    "FSR-12.2"
   ]
@@ -5423,8 +5432,8 @@
   "text": "Synced results are never overwritten (corrections append and keep the audit trail)",
   "secondHand": true,
   "code": [
-   "backend/app/main.py:103",
-   "backend/app/main.py:88"
+   "backend/app/main.py",
+   "docs/LLD.md"
   ],
   "tests": [
    "test_sync_is_idempotent",
@@ -5432,7 +5441,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept. Update 2 Dec: LLD section F and J say so plainly (planned, not met); an old batch replayed with the same attempt ids rewrites those attempts."
  },
  {
   "id": "FSR-4.2.8",
@@ -5443,10 +5452,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "has a row for"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. The page handles several of these cases (out of frame, wrong person, camera permission) and the LLD names some; storage-full and crash recovery are not handled or fully listed."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. LLD section I has a row for each case (crash, storage full before and during, camera and location permission denied, athlete leaving the frame, dark or bright video, more than one person, low frame rate, moved camera, phone rotated, failed signature, failed sync, altered stored file and others) with how it is detected, what the assessor sees, what is logged and its status; a test fails if a case has no row. The row is about the document: the document says plainly that dark or bright video has no detector, that the log is in memory only, that localStorage-full is a gap, and that nothing on the phone detects an altered stored file."
  },
  {
   "id": "FSR-4.2.API",
@@ -5455,12 +5466,16 @@
   "text": "LLD describes the API",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:59"
+   "docs/LLD.md",
+   "backend/app/main.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "test_lld_names_every_route_of_the_api"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has a backend section; the API detail is in openapi.json; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a route of the real API is not named in it. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as gaps: the legacy POST /v1/media checks no declaration and no device binding.",
   "see": [
    "FSR-4.2"
   ]
@@ -5472,12 +5487,16 @@
   "text": "LLD contains an ER diagram",
   "secondHand": true,
   "code": [
-   "backend/schema.sql"
+   "docs/LLD.md",
+   "backend/app/models.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "test_er_diagram_matches_the_models"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No ER diagram in the LLD (backend/schema.sql exists); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H has a Mermaid erDiagram of all twelve tables (identified and de-identified zones) with keys, nullability, foreign keys and cascades; a pytest compares it with the SQLAlchemy models, so it cannot drift. Two links that are values, not foreign keys, are stated in the text.",
   "see": [
    "FSR-4.2"
   ]
@@ -5489,12 +5508,14 @@
   "text": "LLD describes the per-test model integration",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:24"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has per-test sections; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section C has a table of the ten tests (input, where the logic is, output and units, confidence rules) and the shared analyser and phone-limit rules; every function and constant it cites is checked to exist. Partly, not Done: the pose evaluators and the ball analyser are still inside index.html and are cited by name only; thresholds are engineering values, none validated; the table has not been reviewed against the FSR.",
   "see": [
    "FSR-4.2"
   ]
@@ -5506,12 +5527,14 @@
   "text": "LLD describes report generation",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:55"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. A Report and PDF section exists; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section G describes the card, the shuttle legs, the PDF through the print service, the pilot CSV and the consent page, from the code. Partly: the 10 s budget is not measured (see CN-6.1.RC-1, U-RPT.2), and the card text is being reworked with the structured results, so the section describes layout and flow, not wording.",
   "see": [
    "FSR-4.2"
   ]
@@ -5528,7 +5551,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No state-machine diagrams in the LLD; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B has Mermaid state diagrams for the battery and session, one generic capture machine used by every camera test (with each test's stop conditions in text), sit-up counting (from situpCounter.js), shuttle turns (from shuttleAnalyze) and the upload queue. Partly, not Done: there is no separate diagram for each of the ten tests, only the generic capture machine and the per-test stop rules in text, and the diagrams are checked by reading, not by a test.",
   "see": [
    "FSR-4.2"
   ]
@@ -5540,12 +5563,15 @@
   "text": "LLD describes the sync queue",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "ios/iphone-pwa/src/sync/queue.js"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No sync queue exists to describe (see CN-6.4.2); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B5 and F describe the queue (states, backoff, Retry-After, reconnection, the C42 upload set, the resumable chunked upload with a sequence diagram, delete only on confirmation). Partly: the page does not use the queue or the uploader yet (it has its own manual sender), and corrections that append are not built (FSR-4.2.5); the LLD says both plainly.",
   "see": [
    "FSR-4.2"
   ]
@@ -5559,10 +5585,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. Capture is described only in passing; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section D describes the camera request, the 1280 by 720 and 27 fps rule, room to store, the declaration, limits and countdown, recording, the journalled IndexedDB storage with quota handling and recovery, SHA-256 in pieces, and the delete-after-confirmation rule (planned: the page does not delete after a sync). Partly: no run on a phone of the kill-and-recover path; thresholds not checked on real phones (KI-003).",
   "see": [
    "FSR-4.2"
   ]
@@ -5920,10 +5948,12 @@
   "code": [
    "docs/HLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is 78 lines of markdown, not the required size."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is now a filled document of about 4,400 words (see FSR-4.1). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.2",
@@ -5934,10 +5964,13 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is 71 lines, not the required size and without the ER diagram and state machines."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is now about 9,400 words with an ER diagram and the state machines (see FSR-4.2). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.3",
@@ -8743,13 +8776,15 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
    "backend/README.md",
-   "backend/app/db.py"
+   "backend/app/db.py",
+   "docs/HLD.md"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Pool settings, stateless design and a load-test script exist; the only run was on SQLite and nothing documents capacity for 10,000 sessions."
+  "evidence": "The design for scale is written (HLD section 7: stateless API, pool of 10 plus 20 overflow per worker, replicas behind a load balancer, PgBouncer, object storage, a database role per zone) and marked planned; the load test and its procedure exist (backend/LOAD_TEST.md, with an empty results table). Nothing has been run on PostgreSQL and fifty concurrent phones is far below 10,000 sessions, so no capacity is claimed."
  },
  {
   "id": "U-SYNC.11",
@@ -8758,12 +8793,18 @@
   "text": "API response under 500 ms.",
   "secondHand": false,
   "code": [
-   "backend/scripts/load_test.py"
+   "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_load_test.py"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_p95_equal_to_the_budget_passes_and_over_it_fails",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server",
+   "test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The script reports p50 and p95 batch latency, but no run is recorded and no test asserts a budget.",
+  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate is over 0.1 percent; pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
   "see": [
    "U-ANS.32"
   ]
@@ -8794,12 +8835,17 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
-   "backend/docker-compose.yml"
+   "backend/docker-compose.yml",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_compose_follows_the_rules",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Script and a PostgreSQL compose stack exist; no run on PostgreSQL is recorded (docs/VALIDATION.md: 'the only run so far was on SQLite').",
+  "evidence": "The PostgreSQL stack (db, a migrate step, api) and the commands to run the load test against it (500 athletes in batches, 50 concurrent phones, what to record, an empty results table) are written, and the compose file is checked statically. Docker and PostgreSQL are not installed on the development machine, so the stack has never been started and no run exists. Done needs a recorded run on a machine with Docker.",
   "see": [
    "S-TEST.13",
    "U-ANS.32"
@@ -8864,12 +8910,19 @@
   "code": [
    "backend/Dockerfile",
    "backend/docker-compose.yml",
-   "backend/README.md"
+   "backend/.dockerignore",
+   "backend/README.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_dockerfile_follows_the_rules",
+   "test_compose_follows_the_rules",
+   "test_compose_secrets_have_no_default_and_the_variables_are_required",
+   "test_service_creates_tables_on_sqlite_only"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Image runs as an unprivileged user with a health check; compose adds PostgreSQL; there is no record that the image was built and run, and no TLS or production deployment steps.",
+  "evidence": "Dockerfile reviewed and fixed (base image pinned to python:3.11.9-slim-bookworm, numeric non-root user, HEALTHCHECK with a start period, VOLUME for media, no secret in the image, .dockerignore keeps keys and data out); compose now has PostgreSQL 16.4 pinned, healthchecks, a migrate step that runs alembic upgrade head before the api, volumes for the database and media, and no secret with a default. A bug was fixed: the service created tables on PostgreSQL itself, which would make a later alembic upgrade fail; it now creates tables on SQLite only. pytest parses the files and asserts these rules. Still missing: the image was never built and the stack never started (no Docker here); no TLS or production deployment steps beyond the README.",
   "see": [
    "U-ANS.33"
   ]
