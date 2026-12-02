@@ -30,6 +30,7 @@ compliance/consent_raw/
 # --- Python ---
 # No trailing slash on the three worktree links below: a pattern ending in / matches a directory only, not a symlink to one.
 .venv
+# Backend test environment (npm run backend:setup); no trailing slash, so the worktree symlink is ignored too
 /backend/.venv
 __pycache__/
 *.pyc
@@ -82,7 +83,6 @@ ios/webapp/Info.plist
 node_modules
 coverage/
 
-# Backend test environment (npm run backend:setup)
 
 # Environment files may hold secrets
 .env

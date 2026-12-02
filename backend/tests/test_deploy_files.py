@@ -303,3 +303,21 @@ def test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there(
     assert bad.status_code == 503 and "alembic upgrade head" in bad.json()["detail"]
     with db.open() as s:                      # the select(1) alone would have said "up"
         assert s.execute(select(1)).scalar() == 1
+
+
+def test_healthz_503_is_declared_in_the_contract_and_documented_as_a_readiness_check(make_client: Any) -> None:
+    spec = make_client().get("/openapi.json").json()
+    resp = spec["paths"]["/healthz"]["get"]["responses"]
+    assert "200" in resp and "503" in resp and "alembic upgrade head" in resp["503"]["description"]
+    assert "readiness" in spec["paths"]["/healthz"]["get"]["summary"].lower()
+    for doc in (BACKEND / "README.md", BACKEND / "LOAD_TEST.md", BACKEND.parent / "docs" / "LLD.md"):
+        text = doc.read_text()
+        assert "readiness" in text and "/v1/config" in text, f"{doc.name} must say /healthz is a readiness check and name the liveness alternative"
+    assert "not a version check" in (BACKEND / "app" / "main.py").read_text()
+
+
+def test_load_test_runbook_matches_the_loopback_binding() -> None:
+    text = (BACKEND / "LOAD_TEST.md").read_text()
+    assert "ssh -L 8000:127.0.0.1:8000" in text and "same machine" in text
+    assert "second** machine on the same network" not in text
+    assert "(`pip install -r requirements-dev.txt`, run from `backend/`)" in text

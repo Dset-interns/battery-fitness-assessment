@@ -12,8 +12,11 @@ answered by this run: see "What this run does not show".)
 ## What you need
 
 - A machine with Docker Engine and Docker Compose v2 (`docker compose version`), 4 or more CPU cores and 8 GB or more of memory. Write the exact machine down.
-- Python 3.10 or newer with `httpx` (`pip install -r requirements-dev.txt (from `backend/`)`). Run the load generator from a **second** machine on the same network if you
-  can: on the same machine it competes with the database for CPU, and the result says so (record where it ran).
+- Python 3.10 or newer with `httpx` (`pip install -r requirements-dev.txt`, run from `backend/`).
+- Where the load generator runs. The compose file publishes the API on `127.0.0.1:8000` only (the service speaks plain HTTP, so it must not be reachable from the
+  network without a TLS proxy). So either run the generator **on the same machine** (the default: it then competes with the database for CPU, which the result
+  must say), or from another machine through an SSH tunnel, `ssh -L 8000:127.0.0.1:8000 <host>`, and keep `URL=http://localhost:8000`. Do not change the binding to make
+  a second machine work; if you must, use a compose override that binds the port on purpose behind a TLS proxy. Write which of the three you used in the "Generator machine" column.
 - Ports: 8000 (API) free. The database port is not published.
 
 ## 1. Start the stack
@@ -26,13 +29,14 @@ export BFA_PSEUDONYM_SECRET=$(openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-Compose has no default for any of these: it refuses to start when one is missing. Check, in this order:
+Compose has no default for any of these: it refuses to start when one is missing. Check, in this order. `/healthz` is a **readiness** check (it answers 503 until the database has its schema), not a liveness probe: an orchestrator that restarts a container on a failed `/healthz` would restart the API in a loop while a migration is pending. Use `GET /v1/config` for liveness.
 
 ```bash
 docker compose ps                              # db: healthy, migrate: exited (0), api: healthy
 docker compose logs migrate                    # the log of `alembic upgrade head`; it must end without an error
 docker compose exec api alembic current        # expected: 0001 (head)
-curl -s http://localhost:8000/healthz          # {"status":"ok", ... "database":"up"}
+curl -s http://localhost:8000/healthz          # {"status":"ok", ... "database":"up"}; HTTP 503 "The database has no schema: run `alembic upgrade head`" if the migration did not run
+curl -s http://localhost:8000/v1/config        # the liveness check: answers without touching the database
 docker compose exec db psql -U bfa -d bfa -c '\dt'      # twelve tables plus alembic_version
 ```
 

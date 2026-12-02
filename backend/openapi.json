@@ -507,7 +507,7 @@
         "tags": [
           "ops"
         ],
-        "summary": "Liveness and database check",
+        "summary": "Readiness check: the database answers and has its schema",
         "operationId": "healthz_healthz_get",
         "responses": {
           "200": {
@@ -519,6 +519,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The database is unreachable or has no schema: run `alembic upgrade head`. This is a readiness check, not a liveness probe: use GET /v1/config, which does not touch the database, to ask whether the process is alive."
           }
         },
         "security": []

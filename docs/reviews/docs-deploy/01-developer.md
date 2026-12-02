@@ -128,3 +128,15 @@ I did not touch `ios/iphone-pwa/sw.js` (the orchestrator resolves it at rebase),
 ## Not verifiable here (unchanged)
 
 No Docker or PostgreSQL: the image and the stack were never built or started, and no PostgreSQL latency figure exists. The `/healthz` schema check was tested on SQLite only. The Sit & Reach, Height, Broad jump and Vertical jump statements were read from the code; none was run on a phone.
+
+## Round 2, last items (m11, m12, n6 to n8)
+
+| Item | What I did |
+|---|---|
+| **m11** | `backend/LOAD_TEST.md`: the API is published on `127.0.0.1` only, so the runbook now says to run the generator on the same machine (the result must say it competes for CPU) or from another machine through `ssh -L 8000:127.0.0.1:8000 <host>`; not to change the binding, and to record which in the "Generator machine" column. The broken nested backticks are fixed (`` (`pip install -r requirements-dev.txt`, run from `backend/`) ``). Test first: `test_load_test_runbook_matches_the_loopback_binding`. |
+| **m12** | Test first: `test_healthz_503_is_declared_in_the_contract_and_documented_as_a_readiness_check`. The route now declares `responses={503: ...}` and its summary is "Readiness check: ..."; `openapi.json` and `docs/API_Spec.yaml` regenerated with `export_contract.py` (the `--check` stays green). The LLD section H table, `backend/README.md` and the runbook say `/healthz` is a **readiness** check (503 until the schema exists, so a liveness probe on it would restart the API in a loop while a migration is pending) and that `/v1/config`, which does not touch the database, is the liveness check; the runbook shows the expected 503 text. The Dockerfile `HEALTHCHECK` still uses `/healthz`: it marks the container unhealthy and does not restart it. |
+| n6 | LLD Vertical jump row: a recording with no shoulder reading at all is not held against the athlete (`sideOnShare`). |
+| n7 | Comment in `healthz`: a missing schema, not a version check (comparing `alembic_version` with the head revision is a later task); a test asserts the comment stays. |
+| n8 | `.gitignore`: the orphan comment is removed and `/backend/.venv` sits under the right one. |
+
+`sw.js` and the Known_Issues numbering are untouched. Not run here: PostgreSQL (the 503 path was tested on SQLite only).

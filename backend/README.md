@@ -48,7 +48,7 @@ Authenticate with `X-API-Key`. A key has one scope: `device` (the app), `export`
 | `GET /v1/athletes/{uid}` | admin | Identity, consent history and media of one athlete. |
 | `DELETE /v1/athletes/{uid}` | admin | Withdrawal of consent: erases the identified record, consent, attempts, media files and the de-identified subject. |
 | `POST /v1/admin/purge-expired` | admin | Deletes videos and photos past their retention date. |
-| `GET /healthz`, `GET /v1/config` | none | Liveness, and the limits the app should respect. |
+| `GET /healthz`, `GET /v1/config` | none | `/healthz` is a **readiness** check: 200 when the database answers and has its schema, 503 (`alembic upgrade head` not run, or the database down) otherwise; it checks that the `devices` table exists, not the schema version. For **liveness** use `/v1/config`, which does not touch the database. The Dockerfile's `HEALTHCHECK` uses `/healthz` (it marks the container unhealthy, it does not restart it). `/v1/config` also gives the limits the app should respect. |
 
 The best result per test follows the handbook: the highest value for jumps, throws and sit-ups, the lowest time for the
 30 m run, shuttle and endurance, and the latest valid reading for height. It is computed on the server from the attempts.
