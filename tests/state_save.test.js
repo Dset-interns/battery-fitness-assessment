@@ -284,9 +284,9 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     await load(s, { VDB: journalStore() });
     const rows = () => resultRows({ athletes: ctx.state.athletes, results: ctx.state.results, cellKey: (/** @type {any} */ a, /** @type {any} */ k) => `${a}:${k}`, testKeys: ["height", "sit_ups"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b" });
     const before = rows().length;
-    await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22, unit: "reps", confidence: "GREEN", reasons: [], method: null, audit: [] })).rejects.toBeTruthy();
+    await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22.5, unit: "reps", confidence: "GREEN", reasons: [], method: null, audit: [] })).rejects.toBeTruthy();
     expect(rows()).toHaveLength(before);
-    expect(JSON.stringify(rows())).not.toContain("22");
+    expect(JSON.stringify(rows())).not.toContain("22.5");
   });
   it("M-R4-1: countAttempt says not saved, logs RESULT_NOT_SAVED, keeps the journal; with a working storage it says saved and logs nothing", async () => {
     const bad = new FakeStorage(); bad.failAll = true; const store = journalStore();
@@ -315,6 +315,48 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     await load(new FakeStorage(), { globals: { t: (/** @type {string} */ _en, /** @type {string} */ hi) => hi } });
     L.showCounted(true, false, "sit_ups");
     expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
+  });
+
+  it("M-R5-1 (second layer): finishRecording counts the attempt with `await countAttempt(...)` and takes the screen from `showCounted(notSaved, shortClip, test.key)`, and never goes to the saved screen itself", async () => {
+    const page = (await import("node:fs")).readFileSync(new URL("../ios/iphone-pwa/index.html", import.meta.url), "utf8");
+    const at = page.indexOf("async function finishRecording()");
+    const body = page.slice(at, page.indexOf('document.getElementById("btnCancelCam")', at));
+    expect(at).toBeGreaterThan(0);
+    expect(body).toContain("const notSaved = await countAttempt(recKey, key,");
+    expect(body).toContain("showCounted(notSaved, shortClip, test.key);");
+    expect(body).not.toContain('nav("saved"');
+  });
+
+  it("m-R5-1: a manual entry whose save failed is put back as it was (new key and earlier entry), is not reported as saved, and says so in both languages", async () => {
+    const s = new FakeStorage(); s.failAll = true;
+    await load(s);
+    const earlier = ctx.state.results["1:height"];
+    expect(L.storeManualEntry("1:sit_ups", { valid: true, value: 22.5 })).toBe(false);
+    expect("1:sit_ups" in ctx.state.results).toBe(false);
+    expect(L.storeManualEntry("1:height", { valid: true, value: 171 })).toBe(false);
+    expect(ctx.state.results["1:height"]).toBe(earlier);
+    expect(ctx.toasts).toHaveLength(2);
+    expect(ctx.toasts[0]).toMatch(/could not be saved on this phone/);
+    s.failAll = false;
+    expect(L.persist()).toBe(true);
+    expect(JSON.stringify(JSON.parse(s.getItem(STATE_KEY) || "{}").results)).not.toContain("22.5");
+  });
+  it("m-R5-1: a manual entry that saves is kept and the function says so; the message has Hindi", async () => {
+    const s = new FakeStorage();
+    await load(s);
+    expect(L.storeManualEntry("1:sit_ups", { valid: true, value: 22.5 })).toBe(true);
+    expect([JSON.parse(s.getItem(STATE_KEY) || "{}").results["1:sit_ups"].value, ctx.toasts]).toEqual([22.5, []]);
+    const bad = new FakeStorage(); bad.failAll = true;
+    await load(bad, { globals: { t: (/** @type {string} */ _en, /** @type {string} */ hi) => hi } });
+    L.storeManualEntry("1:sit_ups", { valid: true });
+    expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
+  });
+  it("m-R5-1: saveManual goes through storeManualEntry and writes state.results nowhere else", async () => {
+    const page = (await import("node:fs")).readFileSync(new URL("../ios/iphone-pwa/index.html", import.meta.url), "utf8");
+    const at = page.indexOf("    function saveManual() {");
+    const body = page.slice(at, page.indexOf("    // Saved result sheet", at));
+    expect(body).toContain("if (!storeManualEntry(key, entry)) return;");
+    expect(body).not.toMatch(/state\.results\[key\]\s*=/);
   });
 
   /** A recording store holding one finished video and its journal, never counted: what start-up recovery finds after a kill. */

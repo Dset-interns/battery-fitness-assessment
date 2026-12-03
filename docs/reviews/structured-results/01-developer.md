@@ -198,3 +198,29 @@ Rollback line removed; `nav("saved")` instead of `nav("cell")` in the not-saved 
 - `main-path` (6 tests): run 1 6 of 6 passed, run 2 6 of 6, run 3 6 of 6.
 - `pose-situps` (3 tests): run 1 3 of 3 passed, run 2 3 of 3, run 3 3 of 3.
 - The full set was not re-run.
+
+---
+
+# Round 6 (after 02-senior.md round 5: CHANGES REQUIRED, 1 MAJOR, 1 MINOR, 3 NIT)
+
+No band or measurement value changed. Requirement IDs: S-ERR.3, S-TEST.4, U-DP.3, CN-7.1.2 (evidence), S-ERR.2.
+
+**Verify:** `npm run verify` exit 0: Vitest 907 passed in 58 files (903 before), tsc, eslint (which covers `e2e/`), hygiene, `matrix check passed` (622 rows), backend 106 passed.
+
+## Findings
+- **M-R5-1 done: `e2e/tests/save-failed.spec.mjs` (new).** Built on the camera-sprint harness (fake 30 m clip, test keystore, synthetic only, no person). An init script makes `Storage.prototype.setItem` throw `QuotaExceededError` for keys starting `sai_ios_state_v5` while `window.__failSave` is true; the test sets it just before the click that starts the recording. Test 2 (failing storage): after the capture ends, the cell screen (no `.saved-wrap`, no "Saved" dialog), the toast "could not be saved on this phone", the stored state has no result, the journal (`j:`) and the video (`v:`, over 10 kB) are still in IndexedDB; then the flag is cleared and the page reloaded: the "unfinished recording" toast, journal closed, `recoveredRecordings` lists the video, `results` empty, the video still stored; no page errors. Test 1 (working storage, added by me): the same run shows the saved sheet, no failure message, one result, no journal. The first version of the spec had only the failing-storage test and passed 1 of 1; see the mutants.
+- **Mutants against the spec (by hand on `index.html`, each restored; `git diff` empty afterwards).** M1 `showCounted(false, shortClip, test.key)`: the failing-storage test FAILS (no "could not be saved" toast). M3 `const notSaved = countAttempt(` (no `await`): **the failing-storage test alone does NOT catch it** (a Promise is truthy, which also means "not saved", so that run behaves the same); the working-storage test FAILS (the saved sheet is not shown). That is why test 1 exists. Both mutants fail the spec as a whole, and both fail the Vitest source check too.
+- **Vitest second layer:** `tests/state_save.test.js` takes the text of `finishRecording` and asserts it contains `const notSaved = await countAttempt(recKey, key,` and `showCounted(notSaved, shortClip, test.key);` and no `nav("saved"`. A source check, so it only guards the text; the spec is the behaviour proof.
+- **m-R5-1 done (manual entry).** New top-level `storeManualEntry(key, entry)`: snapshot, assign, `persist()`; on failure it restores (new key removed, earlier entry back as the same object), shows a bilingual "This value could not be saved on this phone (storage is full). Nothing was recorded; free some space and enter it again." and returns false; `saveManual` returns without "Saved" or the screen change. The weight photo is now written to the store only after the entry is saved (before, a failed save could replace the earlier photo under the same key). Tests first (3 failed before the code): rollback of a new key and of an earlier entry, a later good save writes nothing of it, success keeps it, the Hindi message, and a source check that `saveManual` uses `storeManualEntry` and has no `state.results[key] =`. Mutants (manual rollback removed; `storeManualEntry` result unchecked) both fail. Limit: `saveManual` itself is not driven (it needs the screens and the entry form); only `storeManualEntry` is, plus the source check.
+- **KI-009** now says a manual entry follows the same rule and that the capture handler is proved by the Playwright spec.
+- **N-R5-1 done** (comment: the recovered list is extended in memory, idempotent by key, a later save writes a true statement). **N-R5-2 done** (the comment names `saveCountedResult`, `storeManualEntry`, `removeAthlete`). **N-R5-3 done** (the CSV test uses the value `22.5`, which cannot occur in a date or build text).
+- **Docs and matrix:** `docs/test-evidence/E2E-001.md` has a new section for the spec (what it proves, the mutant results including the M3 limit, what it does not cover); S-TEST.4 and S-ERR.3 evidence, tests and code updated; the `index.html` citations shifted by this round re-mapped by line text (178 moved); `npm run matrix` run, check passed.
+
+## Not covered (said plainly)
+The banner layout on a phone and a Narzo screenshot of it (a human task, still open); the Hindi text of the capture screens (covered by the state tests, not by Playwright); `saveManual` as a whole.
+
+## Playwright re-run on this code (no spec changed, skipped or loosened)
+- `save-failed` (2 tests): run 1 2 of 2 passed, run 2 2 of 2, run 3 2 of 2 (about 23 s each).
+- `main-path` (6 tests): run 1 6 of 6 passed, run 2 6 of 6, run 3 6 of 6.
+- `pose-situps` (3 tests): run 1 3 of 3 passed, run 2 3 of 3, run 3 3 of 3.
+- The full set was not re-run.

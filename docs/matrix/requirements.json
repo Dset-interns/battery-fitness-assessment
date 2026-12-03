@@ -125,7 +125,7 @@
   "text": "A demo video may be uploaded; get the consent form of every person in the demo and upload those forms to the drive too.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5494"
+   "ios/iphone-pwa/index.html:5507"
   ],
   "tests": [],
   "status": "Missing",
@@ -352,7 +352,7 @@
   "text": "No live login is required.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3712",
+   "ios/iphone-pwa/index.html:3723",
    "backend/app/security.py:1"
   ],
   "tests": [
@@ -450,9 +450,9 @@
   "text": "It is up to the assessor whether to retake an attempt; there is a separate video for each attempt.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3827",
-   "ios/iphone-pwa/index.html:5175",
-   "ios/iphone-pwa/index.html:5158"
+   "ios/iphone-pwa/index.html:3840",
+   "ios/iphone-pwa/index.html:5188",
+   "ios/iphone-pwa/index.html:5171"
   ],
   "tests": [],
   "status": "Partly",
@@ -509,8 +509,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3753",
-   "ios/iphone-pwa/index.html:5597"
+   "ios/iphone-pwa/index.html:3766",
+   "ios/iphone-pwa/index.html:5610"
   ],
   "tests": [],
   "status": "Partly",
@@ -529,8 +529,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:589",
-   "ios/iphone-pwa/index.html:5278",
-   "ios/iphone-pwa/index.html:5189",
+   "ios/iphone-pwa/index.html:5291",
+   "ios/iphone-pwa/index.html:5202",
    "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
@@ -558,7 +558,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3753"
+   "ios/iphone-pwa/index.html:3766"
   ],
   "tests": [],
   "status": "Partly",
@@ -597,8 +597,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:33",
-   "ios/iphone-pwa/index.html:3718",
-   "ios/iphone-pwa/index.html:3728"
+   "ios/iphone-pwa/index.html:3729",
+   "ios/iphone-pwa/index.html:3741"
   ],
   "tests": [
    "CONCEPT_NOTE_V3: age at registration decides, and age 12 follows the 12+ rules (C30)",
@@ -696,8 +696,8 @@
   "text": "Data-protection deliverable: yes; all signatures are mandatory (eSign or digital signing allowed).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5461",
-   "ios/iphone-pwa/index.html:5490",
+   "ios/iphone-pwa/index.html:5474",
+   "ios/iphone-pwa/index.html:5503",
    "docs/DATA_PROTECTION.md"
   ],
   "tests": [
@@ -721,7 +721,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3205",
-   "ios/iphone-pwa/index.html:5554",
+   "ios/iphone-pwa/index.html:5567",
    "backend/app/config.py:31",
    "backend/app/main.py:213"
   ],
@@ -765,7 +765,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5160"
+   "ios/iphone-pwa/index.html:5173"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -789,7 +789,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3858"
+   "ios/iphone-pwa/index.html:3871"
   ],
   "tests": [],
   "status": "Partly",
@@ -845,7 +845,7 @@
   "code": [
    "ios/iphone-pwa/index.html:3175",
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3856"
+   "ios/iphone-pwa/index.html:3869"
   ],
   "tests": [],
   "status": "Partly",
@@ -863,9 +863,9 @@
   "text": "The athlete-and-coach authenticity declaration is an in-app feature attached to each video: yes.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4214",
-   "ios/iphone-pwa/index.html:4242",
-   "ios/iphone-pwa/index.html:5223"
+   "ios/iphone-pwa/index.html:4227",
+   "ios/iphone-pwa/index.html:4255",
+   "ios/iphone-pwa/index.html:5236"
   ],
   "tests": [],
   "status": "Partly",
@@ -882,8 +882,8 @@
   "text": "BMI uses the universal scale; the final report can show the BMI scale along with the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5286",
-   "ios/iphone-pwa/index.html:5293"
+   "ios/iphone-pwa/index.html:5299",
+   "ios/iphone-pwa/index.html:5306"
   ],
   "tests": [],
   "status": "Partly",
@@ -971,7 +971,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3856"
+   "ios/iphone-pwa/index.html:3869"
   ],
   "tests": [],
   "status": "N/A",
@@ -1033,8 +1033,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3753",
-   "ios/iphone-pwa/index.html:5597"
+   "ios/iphone-pwa/index.html:3766",
+   "ios/iphone-pwa/index.html:5610"
   ],
   "tests": [],
   "status": "Partly",
@@ -1502,8 +1502,8 @@
   "text": "The weight is recorded from the display panel of the weighing machine.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3856",
-   "ios/iphone-pwa/index.html:3871"
+   "ios/iphone-pwa/index.html:3869",
+   "ios/iphone-pwa/index.html:3884"
   ],
   "tests": [],
   "status": "Partly",
@@ -1517,7 +1517,7 @@
   "text": "The weight is rounded to the nearest kilogram.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3862",
+   "ios/iphone-pwa/index.html:3875",
    "ios/iphone-pwa/index.html:3578"
   ],
   "tests": [
@@ -1772,7 +1772,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -1790,7 +1790,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
@@ -1986,7 +1986,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -2004,7 +2004,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
@@ -2101,7 +2101,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -2118,8 +2118,8 @@
   "text": "All three attempts are measured and recorded.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5192",
-   "ios/iphone-pwa/index.html:5198"
+   "ios/iphone-pwa/index.html:5205",
+   "ios/iphone-pwa/index.html:5211"
   ],
   "tests": [],
   "status": "Partly",
@@ -2150,7 +2150,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
@@ -2252,7 +2252,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -2269,7 +2269,7 @@
   "text": "A third attempt is granted in cases of valid reasons such as faults or interruptions.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3827"
+   "ios/iphone-pwa/index.html:3840"
   ],
   "tests": [],
   "status": "Partly",
@@ -2287,7 +2287,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
@@ -2418,7 +2418,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -2476,7 +2476,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "timed runs: the lowest time (30 m: best of two)",
@@ -2630,7 +2630,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -2785,7 +2785,7 @@
   "text": "The timer gives the signal 'ready-go'; the sit-up performance starts on 'go' and the watch starts with 'go'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5002",
+   "ios/iphone-pwa/index.html:5015",
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
    "ios/iphone-pwa/src/core/cues.js"
   ],
@@ -2810,7 +2810,7 @@
   "text": "Performance is stopped on the word 'stop'; the watch stops with 'stop'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4917",
+   "ios/iphone-pwa/index.html:4930",
    "ios/iphone-pwa/src/measure/situpCounter.js:142",
    "ios/iphone-pwa/src/core/cues.js"
   ],
@@ -2859,7 +2859,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -3058,7 +3058,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3729"
+   "ios/iphone-pwa/index.html:3742"
   ],
   "tests": [
    "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
@@ -3114,9 +3114,9 @@
   "text": "In addition to the 10 tests the heights of the child's biological mother and father are recorded in centimetres, where available.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3739",
-   "ios/iphone-pwa/index.html:3740",
-   "ios/iphone-pwa/index.html:5587",
+   "ios/iphone-pwa/index.html:3752",
+   "ios/iphone-pwa/index.html:3753",
+   "ios/iphone-pwa/index.html:5600",
    "backend/app/schemas.py:42"
   ],
   "tests": [],
@@ -3131,8 +3131,8 @@
   "text": "Collected in accordance with the programme's approved consent and data-protection procedures.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5458",
-   "ios/iphone-pwa/index.html:5618",
+   "ios/iphone-pwa/index.html:5471",
+   "ios/iphone-pwa/index.html:5631",
    "backend/app/deid.py:68"
   ],
   "tests": [],
@@ -3147,7 +3147,7 @@
   "text": "The mother's and father's heights are recorded separately, and each is marked measured or self-reported.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3740",
+   "ios/iphone-pwa/index.html:3753",
    "ios/iphone-pwa/index.html:3159",
    "backend/app/schemas.py:43"
   ],
@@ -3175,8 +3175,8 @@
   "text": "Such an estimate is indicative only and is not a direct measurement of current height or a stand-alone selection criterion.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3741",
-   "ios/iphone-pwa/index.html:5458"
+   "ios/iphone-pwa/index.html:3754",
+   "ios/iphone-pwa/index.html:5471"
   ],
   "tests": [],
   "status": "Partly",
@@ -3417,7 +3417,7 @@
   "text": "Weight target: correct entry, with OCR assist (no numeric tolerance)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3864",
+   "ios/iphone-pwa/index.html:3877",
    "ios/iphone-pwa/index.html:1231"
   ],
   "tests": [],
@@ -3571,7 +3571,7 @@
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:73",
    "ios/iphone-pwa/index.html:3009",
-   "ios/iphone-pwa/index.html:5274"
+   "ios/iphone-pwa/index.html:5287"
   ],
   "tests": [
    "CONCEPT_NOTE_V3: age at registration decides, and age 12 follows the 12+ rules (C30)",
@@ -3628,7 +3628,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/index.html:2368",
-   "ios/iphone-pwa/index.html:5334"
+   "ios/iphone-pwa/index.html:5347"
   ],
   "tests": [],
   "status": "Partly",
@@ -3686,7 +3686,7 @@
   "text": "Weight: typed by the assessor, optional OCR of the scale display, one photo of the display",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3864",
+   "ios/iphone-pwa/index.html:3877",
    "ios/iphone-pwa/index.html:1231",
    "ios/iphone-pwa/index.html:3589"
   ],
@@ -3707,7 +3707,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/index.html:3056",
-   "ios/iphone-pwa/index.html:3786"
+   "ios/iphone-pwa/index.html:3799"
   ],
   "tests": [],
   "status": "Partly",
@@ -3800,7 +3800,7 @@
   "text": "Report card is made on the device within 10 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5415"
+   "ios/iphone-pwa/index.html:5428"
   ],
   "tests": [],
   "status": "Partly",
@@ -3828,8 +3828,8 @@
   "text": "Report card is in Hindi and English",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5425",
-   "ios/iphone-pwa/index.html:5524"
+   "ios/iphone-pwa/index.html:5438",
+   "ios/iphone-pwa/index.html:5537"
   ],
   "tests": [
    "amber reasons and the method: English, then Hindi, then English again, from the same record",
@@ -3846,7 +3846,7 @@
   "text": "Report card shows raw scores for all 10 tests",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5389"
+   "ios/iphone-pwa/index.html:5402"
   ],
   "tests": [],
   "status": "Partly",
@@ -3860,7 +3860,7 @@
   "text": "Percentiles on the report card only if labelled 'illustrative'",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5412"
+   "ios/iphone-pwa/index.html:5425"
   ],
   "tests": [],
   "status": "Partly",
@@ -3892,7 +3892,7 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5523"
+   "ios/iphone-pwa/index.html:5536"
   ],
   "tests": [],
   "status": "Partly",
@@ -3976,7 +3976,7 @@
   "text": "One video per test per athlete, retakes allowed",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5206"
+   "ios/iphone-pwa/index.html:5219"
   ],
   "tests": [],
   "status": "Partly",
@@ -4058,7 +4058,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5160"
+   "ios/iphone-pwa/index.html:5173"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -4214,7 +4214,7 @@
   "text": "Oversized clips are compressed; size never rejects a clip (ruling C37)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5197"
+   "ios/iphone-pwa/index.html:5210"
   ],
   "tests": [
    "size is advisory: oversize and undersize are reported but nothing rejects"
@@ -4231,7 +4231,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5160"
+   "ios/iphone-pwa/index.html:5173"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -4250,7 +4250,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5189"
+   "ios/iphone-pwa/index.html:5202"
   ],
   "tests": [
    "caps a green result from a short clip at amber",
@@ -4508,8 +4508,8 @@
   "text": "Automatic metadata on each video: test name, athlete ID, timestamp, GPS",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5235",
-   "ios/iphone-pwa/index.html:5206"
+   "ios/iphone-pwa/index.html:5248",
+   "ios/iphone-pwa/index.html:5219"
   ],
   "tests": [],
   "status": "Partly",
@@ -4557,8 +4557,8 @@
   "text": "A digitally signed authenticity declaration by the athlete and the coach on each video (ruling C43)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4266",
-   "ios/iphone-pwa/index.html:4289"
+   "ios/iphone-pwa/index.html:4279",
+   "ios/iphone-pwa/index.html:4302"
   ],
   "tests": [],
   "status": "Partly",
@@ -4608,7 +4608,7 @@
   "text": "Option to delete local videos after sync",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5619"
+   "ios/iphone-pwa/index.html:5632"
   ],
   "tests": [],
   "status": "Partly",
@@ -4773,7 +4773,7 @@
   "text": "Integration design for APAAR, Aadhaar e-KYC, NSRS and the Khelo India Portal (design level)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3769",
+   "ios/iphone-pwa/index.html:3782",
    "docs/HLD.md"
   ],
   "tests": [],
@@ -4788,7 +4788,7 @@
   "text": "Registration of athletes works offline",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3762"
+   "ios/iphone-pwa/index.html:3775"
   ],
   "tests": [],
   "status": "Partly",
@@ -4802,7 +4802,7 @@
   "text": "The assessor chooses the sequencing at the start of a session",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3786"
+   "ios/iphone-pwa/index.html:3799"
   ],
   "tests": [],
   "status": "Partly",
@@ -4873,8 +4873,8 @@
   "text": "Written parental consent before recording anyone under 18 (DPDP Act 2023); informed consent for adults",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5509",
-   "ios/iphone-pwa/index.html:5511"
+   "ios/iphone-pwa/index.html:5522",
+   "ios/iphone-pwa/index.html:5524"
   ],
   "tests": [
    "test_minor_needs_a_guardian",
@@ -4919,7 +4919,7 @@
   "secondHand": true,
   "code": [
    "app/webapp/build.gradle.kts:62",
-   "ios/iphone-pwa/index.html:4718"
+   "ios/iphone-pwa/index.html:4731"
   ],
   "tests": [],
   "status": "Partly",
@@ -5022,8 +5022,8 @@
   "text": "Consent gate: informed consent for adults and written consent of a parent or guardian under 18 before recording",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5509",
-   "ios/iphone-pwa/index.html:3797"
+   "ios/iphone-pwa/index.html:5522",
+   "ios/iphone-pwa/index.html:3810"
   ],
   "tests": [
    "test_minor_needs_a_guardian",
@@ -5044,7 +5044,7 @@
   "secondHand": true,
   "code": [
    "backend/app/main.py:310",
-   "ios/iphone-pwa/index.html:5647",
+   "ios/iphone-pwa/index.html:5660",
    "ios/iphone-pwa/src/storage/stateSave.js"
   ],
   "tests": [
@@ -5131,7 +5131,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/measure/confidence.js",
-   "ios/iphone-pwa/index.html:5191",
+   "ios/iphone-pwa/index.html:5204",
    "ios/iphone-pwa/index.html:757",
    "ios/iphone-pwa/src/core/reasons.js"
   ],
@@ -5328,7 +5328,7 @@
   "text": "Two test accounts if login is required",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3738"
+   "ios/iphone-pwa/index.html:3751"
   ],
   "tests": [],
   "status": "Missing",
@@ -5362,7 +5362,7 @@
   "text": "An About screen shows the version, the build date and the team name 'DSeT Consulting (AthleteIQ)'",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5419",
+   "ios/iphone-pwa/index.html:5432",
    "ios/iphone-pwa/src/about/about.js"
   ],
   "tests": [
@@ -6299,8 +6299,8 @@
   "text": "The app shows what the AI detected (pose or marks drawn over the video).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4714",
-   "ios/iphone-pwa/index.html:4738"
+   "ios/iphone-pwa/index.html:4727",
+   "ios/iphone-pwa/index.html:4751"
   ],
   "tests": [],
   "status": "Partly",
@@ -6407,7 +6407,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3079",
-   "ios/iphone-pwa/index.html:5183"
+   "ios/iphone-pwa/index.html:5196"
   ],
   "tests": [],
   "status": "Partly",
@@ -6421,8 +6421,8 @@
   "text": "BMI is derived from height and weight, using age and gender (universal scale, C44).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5286",
-   "ios/iphone-pwa/index.html:5293"
+   "ios/iphone-pwa/index.html:5299",
+   "ios/iphone-pwa/index.html:5306"
   ],
   "tests": [],
   "status": "Partly",
@@ -6436,7 +6436,7 @@
   "text": "Weight is typed in by the assessor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3856",
+   "ios/iphone-pwa/index.html:3869",
    "ios/iphone-pwa/index.html:3573"
   ],
   "tests": [
@@ -6456,7 +6456,7 @@
   "text": "Weight can be read by optional OCR of the scale display.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3845"
+   "ios/iphone-pwa/index.html:3858"
   ],
   "tests": [],
   "status": "Missing",
@@ -6473,7 +6473,7 @@
   "text": "One photo of the scale display is stored with the weight.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3845",
+   "ios/iphone-pwa/index.html:3858",
    "ios/iphone-pwa/index.html:3556"
   ],
   "tests": [],
@@ -6510,7 +6510,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5136"
+   "ios/iphone-pwa/index.html:5149"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
@@ -6618,7 +6618,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5160"
+   "ios/iphone-pwa/index.html:5173"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -6741,7 +6741,7 @@
   "text": "Each attempt's video is kept on the device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5158",
+   "ios/iphone-pwa/index.html:5171",
    "ios/iphone-pwa/index.html:3205"
   ],
   "tests": [],
@@ -6776,7 +6776,7 @@
   "text": "GPS is a sidecar record bound to the video by its hash.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -6794,7 +6794,7 @@
   "text": "The GPS sidecar is covered by the declaration signature.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5224"
+   "ios/iphone-pwa/index.html:5237"
   ],
   "tests": [],
   "status": "Partly",
@@ -6812,7 +6812,7 @@
   "text": "When GPS is unavailable the record says 'no fix' with the reason.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -6827,7 +6827,7 @@
   "text": "The consent text names the location with its purpose and retention.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5472",
+   "ios/iphone-pwa/index.html:5485",
    "backend/app/schemas.py"
   ],
   "tests": [
@@ -6847,7 +6847,7 @@
   "text": "The declaration is signed over the SHA-256 of the video plus its metadata.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5224"
+   "ios/iphone-pwa/index.html:5237"
   ],
   "tests": [],
   "status": "Partly",
@@ -7042,8 +7042,8 @@
   "text": "Sit-ups have a visible Start button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4229",
-   "ios/iphone-pwa/index.html:5002"
+   "ios/iphone-pwa/index.html:4242",
+   "ios/iphone-pwa/index.html:5015"
   ],
   "tests": [
    "the Start button names the sit-up start in both languages"
@@ -7060,7 +7060,7 @@
   "text": "Sit-ups start with an audible 'ready, go' countdown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5002",
+   "ios/iphone-pwa/index.html:5015",
    "ios/iphone-pwa/src/core/cues.js"
   ],
   "tests": [
@@ -7080,7 +7080,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/index.html:5002"
+   "ios/iphone-pwa/index.html:5015"
   ],
   "tests": [
    "counts nothing from reps done before 'go'",
@@ -7099,7 +7099,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/index.html:4992"
+   "ios/iphone-pwa/index.html:5005"
   ],
   "tests": [
    "emits one time_up at the first frame after the window and counts nothing afterwards",
@@ -7118,7 +7118,7 @@
   "text": "An audible cue sounds at the end of the window.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4992",
+   "ios/iphone-pwa/index.html:5005",
    "ios/iphone-pwa/src/core/cues.js"
   ],
   "tests": [
@@ -7185,7 +7185,7 @@
   "text": "Sync works by the 16 Dec freeze so the demo can show reconnection (FSR 7.2).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5639",
+   "ios/iphone-pwa/index.html:5652",
    "backend/app/main.py"
   ],
   "tests": [
@@ -7207,8 +7207,8 @@
   "text": "Withdrawal is wired to an in-app button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5554",
-   "ios/iphone-pwa/index.html:5566"
+   "ios/iphone-pwa/index.html:5567",
+   "ios/iphone-pwa/index.html:5579"
   ],
   "tests": [],
   "status": "Missing",
@@ -7304,9 +7304,9 @@
   "text": "Consent gate: an adult gives informed consent before recording (DPDP Act 2023).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5461",
-   "ios/iphone-pwa/index.html:5497",
-   "ios/iphone-pwa/index.html:5596",
+   "ios/iphone-pwa/index.html:5474",
+   "ios/iphone-pwa/index.html:5510",
+   "ios/iphone-pwa/index.html:5609",
    "backend/app/main.py"
   ],
   "tests": [
@@ -7323,7 +7323,7 @@
   "text": "Consent gate: written consent of a parent or guardian before recording anyone under 18.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5497",
+   "ios/iphone-pwa/index.html:5510",
    "backend/app/main.py"
   ],
   "tests": [
@@ -7340,7 +7340,7 @@
   "text": "Withdrawal of consent deletes everything about the athlete.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5647",
+   "ios/iphone-pwa/index.html:5660",
    "ios/iphone-pwa/src/storage/stateSave.js",
    "backend/app/main.py"
   ],
@@ -7383,7 +7383,7 @@
   "text": "The app shows during the demo that no video leaves the device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3706"
+   "ios/iphone-pwa/index.html:3716"
   ],
   "tests": [
    "the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload"
@@ -7460,7 +7460,7 @@
   "text": "app/: two test accounts (also answered on 30 Nov).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3712"
+   "ios/iphone-pwa/index.html:3723"
   ],
   "tests": [],
   "status": "Missing",
@@ -7964,7 +7964,7 @@
   "text": "compliance/: anonymised consent forms.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5494"
+   "ios/iphone-pwa/index.html:5507"
   ],
   "tests": [],
   "status": "Missing",
@@ -8067,7 +8067,7 @@
   "text": "Uses the rear camera at 30 fps.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4667"
+   "ios/iphone-pwa/index.html:4680"
   ],
   "tests": [],
   "status": "Partly",
@@ -8111,7 +8111,7 @@
   "text": "An About screen shows the app version.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5419",
+   "ios/iphone-pwa/index.html:5432",
    "version.json",
    "ios/iphone-pwa/src/about/about.js"
   ],
@@ -8131,7 +8131,7 @@
   "text": "The About screen shows the build date.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5419",
+   "ios/iphone-pwa/index.html:5432",
    "ios/iphone-pwa/src/about/about.js"
   ],
   "tests": [
@@ -8152,7 +8152,7 @@
   "text": "The About screen shows the team name 'DSeT Consulting (AthleteIQ)'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5419",
+   "ios/iphone-pwa/index.html:5432",
    "ios/iphone-pwa/src/about/about.js"
   ],
   "tests": [
@@ -8188,7 +8188,7 @@
   "text": "The UI is in Hindi and English, switchable in the app.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5578",
+   "ios/iphone-pwa/index.html:5591",
    "ios/iphone-pwa/src/core/i18n.js",
    "app/webapp/src/main/res/values-hi/strings.xml"
   ],
@@ -8208,7 +8208,7 @@
   "text": "The app launches in under 3 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5665",
+   "ios/iphone-pwa/index.html:5678",
    "ios/iphone-pwa/sw.js:12"
   ],
   "tests": [],
@@ -8226,7 +8226,7 @@
   "text": "A test screen opens in under 1 second.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4057"
+   "ios/iphone-pwa/index.html:4070"
   ],
   "tests": [],
   "status": "Partly",
@@ -8243,8 +8243,8 @@
   "text": "Individual mode (one athlete runs the whole battery).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5594",
-   "ios/iphone-pwa/index.html:5599"
+   "ios/iphone-pwa/index.html:5607",
+   "ios/iphone-pwa/index.html:5612"
   ],
   "tests": [],
   "status": "Partly",
@@ -8258,7 +8258,7 @@
   "text": "Coach mode (one assessor runs several athletes).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5594",
+   "ios/iphone-pwa/index.html:5607",
    "ios/iphone-pwa/index.html:606"
   ],
   "tests": [],
@@ -8351,7 +8351,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:487",
-   "ios/iphone-pwa/index.html:3823"
+   "ios/iphone-pwa/index.html:3836"
   ],
   "tests": [],
   "status": "Partly",
@@ -8368,8 +8368,8 @@
   "text": "Each test shows capture guidance (phone position, framing).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4057",
-   "ios/iphone-pwa/index.html:4124"
+   "ios/iphone-pwa/index.html:4070",
+   "ios/iphone-pwa/index.html:4137"
   ],
   "tests": [],
   "status": "Partly",
@@ -8422,7 +8422,7 @@
   "text": "Results sync automatically when the phone is connected.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5639"
+   "ios/iphone-pwa/index.html:5652"
   ],
   "tests": [],
   "status": "Missing",
@@ -8458,8 +8458,8 @@
   "text": "The report card is produced on the device.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5341",
-   "ios/iphone-pwa/index.html:5432"
+   "ios/iphone-pwa/index.html:5354",
+   "ios/iphone-pwa/index.html:5445"
   ],
   "tests": [],
   "status": "Partly",
@@ -8473,7 +8473,7 @@
   "text": "The report card appears within 10 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5341"
+   "ios/iphone-pwa/index.html:5354"
   ],
   "tests": [],
   "status": "Missing",
@@ -8505,8 +8505,8 @@
   "text": "The report card is in Hindi and English.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5432",
-   "ios/iphone-pwa/index.html:5341"
+   "ios/iphone-pwa/index.html:5445",
+   "ios/iphone-pwa/index.html:5354"
   ],
   "tests": [],
   "status": "Partly",
@@ -8523,7 +8523,7 @@
   "text": "Raw scores for all 10 tests are shown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5341",
+   "ios/iphone-pwa/index.html:5354",
    "ios/iphone-pwa/index.html:3584"
   ],
   "tests": [],
@@ -8538,7 +8538,7 @@
   "text": "Percentiles appear only if labelled 'illustrative'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5364"
+   "ios/iphone-pwa/index.html:5377"
   ],
   "tests": [],
   "status": "Partly",
@@ -8620,9 +8620,9 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5501",
-   "ios/iphone-pwa/index.html:5525",
-   "ios/iphone-pwa/index.html:5548"
+   "ios/iphone-pwa/index.html:5514",
+   "ios/iphone-pwa/index.html:5538",
+   "ios/iphone-pwa/index.html:5561"
   ],
   "tests": [
    "no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists",
@@ -8668,7 +8668,7 @@
   "text": "A retry queue drains on reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5639"
+   "ios/iphone-pwa/index.html:5652"
   ],
   "tests": [],
   "status": "Partly",
@@ -8820,7 +8820,7 @@
   "text": "The offline queue syncs within 30 s of reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5639"
+   "ios/iphone-pwa/index.html:5652"
   ],
   "tests": [],
   "status": "Partly",
@@ -9077,7 +9077,7 @@
   "text": "One video per test per athlete (C23).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5158",
+   "ios/iphone-pwa/index.html:5171",
    "ios/iphone-pwa/index.html:3205"
   ],
   "tests": [],
@@ -9095,7 +9095,7 @@
   "text": "Retakes are allowed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5175"
+   "ios/iphone-pwa/index.html:5188"
   ],
   "tests": [],
   "status": "Partly",
@@ -9126,7 +9126,7 @@
   "text": "Metadata is stored automatically: test name.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -9140,7 +9140,7 @@
   "text": "Metadata is stored automatically: athlete ID.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -9154,7 +9154,7 @@
   "text": "Metadata is stored automatically: timestamp.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -9168,7 +9168,7 @@
   "text": "Metadata is stored automatically: GPS.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5166"
+   "ios/iphone-pwa/index.html:5179"
   ],
   "tests": [],
   "status": "Partly",
@@ -9227,7 +9227,7 @@
   "text": "Video is MP4 (H.264).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5144"
+   "ios/iphone-pwa/index.html:5157"
   ],
   "tests": [],
   "status": "Partly",
@@ -9285,7 +9285,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5168"
+   "ios/iphone-pwa/index.html:5181"
   ],
   "tests": [
    "size is advisory: oversize and undersize are reported but nothing rejects"
@@ -9302,7 +9302,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5109"
+   "ios/iphone-pwa/index.html:5122"
   ],
   "tests": [
    "caps a green result from a short clip at amber",
@@ -9322,7 +9322,7 @@
   "text": "The app warns near the maximum duration.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5160",
+   "ios/iphone-pwa/index.html:5173",
    "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
@@ -9341,7 +9341,7 @@
   "text": "Recording stops automatically at the maximum duration (C27).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5160",
+   "ios/iphone-pwa/index.html:5173",
    "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
@@ -9360,7 +9360,7 @@
   "text": "An oversized clip is compressed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5168"
+   "ios/iphone-pwa/index.html:5181"
   ],
   "tests": [],
   "status": "Missing",
@@ -9374,7 +9374,7 @@
   "text": "Edited or non-continuous video is detected.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5144"
+   "ios/iphone-pwa/index.html:5157"
   ],
   "tests": [],
   "status": "Missing",
@@ -9388,7 +9388,7 @@
   "text": "Screen-recording detection (bonus).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5144"
+   "ios/iphone-pwa/index.html:5157"
   ],
   "tests": [],
   "status": "Missing",
@@ -9402,8 +9402,8 @@
   "text": "The athlete (or guardian) confirms an authenticity declaration before each recording.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4217",
-   "ios/iphone-pwa/index.html:5224"
+   "ios/iphone-pwa/index.html:4230",
+   "ios/iphone-pwa/index.html:5237"
   ],
   "tests": [],
   "status": "Partly",
@@ -9420,7 +9420,7 @@
   "text": "The coach confirms the authenticity declaration before each recording.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4218"
+   "ios/iphone-pwa/index.html:4231"
   ],
   "tests": [],
   "status": "Partly",
@@ -9437,7 +9437,7 @@
   "text": "The declaration on each video is digitally signed (C43).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5224"
+   "ios/iphone-pwa/index.html:5237"
   ],
   "tests": [],
   "status": "Partly",
@@ -9684,8 +9684,8 @@
   "text": "User-facing error messages are in both languages.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5745",
-   "ios/iphone-pwa/index.html:5768",
+   "ios/iphone-pwa/index.html:5758",
+   "ios/iphone-pwa/index.html:5781",
    "ios/iphone-pwa/index.html:672",
    "ios/iphone-pwa/src/core/reasons.js"
   ],
@@ -9718,11 +9718,13 @@
    "a result whose save failed is never counted: commit rejects and the recording journal stays",
    "if the save after the removal fails, the athlete is NOT reported as removed",
    "a failed save puts the state back as it was: a NEW key is not left in memory",
-   "start-up recovery whose save fails keeps the journal"
+   "start-up recovery whose save fails keeps the journal",
+   "finishRecording counts the attempt with `await countAttempt(...)`",
+   "a manual entry whose save failed is put back as it was"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A logEvent ring buffer exists (src/core/log.js, tests/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/core_migrate.test.js, tests/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging."
+  "evidence": "A logEvent ring buffer exists (src/core/log.js, tests/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a manual entry whose save failed is put back and reported as not saved; the capture-handler decision (cell screen and message, nothing counted, journal and video kept, recovered after a restart) is proved end to end by e2e/tests/save-failed.spec.mjs; a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/core_migrate.test.js, tests/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging."
  },
  {
   "id": "S-ERR.4",
@@ -9731,7 +9733,7 @@
   "text": "Consent fails closed: no consent, no recording and no sync.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5596",
+   "ios/iphone-pwa/index.html:5609",
    "backend/app/main.py"
   ],
   "tests": [
@@ -9773,7 +9775,7 @@
   "text": "Signing fails closed.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5224"
+   "ios/iphone-pwa/index.html:5237"
   ],
   "tests": [],
   "status": "Partly",
@@ -9917,7 +9919,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:470",
-   "ios/iphone-pwa/index.html:5524",
+   "ios/iphone-pwa/index.html:5537",
    "ios/iphone-pwa/src/core/reasons.js"
   ],
   "tests": [],
@@ -9991,8 +9993,8 @@
   "text": "The app validates registration, manual entry, the server address and the signature before use.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3728",
-   "ios/iphone-pwa/index.html:3856",
+   "ios/iphone-pwa/index.html:3741",
+   "ios/iphone-pwa/index.html:3869",
    "ios/iphone-pwa/index.html:3139"
   ],
   "tests": [],
@@ -10027,7 +10029,7 @@
   "text": "Budget: launch under 3 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5665"
+   "ios/iphone-pwa/index.html:5678"
   ],
   "tests": [],
   "status": "Missing",
@@ -10044,7 +10046,7 @@
   "text": "Budget: test screen under 1 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4057"
+   "ios/iphone-pwa/index.html:4070"
   ],
   "tests": [],
   "status": "Missing",
@@ -10061,7 +10063,7 @@
   "text": "Budget: report card under 10 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5341"
+   "ios/iphone-pwa/index.html:5354"
   ],
   "tests": [],
   "status": "Missing",
@@ -10078,7 +10080,7 @@
   "text": "Pose processing time per frame is recorded per device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4991",
+   "ios/iphone-pwa/index.html:5004",
    "ios/iphone-pwa/src/measure/confidence.js"
   ],
   "tests": [
@@ -10223,12 +10225,13 @@
   "text": "Playwright end-to-end tests with a fake camera.",
   "secondHand": false,
   "code": [
-   "e2e/tests/main-path.spec.mjs"
+   "e2e/tests/main-path.spec.mjs",
+   "e2e/tests/save-failed.spec.mjs"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Playwright end-to-end tests (npm run e2e), both languages and both coach orders; the 30 m run through Chrome's fake camera with a synthetic clip; the camera-quality block; a kill of the page's process mid-recording; the signed declaration and the location sidecar through real recordings; and, with a test-side landmark injection that lives only under e2e/ (a fake vision_bundle.mjs served by the test; no hook in the app, proved absent from the web code and the APK by the hygiene check), sit-ups (exact count, a foul run, and the live count read from the text region #liveRepCount, whose role=status and aria-live=polite are asserted) and the vertical jump (within 1 cm of a known rise; amber without a tape reference or when not side-on). See E2E-001.",
+  "evidence": "Playwright end-to-end tests (npm run e2e), both languages and both coach orders; the 30 m run through Chrome's fake camera with a synthetic clip; the camera-quality block; a kill of the page's process mid-recording; the signed declaration and the location sidecar through real recordings; and, with a test-side landmark injection that lives only under e2e/ (a fake vision_bundle.mjs served by the test; no hook in the app, proved absent from the web code and the APK by the hygiene check), sit-ups (exact count, a foul run, and the live count read from the text region #liveRepCount, whose role=status and aria-live=polite are asserted) and the vertical jump (within 1 cm of a known rise; amber without a tape reference or when not side-on). See E2E-001. Since 3 Dec: save-failed.spec.mjs records the fake 30 m clip with the state key refused by the storage and checks the cell screen and message, no result stored, journal and video kept, recovery after a restart, and (second test) the saved sheet with a working storage (E2E-001).",
   "manual": "docs/test-evidence/E2E-001.md"
  },
  {
@@ -10619,7 +10622,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/index.html:5722",
+   "ios/iphone-pwa/index.html:5735",
    "ios/iphone-pwa/index.html:3401"
   ],
   "tests": [
@@ -10686,7 +10689,7 @@
   "text": "The capture screen tells the assessor when a saved reference has expired.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4176"
+   "ios/iphone-pwa/index.html:4189"
   ],
   "tests": [
    "an expired reference is shown as expired on the status line"

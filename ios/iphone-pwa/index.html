@@ -623,7 +623,7 @@ body.cam .rotate{display:none!important}
     if (!state.calib) state.calib = {};
 
     // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more.
-    // persist() returns whether the state was really saved; callers that must not claim success without it (commitAttemptResult, removeAthlete)
+    // persist() returns whether the state was really saved; callers that must not claim success without it (saveCountedResult, storeManualEntry, removeAthlete)
     // check it. VW.saveFailed is true while saves fail and false from the first good save; render() draws a banner for it (saveBanner), not on the
     // capture screen, so it is there when the assessor leaves it. One log entry per run of failures.
     const saveWatch = createSaveWatch();
@@ -3700,6 +3700,16 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
 </main>
 <div class="bb" style="flex-direction:column;gap:4px"><button class="btn p" data-act="savemanual">${t("Save result", "परिणाम सहेजें")}</button><button class="btn q" data-act="back">${t("Not run today", "आज नहीं हुआ")}</button></div></div>`;
     };
+    // Puts a manual entry into the state and saves it. If the save fails the state is put back as it was (a new key removed, an earlier entry
+    // restored) and the assessor is told in both languages; returns whether it was saved.
+    function storeManualEntry(key, entry) {
+      const had = Object.prototype.hasOwnProperty.call(state.results, key), before = state.results[key];
+      state.results[key] = entry;
+      if (persist()) return true;
+      if (had) state.results[key] = before; else delete state.results[key];
+      toast(t("This value could not be saved on this phone (storage is full). Nothing was recorded; free some space and enter it again.", "यह मान इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ दर्ज नहीं हुआ; जगह खाली करें और फिर दर्ज करें।"));
+      return false;
+    }
     function saveManual() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], E = VW.entry;
       if (!canManual(te)) return toast(t("This test is measured by the camera only", "यह टेस्ट केवल कैमरे से मापा जाता है"));
@@ -3709,16 +3719,19 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       else { val = parseFloat(String(E.val).replace(",", ".")); if (te.id === "weight") val = Math.round(val); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
       const key = cellKey(a.id, te.key);
       const entry = { valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
+      let photoToStore = null;
       if (te.id === "weight") {
         const pk = `p:${a.id}:weight`;
         if (E.photoBlob) {
           const blob = E.photoBlob;
           entry.photo = { key: pk, mime: "image/jpeg", sizeBytes: blob.size };
-          VDB.put(pk, { blob, mime: "image/jpeg", sizeBytes: blob.size, athleteId: a.id, testKey: te.key, savedAt: Date.now() }).catch(e => logEvent("error", "WEIGHT_PHOTO_STORE_FAILED", { message: errText(e) }));
+          photoToStore = { pk, blob };
         } else if (prevPhoto) entry.photo = prevPhoto;
       }
       entry.attemptsHistory = [...(state.results[key]?.attemptsHistory || []), { ...entry }];
-      state.results[key] = entry;
+      if (!storeManualEntry(key, entry)) return;      // not saved: the state is as it was and the assessor was told
+      // the photo goes to the store only once the entry that refers to it is saved (a failed save must not replace the earlier photo)
+      if (photoToStore) VDB.put(photoToStore.pk, { blob: photoToStore.blob, mime: "image/jpeg", sizeBytes: photoToStore.blob.size, athleteId: a.id, testKey: te.key, savedAt: Date.now() }).catch(e => logEvent("error", "WEIGHT_PHOTO_STORE_FAILED", { message: errText(e) }));
       nav("session", {}, true);
       toast(`${IC.tick} ${t("Saved", "सहेजा")} · ${tname(a, te)} · ${fmtS(te, val)}`);
     }
@@ -5826,6 +5839,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         if (!out.recovered.length) return;
         const known = new Set((state.recoveredRecordings || []).map(r => r.key));
         state.recoveredRecordings = [...(state.recoveredRecordings || []), ...out.recovered.filter(r => !known.has(r.key)).map(r => ({ key: r.key, athleteId: r.athleteId, testKey: r.testKey, attemptNo: r.attemptNo, sizeBytes: r.sizeBytes, from: r.from, at: Date.now() }))];
+        // (The list above is extended in memory before the save and not put back if the save fails: it only states a fact, that the video exists and was not counted, and it is
+        // idempotent by key, so a later good save writes a true statement.)
         // The journals are closed only once the list of recovered recordings is really saved; otherwise they stay and the next start finds them again.
         if (!persist()) { logEvent("error", "RECOVERY_NOT_SAVED", { n: out.recovered.length }); return; }
         for (const r of out.recovered) await closeRecovered(VDB, r.key);
