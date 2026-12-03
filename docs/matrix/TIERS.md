@@ -11,6 +11,10 @@ Every row of `requirements.json` has a `tier`. The daily report gives the counts
 
 The owner's own checklist of 30 Nov (rows U-PKG, U-PLT and so on) repeats many of these items. A row there is tiered by its own source, so the same artifact can show as a blocker under its FSR row and as scored under the U- row; read the blocker list as the FSR rows.
 
-Defects that a review finds in code outside a row's own scope are recorded in `docs/Known_Issues.md` first and are tied to the row they violate in that row's evidence, not given a row of their own (for example KI-009, the media route that does not check the device binding, is cited by U-ANS.29). A row is added only when a source document names the requirement.
+Defects that a review finds in code outside a row's own scope are recorded in `docs/Known_Issues.md` first and are tied to the row they violate in that row's evidence, not given a row of their own (for example KI-010, the media route that does not check the device binding, is cited by U-ANS.29). A row is added only when a source document names the requirement.
 
 A row moves by editing its `tier` in `requirements.json` and running `npm run matrix`.
+
+## Code citations in a row
+
+A `code` entry may be `path` or `path:line`. `npm run matrix:check` only proves that the path exists and that the line is not past the end of the file; it does not prove that the line still holds the code the row is about. After adding or moving code in a cited file (above all `ios/iphone-pwa/index.html`, where one job can shift every later line), re-check each row that cites it and re-point the lines in the same commit as the code. Where the code is likely to move, name the function in the evidence text.

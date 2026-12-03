@@ -10,7 +10,7 @@ import { STATE_KEY } from "./app.mjs";
 export function seedState(o) {
   const now = Date.now();
   return {
-    lang: o.lang, route: "cell", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: o.calib ?? {}, assessor: "Test Assessor",
+    resultSchema: 2, lang: o.lang, route: "cell", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: o.calib ?? {}, assessor: "Test Assessor",
     athletes: [{ id: 1, name: "Sample Athlete", age: 16, gender: "M", consent: { v: 2, at: now, signer: "Sample Athlete", rel: "self", minor: false, items: { assess: true, video: true, data: true, parent_height: false, location: false } } }],
     selectedAthleteId: 1, selectedTestKey: o.testKey, results: o.results ?? {}, session: { mode: "COACH", athleteIds: [1], startedAt: now, date: new Date(now).toISOString().slice(0, 10) },
   };
@@ -21,7 +21,7 @@ export function seedState(o) {
  * @param {number} cm
  */
 export function heightResult(cm) {
-  const entry = { valid: true, value: cm, unit: "cm", confidence: "GREEN", method: "Height: typed", audit: [] };
+  const entry = { valid: true, value: cm, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_MANUAL_ENTRY" }, audit: [] };
   return { "1:height": { ...entry, attemptsHistory: [{ ...entry }] } };
 }
 

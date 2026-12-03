@@ -28,7 +28,7 @@ describe("counting a clean set", () => {
   it("a 30 s window (Concept Note, under 12) counts 15 reps, and its method names the window", () => {
     const { S, result } = run(situpFrames({ seconds: 50 }), 30);
     expect(S.valid).toBe(15);
-    expect(result.method).toContain("30s window");
+    expect(result.method).toEqual({ code: "METHOD_SITUPS", params: expect.objectContaining({ windowSec: 30, counted: 15 }) });
   });
   it("survives +-4 degrees of angle noise", () => { expect(run(situpFrames({ seconds: 50, noise: 4 })).S.valid).toBe(22); });
   it("gives the same count at 15, 24, 30 and 60 frames per second", () => {
@@ -99,8 +99,8 @@ describe("the window ends the set (K-9.11)", () => {
     const { S, result } = run(situpFrames({ seconds: 14, wOf }), 8);
     expect([S.valid, S.reps.length, S.done]).toEqual([0, 0, true]);
     expect(result.valid).toBe(false);
-    expect(result.audit.some(a => /still in progress/.test(a.detail))).toBe(true);
-    expect(result.audit.every(a => !/FOUL/.test(a.detail))).toBe(true);
+    expect(result.audit.some(a => a.code === "REP_IN_PROGRESS")).toBe(true);
+    expect(result.audit.every(a => a.code !== "REP_FOUL")).toBe(true);
   });
 });
 
@@ -109,7 +109,8 @@ describe("knees over 90 degrees are flagged amber and never cancel a rep (owner 
     const { S, result } = run(situpFrames({ seconds: 50, knee: 150 }));
     expect([S.valid, S.reps.filter(r => !r.valid).length]).toEqual([22, 0]);
     expect([result.valid, result.value, result.confidence]).toEqual([true, 22, "AMBER"]);
-    expect(result.method).toContain("150");
+    expect(result.reasons).toEqual([{ code: "KNEE_OVER", params: { kneeDeg: 150, limit: 90 } }]);
+    expect(result.method?.params?.kneeDeg).toBeCloseTo(150, 5);
     expect(result.kneeDeg).toBeCloseTo(150, 5);
   });
   it("90 degrees is green; 91 is amber", () => {
@@ -118,7 +119,7 @@ describe("knees over 90 degrees are flagged amber and never cancel a rep (owner 
   });
   it("a set with bent knees is green and names the angle", () => {
     const { result } = run(situpFrames({ seconds: 50, knee: 80 }));
-    expect([result.confidence, result.method.includes("80")]).toEqual(["GREEN", true]);
+    expect([result.confidence, result.reasons, result.method?.params?.kneeDeg]).toEqual(["GREEN", [], 80]);
   });
   it("one rep with the knees dropping to 130 degrees still counts, and flags the set amber", () => {
     const fr = situpFrames({ seconds: 50 });
@@ -148,7 +149,7 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
     expect([S.valid, S.reps.length]).toEqual([0, 22]);
     expect(new Set(reasons(S))).toEqual(new Set(["2a"]));
     expect([result.valid, result.confidence]).toEqual([false, "RED"]);
-    expect(result.audit.some(a => /2a/.test(a.detail))).toBe(true);
+    expect(result.audit.some(a => a.code === "REP_FOUL" && a.rule === "2a" && JSON.stringify(a.params?.fouls) === '["FOUL_2A"]')).toBe(true);
   });
   it("2a on one rep only: the other 21 count", () => {
     const fr = situpFrames({ seconds: 50 });
@@ -215,11 +216,11 @@ describe("a set that cannot be counted says why", () => {
     const { S, result } = run(situpFrames({ seconds: 50, torsoLo: 40, torsoHi: 80 }));
     expect([S.valid, S.reps.length]).toEqual([0, 0]);
     expect([result.valid, result.confidence]).toEqual([false, "RED"]);
-    expect(result.method).toMatch(/never lay flat/);
+    expect([result.reasons.map(r => r.code), result.rejectKind]).toEqual([["SITUP_NEVER_FLAT"], "foul"]);
   });
   it("lying flat but never curling: no sit-up cycle", () => {
     const { result } = run(situpFrames({ seconds: 20, torsoHi: 20 }));
-    expect([result.valid, result.method]).toEqual([false, expect.stringContaining("No sit-up curl cycle")]);
+    expect([result.valid, result.reasons.map(r => r.code), result.rejectKind]).toEqual([false, ["SITUP_NO_CYCLE"], "nothing"]);
   });
   it("an empty set is a clear failure, not an exception", () => {
     const r = scoreSitUpFrames([], 45);

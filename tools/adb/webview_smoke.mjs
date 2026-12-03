@@ -13,8 +13,8 @@ const today = new Date().toISOString().slice(0, 10);
 /** @param {string} route @param {string} test */
 const seed = (route, test) => page.evaluate((route, test, today) => {
   const ath = { id: 1, name: "Smoke Athlete", age: 16, gender: "M", consent: { v: 2, at: Date.now(), signer: "Smoke Athlete", rel: "self", minor: false, items: { assess: true, video: true, data: true, parent_height: false, location: false } } };
-  const one = { valid: true, value: 150.2, unit: "cm", confidence: "GREEN", method: "smoke" };
-  localStorage.setItem("sai_ios_state_v5", JSON.stringify({ lang: "en", route, sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Smoke Test",
+  const one = { valid: true, value: 150.2, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_MANUAL_ENTRY" }, audit: [] };
+  localStorage.setItem("sai_ios_state_v5", JSON.stringify({ resultSchema: 2, lang: "en", route, sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Smoke Test",
     athletes: [ath], selectedAthleteId: 1, selectedTestKey: test, session: { mode: "COACH", athleteIds: [1], startedAt: Date.now(), date: today },
     results: { "1:height": { ...one, attemptsHistory: [one] } } }));
 }, route, test, today);

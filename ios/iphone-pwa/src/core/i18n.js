@@ -5,3 +5,5 @@ let getLang = () => "en";
 export const bindLang = fn => { getLang = fn; };
 /** @param {string} en @param {string} [hi] @returns {string} */
 export const t = (en, hi) => (getLang() === "hi" && hi ? hi : en);
+/** The language the page is in now, "en" or "hi". @returns {"en"|"hi"} */
+export const currentLang = () => (getLang() === "hi" ? "hi" : "en");

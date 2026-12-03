@@ -36,11 +36,11 @@ await p.setBypassServiceWorker(true);
 await p.evaluateOnNewDocument(() => { window.print = () => { /** @type {{__printed?: boolean}} */ (/** @type {unknown} */ (window)).__printed = true; }; });
 await p.goto(base + "/index.html", { waitUntil: "load" });
 const LEGS = [2.7, 2.71, 2.69, 2.73];
-await p.evaluate((l, legs) => localStorage.setItem("sai_ios_state_v5", JSON.stringify({ lang: l, route: "report", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Test Assessor",
+await p.evaluate((l, legs) => localStorage.setItem("sai_ios_state_v5", JSON.stringify({ resultSchema: 2, lang: l, route: "report", sequencing: "ATHLETE_WISE", cameraDistanceM: 2.5, lastRefCm: 29.7, boxZeroCm: 23, calib: {}, assessor: "Test Assessor",
   athletes: [{ id: 1, name: "Sample Athlete", age: 16, gender: "M", consent: { v: 2, at: Date.now(), signer: "Sample Athlete", rel: "self", minor: false, items: { assess: true, video: true, data: true, parent_height: false, location: false } } }],
   selectedAthleteId: 1, selectedTestKey: "shuttle_run", session: { mode: "COACH", athleteIds: [1], startedAt: Date.now(), date: new Date().toISOString().slice(0, 10) },
-  results: { "1:shuttle_run": { valid: true, value: 10.83, unit: "s", confidence: "AMBER", method: "AI motion timing", legs, attemptsHistory: [{ valid: true, value: 10.83, unit: "s", confidence: "AMBER", method: "AI motion timing", legs }] },
-             "1:sprint_30m": { valid: true, value: 5.4, unit: "s", confidence: "GREEN", method: "AI motion timing", attemptsHistory: [{ valid: true, value: 5.4, unit: "s", confidence: "GREEN", method: "AI motion timing" }] } } })), lang, LEGS);
+  results: { "1:shuttle_run": { valid: true, value: 10.83, unit: "s", confidence: "AMBER", reasons: [{ code: "SHUTTLE_LINES_UNVERIFIED" }], method: { code: "METHOD_SHUTTLE_TORSO", params: { frameMs: 33 } }, audit: [], legs, attemptsHistory: [{ valid: true, value: 10.83, unit: "s", confidence: "AMBER", reasons: [{ code: "SHUTTLE_LINES_UNVERIFIED" }], method: { code: "METHOD_SHUTTLE_TORSO", params: { frameMs: 33 } }, audit: [], legs }] },
+             "1:sprint_30m": { valid: true, value: 5.4, unit: "s", confidence: "GREEN", reasons: [], method: { code: "METHOD_SPRINT_TORSO", params: { frameMs: 33 } }, audit: [], attemptsHistory: [{ valid: true, value: 5.4, unit: "s", confidence: "GREEN", reasons: [], method: { code: "METHOD_SPRINT_TORSO", params: { frameMs: 33 } }, audit: [] }] } } })), lang, LEGS);
 await p.reload({ waitUntil: "load" }); await sleep(1500);
 const screen = await p.evaluate(() => document.body.innerText);
 await p.evaluate(() => { const e = /** @type {HTMLElement|null} */ (document.querySelector('[data-act="modal"][data-v="share"]')); if (e) e.click(); });
