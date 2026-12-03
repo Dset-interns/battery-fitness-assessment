@@ -265,52 +265,17 @@ function e2ePoseEntry(video, ts) {
 }
 
 /**
- * Reads the live REPS number the page draws in the bar at the top left of the camera canvas. The count is only painted on the canvas (no text
- * node), so it is read back by matching the green digits against the same digits drawn with the same font: the bar is laid out as in the
- * page's drawLiveReps (label, gap, number). Returns null while the bar is not on the canvas, or when no candidate matches.
- * @param {string} label  the REPS label in the page's language
- * @param {number} hint  the last reading: tried first (and the next two), so a reading costs a few comparisons, not a hundred
+ * Reads the live REPS number from the text beside the canvas: the page keeps it in a polite live region (id liveRepCount, role status),
+ * "REPS 5 · FOULS 1" in the page's language (KI-008 is fixed: it used to be read back by matching the glyphs painted on the canvas).
+ * Returns null while the region is not on the page or has no count yet.
+ * @param {string} _label  unused: the first number in the text is the count in either language
+ * @param {number} _hint  unused
  * @returns {number|null}
  */
-function e2eReadLiveReps(label, hint) {
-  const cv = /** @type {HTMLCanvasElement|null} */ (document.getElementById("camCanvas"));
-  if (!cv || !cv.width) return null;
-  const W = cv.width, H = cv.height, fs = Math.max(18, Math.round(Math.min(W, H) * 0.05));
-  const bh = Math.round(fs * 2.4), cy = 8 + bh / 2, F = (/** @type {number} */ q) => `bold ${Math.round(fs * q)}px -apple-system, sans-serif`;
-  // the template canvas sits next to the page's canvas (hidden, made once), so it inherits the same CSS text settings the page's canvas text is drawn with
-  const w = /** @type {any} */ (window);
-  /** @type {HTMLCanvasElement} */
-  let tmp = w.__e2eTemplate;
-  if (!tmp || tmp.parentElement !== cv.parentElement || tmp.width !== W) {
-    tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H; tmp.style.display = "none";
-    /** @type {HTMLElement} */ (cv.parentElement).appendChild(tmp); w.__e2eTemplate = tmp;
-  }
-  const g = /** @type {CanvasRenderingContext2D} */ (tmp.getContext("2d"));
-  g.font = F(0.8);
-  const x = 10 + Math.round(fs * 0.4) + g.measureText(label).width + fs * 0.8;
-  const rx = Math.floor(x) - 2, ry = Math.floor(cy - fs * 1.3), rw = Math.round(fs * 3.4), rh = Math.round(fs * 2.6);
-  const cg = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d"));
-  /** ink mask of the page's number colour (#00E6A8) @param {ImageData} d */
-  const ink = d => { const m = new Uint8Array(d.width * d.height); for (let i = 0; i < m.length; i++) { const r = d.data[4 * i], gg = d.data[4 * i + 1], b = d.data[4 * i + 2], a = d.data[4 * i + 3]; m[i] = a > 128 && gg > 150 && r < 110 && b > 100 && b < 220 ? 1 : 0; } return m; };
-  const have = ink(cg.getImageData(rx, ry, rw, rh));
-  let haveInk = 0; for (const v of have) haveInk += v;
-  if (!haveInk) return null;
-  let best = null, bestScore = Infinity;
-  /** @type {number[]} */
-  const order = [hint, hint + 1, hint + 2, hint - 1];
-  for (let n = 0; n <= 99; n++) order.push(n);
-  for (const n of order) {
-    if (n < 0 || n > 99) continue;
-    if (bestScore < 0.06) break;
-    g.clearRect(0, 0, W, H); g.fillStyle = "rgba(10, 18, 40, 0.86)"; g.fillRect(rx, 8, rw, bh);      // the bar behind the digits, so the edges blend the same way
-    g.font = F(2.1); g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#00E6A8"; g.fillText(String(n), x, cy);
-    const want = ink(g.getImageData(rx, ry, rw, rh));
-    let diff = 0, wantInk = 0; for (let i = 0; i < want.length; i++) { diff += want[i] !== have[i] ? 1 : 0; wantInk += want[i]; }
-    const score = diff / Math.max(1, wantInk);
-    if (score < bestScore) { bestScore = score; best = n; }
-  }
-  w.__e2eReaderScore = { bestScore, best };
-  return bestScore < 0.06 ? best : null;
+function e2eReadLiveReps(_label, _hint) {
+  const el = document.getElementById("liveRepCount");
+  const m = el && el.textContent ? el.textContent.match(/\d+/) : null;
+  return m ? Number(m[0]) : null;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------
@@ -344,7 +309,7 @@ export async function installFakePose(page, scenario, o = {}) {
     w.SpeechSynthesisUtterance = class { constructor(/** @type {string} */ text) { this.text = text; } };
     Object.defineProperty(window, "speechSynthesis", { value: { speak: /** @param {{text: string}} u */ u => { w.__e2e.cues.push({ at: performance.now(), text: u.text }); if (u.text === "Go" || u.text === "शुरू") w.__e2e.marks.go = performance.now(); } } });
     // the live-count sampler: every distinct REPS reading, in order, with the script time it was first seen
-    setInterval(() => { const r = w.__e2e.reps; const n = w.e2eReadLiveReps(label, r.length ? r[r.length - 1].n : 0); if (n !== null && (r.length === 0 || r[r.length - 1].n !== n)) r.push({ n, s: w.__e2e.lastS }); }, 100);
+    setInterval(() => { const reg = document.getElementById("liveRepCount"); if (reg && !w.__e2e.region) w.__e2e.region = `${reg.getAttribute("role")}|${reg.getAttribute("aria-live")}`; const r = w.__e2e.reps; const n = w.e2eReadLiveReps(label, r.length ? r[r.length - 1].n : 0); if (n !== null && (r.length === 0 || r[r.length - 1].n !== n)) r.push({ n, s: w.__e2e.lastS }); }, 100);
   }, { src: source, sc: scenario, label: o.repsLabel ?? "REPS" });
 }
 
@@ -363,10 +328,10 @@ export async function pressStartAnchored(page) {
 /**
  * What the sampler saw and when the cues were spoken.
  * @param {Page} page
- * @returns {Promise<{calls: number, cues: {at: number, text: string}[], reps: {n: number, s: number|null}[], marks: Record<string, number>}>}
+ * @returns {Promise<{calls: number, cues: {at: number, text: string}[], reps: {n: number, s: number|null}[], marks: Record<string, number>, region: string|null}>}
  */
 export async function readInjectionLog(page) {
-  return page.evaluate(() => { const e = /** @type {any} */ (window).__e2e; return { calls: e.calls, cues: e.cues, reps: e.reps, marks: e.marks }; });
+  return page.evaluate(() => { const e = /** @type {any} */ (window).__e2e; return { calls: e.calls, cues: e.cues, reps: e.reps, marks: e.marks, region: e.region ?? null }; });
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------

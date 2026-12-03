@@ -25,7 +25,7 @@ const LOA_Z = 1.96;
  * @property {number|null} app  the app's value
  * @property {number|null} ref  the reference value
  * @property {number|null} refB  the second assessor's value, when there is one
- * @property {string} reason  the app's reject reason
+ * @property {string} reason  the app's reasons as short English labels (reason_labels; an earlier file has reject_reason)
  * @property {number|null} age
  * @property {string} gender
  * @property {string} device
@@ -95,7 +95,7 @@ export function join(app, ref) {
     const r = byKey.get(k);
     if (!r) { problems.push(`no reference row for ${k}`); continue; }
     if (r.unit && a.unit && r.unit !== a.unit) { problems.push(`unit differs for ${k}: app ${a.unit}, reference ${r.unit}`); continue; }
-    pairs.push({ key: k, test: a.test_key, valid: a.valid === "yes", confidence: a.confidence, app: num(a.app_value), ref: num(r.reference_value), refB: num(r.reference_value_b), reason: a.reject_reason, age: num(a.age_years), gender: a.gender, device: r.device_model, lighting: r.lighting });
+    pairs.push({ key: k, test: a.test_key, valid: a.valid === "yes", confidence: a.confidence, app: num(a.app_value), ref: num(r.reference_value), refB: num(r.reference_value_b), reason: a.reason_labels ?? a.reject_reason ?? "", age: num(a.age_years), gender: a.gender, device: r.device_model, lighting: r.lighting });
   }
   for (const k of byKey.keys()) if (!seen.has(k)) problems.push(`reference row without an app attempt: ${k}`);
   return { pairs, problems };

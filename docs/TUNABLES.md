@@ -56,12 +56,37 @@ How to read the last column: *what to look at* is the measurement that tells you
 | `MAX_FIX_AGE_MS`, `MAX_GOOD_ACCURACY_M` | `src/integrity/gps.js` | 60 s; 100 m | A position older than 60 s at the moment of recording does not say where the test was done; one less accurate than 100 m is kept but flagged. | Real fixes on the Narzo. | tune from pilot |
 | `BASE_DELAY_MS`, `MAX_DELAY_MS`, `MAX_ATTEMPTS`, `MAX_RETRY_AFTER_MS` | `src/sync/backoff.js` | 2 s; 15 min; 12 tries; 1 h | First wait, longest wait, tries before an item is parked for the assessor, and the longest server `Retry-After` obeyed. The 30 s reconnection target (U-SYNC.12) needs the first tries to be quick. | Time to drain the queue after reconnection in the demo run. | tune from pilot |
 
+## Result bands (green or amber)
+
+One constant is used by the band, by the reason that says why the result is amber, and by the migration of old records (`src/core/migrate.js`), so the three cannot drift apart. `tests/result_reasons_page.test.js` pins each on its edge: a value exactly on the limit is green with no reason, a value just past it is amber with exactly one reason.
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `HEIGHT_GREEN_SPREAD_CM` | `src/measure/bands.js` | 3.5 cm | Largest spread of the readings in the steadiest window for a green height. Own design, a first guess written into the page before the standards; no handbook, ruling or Concept Note number. Moved here unchanged. | Spread of the height readings against the tape in the pilot. Change the constant. | tune from pilot |
+| `HEIGHT_VALID_SPREAD_CM` | same | 5 cm | A height whose readings spread more than this is not accepted as a result: rejected as a free retake (`HEIGHT_UNSTEADY`). Own design, moved unchanged. | Same. | tune from pilot |
+| `HEIGHT_GREEN_ROLL_DEG` | same | 10 degrees | Largest median head tilt for a green height. Own design, moved unchanged. | The `headRoll` readings against the tape in the pilot. | tune from pilot |
+| `GREEN_FRAME_MS` | same | 40 ms | Largest analysis time per frame for a green 30 m or 800 m result. Own design, moved unchanged. | `frame_ms` against the error of the same run in the pilot CSV. | tune from pilot |
+| `GREEN_MAX_GAPS` | same | 6 | Most tracking gaps between the start and the finish for a green 30 m result. Own design, moved unchanged. | Same. | tune from pilot |
+| `GREEN_MIN_START_RATIO` | same | 1.5 times the noise | Smallest ratio of the start signal to the noise for a green 30 m or 800 m result. Own design, moved unchanged. | Same. | tune from pilot |
+| `BALL_GREEN_FRAME_MS` | same | 45 ms | Largest analysis time per frame for a green ball throw. Own design, moved unchanged. | Same, on ball clips. | tune from pilot |
+| `SITREACH_MIN_EXCURSION_CM` | same | 5 cm | A forward reach under this is read as "sitting still", not a reach: rejected as a free retake. Own design, moved unchanged. | Reach excursions in the pilot. | tune from pilot |
+| `VJ_CROSS_MAX_CM`, `VJ_CROSS_MIN_CM` | same | +25 cm, -12 cm | The jump reach minus the ankle lift must lie between these for the fingertip and ankle readings to agree (`crossCheckAgrees`); outside, the result is amber with `CROSS_CHECK_DISAGREE`. Own design, moved unchanged. | The two readings on real jump clips. | tune from pilot |
+| `BJ_TRAVEL_MIN_RATIO`, `BJ_TRAVEL_MAX_RATIO` | same | 0.65, 1.05 of the body's travel | The toe-to-heel distance must be within these shares of the distance the body travelled (`travelAgrees`); outside, the result is amber with `TRAVEL_DISAGREE`. Own design, moved unchanged. | Same, on real broad-jump clips. | tune from pilot |
+
+Values moved here from the page without change (job structured-results, round 2).
+
+## Migration of stored results
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `LEGACY_BACKUP_MAX_CHARS` | `src/core/migrate.js` | 600 000 characters | The raw state of schema 1 is kept under a second key before the migrated state replaces it. The copy sits in the same `localStorage` and doubles what the state uses, so a larger state is migrated without a copy (log entry `MIGRATE_BACKUP_SKIPPED`). Own design; the real size of a state on a phone is not known yet. | Entries `MIGRATE_BACKUP_SKIPPED` and `MIGRATE_BACKUP_FAILED` after the first run on the Narzo. Change the constant. | tune from pilot |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:
 
 - the motion analysers' start and noise thresholds in `src/measure/motionTiming.js` (5 × the median absolute deviation, a floor of 0.0004, the shake limit of 8, the 3-frame start rule, the 8 s lap-departure window, the 1.8× lap-time spread);
-- the Height rules in `computeAttemptResultCore` (plateau window 55 % of the frames and at least 6, spread 3.5 cm for green and 5 cm to be valid, head roll 10°);
+- the Height rules in `computeAttemptResultCore`: the plateau window of 55 % of the frames and at least 6 (the spread and roll limits are named in `src/measure/bands.js`, see "Result bands");
 - the sit-and-reach hold rules, the broad-jump rules and the ball tracker's blob sizes.
 
 Sit-up angles (`FLAT_TORSO_MAX_DEG` and the others in `src/measure/situpCounter.js`) come from the handbook's wording with margins for pose noise; each constant cites its handbook clause. They are tuned from the pilot footage like the rest.

@@ -1,3 +1,4 @@
+import { renderReason } from "@src/core/reasons.js";
 import { describe, it, expect } from "vitest";
 import * as L from "@src/protocol/limits.js";
 import { present } from "../helpers/narrow.js";
@@ -91,13 +92,13 @@ describe("a recording shorter than the minimum is analysed and capped at amber (
 });
 
 describe("applyShortClip: the rule applied to an attempt result", () => {
-  const green = { valid: true, value: 22, confidence: "GREEN", method: "AI State Machine", audit: [{ label: "Rep #1", detail: "ok", valid: true }] };
-  it("caps a green result from a short clip at amber, keeps the value, and says why in the method and the audit", () => {
+  const green = { valid: true, value: 22, confidence: "GREEN", reasons: [], method: { code: "METHOD_SITUPS" }, audit: [{ code: "REP_VALID", valid: true }] };
+  it("caps a green result from a short clip at amber, keeps the value, and says why as the reason SHORT_CLIP", () => {
     const r = L.applyShortClip(green, "sit_ups", 20);
     expect([r.value, r.confidence, r.valid]).toEqual([22, "AMBER", true]);
-    expect(r.method).toContain("Short clip: 20 s recorded, under the 30 s minimum, so the result is capped at amber");
-    expect(r.audit).toHaveLength(2);
-    expect(r.audit[1]).toEqual({ label: "Short clip", detail: expect.stringContaining("under the 30 s minimum"), valid: true });
+    expect(r.reasons).toEqual([{ code: "SHORT_CLIP", params: { seconds: 20, minSec: 30 } }]);
+    expect(renderReason(r.reasons[0], "en")).toBe("Short clip: 20.00 s recorded, under the 30 s minimum, so the result is capped at amber");
+    expect(r.method).toBe(green.method); expect(r.audit).toBe(green.audit);
   });
   it("does not change the object it was given", () => {
     const before = JSON.stringify(green);
@@ -106,7 +107,7 @@ describe("applyShortClip: the rule applied to an attempt result", () => {
   });
   it("returns the same object when the clip is long enough", () => { expect(L.applyShortClip(green, "sit_ups", 45)).toBe(green); });
   it("returns the same object for a result that is not valid", () => {
-    const bad = { valid: false, value: null, confidence: "RED", method: "REJECTED" };
+    const bad = { valid: false, value: null, confidence: "RED", method: null, reasons: [{ code: "NO_START" }] };
     expect(L.applyShortClip(bad, "sit_ups", 5)).toBe(bad);
   });
   it("an amber result stays amber and still gets the reason", () => {

@@ -1,5 +1,6 @@
 // The 720p, 30 fps video requirement (Concept Note 6.3 and 9.1, second-hand), owner decision of 2 Dec: below 1280x720 or under 27 fps blocks the recording;
 // 27 up to 29 fps is allowed and capped at amber; 29 and above counts as 30.
+import { renderReason } from "@src/core/reasons.js";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import * as V from "@src/protocol/videoQuality.js";
@@ -53,10 +54,14 @@ describe("what to do", () => {
 });
 
 describe("applyVideoQuality", () => {
-  const green = { valid: true, confidence: "GREEN", method: "m", audit: [] }, low = V.checkVideo({ width: 1280, height: 720, fps: 28 });
-  it("caps a green result at amber and says why, in the method and the audit", () => {
+  const green = { valid: true, confidence: "GREEN", method: { code: "METHOD_VJUMP" }, reasons: [], audit: [] }, low = V.checkVideo({ width: 1280, height: 720, fps: 28 });
+  it("caps a green result at amber and says why, as the reason VIDEO_BELOW_REQUIRED with the numbers", () => {
     const r = V.applyVideoQuality(green, low);
-    expect(r.confidence).toBe("AMBER"); expect(r.method).toMatch(/1280x720 at 28 fps.*below 1280x720 at 30 fps/); expect(r.audit.at(-1)).toMatchObject({ label: "Video quality", valid: true });
+    expect(r.confidence).toBe("AMBER");
+    expect(r.reasons).toEqual([{ code: "VIDEO_BELOW_REQUIRED", params: { w: 1280, h: 720, fps: 28, reqW: 1280, reqH: 720, reqFps: 30 } }]);
+    expect(renderReason(r.reasons[0], "en")).toMatch(/1280x720 at 28\.0 fps, below 1280x720 at 30 fps/);
+    expect(renderReason(r.reasons[0], "hi")).toMatch(/1280x720, 28\.0 fps/);
+    expect(r.method).toBe(green.method);
   });
   it("leaves a result alone when the video meets the requirement, or the result is not green or not valid", () => {
     const fine = V.checkVideo({ width: 1280, height: 720, fps: 30 });

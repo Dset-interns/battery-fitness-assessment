@@ -56,7 +56,13 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
     const r = state.results["1:sprint_30m"];
     expect(r.valid).toBe(true); expect(r.confidence).toBe("AMBER"); expect(r.unit).toBe("s");
-    expect(JSON.stringify(r.audit)).toMatch(/Finish/); expect(JSON.stringify(r.audit)).toMatch(/motion centre/);
+    // stored as codes and numbers, never as words (KI-007): the reason, the method and the audit line are codes
+    expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["FINISH_FROM_MOTION_CENTRE"]);
+    expect(r.method.code).toBe("METHOD_SPRINT_MOTION");
+    expect(r.audit.map((/** @type {{code: string}} */ a) => a.code)).toContain("FINISH_FROM_MOTION_CENTRE");
+    expect(typeof r.method, "no display text is stored").toBe("object");
+    expect(JSON.stringify(r)).not.toMatch(/"(label|detail)"/);
+    expect(state.resultSchema).toBe(2);
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280); expect(r.meta.camFps).toBeGreaterThanOrEqual(27);
     // the video was stored BEFORE the result was counted, and nothing is left half-written
     const media = await page.evaluate(() => new Promise(resolve => {

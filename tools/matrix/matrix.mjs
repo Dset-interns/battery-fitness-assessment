@@ -9,6 +9,11 @@
 //
 // The rule the matrix enforces: a row is "Done" only if every test it names exists and PASSES (Vitest, or a pytest function in
 // backend/tests), or a reproducible manual check is recorded in docs/test-evidence/. Code locations must exist.
+//
+// Line citations ("path:line" in a row's `code`): `check` only proves that the line is not past the end of the file. It does NOT prove that the
+// line still holds the code the row means. Moving or adding code in a file shifts every citation after it, so after any change to a cited file,
+// re-check the lines of the rows that cite it (grep for the function or code name the row is about) and re-point them in the same commit.
+// Prefer a file or a function name in the evidence text over a line number when the code is likely to move.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";

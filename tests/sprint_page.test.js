@@ -1,4 +1,5 @@
 // The 30 m run and the shuttle through the page's computeAttemptResult, and the wiring of the pose reading near the finish (C48).
+import { renderReason } from "@src/core/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -31,16 +32,19 @@ describe("30 m result", () => {
     const r = compute(T30, ATH, run30(true), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.confidence).toBe("GREEN");
-    expect(r.method).toMatch(/torso at the finish line/);
-    expect(present(r.audit.find(a => a.label === "Finish")).detail).toMatch(/torso midpoint/);
+    expect(present(r.method).code).toBe("METHOD_SPRINT_TORSO");
+    expect(r.reasons).toEqual([]);
+    expect(present(r.audit.find(a => a.code === "FINISH_FROM_POSE")).valid).toBe(true);
     expect(Math.abs(present(r.value) - 5)).toBeLessThan(0.1);
   });
   it("is capped at amber, with the reason, when the pose was not read: the motion centre stands in", () => {
     const r = compute(T30, ATH, run30(false), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.confidence).toBe("AMBER");
-    expect(r.method).toMatch(/motion centre at the finish line \(torso not read\)/);
-    expect(present(r.audit.find(a => a.label === "Finish")).detail).toMatch(/capped at amber/);
+    expect(present(r.method).code).toBe("METHOD_SPRINT_MOTION");
+    expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["FINISH_FROM_MOTION_CENTRE"]);
+    expect(present(r.audit.find(a => a.code === "FINISH_FROM_MOTION_CENTRE")).valid).toBe(false);
+    expect(renderReason(r.reasons[0], "en")).toMatch(/motion centre, not the torso, because .*capped at amber/);
   });
   it("the torso time is later than the motion time by the lead of the motion centre, so the two differ in the result", () => {
     const a = present(compute(T30, ATH, run30(true), 30, calib).value), b = present(compute(T30, ATH, run30(false), 30, calib).value);
@@ -54,7 +58,8 @@ describe("shuttle result", () => {
     const r = compute(TS, ATH, ok(motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) })), 30, calib);
     expect(r.valid).toBe(true);
     expect(r.legs).toHaveLength(4);
-    expect(r.audit.find(a => a.label === "Finish")).toBeDefined();
+    expect(r.audit.find(a => a.code.startsWith("FINISH_FROM_"))).toBeDefined();
+    expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toContain("SHUTTLE_LINES_UNVERIFIED");
     expect(r.confidence).toBe("AMBER");
   });
 });

@@ -15,7 +15,8 @@
 // NEVER cancels a rep.
 
 import { median, pct } from "../core/numeric.js";
-import { t } from "../core/i18n.js";
+import { currentLang } from "../core/i18n.js";
+import { reason, renderReason, foulCode, rejectKindOf } from "../core/reasons.js";
 
 /** A frame exactly on the end of the window is inside it: this much (ms) is allowed for the rounding of adding times, so the same set gives the same count whenever it started. */
 const TIME_EPS_MS = 1e-6;
@@ -218,63 +219,51 @@ function judgeRep(S, up, last, medTorsoPx) {
   return { n: S.reps.length + 1, valid: fouls.length === 0, tMs: last.t, fouls, kneeDeg, flatDeg, curlDeg };
 }
 
-/** @type {Readonly<Record<string, [string, string]>>} */
-const RULE_TEXT = {
-  "2a": ["Rule 2a: hands unclasped from neck/head", "नियम 2a: हाथ गर्दन/सिर से हटे"],
-  "2b-pushoff": ["Rule 2b: pushed off the floor with the elbow during the rise", "नियम 2b: उठते समय कोहनी से ज़मीन को धक्का दिया"],
-  "2b-partial": ["Rule 2b: partial curl", "नियम 2b: अधूरा कर्ल"],
-  "2b-knees": ["Rule 2b: elbows did not reach the knees", "नियम 2b: कोहनी घुटनों तक नहीं पहुँची"],
-  "2c": ["Rule 2c: elbows did not return flat to the floor", "नियम 2c: कोहनी ज़मीन पर सीधी वापस नहीं आई"],
-};
-/** The English and Hindi text of one foul label, joined for a list of labels. @param {string[]} labels @returns {string} */
-export function foulText(labels) { return labels.map(l => t(...RULE_TEXT[l])).join(" · "); }
+/** The rule a foul label belongs to, as the handbook numbers it: "2a", "2b" (for 2b-pushoff, 2b-partial, 2b-knees) or "2c". K-9.13, K-9.15 and K-9.14. @param {string} label @returns {string} */
+export const ruleOf = label => label.slice(0, 2);
+/**
+ * The words for a list of foul labels, in the language the page is in now (the live flash on the canvas). The stored result keeps the codes instead.
+ * @param {string[]} labels @returns {string}
+ */
+export function foulText(labels) {
+  const lang = currentLang(), rule = lang === "hi" ? "नियम" : "Rule";
+  return labels.map(l => `${rule} ${ruleOf(l)}: ${renderReason(reason(foulCode(l)), lang)}`).join(" · ");
+}
 
 /**
- * The result of a set so far (or at its end), in the shape the report and the sync use.
- * Confidence: GREEN when every counted rep had bent knees; AMBER when the knee angle was over 90 degrees (the angle is in `method`); RED
- * and not valid when no rep counted.
+ * The result of a set so far (or at its end), in the shape the report and the sync use (resultSchema 2: codes and numbers, no display text).
+ * Confidence: GREEN when every counted rep had bent knees; AMBER (reason KNEE_OVER, with the angle) when the knee angle was over 90 degrees;
+ * RED and not valid when no rep counted, with the reason that says why.
  * @param {SitUpState} S
  * @returns {import("../core/types.js").Result & {unit: "reps", kneeDeg: number|null, fouls: number}}
  */
 export function sitUpResult(S) {
-  const audit = S.reps.map(r => ({
-    label: `Rep #${r.n}`,
-    detail: r.valid
-      ? `✅ Valid rep · Flat ${r.flatDeg.toFixed(0)}° → Curl ${r.curlDeg.toFixed(0)}° (Knee ${r.kneeDeg.toFixed(0)}°${r.kneeDeg > KNEE_AMBER_DEG ? " ⚠" : " ✓"})`
-      : `🚫 FOUL — ${foulText(r.fouls)}`,
-    valid: r.valid,
-  }));
-  if (S.phase === "UP" && S.up.length >= MIN_IN_PROGRESS_FRAMES) audit.push({ label: `Rep #${S.reps.length + 1}`, detail: "Not counted: still in progress when the time ended", valid: false });
+  /** @type {import("../core/types.js").AuditLine[]} */
+  const audit = S.reps.map(r => r.valid
+    ? { code: r.kneeDeg > KNEE_AMBER_DEG ? "REP_VALID_KNEE_OVER" : "REP_VALID", params: { n: r.n, flatDeg: r.flatDeg, curlDeg: r.curlDeg, kneeDeg: r.kneeDeg, limit: KNEE_AMBER_DEG }, valid: true }
+    : { code: "REP_FOUL", params: { n: r.n, rule: ruleOf(r.fouls[0]), fouls: r.fouls.map(foulCode) }, valid: false, rule: ruleOf(r.fouls[0]) });
+  if (S.phase === "UP" && S.up.length >= MIN_IN_PROGRESS_FRAMES) audit.push({ code: "REP_IN_PROGRESS", params: { n: S.reps.length + 1 }, valid: false });
   const fouls = S.reps.filter(r => !r.valid).length;
   const counted = S.reps.filter(r => r.valid);
   const kneeSamples = counted.map(r => r.kneeDeg);
   if (S.startKneeDeg !== null) kneeSamples.push(S.startKneeDeg);
   const kneeDeg = kneeSamples.length ? Math.max(...kneeSamples) : null;
   if (!counted.length) {
-    let method, detail;
-    if (!S.frames) {
-      method = t("No usable frames after 'go'", "'शुरू' के बाद कोई मान्य फ्रेम नहीं");
-      detail = "The athlete was not in view after the 'go' signal, or the recording stopped before it.";
-    } else if (S.minTorso > FLAT_TORSO_MAX_DEG || S.maxHip < FLAT_HIP_MIN_DEG - 2) {
-      method = t(`FOUL (Rule 2c) — never lay flat on the back (lowest torso ${S.minTorso.toFixed(0)}° > ${FLAT_TORSO_MAX_DEG}°)`,
-        `फाउल (नियम 2c) — पीठ के बल सीधा नहीं लेटे (न्यूनतम धड़ ${S.minTorso.toFixed(0)}° > ${FLAT_TORSO_MAX_DEG}°)`);
-      detail = `Attempt rejected: the athlete must lie flat (torso ${FLAT_TORSO_MAX_DEG}° or less, hip ${FLAT_HIP_MIN_DEG}° or more) between sit-ups.`;
-    } else if (!S.reps.length) {
-      method = t(`No sit-up curl cycle (torso ${(S.maxTorso - S.minTorso).toFixed(0)}° range)`, "सिट-अप गति नहीं मिली");
-      detail = `Complete a full flat (${FLAT_TORSO_MAX_DEG}° or less) → curl up to the knees (${TOP_TORSO_MIN_DEG}° or more) → flat cycle.`;
-    } else {
-      method = t(`REJECTED — 0/${S.reps.length} valid reps (rule foul)`, `अस्वीकृत — 0/${S.reps.length} मान्य सिट-अप (नियम उल्लंघन)`);
-      detail = audit.find(a => !a.valid)?.detail ?? "";
-    }
-    return { valid: false, value: null, unit: "reps", confidence: "RED", method, audit: audit.length ? audit : [{ label: "No valid reps", detail, valid: false }], kneeDeg, fouls };
+    let why;
+    if (!S.frames) why = reason("SITUP_NO_FRAMES");
+    else if (S.minTorso > FLAT_TORSO_MAX_DEG || S.maxHip < FLAT_HIP_MIN_DEG - 2) why = reason("SITUP_NEVER_FLAT", { minTorso: S.minTorso, maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG });
+    else if (!S.reps.length) why = reason("SITUP_NO_CYCLE", { range: S.maxTorso - S.minTorso, maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG });
+    else why = reason("SITUP_ALL_FOULED", { reps: S.reps.length });
+    return {
+      valid: false, value: null, unit: "reps", confidence: "RED", rejectKind: rejectKindOf(why.code), reasons: [why], method: null,
+      audit: audit.length ? audit : [{ ...why, valid: false }], kneeDeg, fouls,
+    };
   }
   const amber = kneeDeg !== null && kneeDeg > KNEE_AMBER_DEG;
-  const kneeText = amber
-    ? t(`Knees ${kneeDeg.toFixed(0)}° (over ${KNEE_AMBER_DEG}°, flagged; reps still counted)`, `घुटने ${kneeDeg.toFixed(0)}° (${KNEE_AMBER_DEG}° से अधिक, चिह्नित; सिट-अप गिने गए)`)
-    : t(`Knees ${kneeDeg === null ? "–" : kneeDeg.toFixed(0)}° ✓`, `घुटने ${kneeDeg === null ? "–" : kneeDeg.toFixed(0)}° ✓`);
   return {
     valid: true, value: counted.length, unit: "reps", confidence: amber ? "AMBER" : "GREEN",
-    method: `AI State Machine (${S.windowSec}s window) · ${counted.length}/${S.reps.length} valid reps · ${kneeText}`,
+    reasons: amber ? [reason("KNEE_OVER", { kneeDeg, limit: KNEE_AMBER_DEG })] : [],
+    method: reason("METHOD_SITUPS", { windowSec: S.windowSec, counted: counted.length, reps: S.reps.length, kneeDeg }),
     audit, kneeDeg, fouls,
   };
 }

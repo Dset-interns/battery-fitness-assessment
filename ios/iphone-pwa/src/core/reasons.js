@@ -1,0 +1,281 @@
+// The catalogue of result codes, and the renderers that turn a code and its numbers into words.
+//
+// A stored result never holds display text (KI-007): a reason, a method and an audit line are { code, params } and the words are made
+// here, when a screen, the report card, the PDF or an export shows them, in the language of that moment. A result made in Hindi and read
+// in English (or the other way round) therefore reads correctly.
+//
+// Every code has an English and a Hindi template. A template names its numbers as {name}, {name:N} (N decimals), {name:pct} (a 0..1 share
+// as a whole percent), {name:mmss} (seconds as m:ss) or {name:code} (the value is itself a code of this catalogue, rendered in the same
+// language). An array value is joined with ", ", or with the text after a second colon: {legs:2: + }. A missing or non-finite value
+// reads as "–".
+//
+// Pure: no DOM, no clock.
+import { formatMinSec } from "./format.js";
+
+/** @typedef {{code: string, params?: Record<string, unknown>}} Reason */
+/** @typedef {"en"|"hi"} Lang */
+/**
+ * kind: reject (a red result), reason (why a result is amber), method (how a valid result was measured), audit (a detail line), part (a phrase
+ * inside another template). foul: a rejection that counts as an attempt (the athlete broke a rule), the others are free retakes.
+ * @typedef {{kind: "reject"|"reason"|"method"|"audit"|"part", en: string, hi: string, foul?: boolean, label?: string}} Entry
+ */
+
+/** @type {Record<string, Entry>} */
+const C = {};
+/**
+ * @param {string} code @param {Entry["kind"]} kind @param {string} en @param {string} hi
+ * @param {{foul?: boolean, label?: string}} [o]
+ */
+function def(code, kind, en, hi, o = {}) { C[code] = { kind, en, hi, ...o }; }
+// Hindi marked NEW-HI is written for this catalogue and has not been read by a native speaker (docs/Known_Issues.md KI-005).
+
+// ---- Why a result is amber: caps from the clip, the phone and the video ----
+def("SHORT_CLIP", "reason", "Short clip: {seconds:2} s recorded, under the {minSec:0} s minimum, so the result is capped at amber", "छोटी क्लिप: {seconds:2} सेकंड रिकॉर्ड हुए, न्यूनतम {minSec:0} सेकंड से कम, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
+def("FRAME_RATE_LOW", "reason", "Reduced accuracy: the frame rate of {fps:0} fps is under the {need} fps this test needs for a green result, so the result is capped at amber", "कम सटीकता: फ़्रेम रेट {fps:0} fps है, हरे नतीजे के लिए इस टेस्ट को {need} fps चाहिए, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
+def("POSE_ON_CPU", "reason", "Reduced accuracy: this phone ran the pose model on the CPU, which is too slow to follow a jump closely, so the result is capped at amber", "कम सटीकता: इस फ़ोन ने पोज़ मॉडल CPU पर चलाया, जो कूद को बारीकी से पकड़ने के लिए बहुत धीमा है, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
+def("VIDEO_BELOW_REQUIRED", "reason", "Video quality: the camera gave {w}x{h} at {fps:1} fps, below {reqW}x{reqH} at {reqFps} fps, so the result is capped at amber", "वीडियो की गुणवत्ता: कैमरे ने {w}x{h}, {fps:1} fps दिया, जो {reqW}x{reqH}, {reqFps} fps से कम है, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
+
+// ---- Why a result is amber: what the measurement itself saw ----
+def("NOT_SIDE_ON", "reason", "Not side-on to the wall: only {share:pct}% of the frames were side-on. Stand side-on", "दीवार के बगल में नहीं खड़े थे: केवल {share:pct}% फ़्रेम बगल से थे। बगल से खड़े हों"); // NEW-HI
+def("CROSS_CHECK_DISAGREE", "reason", "The fingertip and ankle readings differ, check the recording", "उँगली और टखने की रीडिंग अलग हैं, रिकॉर्डिंग जाँचें"); // NEW-HI
+def("NO_TAPE_REFERENCE", "reason", "No scale reference in the frame: the scale comes from the athlete's height, {cm:1} cm (Height test), so the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं: स्केल एथलीट की ऊँचाई {cm:1} cm (ऊँचाई टेस्ट) से लिया गया, इसलिए नतीजा पीला है"); // NEW-HI
+def("NO_TAPE_REFERENCE_AGE", "reason", "No scale reference in the frame: the scale comes from the height for the athlete's age, {cm:0} cm (Height not measured yet), so the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं: स्केल एथलीट की आयु की ऊँचाई {cm:0} cm से लिया गया (ऊँचाई अभी मापी नहीं गई), इसलिए नतीजा पीला है"); // NEW-HI
+def("TRAVEL_DISAGREE", "reason", "The toe and heel points disagree with how far the body travelled, so the confidence is lowered", "पंजे और एड़ी के बिंदु शरीर की चली दूरी से मेल नहीं खाते, इसलिए विश्वसनीयता घटाई गई"); // NEW-HI
+def("FINISH_FROM_MOTION_CENTRE", "reason", "The finish was read from the motion centre, not the torso, because {why:code}; capped at amber", "फ़िनिश धड़ के बजाय गति के केंद्र से पढ़ा गया, क्योंकि {why:code}; पीले पर सीमित"); // NEW-HI
+def("HAND_HELD", "reason", "Hand-held: the camera moved {camPct:1}% of the frame, so the result may be less accurate", "फ़ोन हाथ में था: कैमरा फ़्रेम का {camPct:1}% हिला, इसलिए नतीजा कम सटीक हो सकता है"); // NEW-HI
+def("FRAME_TIME_HIGH", "reason", "Slow analysis: {frameMs:2} ms per frame, over the {maxMs} ms allowed for a green result", "धीमा विश्लेषण: प्रति फ़्रेम {frameMs:2} ms, हरे नतीजे के लिए अनुमत {maxMs} ms से अधिक"); // NEW-HI
+def("TRACKING_GAPS", "reason", "{gaps} tracking gaps, over the {maxGaps} allowed for a green result", "{gaps} ट्रैकिंग अंतराल, हरे नतीजे के लिए अनुमत {maxGaps} से अधिक"); // NEW-HI
+def("START_SIGNAL_WEAK", "reason", "The start signal was only {ratio:2} times the noise, under the {minRatio:1} times needed for a green result", "शुरुआत का संकेत शोर का केवल {ratio:2} गुना था, हरे नतीजे के लिए {minRatio:1} गुना चाहिए"); // NEW-HI
+def("LAPS_UNEVEN", "reason", "The lap times were uneven, so the result is amber", "चक्करों के समय असमान थे, इसलिए नतीजा पीला है"); // NEW-HI
+def("SHUTTLE_LINES_UNVERIFIED", "reason", "Touching the lines cannot be verified from video, so the result is amber", "रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए नतीजा पीला है");
+def("BALL_BEYOND_MARKER", "reason", "The ball landed beyond the marker, so an extended scale was used", "गेंद मार्कर से आगे गिरी, इसलिए बढ़ाया हुआ स्केल उपयोग हुआ"); // NEW-HI
+def("BALL_SPARSE_TRACKING", "reason", "The ball was tracked on only a few points near the landing", "गिरने की जगह के पास गेंद केवल कुछ बिंदुओं पर ट्रैक हुई"); // NEW-HI
+def("HEIGHT_NO_REFERENCE", "reason", "No scale reference in the frame: the height assumes the camera distance, so the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं: ऊँचाई कैमरे की मानी हुई दूरी पर आधारित है, इसलिए नतीजा पीला है"); // NEW-HI
+def("HEIGHT_SPREAD", "reason", "The height readings varied by {spread:2} cm, over the {maxCm:1} cm allowed for a green result", "ऊँचाई की रीडिंग में {spread:2} cm का अंतर रहा, हरे नतीजे के लिए अनुमत {maxCm:1} cm से अधिक"); // NEW-HI
+def("HEIGHT_HEAD_ROLL", "reason", "The head was tilted by {roll:2} degrees, over the {maxDeg} degrees allowed for a green result", "सिर {roll:2} डिग्री झुका था, हरे नतीजे के लिए अनुमत {maxDeg} डिग्री से अधिक"); // NEW-HI
+def("HEIGHT_POSTURE_UNVERIFIED", "reason", "The legs were not in view, so the standing posture could not be checked", "पैर फ़्रेम में नहीं थे, इसलिए सीधे खड़े होने की जाँच नहीं हो सकी"); // NEW-HI
+def("SITREACH_NO_REFERENCE", "reason", "No scale reference in the frame, so the reach is read against an assumed scale and the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं, इसलिए पहुँच मानी हुई स्केल से पढ़ी गई और नतीजा पीला है"); // NEW-HI
+def("KNEE_OVER", "reason", "Knees at {kneeDeg:0}° (over {limit}°), flagged; the reps still counted", "घुटने {kneeDeg:0}° ({limit}° से अधिक, चिह्नित; सिट-अप गिने गए)");
+def("MANUAL_OVERRIDE", "reason", "Typed in by hand for a test the camera measures, so the result is amber", "कैमरे से मापे जाने वाले टेस्ट का मान हाथ से दर्ज किया गया, इसलिए नतीजा पीला है"); // NEW-HI
+def("LEGACY_TEXT", "reason", "Saved by an earlier version of the app; its original wording is kept with the record", "ऐप के पुराने संस्करण में सहेजा गया; उसके मूल शब्द रिकॉर्ड के साथ रखे हैं"); // NEW-HI
+
+// ---- Parts of a sentence: why the torso was not read at the finish ----
+def("FINISH_WHY_NO_POSE", "part", "the pose AI was not read near the line (it may still have been loading, or the athlete was too small or hidden)", "लाइन के पास पोज़ AI पढ़ा नहीं गया (शायद अभी लोड हो रहा था, या एथलीट बहुत छोटा या छिपा था)"); // NEW-HI
+def("FINISH_WHY_TOO_FEW", "part", "fewer than two usable pose frames near the line", "लाइन के पास दो से कम उपयोगी पोज़ फ़्रेम थे"); // NEW-HI
+def("FINISH_WHY_NO_CROSSING", "part", "the torso was not seen on both sides of the line", "धड़ लाइन के दोनों ओर नहीं दिखा"); // NEW-HI
+def("FINISH_WHY_GAP", "part", "the pose frames around the crossing were too far apart", "लाइन पार करने के आसपास के पोज़ फ़्रेम बहुत दूर-दूर थे"); // NEW-HI
+def("FINISH_WHY_DISAGREE", "part", "the pose and the motion disagreed by more than half a second (the wrong person may have been followed)", "पोज़ और गति में आधे सेकंड से अधिक अंतर था (शायद गलत व्यक्ति को देखा गया)"); // NEW-HI
+def("FINISH_WHY_UNKNOWN", "part", "the pose AI could not be read", "पोज़ AI पढ़ा नहीं जा सका"); // NEW-HI
+def("FOUL_2A", "part", "hands unclasped from neck/head", "हाथ गर्दन/सिर से हटे"); // NEW-HI
+def("FOUL_2B_PUSHOFF", "part", "pushed off the floor with the elbow during the rise", "उठते समय कोहनी से ज़मीन को धक्का दिया"); // NEW-HI
+def("FOUL_2B_PARTIAL", "part", "partial curl", "अधूरा कर्ल"); // NEW-HI
+def("FOUL_2B_KNEES", "part", "elbows did not reach the knees", "कोहनी घुटनों तक नहीं पहुँची"); // NEW-HI
+def("FOUL_2C", "part", "elbows did not return flat to the floor", "कोहनी ज़मीन पर सीधी वापस नहीं आई"); // NEW-HI
+
+// ---- Methods: how a valid result was measured ----
+def("METHOD_HEIGHT_A4", "method", "Height: {h:1} cm (A4 marker scale, unvalidated) · Dist {distM:2} m · {frames} frames median", "ऊँचाई: {h:1} cm (A4 मार्कर स्केल, अप्रमाणित) · दूरी {distM:2} m · {frames} फ़्रेम की माध्यिका"); // NEW-HI
+def("METHOD_HEIGHT_WALL", "method", "Height: {h:1} cm (wall reference, unvalidated) · Dist {distM:2} m · {frames} frames median", "ऊँचाई: {h:1} cm (दीवार संदर्भ, अप्रमाणित) · दूरी {distM:2} m · {frames} फ़्रेम की माध्यिका"); // NEW-HI
+def("METHOD_HEIGHT_TAPE", "method", "Height: {h:1} cm (tape/person reference, unvalidated) · Dist {distM:2} m · {frames} frames median", "ऊँचाई: {h:1} cm (टेप/व्यक्ति संदर्भ, अप्रमाणित) · दूरी {distM:2} m · {frames} फ़्रेम की माध्यिका"); // NEW-HI
+def("METHOD_HEIGHT_DISTANCE", "method", "Height: {h:1} cm (assumes camera distance, unvalidated) · Dist {distM:2} m · {frames} frames median", "ऊँचाई: {h:1} cm (कैमरे की दूरी मानकर, अप्रमाणित) · दूरी {distM:2} m · {frames} फ़्रेम की माध्यिका"); // NEW-HI
+def("METHOD_SIT_REACH_RULER", "method", "Rung 1/2 Ruler · Held reach {score:1} cm (tape reading, 23 cm = heel line)", "रूलर स्केल · रोकी गई पहुँच {score:1} cm (टेप रीडिंग, 23 cm = एड़ी की रेखा)"); // NEW-HI
+def("METHOD_SIT_REACH_SEGMENT", "method", "Rung 3 Segment Scale · Held reach {score:1} cm (tape reading, 23 cm = heel line)", "शरीर-खंड स्केल · रोकी गई पहुँच {score:1} cm (टेप रीडिंग, 23 cm = एड़ी की रेखा)"); // NEW-HI
+def("METHOD_SPRINT_TORSO", "method", "AI motion timing · first movement → torso at the finish line · {frameMs:0} ms per frame", "AI गति टाइमिंग · पहली हरकत → फ़िनिश रेखा पर धड़ · {frameMs:0} ms प्रति फ़्रेम"); // NEW-HI
+def("METHOD_SPRINT_MOTION", "method", "AI motion timing · first movement → motion centre at the finish line (torso not read) · {frameMs:0} ms per frame", "AI गति टाइमिंग · पहली हरकत → फ़िनिश रेखा पर गति का केंद्र (धड़ नहीं पढ़ा) · {frameMs:0} ms प्रति फ़्रेम"); // NEW-HI
+def("METHOD_SHUTTLE_TORSO", "method", "AI motion timing · first movement → torso over the start line after 4 lengths · {frameMs:0} ms per frame", "AI गति टाइमिंग · पहली हरकत → 4 चरणों के बाद शुरुआती रेखा पर धड़ · {frameMs:0} ms प्रति फ़्रेम"); // NEW-HI
+def("METHOD_SHUTTLE_MOTION", "method", "AI motion timing · first movement → motion centre over the start line after 4 lengths · {frameMs:0} ms per frame", "AI गति टाइमिंग · पहली हरकत → 4 चरणों के बाद शुरुआती रेखा पर गति का केंद्र · {frameMs:0} ms प्रति फ़्रेम"); // NEW-HI
+def("METHOD_BALL", "method", "AI ball tracking · first ground contact {m:2} m from the line · scale from the marker at {refM} m", "AI गेंद ट्रैकिंग · ज़मीन से पहला संपर्क रेखा से {m:2} m · {refM} m पर मार्कर से स्केल"); // NEW-HI
+def("METHOD_ENDURANCE", "method", "AI lap timing · {laps} crossings of the line over 800 m ({lapM} m laps) · {frameMs:0} ms per frame", "AI चक्कर टाइमिंग · 800 m में रेखा के {laps} बार पार ({lapM} m के चक्कर) · {frameMs:0} ms प्रति फ़्रेम"); // NEW-HI
+def("METHOD_VJUMP", "method", "AI Reach Jump · jump reach − standing reach {jumpCm:1} cm · Ankle lift {ankleCm:1} cm · Flight {flightMs:0} ms", "AI रीच जंप · जंप रीच − स्टैंडिंग रीच {jumpCm:1} cm · टखने का उठाव {ankleCm:1} cm · हवा में {flightMs:0} ms"); // NEW-HI
+def("METHOD_BJUMP", "method", "AI Broad Jump (Toe-to-Heel) · {jumpCm:1} cm · Two-foot lift +{liftCm:1} cm · Knee {kneeDeg:0}°", "AI ब्रॉड जंप (पंजे से एड़ी) · {jumpCm:1} cm · दोनों पैरों का उठाव +{liftCm:1} cm · घुटना {kneeDeg:0}°"); // NEW-HI
+def("METHOD_SITUPS", "method", "AI State Machine ({windowSec}s window) · {counted}/{reps} valid reps · Knees {kneeDeg:0}°", "AI स्टेट मशीन ({windowSec} सेकंड की अवधि) · {counted}/{reps} मान्य सिट-अप · घुटने {kneeDeg:0}°"); // NEW-HI
+def("METHOD_MANUAL_ENTRY", "method", "Assessor Protocol Entry", "मूल्यांकनकर्ता द्वारा प्रोटोकॉल प्रविष्टि"); // NEW-HI
+def("METHOD_MANUAL_OVERRIDE", "method", "Rung 5 Manual Override", "हाथ से बदला गया मान (अंतिम विकल्प)"); // NEW-HI
+
+// ---- Audit lines: the detail behind a result ----
+def("AUDIT_HEIGHT", "audit", "Standing height {h:1} cm · Dist {distM:2} m · Body {bodyPx:0} px × {cmPerPx:4} cm/px · vertex: {vertex} · spread {spread:1} cm · build {build}", "सीधे खड़े होने की ऊँचाई {h:1} cm · दूरी {distM:2} m · शरीर {bodyPx:0} px × {cmPerPx:4} cm/px · शीर्ष: {vertex} · अंतर {spread:1} cm · बिल्ड {build}"); // NEW-HI
+def("AUDIT_HEIGHT_SCALE", "audit", "Scale from: {scale}", "स्केल का स्रोत: {scale}"); // NEW-HI
+def("AUDIT_HEIGHT_OFF_WALL", "audit", "Standing {cm:0} cm off the wall (corrected)", "दीवार से {cm:0} cm दूर खड़े (सुधारा गया)"); // NEW-HI
+def("AUDIT_HEIGHT_POSTURE_UNVERIFIED", "audit", "Posture not verified (legs not in view)", "खड़े होने की जाँच नहीं हुई (पैर फ़्रेम में नहीं)"); // NEW-HI
+def("AUDIT_SITREACH", "audit", "{score:1} cm (tape reading, 23 cm = heel line) · Excursion {excursion:1} cm · Hold {holdSec:2} s · Knee at least {kneeDeg:0}° PASS", "{score:1} cm (टेप रीडिंग, 23 cm = एड़ी की रेखा) · आगे की गति {excursion:1} cm · ठहराव {holdSec:2} s · घुटना कम से कम {kneeDeg:0}° ठीक"); // NEW-HI
+def("AUDIT_TIMING_SPRINT", "audit", "{time:2} s · {frames} frames · {gaps} tracking gaps · start signal {ratio:1} times the noise", "{time:2} s · {frames} फ़्रेम · {gaps} ट्रैकिंग अंतराल · शुरुआत का संकेत शोर का {ratio:1} गुना"); // NEW-HI
+def("AUDIT_TIMING_SHUTTLE", "audit", "Total {time:2} s · legs {legs:2: + } s · start signal {ratio:1} times the noise", "कुल {time:2} s · चरण {legs:2: + } s · शुरुआत का संकेत शोर का {ratio:1} गुना"); // NEW-HI
+def("AUDIT_TIMING_RUN", "audit", "{time:mmss} · laps {lapTimes:mmss: · } · start signal {ratio:1} times the noise", "{time:mmss} · चक्कर {lapTimes:mmss: · } · शुरुआत का संकेत शोर का {ratio:1} गुना"); // NEW-HI
+def("AUDIT_LANDING", "audit", "{m:2} m · {airPoints} tracked points in flight", "{m:2} m · उड़ान में {airPoints} ट्रैक किए बिंदु"); // NEW-HI
+def("AUDIT_JUMP", "audit", "Jump #{n}: {jumpCm:1} cm (Ankles +{ankleCm:1} cm · Hips +{hipCm:1} cm · Shoulders +{shCm:1} cm · Airborne {flightMs:0} ms)", "जंप #{n}: {jumpCm:1} cm (टखने +{ankleCm:1} cm · कूल्हे +{hipCm:1} cm · कंधे +{shCm:1} cm · हवा में {flightMs:0} ms)"); // NEW-HI
+def("AUDIT_BJUMP", "audit", "Valid two-foot jump: {jumpCm:1} cm (Toe to heel {toeHeelCm:1} cm · Body travel {travelCm:1} cm · Lift +{liftCm:1} cm · Landing spread {spreadCm:1} cm)", "मान्य दो-पैर की कूद: {jumpCm:1} cm (पंजे से एड़ी {toeHeelCm:1} cm · शरीर की चाल {travelCm:1} cm · उठाव +{liftCm:1} cm · उतरते समय पैरों का फैलाव {spreadCm:1} cm)"); // NEW-HI
+def("AUDIT_MANUAL", "audit", "The assessor entered {value} {unit}", "मूल्यांकनकर्ता ने {value} {unit} दर्ज किया"); // NEW-HI
+def("REP_VALID", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°)"); // NEW-HI
+def("REP_VALID_KNEE_OVER", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°, over {limit}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°, {limit}° से अधिक)"); // NEW-HI
+def("REP_FOUL", "audit", "Rep #{n}: foul (rule {rule}): {fouls:code: · }", "रेप #{n}: फाउल (नियम {rule}): {fouls:code: · }"); // NEW-HI
+def("REP_IN_PROGRESS", "audit", "Rep #{n}: not counted, still in progress when the time ended", "रेप #{n}: गिना नहीं गया, समय खत्म होने पर चल रहा था"); // NEW-HI
+def("FINISH_FROM_POSE", "audit", "Finish read from the torso midpoint with the pose AI ({poseFrames} pose frames; {deltaMs:0} ms from the motion estimate)", "फ़िनिश पोज़ AI से धड़ के मध्य बिंदु से पढ़ा गया ({poseFrames} पोज़ फ़्रेम; गति के अनुमान से {deltaMs:0} ms का अंतर)"); // NEW-HI
+
+// ---- Rejections: the attempt gave no result ----
+def("TOO_CLOSE", "reject", "Too close to the camera: step back until the heels are inside the green floor zone", "कैमरे के बहुत पास: पीछे हटें जब तक एड़ी हरे फ़र्श ज़ोन में न आ जाए"); // NEW-HI
+def("TOO_FAR", "reject", "Too far from the camera: step closer until the heels are inside the green floor zone", "कैमरे से बहुत दूर: पास आएँ जब तक एड़ी हरे फ़र्श ज़ोन में न आ जाए"); // NEW-HI
+def("POSTURE_NOT_DETECTED", "reject", "Required posture not detected.", "आवश्यक पोस्चर नहीं मिला।");
+// ---- Posture gates: the attempt was stopped because the posture check never passed (the guidance the assessor saw, kept as it was) ----
+def("GATE_A4_MARKER", "reject", "Stick the printed A4 marker flat on the wall beside the athlete and keep its whole black frame in view.", "छपा A4 मार्कर एथलीट के बगल में दीवार पर सपाट लगाएँ और उसका पूरा काला फ्रेम दिखाएँ।");
+def("GATE_STEP_INTO_VIEW_MARK", "reject", "Stand next to your wall reference mark with your head and shoulders clearly visible.", "दीवार के निशान के पास खड़े हों ताकि सिर और कंधे साफ़ दिखें।");
+def("GATE_STEP_INTO_VIEW_BODY", "reject", "Whole body — top of head to heels — must be inside the frame (or upload/mark a wall height reference).", "सिर से एड़ी तक पूरा शरीर फ्रेम में रखें (या दीवार के निशान की फोटो अपलोड करें)।");
+def("GATE_FACE_CAMERA", "reject", "Stand facing the camera with shoulders square.", "कैमरे की ओर सीधा मुँह करके खड़े हों।");
+def("GATE_NOT_UPRIGHT", "reject", "Stand tall: heels against the wall, knees straight (≥155°).", "दीवार से एड़ी सटाकर, घुटने सीधे रखकर खड़े हों।");
+def("GATE_HEAD_CUT_OFF", "reject", "🚫 Top of head touches the frame edge — tilt camera up slightly or step back.", "🚫 सिर फ्रेम के किनारे पर है — कैमरा थोड़ा ऊपर करें या पीछे हटें।");
+def("GATE_HOLD_STILL", "reject", "⏸ Timer paused while you walk — stand completely still against the wall.", "⏸ चलते समय टाइमर रुका है — दीवार से सटकर बिल्कुल स्थिर खड़े हों।");
+def("GATE_WALL_MARK_MOVED_PHOTO", "reject", "A saved reference photo is in use, and it needs a YELLOW sticky note the camera can find live; a white sheet or the room was mistaken for it. Fix: tap 'Clear' on the saved photo, then '1-Tap Wall Mark' and tap the 150 cm line in the live picture (any colour works).", "सहेजी गई संदर्भ फ़ोटो उपयोग में है, जिसके लिए कैमरे को लाइव में पीला स्टिकी नोट दिखना चाहिए; सफ़ेद शीट या कमरे को गलती से नोट समझा गया। उपाय: सहेजी फ़ोटो पर 'Clear' दबाएँ, फिर '1-Tap Wall Mark' दबाकर लाइव तस्वीर में 150 cm रेखा पर टैप करें (कोई भी रंग चलेगा)।");
+def("GATE_WALL_MARK_MOVED", "reject", "The note seen now is not where the saved reference says it should be (the phone moved, or this is not the note). Tap '1-Tap Wall Mark' on the note, or retake the reference photo from this phone position.", "अभी दिख रहा नोट सहेजे गए संदर्भ की जगह पर नहीं है (फ़ोन हिला है या यह नोट नहीं है)। नोट पर '1-Tap Wall Mark' दबाएँ, या इसी स्थिति से संदर्भ फ़ोटो दोबारा लें।");
+def("GATE_PHONE_MOVED_MARK", "reject", "The phone was moved or turned after the wall mark was set, so the saved mark no longer matches this view. Put the phone back, or tap '1-Tap Wall Mark' on the note again.", "निशान सेट करने के बाद फ़ोन हिला या घुमाया गया, इसलिए सहेजा निशान इस दृश्य से मेल नहीं खाता। फ़ोन वापस रखें, या नोट पर फिर से '1-Tap Wall Mark' दबाएँ।");
+def("GATE_MARK_NOT_CONFIRMED", "reject", "The saved wall mark is only used while the camera can see it. Keep the note in view, or tap '1-Tap Wall Mark' on it in the live picture.", "सहेजा गया निशान तभी इस्तेमाल होता है जब कैमरा उसे देख सके। नोट को फ्रेम में रखें, या लाइव तस्वीर में उस पर '1-Tap Wall Mark' दबाएँ।");
+def("GATE_STAND_AT_MARK", "reject", "⏸ Timer paused while reaching for the phone — stand tall with your back against the wall next to the 150 cm mark!", "⏸ फ़ोन छूते समय टाइमर रुका है — 150 सेमी निशान के पास दीवार से पीठ सटाकर सीधे खड़े हों!");
+def("GATE_HEIGHT_OUT_OF_RANGE", "reject", "The wall mark gives {cm:0} cm, which is not a plausible height. Check that the note really is at {markCm} cm (measure with a tape) and set the mark again.", "दीवार का निशान {cm:0} सेमी दे रहा है, जो संभव ऊँचाई नहीं है। जाँचें कि नोट सच में {markCm} सेमी पर है (टेप से नापें) और निशान फिर से सेट करें।");
+def("GATE_FEET_BLOCKED", "reject", "🚫 A table/object is hiding your feet! Either keep a 150 cm sticky note on the wall, or place the phone where your heels are visible.", "🚫 मेज़ आपके पैरों को ढक रही है! या तो दीवार पर 150 सेमी का स्टिकी नोट लगाएँ, या फ़ोन ऐसी जगह रखें जहाँ एड़ी साफ़ दिखे।");
+def("GATE_FEET_CUT_OFF", "reject", "🚫 Feet touch the bottom edge — step back until heels are inside the Green Zone.", "🚫 पैर नीचे किनारे पर हैं — पीछे हटें जब तक एड़ी हरे ज़ोन में न आ जाए।");
+def("GATE_LEANING", "reject", "🚫 Stand straight and vertical with weight evenly on both feet.", "🚫 बिल्कुल सीधे खड़े हों।");
+def("GATE_SITREACH_SIDE_PROFILE", "reject", "Camera at your side: shoulder, hip, knee, ankle, toes and hands visible.", "कैमरा बगल में रखें: कंधा, कूल्हा, घुटना, टखना और हाथ दिखें।");
+def("GATE_HANDS_NOT_VISIBLE", "reject", "Keep your reaching hands visible in frame.", "अपने हाथ फ्रेम में रखें।");
+def("GATE_NOT_SEATED", "reject", "Wrong posture/exercise: Sit flat on the floor with legs extended horizontally!", "ज़मीन पर बैठकर पैर सीधे फैलाएँ (खड़े होने पर अमान्य)।");
+def("GATE_LYING_FLAT", "reject", "Sit upright with legs extended forward for Sit & Reach.", "सिट एंड रीच के लिए बैठकर आगे झुकें।");
+def("GATE_FULL_BODY", "reject", "Shoulders, hips, knees and ankles must stay clearly in frame.", "कंधे, कूल्हे, घुटने और टखने फ्रेम में रहें।");
+def("GATE_FULL_BODY_SIDE", "reject", "Stand sideways (90° side profile) so shoulder, hip, knee and ankle stay clearly inside the frame.", "कैमरे के सामने बगल से (90° साइड प्रोफ़ाइल) खड़े हों ताकि कंधा, कूल्हा, घुटना और टखना साफ़ दिखें।");
+def("GATE_BJ_NOT_UPRIGHT", "reject", "Standing Broad Jump starts from an upright two-foot standing posture.", "स्टैंडिंग ब्रॉड जंप सीधे खड़े होकर दोनों पैरों से किया जाता है।");
+def("GATE_TURN_SIDEWAYS", "reject", "You are facing the camera! Turn 90° sideways so you jump across the screen (left-to-right or right-to-left).", "आप कैमरे की ओर मुँह करके खड़े हैं! 90° बगल की ओर मुड़ें ताकि आप स्क्रीन के एक तरफ़ से दूसरी तरफ़ कूद सकें।");
+def("GATE_NO_PERSON_NOTE", "reject", "✅ 150.0 cm wall note detected! Stand next to the note so your head is visible.", "✅ 150.0 सेमी निशान मिल गया! नोट के पास खड़े हों।");
+def("GATE_NO_PERSON", "reject", "Step into the frame (or point at your 150 cm yellow sticky note).", "फ्रेम में आएँ (या 150 सेमी पीले स्टिकी नोट की ओर कैमरा करें)।");
+def("GATE_MULTIPLE_PEOPLE", "reject", "Only the athlete may be in the frame.", "फ्रेम में केवल एथलीट रहे।");
+def("GATE_SITUP_SIDE_PROFILE", "reject", "Lie side-on to the camera: shoulder, hip, bent knees, and ankles must all be visible.", "कैमरे की ओर बगल से लेटें: कंधा, कूल्हा, मुड़े घुटने और टखने साफ़ दिखने चाहिए।"); // NEW-HI
+def("GATE_SITUP_STANDING", "reject", "Sit-Ups must be performed lying on the floor with knees bent (standing/vertical posture is rejected).", "सिट-अप्स ज़मीन पर पीठ के बल लेटकर घुटने मोड़कर करें (खड़े होना अमान्य है)।"); // NEW-HI
+def("HEIGHT_UNSTEADY", "reject", "The height readings were not steady: they varied by {spread:2} cm (more than {maxCm:1} cm). Stand still against the wall and measure again", "ऊँचाई की रीडिंग स्थिर नहीं थीं: {spread:2} cm का अंतर ({maxCm:1} cm से अधिक)। दीवार से सटकर स्थिर खड़े होकर फिर मापें"); // NEW-HI
+def("SITREACH_NO_REACH", "reject", "Sitting upright without reaching: Bend your torso forward (≤78°) and slide both hands past your knees toward your toes.", "बिना झुके बैठे हैं: कमर से आगे झुकें और दोनों हाथों को घुटनों से आगे पंजों की ओर बढ़ाएँ।");
+def("SITREACH_SITTING_STILL", "reject", "No forward reach movement detected (less than {minCm:1} cm). Start seated, slide your hands forward along the scale, and hold your maximum reach for 1–2s.", "आगे झुकने की गति नहीं मिली ({minCm:1} सेमी से कम)। बैठकर हाथों को आगे पंजों की ओर बढ़ाएँ और 1–2 सेकंड रोकें।");
+def("SITREACH_HOLD_NOT_HELD", "reject", "SAI rule: reach forward smoothly and hold your farthest reach steady for 2 seconds. No steady 2-second hold was found (bouncing, or moving the whole time).", "SAI नियम: धीरे आगे झुकें और सबसे दूर की पहुँच को 2 सेकंड स्थिर रखें। 2 सेकंड का स्थिर ठहराव नहीं मिला (झटका, या लगातार हिलना)।", { foul: true });
+def("SITREACH_KNEES", "reject", "Attempt nullified: Knees bent or lifted off the floor during reach ({kneeDeg:0}°, must stay flat ≥165°).", "फाउल: पहुँचते समय घुटने मुड़ गए या ज़मीन से उठ गए ({kneeDeg:0}°, ≥165° आवश्यक)।", { foul: true });
+def("SITREACH_UNEVEN_REACH", "reject", "SAI Rule Foul: Both hands must be placed on top of each other or side-by-side (hand offset {offsetCm:1} cm > 5 cm).", "SAI नियम उल्लंघन: दोनों हाथ एक-दूसरे के ऊपर या बराबर में होने चाहिए (हाथों का अंतर {offsetCm:1} cm, 5 cm से अधिक)।", { foul: true }); // NEW-HI
+def("LINES_NOT_SET_SPRINT", "reject", "Tap the start line and the finish line on the video before recording. They must be 30 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती और फ़िनिश रेखा पर टैप करें। दोनों 30 मीटर दूर हों।");
+def("LINES_NOT_SET_SHUTTLE", "reject", "Tap the start line and the far line on the video before recording. They must be 10 m apart.", "रिकॉर्डिंग से पहले वीडियो पर शुरुआती रेखा और दूर की रेखा पर टैप करें। दोनों 10 मीटर दूर हों।");
+def("LINES_NOT_SET_BALL", "reject", "Tap the throw line and the marker on the ground in the video, and choose the marker distance, before recording.", "रिकॉर्डिंग से पहले वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें।");
+def("LINES_NOT_SET_RUN", "reject", "Tap the line on the video and choose the lap length before recording.", "रिकॉर्डिंग से पहले वीडियो पर रेखा पर टैप करें और चक्कर की लंबाई चुनें।");
+def("RECORDING_TOO_SHORT_SPRINT", "reject", "Recording too short. Keep recording until the athlete has crossed the finish line.", "रिकॉर्डिंग बहुत छोटी। एथलीट के फ़िनिश रेखा पार करने तक रिकॉर्डिंग जारी रखें।");
+def("RECORDING_TOO_SHORT_SHUTTLE", "reject", "Recording too short. Keep recording until the athlete has crossed the start line on the fourth run.", "रिकॉर्डिंग बहुत छोटी। चौथी दौड़ में एथलीट के शुरुआती रेखा पार करने तक रिकॉर्डिंग जारी रखें।");
+def("RECORDING_TOO_SHORT_BALL", "reject", "Recording too short. Keep recording until the ball has landed.", "रिकॉर्डिंग बहुत छोटी। गेंद के गिरने तक रिकॉर्डिंग जारी रखें।");
+def("RECORDING_TOO_SHORT_RUN", "reject", "Recording too short. Keep recording until the athlete has finished the last lap.", "रिकॉर्डिंग बहुत छोटी। अंतिम चक्कर पूरा होने तक रिकॉर्डिंग जारी रखें।");
+def("PHONE_NOT_STEADY", "reject", "Phone moved: the phone was not steady before the start. Hold the phone still (or rest it on something steady) and record again.", "फ़ोन हिला: शुरू से पहले फ़ोन स्थिर नहीं था। स्थिर पकड़कर (या किसी सहारे पर टिकाकर) फिर रिकॉर्ड करें।"); // NEW-HI
+def("SCENE_CHANGED", "reject", "Phone or lighting changed: the scene changed before the throw. Hold the phone still (or rest it on something steady), keep the lane clear and record again.", "फ़ोन या रोशनी बदली: थ्रो से पहले दृश्य बदल गया। फ़ोन स्थिर पकड़ें, लेन खाली रखें और फिर रिकॉर्ड करें।");
+def("NO_START", "reject", "Start not detected: no movement was seen at the start line. The athlete stands still behind the start line, then runs after recording begins. Keep the start line in view.", "शुरुआत नहीं मिली: शुरुआती रेखा पर कोई हरकत नहीं दिखी। एथलीट रेखा के पीछे स्थिर खड़ा हो और रिकॉर्डिंग शुरू होने के बाद दौड़े। शुरुआती रेखा फ्रेम में रखें।"); // NEW-HI
+def("NO_FINISH", "reject", "Finish line not crossed: the athlete's torso was not seen reaching the finish line. Keep the finish line in view and record until the athlete is past it.", "फ़िनिश रेखा पार नहीं हुई: एथलीट का धड़ फ़िनिश रेखा तक पहुँचता नहीं दिखा। फ़िनिश रेखा फ्रेम में रखें और एथलीट के पार जाने तक रिकॉर्ड करें।");
+def("SHUTTLE_TURNS", "reject", "Only {lengths} of 4 lengths seen. The course must be covered four times: out, back, out, then back over the start line. Keep both lines in view and make sure the athlete reaches the far line each time.", "4 में से केवल {lengths} चरण दिखे। कोर्स चार बार पूरा होना चाहिए: जाना, लौटना, जाना, फिर शुरुआती रेखा के पार लौटना। दोनों रेखाएँ फ्रेम में रखें और एथलीट हर बार दूर की रेखा तक पहुँचे।");
+def("TIME_NOT_REALISTIC", "reject", "Time not realistic: the measured time was {time:2} s. Check that the two lines are {lineM} m apart and that only the athlete moved.", "समय यथार्थ नहीं: मापा गया समय {time:2} s था। जाँचें कि दोनों रेखाएँ {lineM} मीटर दूर हैं और केवल एथलीट हिला।"); // NEW-HI
+def("TIME_NOT_REALISTIC_RUN", "reject", "Time not realistic: the measured time was {time:mmss}. Check the lap length, that the line is the start and finish line, and that only the athlete moved.", "समय यथार्थ नहीं: मापा गया समय {time:mmss} था। चक्कर की लंबाई, कि रेखा शुरुआती और फ़िनिश रेखा है, और केवल एथलीट हिला, यह जाँचें।"); // NEW-HI
+def("BALL_NOT_SEEN", "reject", "Ball not seen in flight: the ball was not tracked beyond 1.2 m from the line. Make sure the camera sees the whole flight and landing, the ball stands out from the ground and sky, and nobody else moves in the lane.", "उड़ान में गेंद नहीं दिखी: गेंद रेखा से 1.2 मी के आगे ट्रैक नहीं हुई। कैमरे को पूरी उड़ान और गिरने की जगह दिखे, गेंद ज़मीन और आसमान से अलग दिखे, और लेन में कोई और न हिले।");
+def("BALL_NO_LANDING", "reject", "Landing not seen: the ball was followed in the air but its first contact with the ground was not seen. Keep the landing area in view and make sure the marker and line are tapped on the ground.", "गिरने की जगह नहीं दिखी: गेंद हवा में दिखी पर ज़मीन से पहला संपर्क नहीं दिखा। गिरने की जगह फ्रेम में रखें और रेखा तथा मार्कर ज़मीन पर टैप किए हों।");
+def("BALL_DISTANCE_NOT_REALISTIC", "reject", "Distance not realistic: the distance read was {m:2} m. Check the marker distance and that both taps are on the ground along the lane.", "दूरी यथार्थ नहीं: पढ़ी गई दूरी {m:2} m थी। मार्कर की दूरी जाँचें और कि दोनों टैप लेन में ज़मीन पर हैं।"); // NEW-HI
+def("RUN_LAPS_SEEN", "reject", "{seen} of {laps} laps seen: the athlete was seen crossing the line {seen} time(s) after the start, {laps} are needed for 800 m. Keep the line in view and record until the athlete finishes (the recording stops itself at 17 minutes).", "{laps} में से {seen} चक्कर दिखे: एथलीट शुरुआत के बाद रेखा {seen} बार पार करता दिखा, 800 मीटर के लिए {laps} चाहिए। रेखा फ्रेम में रखें और एथलीट के पूरा करने तक रिकॉर्ड करें (17 मिनट पर रिकॉर्डिंग अपने आप रुकती है)।");
+def("VJ_PHONE_MOVED", "reject", "The phone moved: the whole picture moved because the phone was tilted or touched during the recording, which looks like a jump. Keep the phone fixed on a stand and do not touch it after pressing Start.", "फ़ोन हिला: रिकॉर्डिंग के दौरान फ़ोन झुका या छुआ गया, इसलिए पूरी तस्वीर हिली जो कूद जैसी दिखती है। फ़ोन को स्टैंड पर स्थिर रखें और Start के बाद उसे न छुएँ।"); // NEW-HI
+def("VJ_MOVED_TOWARD_CAMERA", "reject", "Moved toward or away from the camera: your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.", "कैमरे की ओर या दूर गए: हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।");
+def("VJ_NO_TAKEOFF", "reject", "No jump take-off seen: a jump starts by bending the knees (the hips go down) just before leaving the ground. That was not seen, so this was not counted as a jump. Bend your knees, then jump straight up.", "कूदने की शुरुआत नहीं दिखी: कूद ज़मीन छोड़ने से ठीक पहले घुटने मोड़ने (कूल्हे नीचे जाने) से शुरू होती है। यह नहीं दिखा, इसलिए इसे कूद नहीं माना गया। घुटने मोड़ें, फिर सीधा ऊपर कूदें।");
+def("VJ_RUNUP", "reject", "SAI Rule Foul: Standing Vertical Jump must be performed straight up from a stationary two-foot stance (no horizontal run-up or broad jump).", "SAI नियम उल्लंघन: एक स्थान पर स्थिर खड़े होकर सीधा ऊपर कूदें (आगे की ओर कूदना अमान्य है)।", { foul: true });
+def("VJ_NO_STANDING_REACH", "reject", "Standing reach not recorded: before jumping, stand side-on to the wall, raise the dominant arm fully and hold it still for 1 second with both heels down. That is the standing reach. Then lower the arm and jump.", "स्टैंडिंग रीच दर्ज नहीं हुई: कूदने से पहले दीवार के बगल में खड़े होकर प्रमुख हाथ पूरा ऊपर उठाएँ और दोनों एड़ियाँ ज़मीन पर रखकर 1 सेकंड स्थिर रहें। यही स्टैंडिंग रीच है। फिर हाथ नीचे करके कूदें।", { foul: true });
+def("VJ_TIP_NOT_VISIBLE", "reject", "Fingertip not visible at the top of the jump: keep the reaching hand in view and stretched overhead at the top of the jump so the jump reach can be read.", "कूद के शिखर पर उँगली दिखाई नहीं दी: कूद के शिखर पर पहुँचने वाला हाथ फ्रेम में और सिर के ऊपर रखें ताकि जंप रीच पढ़ी जा सके।");
+def("VJ_REACH_NOT_ABOVE", "reject", "Jump reach not above standing reach: the fingertip did not rise above the standing reach. Reach up as high as you can at the top of the jump.", "जंप रीच स्टैंडिंग रीच से ऊपर नहीं: उँगली स्टैंडिंग रीच से ऊपर नहीं गई। कूद के शिखर पर जितना ऊँचा हो सके पहुँचें।");
+def("VJ_NO_JUMP", "reject", "No vertical jump detected: stand still on your spot for 1s, jump straight up with both feet, and land on the same spot.", "कोई वर्टिकल जंप नहीं मिली: एक स्थान पर 1 सेकंड स्थिर खड़े रहें, दोनों पैरों से सीधा ऊपर कूदें और उसी स्थान पर उतरें।");
+def("BJ_NO_HORIZONTAL", "reject", "No horizontal jump ({cm:1} cm, under 25 cm): stand still on both feet, bend your knees, and jump forward horizontally across the frame.", "आगे की ओर कूद नहीं मिली ({cm:1} cm, 25 cm से कम): दोनों पैरों पर स्थिर खड़े हों, घुटने मोड़ें और आगे की ओर कूदें।"); // NEW-HI
+def("BJ_WALKUP", "reject", "SAI Rule Foul: Stand stationary behind the take-off line before jumping, no walk-up or run-up permitted ({cm:0} cm walked).", "SAI नियम उल्लंघन: कूदने से पहले टेक-ऑफ लाइन के पीछे स्थिर खड़े रहें (चलकर या दौड़कर कूदना अमान्य है) ({cm:0} cm चले)।", { foul: true }); // NEW-HI
+def("BJ_TWO_FOOT", "reject", "SAI Rule Foul: You must take off and land with BOTH feet together (foot separation {sepCm:0} cm, vertical lift {liftCm:1} cm).", "SAI नियम उल्लंघन: दोनों पैरों से एक साथ कूदें और दोनों पैरों पर उतरें (पैरों का फैलाव {sepCm:0} cm, उठाव {liftCm:1} cm)।", { foul: true }); // NEW-HI
+def("BJ_STEPPED_BACK", "reject", "SAI Rule Foul: Do not fall or step backward after landing! Hold your two-foot landing steady ({cm:0} cm back).", "SAI नियम उल्लंघन: उतरने के बाद पीछे न हटें! दोनों पैरों पर संतुलन बनाए रखें ({cm:0} cm पीछे)।", { foul: true }); // NEW-HI
+def("SITUP_AGE_NEEDED", "reject", "Age needed: the counting window depends on the athlete's age. Register the athlete's age; under the Concept Note profile the sit-up window is 30 s under 12 and 45 s from 12.", "आयु चाहिए: गिनती की अवधि एथलीट की आयु पर निर्भर है। एथलीट की आयु दर्ज करें; कॉन्सेप्ट नोट प्रोफ़ाइल में सिट-अप की अवधि 12 साल से कम के लिए 30 सेकंड और 12 से ऊपर के लिए 45 सेकंड है।"); // NEW-HI
+def("SITUP_NO_FRAMES", "reject", "No usable frames after 'go': the athlete was not in view after the 'go' signal, or the recording stopped before it.", "'शुरू' के बाद कोई मान्य फ्रेम नहीं: 'शुरू' के संकेत के बाद एथलीट दिखा नहीं, या रिकॉर्डिंग उससे पहले रुक गई।"); // NEW-HI
+def("SITUP_NEVER_FLAT", "reject", "Rule 2c: never lay flat on the back (lowest torso {minTorso:0}° > {maxFlat}°). The athlete must lie flat (torso {maxFlat}° or less, hip {minHip}° or more) between sit-ups.", "नियम 2c: पीठ के बल सीधा नहीं लेटे (न्यूनतम धड़ {minTorso:0}° > {maxFlat}°)। सिट-अप के बीच एथलीट सीधा लेटे (धड़ {maxFlat}° या कम, कूल्हा {minHip}° या अधिक)।", { foul: true }); // NEW-HI
+def("SITUP_NO_CYCLE", "reject", "No sit-up curl cycle (torso {range:0}° range): complete a full flat ({maxFlat}° or less) → curl up to the knees ({minTop}° or more) → flat cycle.", "सिट-अप गति नहीं मिली (धड़ की गति {range:0}°): पूरा चक्र करें: सीधा लेटना ({maxFlat}° या कम) → घुटनों तक उठना ({minTop}° या अधिक) → फिर सीधा लेटना।"); // NEW-HI
+def("SITUP_ALL_FOULED", "reject", "0/{reps} valid reps: every rep broke a rule (see the rep list).", "0/{reps} मान्य सिट-अप: हर सिट-अप में नियम टूटा (रेप सूची देखें)।", { foul: true }); // NEW-HI
+
+/** The catalogue, read-only. @type {Readonly<Record<string, Readonly<Entry>>>} */
+export const CATALOGUE = Object.freeze(C);
+
+/** Short English names for the codes that are better named by hand (used by exports and the sync, never shown to the athlete). */
+const LABELS = Object.freeze({
+  REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
+  AUDIT_TIMING_SPRINT: "Timing", AUDIT_TIMING_SHUTTLE: "Timing", AUDIT_TIMING_RUN: "Timing", FINISH_FROM_POSE: "Finish", FINISH_FROM_MOTION_CENTRE: "Finish",
+  AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual",
+  SHORT_CLIP: "Short clip", FRAME_RATE_LOW: "Phone limits", POSE_ON_CPU: "Phone limits", VIDEO_BELOW_REQUIRED: "Video quality",
+});
+
+/** The names inside a template. @param {string} text @returns {string[]} */
+export function placeholders(text) {
+  return [...text.matchAll(/\{(\w+)(?::[^:}]*(?::[^}]*)?)?\}/g)].map(m => m[1]);
+}
+
+/** @param {unknown} v @param {string|undefined} fmt @param {string|undefined} sep @param {Lang} lang @returns {string} */
+function show(v, fmt, sep, lang) {
+  if (Array.isArray(v)) return v.map(x => show(x, fmt, undefined, lang)).join(sep ?? ", ");
+  if (v === null || v === undefined || (typeof v === "number" && !Number.isFinite(v))) return "–";
+  if (fmt === "code") return renderCode(String(v), undefined, lang);
+  if (fmt === "mmss") return formatMinSec(Number(v)) || "–";
+  if (fmt === "pct") return (100 * Number(v)).toFixed(0);
+  if (fmt && /^\d+$/.test(fmt)) return Number(v).toFixed(Number(fmt));
+  return String(v);
+}
+
+/**
+ * The words for a code and its numbers. An unknown code (a result from a newer app) shows as the code itself, never as a guess.
+ * @param {string} code
+ * @param {Record<string, unknown>|undefined} params
+ * @param {Lang} lang
+ * @returns {string}
+ */
+function renderCode(code, params, lang) {
+  const e = C[code];
+  if (!e) return code;
+  const p = params || {};
+  return (lang === "hi" ? e.hi : e.en).replace(/\{(\w+)(?::([^:}]*)(?::([^}]*))?)?\}/g, (_m, name, fmt, sep) => show(p[name], fmt, sep, lang));
+}
+
+/** @param {Reason|null|undefined} r @param {Lang} lang @returns {string} */
+export function renderReason(r, lang) { return r ? renderCode(r.code, r.params, lang === "hi" ? "hi" : "en") : ""; }
+/** @param {{code: string, params?: Record<string, unknown>}|null|undefined} a @param {Lang} lang @returns {string} */
+export function renderAudit(a, lang) { return a ? renderCode(a.code, a.params, lang === "hi" ? "hi" : "en") : ""; }
+/** @param {Reason|null|undefined} m @param {Lang} lang @returns {string} */
+export function renderMethod(m, lang) { return m ? renderCode(m.code, m.params, lang === "hi" ? "hi" : "en") : ""; }
+/** Several reasons in one line. @param {Array<Reason>|null|undefined} list @param {Lang} lang @param {string} [sep] @returns {string} */
+export function renderReasons(list, lang, sep = "; ") { return (list || []).map(r => renderReason(r, lang)).join(sep); }
+
+/**
+ * A short English name for a code, for the CSV and the sync (never shown on a screen). `params.n` fills a "#{n}" in the name.
+ * @param {string} code
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+export function englishLabel(code, params) {
+  const hand = /** @type {Record<string, string|undefined>} */ (LABELS)[code];
+  const base = hand ?? code.toLowerCase().replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+  return base.replace(/\{n\}/g, () => String(params && params.n !== undefined ? params.n : "?"));
+}
+
+/** @param {string} code @returns {boolean} true when the code is a rejection for breaking a rule (it counts as an attempt) */
+export const isFoulCode = code => !!(C[code] && C[code].foul);
+/** @param {string} code @returns {"foul"|"nothing"} the kind of a rejection with this code */
+export const rejectKindOf = code => (isFoulCode(code) ? "foul" : "nothing");
+
+/**
+ * A reason, method or audit item in the stored shape. `params` is left out when there are none.
+ * @param {string} code
+ * @param {Record<string, unknown>} [params]
+ * @returns {Reason}
+ */
+export function reason(code, params) { return params && Object.keys(params).length ? { code, params } : { code }; }
+
+/** The catalogue code of a sit-up foul label ("2b-pushoff" gives "FOUL_2B_PUSHOFF"). @param {string} label @returns {string} */
+export const foulCode = label => "FOUL_" + label.toUpperCase().replace(/-/g, "_");
+
+/** The code for why the torso was not read at the finish (see FINISH_REASONS). @param {string|null|undefined} why @returns {string} */
+export const finishWhyCode = why => (why && C["FINISH_WHY_" + why.toUpperCase()] ? "FINISH_WHY_" + why.toUpperCase() : "FINISH_WHY_UNKNOWN");
+
+/**
+ * Add reasons to a result without changing it. A reason with a code already listed is not added twice.
+ * @template {{reasons?: Reason[]}} R
+ * @param {R} result
+ * @param {...Reason} add
+ * @returns {R}
+ */
+export function withReasons(result, ...add) {
+  const have = result.reasons || [], fresh = add.filter(a => !have.some(h => h.code === a.code));
+  return { ...result, reasons: have.concat(fresh) };
+}

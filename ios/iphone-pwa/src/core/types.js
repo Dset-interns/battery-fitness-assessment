@@ -76,23 +76,33 @@
 /** @typedef {"GREEN"|"AMBER"|"RED"} Confidence */
 
 /**
- * One line of the audit trail shown with a result.
+ * One line of the audit trail kept with a result: a code of core/reasons.js and its numbers, never display text (KI-007).
  * @typedef {Object} AuditLine
- * @property {string} label
- * @property {string} detail
- * @property {boolean} valid
+ * @property {string} code
+ * @property {Record<string, unknown>} [params]
+ * @property {boolean|null} valid
+ * @property {string} [rule]  a sit-up foul's rule id ("2a", "2b", "2c")
  */
 
 /**
- * What a scorer gives back for one attempt (the shape the report and the sync use). Scorers add fields of their own (for example
- * `kneeDeg` and `fouls` for sit-ups), so the extras are optional here.
+ * A reason, or the method, in the stored shape: a code of core/reasons.js and its numbers.
+ * @typedef {Object} ReasonItem
+ * @property {string} code
+ * @property {Record<string, unknown>} [params]
+ */
+
+/**
+ * What a scorer gives back for one attempt (resultSchema 2). Every amber or red result carries at least one reason (KI-006); a green one none.
+ * Scorers add fields of their own (for example `kneeDeg` and `fouls` for sit-ups), so the extras are optional here.
  * @typedef {Object} Result
  * @property {boolean} valid
  * @property {number|null} value
  * @property {string} unit
  * @property {Confidence} confidence
- * @property {string} method
+ * @property {ReasonItem[]} reasons  why the band is not green, or why the attempt was rejected
+ * @property {ReasonItem|null} method  how a valid result was measured; null for a rejection
  * @property {AuditLine[]} audit
+ * @property {"foul"|"nothing"} [rejectKind]  on a rejection: a rule foul counts as an attempt, the rest are free retakes
  */
 
 /**
@@ -102,6 +112,8 @@
  * @property {string} liveMetric  what to show the assessor now
  * @property {string} reason      why, and what to do
  * @property {boolean} [isWrongExercise]
+ * @property {string} [gate]  the catalogue code (core/reasons.js) of this failure; the stored result carries it instead of the text
+ * @property {Record<string, unknown>} [gateParams]
  */
 
 export {};

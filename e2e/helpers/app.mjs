@@ -151,7 +151,7 @@ export async function enterTyped(page, key, value, o = {}) {
 export async function seedResult(page, testKey, value, unit) {
   await page.evaluate(([k, tk, v, u]) => {
     const s = JSON.parse(localStorage.getItem(String(k)) || "null");
-    const entry = { valid: true, value: v, unit: u, confidence: "GREEN", method: "AI motion timing", audit: [] };
+    const entry = { valid: true, value: v, unit: u, confidence: "GREEN", reasons: [], method: { code: "METHOD_SPRINT_TORSO", params: { frameMs: 33 } }, audit: [] };
     s.results[`${s.selectedAthleteId}:${tk}`] = { ...entry, attemptsHistory: [{ ...entry }] };
     localStorage.setItem(String(k), JSON.stringify(s));
   }, /** @type {[string, string, number, string]} */ ([STATE_KEY, testKey, value, unit]));
