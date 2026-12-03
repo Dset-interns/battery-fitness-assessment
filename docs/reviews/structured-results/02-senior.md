@@ -230,3 +230,66 @@ Yes, with one gap. The table adds up (2+2+6+2+3+2+2+6+3 = 28 tests in 9 specs), 
 0 BLOCKER, 3 MAJOR (M-R3-1 to M-R3-3, all about `persist()` hiding a failed save from the callers that rely on it, and a toast that never clears), 4 MINOR, 1 NIT. C1 (drop first, fail closed), the T5 rule and the C3 boundary tests are correct, and the two mutants I ran are killed. C2 is right inside `stateSave.js` but wrong at the page: it removes the throw that `commitResult` and `removeAthlete` depended on without replacing it with a result they check, and the message it shows cannot be dismissed or withdrawn. Fix M-R3-1 to M-R3-3 with the regression tests written first, then re-run `npm run verify` and the `main-path` and `pose-situps` Playwright specs.
 
 **CHANGES REQUIRED**
+
+---
+
+# Round 4 (diff c7a360b..2a5da41)
+
+Method: read the diff of `index.html`, `stateSave.js`, `state_save.test.js`, TUNABLES, Known_Issues and the matrix; traced the capture handler (`finishRecording`), `commitResult`, `recover` and the start-up recovery; ran `npm run verify` (green, backend 106 passed, coverage 97 %); ran probes and mutants in a scratch copy outside the repo (nothing in the worktree changed); re-checked the matrix re-map by script. No video or photo was opened.
+
+## M-R3-1: result not saved must not be counted. NOT FIXED IN FULL.
+
+### M-R4-1 (MAJOR) `index.html:640-648` (`saveCountedResult`), `index.html:5202-5213` (handler): the unsaved result is still counted in memory, is shown as "Saved", and is saved later without anyone deciding to
+`saveCountedResult` sets `state.results[key] = stored` and only then calls `persist()`. When `persist()` is false it throws, but nothing undoes the assignment. I proved this with a probe in the scratch copy (the page's own `saveCountedResult`, storage that always throws):
+- after the rejected commit, `state.results["1:height"]` is `{"valid":true,"value":170}` (the result is in memory);
+- after `s.failAll = false; persist()` the same result is on disk (`value 170`) while the journal for it is still there.
+
+Trace of what follows from that:
+1. The handler logs `RESULT_NOT_SAVED`, then runs `nav("saved", {}, true)`. `SCR.saved` (line 3701) reads `state.results` and draws the sheet titled "Saved" with the value and band. Then the toast says "This result could not be saved ... The video is kept". The athlete sees "Saved 170 cm" for up to 2.2 s next to a toast that says the opposite, and the saved sheet stays after the toast goes.
+2. Report cards, the CSV and the sync list are built from `state.results`, so they contain the unsaved result for the rest of the session. The next attempt's `prevHistory` (line 5143) contains it, so the attempt number and the history include an attempt that is not on disk.
+3. `render()` calls `persist()` on every redraw (line 5612). The moment any save succeeds (space freed, or the state shrinks) the unsaved result is written to disk with no message. Not a double count: at the next start `hasResult` (line 5805) finds the video key in the state, so the journal is cleaned and the result counted once. If the app is killed before that, the state on disk has no result, the journal is recovered as "unfinished, not counted" (a free retake), also counted at most once.
+So no double count after recovery (checked both orders). But KI-009 ("A result that could not be saved is not counted") and the developer's M-R3-1 line are false for the running session, and the assessor/athlete are shown a "Saved" result that can vanish on a kill. This is the same defect as M-R3-1 (a result is claimed that is only in memory), moved from the journal to the screen.
+The tests do not see it: the two `saveCountedResult` tests assert the rejection and the journal, never `state.results`; the handler test is three regexes on the source, so the `nav("saved")` that runs on failure is untested.
+**Fix:** (a) in `saveCountedResult` take `const before = state.results[key]` first; on a failed `persist()` restore it (`if (before === undefined) delete state.results[key]; else state.results[key] = before;`) before throwing. (b) In the handler, when `notSaved`, do not go to "saved": `stopCamera` is already done, so `nav("cell", {}, true)` as `saveFailed()` does (line 5139), and toast the same bilingual text. (c) Tests: after a failed `saveCountedResult`, `state.results[key]` equals what it was before (both for a new key and for a key with an earlier attempt), and a later good `persist()` writes no such result to the storage; a source check (or a better, behavioural one) that the `notSaved` branch does not call `nav("saved"`. Update the KI-009 sentence only if the behaviour is kept as it is.
+
+## M-R3-2: save-failed banner. Fixed, with one MINOR.
+Checked: `persist()` sets `VW.saveFailed = !r.ok` on every call, so it is set on failure and cleared at the first good save (test, and my mutant E "persist returns true always" fails 4 tests). `saveBanner()` is appended after the `if (cam) { renderCapture(root); return; }`, so it is not drawn on the capture screen, and is drawn on the next render (the `saved` screen render persists first, so the flag is current). `persist()` does not call `render()`, so there is no render/persist loop (the removed toast hack is what looped). `VW.saveFailed` is not in the `VW` initialiser, so it is `undefined` until the first `persist()`; harmless (falsy, and `render()` persists first). Bilingual: yes, both sentences via `t(en, hi)`; the Hindi test asserts Devanagari only. Mutant A (banner removed from `render()`) fails the banner test.
+
+### m-R4-1 (MINOR) `index.html:638`: the banner is `position:fixed; top:calc(8px + var(--st)); z-index:41` over the app bar, so it can sit over the back button for as long as saves fail
+I cannot check the layout without a screenshot of the app (and I do not open images of people; a screenshot of a screen with no athlete would be fine for the team to take). The risk is that the assessor cannot tap Back while the banner is up, which is exactly the time they need to leave the screen. **Fix:** add `pointer-events:none` to the banner (it is `role="status"`, nothing in it is tappable), or put it in the page flow under the bar; and add a screenshot of the banner on the Narzo to the evidence.
+
+## M-R3-3: `removeAthlete` final persist check. Fixed, with a NIT.
+The check is in place after the in-memory removal, the log entry has no personal data (`{}`), the toast is exact and bilingual, and the test and the mutant check cover it (my mutant E also fails it). The limit the developer states (the athlete is gone from memory and the recordings are deleted when this happens) is real and truthfully worded.
+
+### N-R4-1 (NIT) `index.html:5642`: "the athlete is still stored on this phone" is true only until the next successful save
+`toast()` calls `render()`, which calls `persist()` again; if that save works, the removal is on disk and the message was wrong a moment after it was shown. Say "may still be stored" / the Hindi equivalent, or leave and accept. Not a blocker.
+
+## m-R3-1: refusal messages. Fixed.
+"so the athlete was not removed" in both languages; the new test (copy dropped, `VDB.removeFor` throws) asserts the exact toast, the athlete and results kept, and `MIGRATE_BACKUP_DROPPED` only.
+
+## m-R3-2: Hindi test. Fixed. The assertion-free test is gone; Hindi tests assert Devanagari and no Latin letters, so they can fail.
+
+## m-R3-3: `chars` is `json.length`. Fixed, and tested (`chars` equals the state's length).
+
+## m-R3-4: KI-009 text for `stateStore`. Fixed (the paragraph is there).
+
+## N-R3-1: `saveState` drop check. Fixed in the code, but the test does not pin it
+### m-R4-2 (MINOR) `tests/state_save.test.js` (`saveState` tests): mutant `const dropped = drop.existed;` (ignoring `drop.ok`) survives (28 of 28 pass)
+With a copy that cannot be deleted, `dropLegacyBackup` returns `{ok:false, existed:true}`; the mutant then retries the write although the copy is still there, and reports `droppedBackup: true` if the retry works. The existing "copy cannot be deleted" test passes under the mutant only because its storage stays full on the retry. **Fix:** add a test with a storage whose `removeItem` throws and whose first `setItem` fails but the second would succeed: `saveState` must return `{ok:false, droppedBackup:false}` and not have written the state.
+
+## Recovery at the next start (the path M-R3-1 relies on)
+### m-R4-3 (MINOR) `index.html:5810-5812` (existing code, now load-bearing): `persist()` is called and its result ignored, then `closeRecovered` removes the journal
+If the save of `state.recoveredRecordings` fails (storage still full, which is the situation that made the journal stay), the journal is closed anyway, so the video stays in IndexedDB but nothing refers to it and the toast says it was recovered. It is not lost (the video is still there and a withdrawal removes it by athlete id) but it can no longer be found from the app. **Fix:** `if (!persist()) { logEvent("error", "RECOVERY_NOT_SAVED", {}); return; }` before the `closeRecovered` loop, so the journals stay for the next start; add a test. The code is older than this branch, so this is not a regression; it is listed because the new `RESULT_NOT_SAVED` path depends on it.
+
+## Housekeeping checks
+- `SAVE_TELL_AGAIN_MS`: no reference left anywhere outside `docs/reviews/` (grep over the repo, excluding node_modules, .git and test-results; the tests import only `dropLegacyBackup`, `saveState`, `createSaveWatch`). The TUNABLES section "Saving the state" is gone with it, nothing else in TUNABLES pointed at it. Old review text and the developer's round-3 section still mention it, which is fine as history (and the developer marks it superseded).
+- Matrix re-map (check 15), by script on the two commits: for every `code`/`tests` citation of `index.html` that changed between c7a360b and 2a5da41 I compared the text of the old line in the old file with the text of the new line in the new file. 367 citations moved (the developer's number is right), 0 point at a different line of text. The only edited cells are the `tests` titles of CN-7.1.2, U-DP.3 and S-ERR.3, and they match real test titles. One citation that this diff made stale was missed:
+### N-R4-2 (NIT) `docs/matrix/requirements.json`, row S-ERR.2: `index.html:5192` was the line `if (shortClip) toast(...)`; the diff changed that line to `else if (shortClip) toast(...)` so the text-based re-map could not find it, and 5192 now points to the `signDeclaration` input. It is now at line 5211. **Fix:** change the citation to 5211 and run `npm run matrix`.
+- Standards: no empty catch blocks added; the new log codes (`RESULT_NOT_SAVED`, `ATHLETE_REMOVAL_NOT_SAVED`) carry no personal data; both new user messages are bilingual; no network call, no footage read.
+- Mutants I ran (scratch copy): A banner not rendered, killed; B `saveState` ignores `drop.ok`, SURVIVED (m-R4-2); E `persist()` returns `true` always, killed (4 tests); F an equivalent rewrite of the flag, correctly survives. The developer's four mutants I did not repeat.
+
+## Round-4 verdict
+
+0 BLOCKER, 1 MAJOR (M-R4-1: the result whose save failed is still counted in memory and shown as "Saved"), 3 MINOR (m-R4-1 banner can cover Back, m-R4-2 surviving mutant, m-R4-3 recovery ignores a failed save), 2 NIT (N-R4-1, N-R4-2). M-R3-2 and M-R3-3 are fixed; M-R3-1 is fixed for the journal (kept, never closed on a failed save, no double count after recovery in either order) but not for the screen and the in-memory state, which is what the finding was about.
+
+**CHANGES REQUIRED**
