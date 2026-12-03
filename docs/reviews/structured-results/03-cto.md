@@ -90,3 +90,132 @@ The risks that remain are:
 None of these is a measurement risk.
 
 For the 5 Dec pilot, the risk is in the update of a phone that already holds data. C1 and C2 plus the field brief cover it. The volunteers enrolled on the day will be created on the new build, so their records are never migrated.
+
+---
+
+# Re-gate (3 Dec 2026, after rounds 3 to 6)
+
+**Branch:** `job/structured-results`, HEAD 95bf158 (senior round 6: APPROVED; the code is that of 82adc8f). Scope read: `git diff 744fc7c..HEAD` for `index.html`, `stateSave.js`, `migrate.js`, `sw.js`, `Known_Issues.md`, `E2E-001.md`, the C3 test diff and `e2e/tests/save-failed.spec.mjs`; `01-developer.md` and `02-senior.md` rounds 3 to 6; the matrix rows U-DP.3, CN-7.1.2, S-ERR.3 and S-TEST.4, and the consent rows CN-7.1.1, U-DP.1 and U-DP.2 (for the gap in G1). I also read the page code that the save rule touches: `render()`, `toast()`, the `consentsave` and `saveath` actions, and the camera button.
+**Checked myself:**
+- `npm run verify` on the branch: exit 0. Vitest 907 passed in 58 files, release hygiene passed, `matrix check passed`, backend 106 passed. The worktree was unchanged afterwards, apart from this file and the brief.
+- **The full Playwright set on the final code: 30 of 30 passed, one run, 7.1 min.** I ran it with `git archive HEAD` in a scratch copy, on port 47455. That covers 10 spec files, including the two `save-failed` tests and pose-situps "7 clean reps (hi)". A second full run (the lead's, in the worktree) was going on the same machine at the same time, so this run was under load.
+- The branch still merges into `dev-hemanth` (0f175ee) with no conflict (`git merge-tree`).
+- The app has no test hook: `__failSave` exists only in the spec's init script. The APK turns on WebView debugging only when `BuildConfig.DEBUG` is set.
+
+No video or photo was opened.
+
+## Verdict
+
+**APPROVED TO MERGE**
+
+C1 to C4 are met. The answers to C2 went further than I asked, and are right: the rollback, the cell screen, the journal kept, the recovery rule, and a manual entry that is never reported as saved when it was not. They are proved at two levels: the state tests with mutants, and a real fake-camera recording in Playwright. One new gap (G1) comes from my own C2. It does not block the merge, but **it blocks the pilot build**: see release condition R1.
+
+## The conditions
+
+**C1 (met): removing an athlete deletes the copy, and fails closed.**
+- `removeAthlete` drops `sai_ios_state_v5_schema1` first. `dropLegacyBackup` checks that the key is really gone.
+- If the drop fails, nothing is removed and the user is told in both languages. If the recordings cannot be deleted, the athlete stays. If the final save fails, the app never says "removed"; it says the athlete "may still be stored". That is true, and says no more than is known.
+- The log entries hold no personal data (a test checks for the names).
+- `removeAthlete` is the only withdrawal path in the page (grep: no other `removeItem` or `clear` of the state). KI-009 says that any future erase or reset action must remove the copy too, and states the `stateStore` tombstone rule.
+- T5 is done too: the copy is made only when there is a schema-1 result to migrate.
+- U-DP.3 and CN-7.1.2 stay **Partly**, honestly: the phone is not wired to the server delete.
+
+**C2 (met): saving never blanks the app.**
+- `saveState` cannot throw. On a failure it drops the copy, tries once more, and returns `ok`.
+- `persist()` returns `ok` and sets the flag behind the bilingual banner. The banner is not drawn on the capture screen and has `pointer-events:none`.
+- A result that is not saved is rolled back, not shown as "Saved" and not counted. The journal stays, and the video is recovered once at the next start. The senior checked "not counted twice" in both orders.
+- `storeManualEntry` rolls back too. The weight photo is written only after the entry is saved, so a failed save can no longer overwrite the earlier photo.
+- `recoverUnfinishedRecordings` closes the journals only after its own save worked.
+- The new log codes carry no personal data.
+- `sw.js` lists `stateSave.js`, and the shell cache was raised once on this branch (v15 to v16). The APK bundles `ios/iphone-pwa` directly.
+
+**C3 (met): the boundary tests.**
+- 3.501 cm: the test now asserts `AMBER` and exactly `["HEIGHT_SPREAD"]`.
+- Sit-and-reach: an excursion of exactly 5.0 cm is accepted; 4.99 cm is rejected with `SITREACH_SITTING_STILL` and `minCm` 5.
+- The senior reproduced both mutant kills.
+
+**C4 (met): the Playwright evidence.**
+I decided not to accept a full run from round 3 (ae578c9) as evidence for the final commit. Rounds 5 and 6 changed `render()` (the banner is added to every screen), the start-up recovery (which camera-kill drives) and `saveManual`, and camera-kill and coach-order had not been re-run since then. So I ran the full set myself: **30 of 30 passed** (above). That is one run, not proof that the set is free of flakes:
+- The pose-situps "7 clean reps (hi)" flake is pre-existing. It failed 1 of 3 on `dev-hemanth` without this branch.
+- The developer measured a flake rate of about 1 to 2 specs in 28 under a full run (round 3).
+- Treat a single red pose-situps or main-path test as "rerun, then investigate if it repeats", and track the flake as task T19.
+
+No spec was changed, skipped or loosened in rounds 3 to 6. The only change under `e2e/` is the new `save-failed.spec.mjs`.
+
+## Release condition (does not block the merge; blocks the pilot APK)
+
+**R1 / T13 (consent fails closed when the state cannot be saved): before the 5 Dec pilot APK is built from `dev-hemanth`.**
+
+What happens today:
+- Before this branch, a full storage made `render()` throw, so the app went blank. That was bad, but in effect it failed closed: nothing could be recorded.
+- Now the app keeps working, as C2 required. But two actions still ignore `persist()`. `consentsave` (`index.html:5719-5732`) sets `a.consent` and shows "Consent recorded". `saveath` (`:5695`) adds the athlete. Both rely on `render()`'s `persist()`, whose result nobody reads.
+- The camera button (`btnOpenCamera`, `:3683`) only checks the consent that is in memory.
+
+So with the storage at its quota, an assessor can do all of this:
+1. register a child;
+2. be told "Consent recorded";
+3. record videos, which go to IndexedDB, a separate and larger store.
+
+What follows:
+- Every result is correctly rolled back.
+- But if the app is then killed, the phone keeps videos of a person whose athlete record and consent were never saved. Recovery lists them under an athlete id that does not exist on disk.
+- No screen can then remove them, because `removeAthlete` needs the athlete record. That breaks "consent fails closed" (CLAUDE.md), CN-7.1.1 and U-DP.1/2 (consent before recording), and CN-7.1.2 (withdrawal deletes everything).
+
+How likely it is:
+- It needs the WebView's localStorage quota to be exhausted. That is unlikely with one volunteer, and plausible on a phone that holds hundreds of athletes.
+- The persistent banner does show in this case, because the state stays larger than the space left.
+
+**Fix, regression tests first:**
+- `consentsave` and `saveath` check `persist()`. On a failure they put the athlete or the consent back, delete the signature blob just written, show a bilingual "not saved" message, log `CONSENT_NOT_SAVED` or `ATHLETE_NOT_SAVED` with no personal data, and do not move on.
+- The camera opens only when `persist()` returns true (bilingual refusal, log entry).
+- Update CN-7.1.1, U-DP.1, U-DP.2 and KI-009.
+
+If T13 cannot be merged in time for the pilot build:
+- the pilot runs on this build with adult volunteers only;
+- the brief's stop rule applies (banner seen, so stop and record nothing);
+- T13 must merge before the 9 Dec freeze.
+
+## Gaps found (beyond R1)
+
+- **G2: the remedy in the messages may be wrong.** The banner and both "not saved" messages say "free some space". On Android, `localStorage` has a fixed quota for each origin, enforced by the WebView, that does not grow when the phone's disk is freed. The likely cause of a `QuotaExceededError` there is the app's own state size, not a full disk. An assessor who deletes photos will see nothing change. The Narzo quota has not been measured; Part C1 of the brief measures it. Then reword the remedy, for example "Sync, then remove athletes already sent; or call the team lead" (T14).
+- **G3: on a real quota the banner rarely stays.** `render()` calls `persist()` first. After a rollback, the state is back to what was last saved, so the next redraw (for example the one inside `toast()`) saves it again, and the banner clears at once. In the most likely real failure, the only signal is the 2.2 s toast, together with the cell screen in place of the "Saved" sheet. Nothing is wrongly counted, so this is not an integrity defect. But an assessor who looked away misses it, and each further attempt fails the same way. The page tests and the spec use a storage that refuses every write, so they show the banner case, not the quota case. T15: a "last attempt not saved" notice that stays until it is dismissed or a save works, and a page test with a quota-limited fake storage.
+- **G4 (senior m-R6-1): the spec cannot see the rollback.** It is proved only by Vitest. Fold it into T15.
+- **G5: `removeAthlete` leaves entries in `state.recoveredRecordings` for the removed athlete.** They hold an id, a key, a size and a time, and no personal data, but the list is wrong after a withdrawal. This was true before this branch (T17).
+- **G6 (field brief): the first brief had a hazard of data loss.** Its Console steps need the debug build. A debug-over-release install fails on the signature, and a tester who "fixes" that by uninstalling deletes the stored data. The brief now says to stop and not to uninstall. Release hygiene is right: WebView debugging is off in release.
+- **Open from the first gate:** T1 to T4 and T6 to T12 are still open. T5 is done. T1 (matrix anchors) and T4 (unguarded start-up `JSON.parse`) matter most before the 9 Dec freeze. With T13, the start-up and save paths will be the last place where storage can stop the app with no message.
+
+## New tasks for the plan
+
+| # | Task | Model | When |
+|---|---|---|---|
+| T13 | Consent and registration fail closed when the state cannot be saved, and the camera opens only after `persist()` returns true (R1). Regression tests first; update CN-7.1.1, U-DP.1, U-DP.2 and KI-009 | Sonnet | before the 5 Dec pilot APK; at the latest 9 Dec |
+| T14 | Measure the WebView localStorage quota and the state size per athlete on the Narzo (brief C1, numbers only). Reword the storage-full remedy to match (sync and remove athletes already sent; call the team lead), in both languages | human, then Sonnet | measure 5 Dec; fix before 9 Dec |
+| T15 | A "not saved" notice that stays until it is dismissed or a save works (G3). A page test with a quota-limited fake storage. Make `save-failed.spec` force a good save before reading the state, so it proves the rollback (m-R6-1); the senior's n-R6-1 to n-R6-3 too | Sonnet | before 9 Dec |
+| T16 | Add the Part C results to the evidence: the Narzo banner position, Back under the banner, the quota numbers, and one screenshot of a screen with no athlete | human | 5 Dec |
+| T17 | `removeAthlete` also drops the athlete's `recoveredRecordings` entries (G5), with a test | Sonnet | before 9 Dec |
+| T18 | A daily-report rule: one full Playwright run on the final commit before every merge into `dev-hemanth` that changes `index.html`, run with nothing else on the machine, and record the result | owner | now |
+| T19 | Fix the pose-situps "(hi)" flake (cue-words assertion and the fake-camera permission screen) on `dev-hemanth`, from its failure traces | Sonnet | before 9 Dec |
+
+## Field failure modes (changes since the first gate)
+
+| Situation | What happens now | User told? |
+|---|---|---|
+| Storage refuses every write | The app keeps drawing. A banner at the top is shown on every screen except the camera screen. Nothing more is saved. | Yes, both languages |
+| Storage at quota (the likely real case) | A result or manual value that does not fit is rolled back. The app shows the cell screen, or stays on the entry form; the journal is kept. The banner usually clears at the next redraw (G3). | Yes, a 2.2 s message in both languages |
+| App killed after a result was not saved | At the next start the video is recovered and listed as not counted. It is not counted twice. If that save fails too, the journals stay for the next start. | Yes, both languages |
+| A consent or registration save fails | The app shows "Consent recorded" and allows recording. The consent is only in memory (R1/T13). | Banner only; **not acceptable for the pilot build** |
+| Withdrawal | The copy is deleted first and the removal fails closed. A final save that fails is reported as "may still be stored". | Yes, both languages |
+| 3 GB phone, 27–30 fps, hand-held, bright sun, loose clothing, several people in frame | No change from the first gate | as before |
+
+## Risk to the 20 Dec submission
+
+**Low to moderate, unchanged.**
+
+What this branch now gives:
+- CN-8.2.2 has evidence in both languages.
+- The migration has a safety net that is removed on withdrawal.
+- A full storage no longer blanks the app or claims a result it did not save.
+
+The new risk is narrow: R1, the consent path at quota. It is cheap to close, and it must be closed before a pilot build. The remaining risks are the same as at the first gate: Hindi quality (T8), the matrix as evidence (T1), and field visibility of failures (T3, now also T14 and T15).
+
+The field brief has been updated to match: Part C covers the new save behaviour, and A2 and step 9 are corrected.
