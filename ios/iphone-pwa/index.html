@@ -3710,6 +3710,35 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       toast(t("This value could not be saved on this phone (storage is full). Nothing was recorded; free some space and enter it again.", "यह मान इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ दर्ज नहीं हुआ; जगह खाली करें और फिर दर्ज करें।"));
       return false;
     }
+    // Registers an athlete from the form: the athlete goes into the state and is saved. When the save fails (storage full) the athlete is taken out
+    // again and the selection and the pick list are put back, so nothing half-stored is left, nothing is shown as registered and the form stays as it
+    // was for another try. Returns the athlete, or null when it was not saved. (Job consent-save, CTO re-gate R1.)
+    function registerAthlete(R) {
+      const id = Date.now(), prevSelected = state.selectedAthleteId;
+      const athlete = { id, name: R.name.trim(), age: parseInt(R.age, 10), gender: R.g === "Female" ? "F" : R.g === "Male" ? "M" : "O", school: R.school.trim(), motherCm: parseInt(R.motherCm, 10) || null, motherSrc: R.motherCm ? (R.motherSrc || "self") : "", fatherCm: parseInt(R.fatherCm, 10) || null, fatherSrc: R.fatherCm ? (R.fatherSrc || "self") : "", idType: R.idType === "none" ? "LOCAL" : R.idType, externalId: R.idType === "none" ? "" : R.idType === "Aadhaar" ? "XXXX XXXX " + R.idNo.replace(/\D/g, "").slice(-4) : R.idNo.trim(), date: R.date || todayISO() };
+      state.athletes.push(athlete);
+      state.selectedAthleteId = id; if (VW.picked) VW.picked[id] = true;
+      if (persist()) return athlete;
+      const i = state.athletes.indexOf(athlete); if (i >= 0) state.athletes.splice(i, 1);
+      state.selectedAthleteId = prevSelected; if (VW.picked) delete VW.picked[id];
+      logEvent("error", "ATHLETE_NOT_SAVED", { message: "the state could not be saved" });      // no name, age or school in the log
+      toast(t("The athlete could not be saved on this phone (storage is full). Nothing was registered; free some space and press Save again.", "एथलीट इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ भी दर्ज नहीं हुआ; जगह खाली करें और फिर सहेजें दबाएँ।"));
+      return null;
+    }
+    // Records a consent on the athlete and saves it. When the save fails the athlete is put back as it was (the earlier consent, or none, and the
+    // parents' heights that "no parent height" would have cleared), so recording stays blocked: pick, startsession and the sync list all read a.consent.
+    // Returns true when saved. The caller removes the stored signature image when it returns false.
+    function recordConsent(a, consent, clearParentHeights) {
+      const had = Object.prototype.hasOwnProperty.call(a, "consent"), before = { consent: a.consent, motherCm: a.motherCm, motherSrc: a.motherSrc, fatherCm: a.fatherCm, fatherSrc: a.fatherSrc };
+      a.consent = consent;
+      if (clearParentHeights) { a.motherCm = null; a.motherSrc = ""; a.fatherCm = null; a.fatherSrc = ""; }
+      if (persist()) return true;
+      if (had) a.consent = before.consent; else delete a.consent;
+      a.motherCm = before.motherCm; a.motherSrc = before.motherSrc; a.fatherCm = before.fatherCm; a.fatherSrc = before.fatherSrc;
+      logEvent("error", "CONSENT_NOT_SAVED", { message: "the state could not be saved" });      // no name or signer in the log
+      toast(t("The consent could not be saved on this phone (storage is full). It is not recorded, so this athlete cannot be assessed yet; free some space and sign again.", "सहमति इस फ़ोन पर सहेजी नहीं जा सकी (स्टोरेज भरा है)। यह दर्ज नहीं हुई, इसलिए इस एथलीट का आकलन अभी नहीं हो सकता; जगह खाली करें और फिर हस्ताक्षर करें।"));
+      return false;
+    }
     function saveManual() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], E = VW.entry;
       if (!canManual(te)) return toast(t("This test is measured by the camera only", "यह टेस्ट केवल कैमरे से मापा जाता है"));
@@ -5694,9 +5723,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       rmconfirm: async () => { const id = VW.rm; VW.rm = null; await removeAthlete(id); render(); },
       saveath: () => {
         const R = VW.reg; if (!regOK()) return;
-        const id = Date.now();
-        state.athletes.push({ id, name: R.name.trim(), age: parseInt(R.age, 10), gender: R.g === "Female" ? "F" : R.g === "Male" ? "M" : "O", school: R.school.trim(), motherCm: parseInt(R.motherCm, 10) || null, motherSrc: R.motherCm ? (R.motherSrc || "self") : "", fatherCm: parseInt(R.fatherCm, 10) || null, fatherSrc: R.fatherCm ? (R.fatherSrc || "self") : "", idType: R.idType === "none" ? "LOCAL" : R.idType, externalId: R.idType === "none" ? "" : R.idType === "Aadhaar" ? "XXXX XXXX " + R.idNo.replace(/\D/g, "").slice(-4) : R.idNo.trim(), date: R.date || todayISO() });
-        state.selectedAthleteId = id; if (VW.picked) VW.picked[id] = true;
+        const athlete = registerAthlete(R);
+        if (!athlete) return;      // not saved: the athlete is not registered, the form keeps what was typed and the assessor was told
         VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
         VW.consentReturn = "setup"; VW.consent = null;
         nav("consent");
@@ -5725,8 +5753,12 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         const blob = new Blob([bytes], { type: "image/png" });
         const sigKey = `s:${a.id}:consent:${Date.now().toString(36)}`;
         try { await VDB.put(sigKey, { blob, mime: "image/png", sizeBytes: blob.size, athleteId: a.id, savedAt: Date.now() }); } catch (e) { return toast(t("Could not store the signature on this phone", "इस फ़ोन पर हस्ताक्षर सहेजा नहीं जा सका")); }
-        a.consent = { v: CONSENT_V, at: Date.now(), signer: C.signer.trim(), rel: minor ? C.rel : "self", minor, items: { assess: true, video: true, data: true, parentHeight: !!C.parentHeight, location: !!C.location }, sigKey, sigBytes: blob.size, assessor: state.assessor.trim() };
-        if (!C.parentHeight) { a.motherCm = null; a.motherSrc = ""; a.fatherCm = null; a.fatherSrc = ""; }
+        const consent = { v: CONSENT_V, at: Date.now(), signer: C.signer.trim(), rel: minor ? C.rel : "self", minor, items: { assess: true, video: true, data: true, parentHeight: !!C.parentHeight, location: !!C.location }, sigKey, sigBytes: blob.size, assessor: state.assessor.trim() };
+        if (!recordConsent(a, consent, !C.parentHeight)) {      // not saved: no consent on the athlete, so no recording; the assessor was told; the form stays and the pad is drawn again
+          C.drawn = false;
+          VDB.del(sigKey).catch(e => logEvent("error", "CONSENT_SIGNATURE_CLEANUP_FAILED", { message: errText(e) }));
+          return;
+        }
         const back = VW.consentReturn || "setup"; VW.consent = null; VW.picked = null;
         toast(`${IC.tick} ${t("Consent recorded", "सहमति दर्ज")}`);
         nav(back, {}, true);
