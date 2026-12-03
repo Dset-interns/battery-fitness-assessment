@@ -166,3 +166,35 @@ S-ERR.3 (evidence, code, tests), U-DP.3 and CN-7.1.2 (tests, code lines) updated
 - `main-path` (6 tests: online en/hi x two orders, offline en, offline hi): run 1 6 of 6 passed, run 2 6 of 6, run 3 6 of 6 (about 41 s each).
 - `pose-situps` (3 tests): run 1 3 of 3 passed, run 2 3 of 3, run 3 3 of 3 (about 2.6 min each).
 - No spec was changed, skipped or loosened. The full set was not re-run by me this round (the coordinator ran it once: 27 of 28, only the pose-situps '7 clean reps (hi)' flake described in the baseline sentence above).
+
+---
+
+# Round 5 (after 02-senior.md round 4: CHANGES REQUIRED, 1 MAJOR, 3 MINOR, 2 NIT)
+
+No band or measurement value changed. Regression tests first: 11 of the 37 tests in `tests/state_save.test.js` failed before the code (the m-R4-2 test passed at once, because the code was already right and only the mutant needed pinning; see below). Requirement IDs: U-DP.3, CN-7.1.2, S-ERR.3, S-ERR.2.
+
+**Verify:** `npm run verify` exit 0: Vitest 903 passed in 58 files (894 before), tsc, eslint, hygiene, `matrix check passed` (622 rows), backend 106 passed.
+
+## Findings
+- **M-R4-1 done.** `saveCountedResult` snapshots `state.results[key]` (did it exist, and what was it) and, when `persist()` fails, puts it back (a new key is deleted, an earlier attempt is restored as the same object) before throwing `STATE_NOT_SAVED`. The handler logic was moved out of the capture closure into top-level functions so it can be driven: `countAttempt(recKey, key, stored)` returns true when not saved (logs `RESULT_NOT_SAVED`; any other error stays `JOURNAL_CLOSE_FAILED`), and `showCounted(notSaved, shortClip, testKey)` goes to `nav("cell")` with the bilingual message when not saved (as `saveFailed()` does) and to `nav("saved")` otherwise (with the short-clip toast when it applies; its text is unchanged). The handler is now `const notSaved = await countAttempt(...); showCounted(...)`.
+- **m-R4-1 done.** The banner has `pointer-events:none`, so it cannot take a tap from the Back button under it (tested on the markup). I have not seen it on a phone; the senior asked for a Narzo screenshot of the banner (of a screen with no athlete) in the evidence. That is a human task and is not done.
+- **m-R4-2 done.** New test: a copy that cannot be deleted, a first `setItem` that fails and a second that would work: `saveState` returns `{ok:false, droppedBackup:false}`, tries once, and writes nothing. Mutant `const dropped = drop.existed;` now fails it.
+- **m-R4-3 done.** The start-up recovery IIFE became the top-level `recoverUnfinishedRecordings()` (called right after `render()`); it closes the journals only when `persist()` returned true, otherwise it logs `RECOVERY_NOT_SAVED`, leaves the journals for the next start and shows no "recovered" message. Tests with a fake recording store holding one unfinished video: save fails: journal stays, `RECOVERY_NOT_SAVED` logged, no `RECORDINGS_RECOVERED`, no toast; save works: journal closed, entry in `recoveredRecordings` on disk, one toast.
+- **N-R4-1 done.** The message now says the athlete "may still be stored on this phone" (Hindi: "हो सकता है").
+- **N-R4-2 done.** S-ERR.2's short-clip citation now points at the `if (shortClip) toast(...)` line (index.html:672, in `showCounted`); the other `index.html` citations moved by this round's edit were re-mapped by line text (367 moved); `npm run matrix` run, check passed. S-ERR.3 evidence and tests were updated for the rollback and the recovery rule. KI-009 now states the true behaviour (state put back, cell screen, journals kept, recovery rule) and says it was proved with state-level tests.
+
+## What the state-level tests prove, and what they do not
+Proved, on the page's own functions loaded from `index.html` with a fake storage that throws QuotaExceeded and a fake recording store (synthetic only):
+- after a failed save, `state.results` equals what it was (new key absent; earlier attempt the same object); a later good `persist()` writes no such result to the storage; the CSV rows (`resultRows` on `state.results`) do not include it;
+- `countAttempt` reports not saved, logs once and keeps the journal; with a working storage it reports saved and closes the journal;
+- `showCounted(true, ...)` calls `nav("cell")` and never `nav("saved")`; `showCounted(false, ...)` calls `nav("saved")`;
+- recovery keeps the journals when its save fails.
+Not proved: the capture handler is not driven end to end (it needs a camera, a recorder and the declaration signing; the Playwright specs do not make storage fail); `finishRecording` calls `countAttempt` and `showCounted` by reading the source, not by a test. The report card and the sync batch are not driven separately: they read `state.results`, which the tests show is clean, and the CSV is the one reader checked. I did not look at the banner layout on a phone.
+
+## Mutants (each fails `tests/state_save.test.js`)
+Rollback line removed; `nav("saved")` instead of `nav("cell")` in the not-saved branch; recovery's `persist()` check removed; `pointer-events:none` removed; `dropped = drop.existed` in `saveState`.
+
+## Playwright re-run on this code (no spec changed, skipped or loosened)
+- `main-path` (6 tests): run 1 6 of 6 passed, run 2 6 of 6, run 3 6 of 6.
+- `pose-situps` (3 tests): run 1 3 of 3 passed, run 2 3 of 3, run 3 3 of 3.
+- The full set was not re-run.

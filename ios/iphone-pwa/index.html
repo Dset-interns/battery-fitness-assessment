@@ -635,15 +635,41 @@ body.cam .rotate{display:none!important}
       return r.ok;
     }
     function saveBanner() {
-      return VW.saveFailed ? `<div class="note am" role="status" style="position:fixed;left:8px;right:8px;top:calc(8px + var(--st));z-index:41;margin:0">${IC.info}<span><b>${t("Could not save on this phone: storage is full.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है।")}</b> ${t("Free some space; nothing more is saved until then.", "जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।")}</span></div>` : "";
+      return VW.saveFailed ? `<div class="note am" role="status" style="position:fixed;left:8px;right:8px;top:calc(8px + var(--st));z-index:41;margin:0;pointer-events:none">${IC.info}<span><b>${t("Could not save on this phone: storage is full.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है।")}</b> ${t("Free some space; nothing more is saved until then.", "जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।")}</span></div>` : "";
     }
     // Counts an attempt's result: the result goes into the state and is saved, and only then is the recording journal closed. A result that is
-    // only in memory must not close the journal (the video could then never be recovered), so a failed save throws and the journal stays.
+    // only in memory must not close the journal (the video could then never be recovered) and must not stay in the state (it would be shown, exported
+    // and written by the next good save with nobody deciding it), so a failed save puts the state back as it was and throws; the journal stays.
     async function saveCountedResult(recKey, key, stored) {
+      const had = Object.prototype.hasOwnProperty.call(state.results, key), before = state.results[key];
       await commitResult(VDB, recKey, () => {
         state.results[key] = stored;
-        if (!persist()) throw Object.assign(new Error("the state could not be saved"), { code: "STATE_NOT_SAVED" });
+        if (!persist()) {
+          if (had) state.results[key] = before; else delete state.results[key];
+          throw Object.assign(new Error("the state could not be saved"), { code: "STATE_NOT_SAVED" });
+        }
       });
+    }
+    // Counts the attempt and says whether it was NOT saved (true): the failure is logged, the journal stays, the state is as it was.
+    async function countAttempt(recKey, key, stored) {
+      try {
+        await saveCountedResult(recKey, key, stored);
+        return false;
+      } catch (e) {
+        if (e && e.code === "STATE_NOT_SAVED") { logEvent("error", "RESULT_NOT_SAVED", { message: errText(e) }); return true; }      // the video is recovered at the next start
+        logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) });      // the result is counted and saved; recovery cleans the journal next time
+        return false;
+      }
+    }
+    // After an attempt is counted: the saved screen, or when it was not saved the cell screen (as saveFailed() does) with the message.
+    function showCounted(notSaved, shortClip, testKey) {
+      if (notSaved) {
+        nav("cell", {}, true);
+        toast(t("This result could not be saved on this phone (storage is full). The video is kept; free some space.", "यह नतीजा इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। वीडियो रखा गया है; जगह खाली करें।"));
+        return;
+      }
+      nav("saved", {}, true);
+      if (shortClip) toast(t(`Short clip: under ${minSeconds(testKey)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(testKey)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
     }
 
 
@@ -5199,16 +5225,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         attemptOut.declaration = declaration;
         const newHistory = [...prevHistory, attemptOut];
         const best = bestAttempt(test.key, newHistory);
-        let notSaved = false;
-        try {
-          await saveCountedResult(recKey, key, { ...(best || attemptOut), attemptsHistory: newHistory });
-        } catch (e) {
-          if (e && e.code === "STATE_NOT_SAVED") { notSaved = true; logEvent("error", "RESULT_NOT_SAVED", { message: errText(e) }); }      // the journal stays: the video is recovered at the next start
-          else logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) });      // the result is counted and saved; recovery cleans the journal next time
-        }
-        nav("saved", {}, true);
-        if (notSaved) toast(t("This result could not be saved on this phone (storage is full). The video is kept; free some space.", "यह नतीजा इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। वीडियो रखा गया है; जगह खाली करें।"));
-        else if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));      // (the stored reason is SHORT_CLIP; this is the toast of the moment)
+        const notSaved = await countAttempt(recKey, key, { ...(best || attemptOut), attemptsHistory: newHistory });
+        showCounted(notSaved, shortClip, test.key);
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
@@ -5639,7 +5657,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (state.selectedAthleteId === id) state.selectedAthleteId = state.athletes.length ? state.athletes[0].id : null;
       if (!persist()) {      // the athlete must not be reported as removed while the phone still holds the athlete's data
         logEvent("error", "ATHLETE_REMOVAL_NOT_SAVED", {});
-        return toast(t("Could not save the removal: the athlete is still stored on this phone", "हटाना सहेजा नहीं जा सका: एथलीट अब भी इस फ़ोन पर है"));
+        return toast(t("Could not save the removal: the athlete may still be stored on this phone", "हटाना सहेजा नहीं जा सका: एथलीट अब भी इस फ़ोन पर हो सकता है"));
       }
       toast(a.name + " " + t("removed", "हटाया गया"));
     }
@@ -5800,7 +5818,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
 
     // After the app was closed or killed in the middle of a recording: put every unfinished recording right (src/storage/attemptStore.js). The video is
     // kept; the attempt was never counted, so the assessor records it again. Running this twice, or being killed during it, does no harm.
-    (async function recoverUnfinishedRecordings() {
+    async function recoverUnfinishedRecordings() {
       try {
         const hasResult = key => Object.values(state.results).some(r => (r.attemptsHistory || [r]).some(h => h && h.video && h.video.key === key));
         const out = await recoverRecordings(VDB, hasResult);
@@ -5808,12 +5826,14 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         if (!out.recovered.length) return;
         const known = new Set((state.recoveredRecordings || []).map(r => r.key));
         state.recoveredRecordings = [...(state.recoveredRecordings || []), ...out.recovered.filter(r => !known.has(r.key)).map(r => ({ key: r.key, athleteId: r.athleteId, testKey: r.testKey, attemptNo: r.attemptNo, sizeBytes: r.sizeBytes, from: r.from, at: Date.now() }))];
-        persist();
+        // The journals are closed only once the list of recovered recordings is really saved; otherwise they stay and the next start finds them again.
+        if (!persist()) { logEvent("error", "RECOVERY_NOT_SAVED", { n: out.recovered.length }); return; }
         for (const r of out.recovered) await closeRecovered(VDB, r.key);
         logEvent("warn", "RECORDINGS_RECOVERED", { n: out.recovered.length, from: out.recovered.map(r => r.from) });
         toast(t(`${out.recovered.length} unfinished recording(s) found after the app closed. The video is kept; that attempt was not counted, so record it again.`, `ऐप बंद होने के बाद ${out.recovered.length} अधूरी रिकॉर्डिंग मिली। वीडियो सुरक्षित है; वह प्रयास गिना नहीं गया, इसलिए उसे फिर रिकॉर्ड करें।`));
       } catch (e) { logEvent("error", "RECOVERY_FAILED", { message: errText(e) }); }
-    })();
+    }
+    recoverUnfinishedRecordings();
 
     // Offline support: HTTPS or localhost only; a certificate the browser does not trust cannot register a service worker.
     (function () {

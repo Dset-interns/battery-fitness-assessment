@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 import { dropLegacyBackup, saveState, createSaveWatch } from "@src/storage/stateSave.js";
+import { resultRows } from "@src/export/pilotCsv.js";
 import { journalKey } from "@src/storage/attemptStore.js";
 import { legacyBackupDecision, LEGACY_BACKUP_KEY } from "@src/core/migrate.js";
 
@@ -74,6 +75,13 @@ describe("saveState (C2)", () => {
     const s = new FakeStorage(10); const { r } = save(s, "s".repeat(60));
     expect([r.ok, r.droppedBackup]).toEqual([false, false]);
   });
+  it("m-R4-2: a copy that cannot be deleted is not a reason to try again: nothing is written even though a second write would have worked", () => {
+    const s = new FakeStorage(); s.setItem(LEGACY_BACKUP_KEY, "c"); s.failRemove = true;
+    let tries = 0; const set = s.setItem.bind(s);
+    s.setItem = (/** @type {string} */ k, /** @type {string} */ v) => { if (k === STATE_KEY && tries++ === 0) throw Object.assign(new Error("The quota has been exceeded."), { name: "QuotaExceededError" }); set(k, v); };
+    const { r } = save(s, '{"a":1}');
+    expect([r.ok, r.droppedBackup, tries, s.getItem(STATE_KEY)]).toEqual([false, false, 1, null]);
+  });
   it("a copy that cannot be deleted: no throw, ok false", () => {
     const s = new FakeStorage(100); s.setItem(LEGACY_BACKUP_KEY, "c".repeat(90)); s.failRemove = true;
     const { r, l } = save(s, "s".repeat(60));
@@ -105,16 +113,16 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
   /** @type {any} */ let ctx = {};
   const load = async (/** @type {FakeStorage} */ storage, /** @type {any} */ over = {}) => {
     const mods = await moduleGlobals();
-    const entries = /** @type {any[]} */ ([]), toasts = /** @type {string[]} */ ([]), removed = /** @type {number[]} */ ([]);
+    const navs = /** @type {string[]} */ ([]), entries = /** @type {any[]} */ ([]), toasts = /** @type {string[]} */ ([]), removed = /** @type {number[]} */ ([]);
     const state = { lang: "en", route: "home", athletes: [{ id: 1, name: "Riya" }, { id: 2, name: "Aarav" }], results: { "1:height": { valid: true }, "2:height": { valid: true } }, selectedAthleteId: 1, session: null, sync: null };
     const VW = { picked: {}, toast: null, saveFailed: false };
-    const g = { ...mods, createSaveWatch, IC: { info: "<svg></svg>" }, __replace: ["toast"], t: tEn, localStorage: storage, state, VW, setTimeout: () => 0, clearTimeout: () => {}, Date: { now: () => 1000 },
+    const g = { ...mods, createSaveWatch, IC: { info: "<svg></svg>" }, __replace: ["toast", "nav"], recoverRecordings: mods.recover, minSeconds: () => 10, nav: (/** @type {string} */ route) => { navs.push(route); }, t: tEn, localStorage: storage, state, VW, setTimeout: () => 0, clearTimeout: () => {}, Date: { now: () => 1000 },
       logEvent: (/** @type {string} */ level, /** @type {string} */ code, /** @type {any} */ data) => { entries.push({ level, code, data }); },
       toast: (/** @type {string} */ m) => { toasts.push(m); },
       VDB: { removeFor: async (/** @type {number} */ id) => { removed.push(id); }, ...(over.VDB || {}) },
       LEGACY_BACKUP_KEY, errText: (/** @type {any} */ e) => (e instanceof Error ? e.message : String(e)), ...over.globals };
     L = loadLegacy(g);
-    ctx = { state, VW, entries, toasts, removed, storage };
+    ctx = { state, VW, entries, toasts, removed, storage, navs };
     return L;
   };
   const codes = () => ctx.entries.map((/** @type {any} */ e) => e.code);
@@ -164,7 +172,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     const s = new FakeStorage(); s.setItem(LEGACY_BACKUP_KEY, "{}"); s.failAll = true;      // the copy can be deleted; every save fails
     await load(s);
     await L.removeAthlete(1);
-    expect(ctx.toasts).toEqual(["Could not save the removal: the athlete is still stored on this phone"]);
+    expect(ctx.toasts).toEqual(["Could not save the removal: the athlete may still be stored on this phone"]);
     expect(ctx.toasts.join()).not.toMatch(/removed$/);
     expect(codes()).toContain("ATHLETE_REMOVAL_NOT_SAVED");
     expect(JSON.stringify(ctx.entries)).not.toMatch(/Riya|Aarav/);
@@ -208,6 +216,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     expect(render.indexOf("renderCapture(root); return;")).toBeLessThan(render.indexOf("saveBanner()"));      // the capture screen returns before the banner is built
     ctx.state.route = "home"; L.persist();                        // back on a normal screen the flag is still true and the banner is drawn
     expect(L.saveBanner()).toMatch(/role="status"/);
+    expect(L.saveBanner()).toMatch(/pointer-events:none/);      // m-R4-1: the banner never takes a tap from the Back button under it
     expect(L.saveBanner()).toMatch(/storage is full/);
     s.failAll = false; L.persist();
     expect(L.saveBanner()).toBe("");
@@ -245,11 +254,91 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     await L.saveCountedResult("rec1", "1:height", { valid: true, value: 170 });
     expect([store.m.has(journalKey("rec1")), JSON.parse(s.getItem(STATE_KEY) || "{}").results["1:height"].value]).toEqual([false, 170]);
   });
-  it("M-R3-1: the capture handler tells the assessor the attempt is not saved (in both languages) and logs RESULT_NOT_SAVED", async () => {
-    const page = (await import("node:fs")).readFileSync(new URL("../ios/iphone-pwa/index.html", import.meta.url), "utf8");
-    expect(page).toMatch(/e\.code === "STATE_NOT_SAVED"/);
-    expect(page).toContain('logEvent("error", "RESULT_NOT_SAVED"');
-    expect(page).toMatch(/if \(notSaved\) toast\(t\("This result could not be saved on this phone[^"]*", "[^"]*[ऀ-ॿ][^"]*"\)\);/);
+  it("M-R4-1: a failed save puts the state back as it was: a NEW key is not left in memory", async () => {
+    const s = new FakeStorage(); s.failAll = true;
+    await load(s, { VDB: journalStore() });
+    const before = JSON.stringify(ctx.state.results);
+    await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22 })).rejects.toMatchObject({ code: "STATE_NOT_SAVED" });
+    expect("1:sit_ups" in ctx.state.results).toBe(false);
+    expect(JSON.stringify(ctx.state.results)).toBe(before);
+  });
+  it("M-R4-1: a failed save puts back the EARLIER attempt of a key that already had one (the same object)", async () => {
+    const s = new FakeStorage(); s.failAll = true;
+    await load(s, { VDB: journalStore() });
+    const earlier = ctx.state.results["1:height"];
+    await expect(L.saveCountedResult("rec1", "1:height", { valid: true, value: 999, attemptsHistory: [earlier, {}] })).rejects.toMatchObject({ code: "STATE_NOT_SAVED" });
+    expect(ctx.state.results["1:height"]).toBe(earlier);
+  });
+  it("M-R4-1: a later good save writes no such result to the storage (the old code wrote it with nobody deciding)", async () => {
+    const s = new FakeStorage(); s.failAll = true;
+    await load(s, { VDB: journalStore() });
+    await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22 })).rejects.toBeTruthy();
+    s.failAll = false;
+    expect(L.persist()).toBe(true);
+    const onDisk = JSON.parse(s.getItem(STATE_KEY) || "{}");
+    expect(Object.keys(onDisk.results).sort()).toEqual(["1:height", "2:height"]);
+    expect(JSON.stringify(onDisk)).not.toContain('"value":22');
+  });
+  it("M-R4-1: the unsaved result is not in what the CSV, the report and the sync read (state.results)", async () => {
+    const s = new FakeStorage(); s.failAll = true;
+    await load(s, { VDB: journalStore() });
+    const rows = () => resultRows({ athletes: ctx.state.athletes, results: ctx.state.results, cellKey: (/** @type {any} */ a, /** @type {any} */ k) => `${a}:${k}`, testKeys: ["height", "sit_ups"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b" });
+    const before = rows().length;
+    await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22, unit: "reps", confidence: "GREEN", reasons: [], method: null, audit: [] })).rejects.toBeTruthy();
+    expect(rows()).toHaveLength(before);
+    expect(JSON.stringify(rows())).not.toContain("22");
+  });
+  it("M-R4-1: countAttempt says not saved, logs RESULT_NOT_SAVED, keeps the journal; with a working storage it says saved and logs nothing", async () => {
+    const bad = new FakeStorage(); bad.failAll = true; const store = journalStore();
+    await load(bad, { VDB: store });
+    expect(await L.countAttempt("rec1", "1:sit_ups", { valid: true })).toBe(true);
+    expect([store.m.has(journalKey("rec1")), codes().includes("RESULT_NOT_SAVED"), "1:sit_ups" in ctx.state.results]).toEqual([true, true, false]);
+    const good = new FakeStorage(); const store2 = journalStore();
+    await load(good, { VDB: store2 });
+    expect(await L.countAttempt("rec1", "1:sit_ups", { valid: true })).toBe(false);
+    expect([store2.m.has(journalKey("rec1")), codes().includes("RESULT_NOT_SAVED"), "1:sit_ups" in ctx.state.results]).toEqual([false, false, true]);
+  });
+  it("M-R4-1: when the result was not saved the app goes to the cell screen with the message, never to the saved screen; saved results go to the saved screen", async () => {
+    await load(new FakeStorage());
+    L.showCounted(true, true, "sit_ups");
+    expect(ctx.navs).toEqual(["cell"]);
+    expect(ctx.toasts).toHaveLength(1);
+    expect(ctx.toasts[0]).toMatch(/could not be saved on this phone/);
+    ctx.navs.length = 0; ctx.toasts.length = 0;
+    L.showCounted(false, false, "sit_ups");
+    expect([ctx.navs, ctx.toasts]).toEqual([["saved"], []]);
+    L.showCounted(false, true, "sit_ups");
+    expect([ctx.navs, ctx.toasts.length]).toEqual([["saved", "saved"], 1]);
+    expect(ctx.toasts[0]).toMatch(/Short clip/);
+  });
+  it("M-R4-1: the not-saved message has Hindi", async () => {
+    await load(new FakeStorage(), { globals: { t: (/** @type {string} */ _en, /** @type {string} */ hi) => hi } });
+    L.showCounted(true, false, "sit_ups");
+    expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
+  });
+
+  /** A recording store holding one finished video and its journal, never counted: what start-up recovery finds after a kill. */
+  const recoverableStore = () => {
+    const m = new Map(/** @type {Array<[string, any]>} */ ([["rec1", { blob: null, mime: "video/mp4", sizeBytes: 10, athleteId: 1, testKey: "sit_ups", attemptNo: 1 }], [journalKey("rec1"), { key: "rec1", state: "stored", athleteId: 1, testKey: "sit_ups", attemptNo: 1, mime: "video/mp4", sizeBytes: 10 }]]));
+    return { m, get: async (/** @type {string} */ k) => m.get(k), put: async (/** @type {string} */ k, /** @type {any} */ v) => { m.set(k, v); }, del: async (/** @type {string} */ k) => { m.delete(k); }, keys: async (/** @type {string} */ prefix) => [...m.keys()].filter(k => k.startsWith(prefix)) };
+  };
+  it("m-R4-3: start-up recovery whose save fails keeps the journal, logs RECOVERY_NOT_SAVED and does not say the recording was recovered", async () => {
+    const s = new FakeStorage(); s.failAll = true; const store = recoverableStore();
+    await load(s, { VDB: store });
+    await L.recoverUnfinishedRecordings();
+    expect(store.m.has(journalKey("rec1"))).toBe(true);
+    expect(codes()).toContain("RECOVERY_NOT_SAVED");
+    expect(codes()).not.toContain("RECORDINGS_RECOVERED");
+    expect(ctx.toasts).toEqual([]);
+  });
+  it("m-R4-3: when the save works the journal is closed, the attempt is listed as not counted and the assessor is told", async () => {
+    const s = new FakeStorage(); const store = recoverableStore();
+    await load(s, { VDB: store });
+    await L.recoverUnfinishedRecordings();
+    expect(store.m.has(journalKey("rec1"))).toBe(false);
+    expect(codes()).toContain("RECORDINGS_RECOVERED");
+    expect(ctx.toasts).toHaveLength(1);
+    expect(JSON.parse(s.getItem(STATE_KEY) || "{}").recoveredRecordings.map((/** @type {any} */ r) => r.key)).toEqual(["rec1"]);
   });
 });
 
