@@ -293,3 +293,61 @@ If the save of `state.recoveredRecordings` fails (storage still full, which is t
 0 BLOCKER, 1 MAJOR (M-R4-1: the result whose save failed is still counted in memory and shown as "Saved"), 3 MINOR (m-R4-1 banner can cover Back, m-R4-2 surviving mutant, m-R4-3 recovery ignores a failed save), 2 NIT (N-R4-1, N-R4-2). M-R3-2 and M-R3-3 are fixed; M-R3-1 is fixed for the journal (kept, never closed on a failed save, no double count after recovery in either order) but not for the screen and the in-memory state, which is what the finding was about.
 
 **CHANGES REQUIRED**
+
+
+# Round 5 (diff 90923a2..5236a13)
+
+Method: read the diff of `index.html`, `tests/state_save.test.js`, Known_Issues and the matrix; traced `finishRecording` from the start to every exit, `commitResult`, `saveManual`, the cancel button, and every write to `state.results` in the page (grep: lines 646, 648, 3721, 5653 only); ran `npm run verify` (green: 903 Vitest in 58 files, `matrix check passed`, backend 106 passed); ran five mutants in a scratch copy outside the repo (`.../scratchpad/r5`, `index.html` restored after each; nothing in the worktree changed); re-checked the matrix re-map by script. No video or photo was opened.
+
+## M-R4-1 (rollback in `saveCountedResult`): fixed
+- `index.html:643-652`: `had`/`before` are read before the assignment; on a failed `persist()` a new key is deleted and an earlier attempt is put back as the same object; the throw comes after. `commitResult` calls `commit()` first and deletes the journal only after it returns, so a throwing commit leaves the journal in place (checked in `attemptStore.js:101-104`). `prevHistory`/`newHistory` are built in the handler as new arrays, so no earlier attempt object is mutated; `stored` is a fresh object. If `commit()` works and only the journal deletion fails, `countAttempt` returns false (saved): correct, the result is on disk.
+- Other places that change state before a save: `state.results` is written only at 646/648 (this function), 3721 (`saveManual`, see m-R5-1), 5653 (`removeAthlete`, already checked). There is no separate counters, progress or `attemptsHistory` structure: report cards, the CSV, "next up" and the saved sheet all derive from `state.results` (3111, 3193, 3729), so the rollback covers them. The journal is only written by `beginRecord`/`finalizeRecord` before the commit and is left alone on failure.
+- Mutant M5 (rollback always deletes, never restores) is killed by the "EARLIER attempt, same object" test; mutant "rollback line removed" the developer reported I did not repeat.
+
+## Extraction (`countAttempt`, `showCounted`): behaviour kept; call sites are NOT pinned
+- Read against the round-4 code: the saved path is `await saveCountedResult(...)` then `nav("saved", {}, true)`, as before; the short-clip toast text, condition and the `minSeconds(test.key)` argument are the same; the `JOURNAL_CLOSE_FAILED` branch still counts as saved; on `STATE_NOT_SAVED` the log code is the same. The only behaviour change is the intended one (cell screen instead of saved screen when not saved, with the toast).
+- `finishRecording` has one place where an attempt is counted (line 5228-5229). The other exits do not count: `finishedOnce` return, `saveFailed(e)` (video could not be kept; goes to the cell screen as before), the cancel button (`discardRecording`), `beginRecord` failure (`saveFailed`). A signing failure does not stop counting (declaration marked UNSIGNED), as before. The camera is already stopped at the top of `finishRecording`, so `nav("cell")` needs no `stopCamera()`. So the structure is right.
+- But nothing tests the two lines. I ran these mutants on the page (all of `tests/state_save.test.js`, 37 tests):
+  - M1 `showCounted(false, shortClip, test.key)` in the handler (always the saved screen): **SURVIVES**, 37 of 37 pass.
+  - M3 `const notSaved = countAttempt(...)` (the `await` dropped, so a Promise, always truthy): **SURVIVES**, 37 of 37 pass.
+  - Killed: M2 recovery without `return` after `RECOVERY_NOT_SAVED` (1 test); M4 `countAttempt` returning false on `STATE_NOT_SAVED` (1 test); M5 above (1 test).
+  M1 is the exact M-R4-1 symptom coming back with a green suite. M3 would very likely be caught by `camera-sprint` (the saved screen would not show the time), but M1 can only be caught by a test that makes the storage fail, and no Playwright spec does.
+
+### M-R5-1 (MAJOR) `ios/iphone-pwa/index.html:5228-5229` (`finishRecording`): the wiring that decides "saved screen or cell screen" is covered by no test; mutants M1 and M3 survive
+This is the part of M-R4-1 that the user sees (fix (b) of round 4), and it was wrong in rounds 3 and 4. The functions it calls are well tested; the two lines that connect them are not, and `showCounted(notSaved, shortClip, test.key)` takes three positional arguments, so a swap or an omission compiles and passes everything.
+On the question asked (is the gap acceptable, or is a Playwright test needed now): **it needs a Playwright test now, not a note in KI-009.** The scaffold already exists: `e2e/tests/camera-sprint.spec.mjs` records the fake 30 m clip with the test keystore and reads the stored state. It is a small change, not a new harness.
+**Fix:** add `e2e/tests/save-failed.spec.mjs` (English only is enough; Hindi text is covered by the state test) built on camera-sprint:
+1. `page.addInitScript` that wraps `Storage.prototype.setItem` and throws a `QuotaExceededError` for key `sai_ios_state_v5` whenever `window.__failSave` is true (and for the `..._schema1` key too if present).
+2. Start the capture as in camera-sprint, tick the declarations, then set `window.__failSave = true` just before the click on `#btnRecToggle` (the camera-sprint wait for the marker square stays).
+3. After `#btnRecToggle` is gone, assert: the cell screen, not the saved sheet (no `[aria-label="Saved"]` dialog, no `.saved-wrap`); the toast text "could not be saved on this phone" is on the page; with `__failSave` still true, `localStorage` has no `1:sprint_30m` in the state it holds (read the last good value); the recording journal is still in IndexedDB (`journalKey` of the recording, key prefix `v:1:sprint_30m:`) and the video is there.
+4. Set `__failSave = false`, reload, assert the "unfinished recording(s) found" toast, that `recoveredRecordings` has the key, that the journal is gone, and that `results` has no `1:sprint_30m` (not counted, not double counted).
+Then run it three times in a row on this branch and report the three runs, and run the mutants M1 and M3 against it by hand and say both fail it.
+Cheap addition that stays in Vitest and closes M1 and M3 on their own (as a second layer, not a replacement): a source test that takes the text of `finishRecording` and asserts it contains `await countAttempt(recKey, key,` and `showCounted(notSaved, shortClip, test.key)` and does not contain `nav("saved"`.
+
+## M-R3-1 recovery (`recoverUnfinishedRecordings`): fixed
+- Journals are closed only after `persist()` is true (index.html:5826-5830); on false: `RECOVERY_NOT_SAVED` is logged with a count (no personal data), no `RECORDINGS_RECOVERED`, no toast, journals stay. The banner (from `persist()`) is the user-visible signal. Mutant M2 (return removed) is killed.
+- No double count: `recover()` lists a video as "not counted" only when `hasResult` is false; after a rolled-back failure the state has no such result, so the journal is recovered once and the video is listed once. `known` (a set of keys) stops a second entry for the same key if the journals stay and a later start recovers them again (the toast then repeats, which is honest: they were not closed).
+- Wrapped in the same `try/catch` with `RECOVERY_FAILED`, so the unhandled-promise risk of the old IIFE is not worse; the call `recoverUnfinishedRecordings();` is at the same place (after `render()`), a function declaration so hoisting is not an issue.
+### N-R5-1 (NIT) `index.html:5827`: `state.recoveredRecordings` is extended in memory before `persist()` and not put back when it fails
+Same class as M-R4-1 but harmless: the list only states a fact (the video exists and was not counted), it is idempotent by key, and a later good save writes a true statement. Say so in a comment, or restore the list; no test needed.
+
+## m-R4-1 banner `pointer-events:none`: fixed in the code
+The style is there (`index.html:638`) and the test checks the markup string. This proves only that the style is present, not that the Back button works under it (a Playwright check of a tap through the banner would, but the layout of a fixed banner over the bar is a visual matter). The Narzo screenshot of a screen with no athlete is still a human task and is still open; I do not count it against this round, but it stays on the release checklist. Note the banner now hides the app-bar title under it while the save fails; accepted.
+
+## m-R4-2 mutant: fixed. The new test fails with `const dropped = drop.existed;` (the developer's result; the test logic is right: first `setItem` throws, second would work, the assertion `[false, false, 1, null]` can fail on each element). I did not repeat it.
+
+## N-R4-1, N-R4-2: fixed
+"may still be stored" in both languages and in the test. Matrix re-map by script (old file at 90923a2 against new file at 5236a13, every `index.html:N` citation in `docs/matrix/requirements.json`): 469 citations compared, 367 moved, 366 of them point to a line with the same text; the one that differs is S-ERR.2's `5192` -> `672`, which is the intended re-point and now lands on `if (shortClip) toast(...)` in `showCounted`. Two further citations in the evidence text of row 564 (`index.html:5696`, `:5185`) already point at other lines than they describe; they were not touched by this job (numbers unchanged), so they are the known stale set (T1), not a regression.
+
+## Other findings
+### m-R5-1 (MINOR) `index.html:3721` (`saveManual`) and `Known_Issues.md` KI-009: the same defect for a manual result, and KI-009 states the rule too broadly
+`saveManual` sets `state.results[key] = entry`, goes to the session screen and toasts "Saved ..." without looking at `persist()`. With a full storage the toast says "Saved" (the banner shows only because `toast()` redraws and `persist()` fails), and the entry stays in memory until some later save writes it. KI-009 says "A result that could not be saved is not counted" with no limit, which is false for this path. It was not changed in this diff and the stakes are lower (no video, no journal; the banner is up), so MINOR.
+**Fix:** either apply the same pattern (snapshot, `if (!persist()) { restore; return toast(<bilingual "not saved">) }`, with a test and a matrix row) or, if the owner prefers to leave it, add one sentence to KI-009 stating that a manual entry is still kept in memory and shown as "Saved" when the save fails, and open a task for it.
+### N-R5-2 (NIT) `index.html:626`: the comment names `commitAttemptResult`, which does not exist; the function is `saveCountedResult`. Fix the name.
+### N-R5-3 (NIT) `tests/state_save.test.js` (the CSV test): `expect(JSON.stringify(rows())).not.toContain("22")` can match a date or build text by accident. The length check next to it is the real assertion; either use a value that cannot occur elsewhere (for example `22.5`) or drop the string check.
+
+## Round-5 verdict
+
+0 BLOCKER, 1 MAJOR (M-R5-1: the handler wiring of the saved-or-cell-screen decision is tested nowhere; mutants M1 and M3 survive; a Playwright test is needed now), 1 MINOR (m-R5-1 manual entry reports "Saved" on a failed save, KI-009 too broad), 3 NIT (N-R5-1, N-R5-2, N-R5-3). M-R4-1 as the developer fixed it (the rollback, the extraction, the screen choice, the recovery rule, the banner click-through, the exact message, the surviving mutant, the matrix citation) is correct in the code: I found no behaviour change in the saved path or the short-clip toast, no double count and no other place where state is changed before a save and left behind. What is missing is the proof that the real handler uses it.
+
+**CHANGES REQUIRED**
