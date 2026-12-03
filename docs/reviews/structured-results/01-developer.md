@@ -127,9 +127,42 @@ Requirement IDs: U-DP.3, CN-7.1.2 (withdrawal deletes everything), S-ERR.3 (fail
 | camera-sprint (2: en, hi) | pass | pass |
 | pose-jump (6) | pass | pass |
 | pose-situps (3) | pass | **2 FAILED**: "7 clean reps (hi)": the capture screen showed "camera access is off" (the fake camera permission was not granted at that start), `#btnRecToggle` never appeared; "hands off the neck (en)": the 45 s set had not stopped after 90 s (the snapshot shows 36 s elapsed at 1066 frames, REPS 8, FOULS 2) |
+Baseline (from the coordinator's runs, added in round 4): on `dev-hemanth` without this branch, pose-situps '7 clean reps (hi)' failed 1 of 3 runs alone (at the cue-words assertion), and it passes 3 of 3 alone on this branch, so it is a pre-existing flake, not caused by this branch.
 Totals: run A 27 of 28 passed, run B 26 of 28 passed. Reruns of the failed specs on the same code: `main-path` 6 of 6 passed three times in a row; `pose-situps` 3 of 3 passed. No spec was changed, skipped or loosened. I cannot say from this that the failures are only environmental: the three failures are different in each run, none touches the code of this round (the failures are a result not yet stored, a fake-camera permission screen, and a set that ran slower than the wall clock), the same specs passed in round 2 and pass on rerun, but the flake rate under a full run is about one to two specs in 28, and that should be known before a release gate that treats a red spec as a blocker. The machine was meant to be idle; I did not check for other load.
 
 ## Also this round
 - Matrix: citations of `index.html` shifted by this round's edit were re-mapped by the text of the line they pointed to (430 citations moved); U-DP.3, CN-7.1.2, S-ERR.3 updated as above. The roughly 410 citations in rows this job did not edit are as stale as before (task T1).
 - Not done (unchanged from round 2 plus the CTO's list T1 to T12): the unguarded `JSON.parse` of the saved state at start-up (T4), removal of the copy after the pilot (T6), the calibration thumbnail (T7), the structured log has no viewer and is lost when the app closes (T3).
 - Unsure about: whether `VW.toast` is shown on every screen. It is drawn by `render()` on every route except the capture screen (`renderCapture` returns before it), so a failed save during a recording is told on the next redraw outside the capture screen, not during it.
+
+---
+
+# Round 4 (after 02-senior.md round 3: CHANGES REQUIRED, 3 MAJOR, 4 MINOR, 1 NIT)
+
+No band or measurement value changed. For each bug the regression test was written first and seen failing (13 of the 28 tests in `tests/state_save.test.js` failed before the code was written), then the code. Requirement IDs: U-DP.3, CN-7.1.2, S-ERR.3.
+
+**Verify:** `npm run verify` exit 0: Vitest 894 passed in 58 files (887 before), tsc, eslint, hygiene, `matrix check passed` (622 rows), backend 106 passed.
+
+## Findings
+- **M-R3-1 done.** `persist()` now returns `ok`. New top-level `saveCountedResult(recKey, key, stored)` in the page does `commitResult(VDB, recKey, ...)` and throws an error with `code: "STATE_NOT_SAVED"` when `persist()` returns false, so the recording journal is kept and the video is recovered at the next start. The capture handler logs `RESULT_NOT_SAVED` for that code (any other error stays `JOURNAL_CLOSE_FAILED`, comment corrected) and tells the assessor in both languages ("This result could not be saved on this phone (storage is full). The video is kept; free some space."). Tests, through the page's own function with a fake journal store: failing storage makes the commit reject with `STATE_NOT_SAVED` and the journal stays; working storage stores the result and closes the journal; source checks that the handler logs and toasts.
+- **M-R3-2 done.** The toast hack is gone. `persist()` sets `VW.saveFailed = !r.ok` on every call, so the flag is true while saves fail and false at the first good save, with no manual reset. New `saveBanner()` (bilingual, `role="status"`, fixed at the top) is appended in `render()` after the capture-screen return, so it is not drawn during a recording and is drawn on the next screen. `createSaveWatch` is now only for the log (once per run of failures). Tests: flag up, then down at the first good save without help; the failure during the `capture` route sets the flag, and the banner is there on the next route and gone after a good save; the `render()` source returns to `renderCapture` before `saveBanner()`; the banner text in English and Hindi (Hindi test asserts Devanagari only, so it can fail).
+- **M-R3-3 done.** `removeAthlete` checks the final `persist()`; on failure it logs `ATHLETE_REMOVAL_NOT_SAVED` (no personal data) and shows "Could not save the removal: the athlete is still stored on this phone" (Hindi too) instead of "removed". Test: copy deletable, every save fails: that exact toast, never "removed", the log has the code and no names. Limit: the athlete is already gone from memory and the recordings are deleted when this happens, so a reload brings the athlete back without videos; the message says so truthfully, and the banner shows too.
+- **m-R3-1 done.** The two refusal messages now say "the athlete was not removed" (English and Hindi) instead of "nothing was removed". New test: the copy is dropped but `VDB.removeFor` throws: athlete and results stay, the copy is gone, one exact toast, `MIGRATE_BACKUP_DROPPED` logged.
+- **m-R3-2 done.** The assertion-free Hindi test is replaced by tests that assert the toast has Devanagari and no Latin letters; the pinned-clock test and the manual `VW.toast = null` are gone with the toast; page-level tests added for the capture route and for `persist()` returning a value. The 30 s window no longer exists (see below), so there is no moving-clock test.
+- **m-R3-3 done.** `persist()` builds the JSON once; `chars` in `STATE_SAVE_FAILED` is `json.length` (a test checks it equals the state's size).
+- **m-R3-4 done.** KI-009 now says that when `src/storage/stateStore.js` is wired into the page, `removeAthlete` must write the tombstone and drop the copy before deleting the athlete's record, and the fail-closed tests must be repeated. KI-009's save-failure paragraph was rewritten for the banner, `RESULT_NOT_SAVED` and `ATHLETE_REMOVAL_NOT_SAVED`.
+- **N-R3-1 done.** `saveState` uses `drop.ok && drop.existed` and no longer re-reads the key.
+
+## Removed: `SAVE_TELL_AGAIN_MS`
+The constant, the "tell" half of `createSaveWatch` and its `docs/TUNABLES.md` entry ("Saving the state") were removed, because the banner replaced the 30 s throttle: what the user sees now follows the last save, so nothing needs a time window. The round-3 text above that mentions the toast and the 30 s window is superseded by this section.
+
+## Mutants (each made in the page, each fails `tests/state_save.test.js`)
+`persist()` result not checked in `saveCountedResult` (`if (false) throw`); `removeAthlete` not checking its final `persist()`; `VW.saveFailed = VW.saveFailed || !r.ok` (flag never clears); the `if (notSaved) toast(...)` call removed (this one survived the first version of the source check; the check was tightened and the mutant now fails).
+
+## Matrix
+S-ERR.3 (evidence, code, tests), U-DP.3 and CN-7.1.2 (tests, code lines) updated; the `index.html` citations shifted by this round were re-mapped by the text of the line they pointed to (367 moved); `npm run matrix` run, check passed.
+
+## Playwright re-run on this code (spec by spec, per the senior's request)
+- `main-path` (6 tests: online en/hi x two orders, offline en, offline hi): run 1 6 of 6 passed, run 2 6 of 6, run 3 6 of 6 (about 41 s each).
+- `pose-situps` (3 tests): run 1 3 of 3 passed, run 2 3 of 3, run 3 3 of 3 (about 2.6 min each).
+- No spec was changed, skipped or loosened. The full set was not re-run by me this round (the coordinator ran it once: 27 of 28, only the pose-situps '7 clean reps (hi)' flake described in the baseline sentence above).

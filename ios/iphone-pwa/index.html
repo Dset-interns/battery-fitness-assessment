@@ -622,14 +622,28 @@ body.cam .rotate{display:none!important}
     if (state.boxZeroCm === undefined || state.boxZeroCm === null) state.boxZeroCm = 23.0;
     if (!state.calib) state.calib = {};
 
-    // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more;
-    // if that fails too the assessor is told (at most every 30 s) and the screen is still drawn. One log entry per run of failures.
+    // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more.
+    // persist() returns whether the state was really saved; callers that must not claim success without it (commitAttemptResult, removeAthlete)
+    // check it. VW.saveFailed is true while saves fail and false from the first good save; render() draws a banner for it (saveBanner), not on the
+    // capture screen, so it is there when the assessor leaves it. One log entry per run of failures.
     const saveWatch = createSaveWatch();
     function persist() {
-      const r = saveState(localStorage, { stateKey: "sai_ios_state_v5", backupKey: LEGACY_BACKUP_KEY, json: JSON.stringify(state), log: logEvent });
-      const n = saveWatch.note(r.ok, Date.now());
-      if (n.log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: JSON.stringify(state).length });
-      if (n.tell) VW.toast = t("Could not save on this phone: storage is full. Free some space; nothing more is saved until then.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है। जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।");
+      const json = JSON.stringify(state);
+      const r = saveState(localStorage, { stateKey: "sai_ios_state_v5", backupKey: LEGACY_BACKUP_KEY, json, log: logEvent });
+      if (saveWatch.note(r.ok).log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: json.length });
+      VW.saveFailed = !r.ok;
+      return r.ok;
+    }
+    function saveBanner() {
+      return VW.saveFailed ? `<div class="note am" role="status" style="position:fixed;left:8px;right:8px;top:calc(8px + var(--st));z-index:41;margin:0">${IC.info}<span><b>${t("Could not save on this phone: storage is full.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है।")}</b> ${t("Free some space; nothing more is saved until then.", "जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।")}</span></div>` : "";
+    }
+    // Counts an attempt's result: the result goes into the state and is saved, and only then is the recording journal closed. A result that is
+    // only in memory must not close the journal (the video could then never be recovered), so a failed save throws and the journal stays.
+    async function saveCountedResult(recKey, key, stored) {
+      await commitResult(VDB, recKey, () => {
+        state.results[key] = stored;
+        if (!persist()) throw Object.assign(new Error("the state could not be saved"), { code: "STATE_NOT_SAVED" });
+      });
     }
 
 
@@ -5185,11 +5199,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         attemptOut.declaration = declaration;
         const newHistory = [...prevHistory, attemptOut];
         const best = bestAttempt(test.key, newHistory);
+        let notSaved = false;
         try {
-          await commitResult(VDB, recKey, () => { state.results[key] = { ...(best || attemptOut), attemptsHistory: newHistory }; persist(); });
-        } catch (e) { logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) }); }      // the result is counted and saved; recovery cleans the journal next time
+          await saveCountedResult(recKey, key, { ...(best || attemptOut), attemptsHistory: newHistory });
+        } catch (e) {
+          if (e && e.code === "STATE_NOT_SAVED") { notSaved = true; logEvent("error", "RESULT_NOT_SAVED", { message: errText(e) }); }      // the journal stays: the video is recovered at the next start
+          else logEvent("error", "JOURNAL_CLOSE_FAILED", { message: errText(e) });      // the result is counted and saved; recovery cleans the journal next time
+        }
         nav("saved", {}, true);
-        if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));      // (the stored reason is SHORT_CLIP; this is the toast of the moment)
+        if (notSaved) toast(t("This result could not be saved on this phone (storage is full). The video is kept; free some space.", "यह नतीजा इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। वीडियो रखा गया है; जगह खाली करें।"));
+        else if (shortClip) toast(t(`Short clip: under ${minSeconds(test.key)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(test.key)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));      // (the stored reason is SHORT_CLIP; this is the toast of the moment)
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
@@ -5600,7 +5619,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
       const fn = SCR[state.route] || SCR.home;
-      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "");
+      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner();
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn your phone upright", "फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "consent") bindConsent();
@@ -5610,15 +5629,18 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     async function removeAthlete(id) {
       const a = state.athletes.find(x => x.id === id); if (!a) return;
       // The copy of the old state (KI-009) holds every athlete of the first start of this version: it goes first, and if it cannot be deleted nothing is removed.
-      if (!dropLegacyBackup(localStorage, LEGACY_BACKUP_KEY, logEvent, "athlete_removed").ok) return toast(t("Could not delete the saved copy of the old data, so nothing was removed", "पुराने डेटा की सहेजी प्रति हटाई नहीं जा सकी, इसलिए कुछ नहीं हटाया गया"));
-      try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so nothing was removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए कुछ नहीं हटाया गया")); }
+      if (!dropLegacyBackup(localStorage, LEGACY_BACKUP_KEY, logEvent, "athlete_removed").ok) return toast(t("Could not delete the saved copy of the old data, so the athlete was not removed", "पुराने डेटा की सहेजी प्रति हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया"));
+      try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so the athlete was not removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया")); }
       state.athletes = state.athletes.filter(x => x.id !== id);
       Object.keys(state.results).forEach(k => { if (k.startsWith(id + ":")) delete state.results[k]; });
       if (state.session && state.session.athleteIds) state.session.athleteIds = state.session.athleteIds.filter(x => x !== id);
       if (state.sync && state.sync.uids) delete state.sync.uids[id];
       if (VW.picked) delete VW.picked[id];
       if (state.selectedAthleteId === id) state.selectedAthleteId = state.athletes.length ? state.athletes[0].id : null;
-      persist();
+      if (!persist()) {      // the athlete must not be reported as removed while the phone still holds the athlete's data
+        logEvent("error", "ATHLETE_REMOVAL_NOT_SAVED", {});
+        return toast(t("Could not save the removal: the athlete is still stored on this phone", "हटाना सहेजा नहीं जा सका: एथलीट अब भी इस फ़ोन पर है"));
+      }
       toast(a.name + " " + t("removed", "हटाया गया"));
     }
     function removeModal() {

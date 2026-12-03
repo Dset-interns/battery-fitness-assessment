@@ -48,8 +48,8 @@ export function saveState(storage, { stateKey, backupKey, json, log }) {
     storage.setItem(stateKey, json);
     return { ok: true, droppedBackup: false };
   } catch (first) {
-    let dropped = false;
-    try { dropped = dropLegacyBackup(storage, backupKey, log, "storage_full").existed && storage.getItem(backupKey) === null; } catch (e) { return { ok: false, droppedBackup: false, error: textOf(e) }; }
+    const drop = dropLegacyBackup(storage, backupKey, log, "storage_full");
+    const dropped = drop.ok && drop.existed;
     if (!dropped) return { ok: false, droppedBackup: false, error: textOf(first) };
     try {
       storage.setItem(stateKey, json);
@@ -60,23 +60,18 @@ export function saveState(storage, { stateKey, backupKey, json, log }) {
   }
 }
 
-/** A failed save is told to the user again no sooner than this (ms): often enough not to be missed, rarely enough not to bury the screen. Own design value, TUNABLES.md. */
-export const SAVE_TELL_AGAIN_MS = 30_000;
-
 /**
- * Remembers whether saving is failing, so that a failure is logged once per run of failures and told to the user at most every
- * SAVE_TELL_AGAIN_MS (a save is tried on every redraw; a message and a log entry per try would bury the screen and the log).
- * @returns {{note: (ok: boolean, nowMs: number) => {log: boolean, tell: boolean}}}
+ * Remembers whether saving is failing, so that a failure is logged once per run of failures (a save is tried on every redraw; an entry per try would
+ * bury the log). What the user sees does not come from here: the page shows a banner while its last save failed.
+ * @returns {{note: (ok: boolean) => {log: boolean}}}
  */
 export function createSaveWatch() {
-  let failing = false, toldAt = -Infinity;
+  let failing = false;
   return {
-    note(ok, nowMs) {
-      if (ok) { failing = false; toldAt = -Infinity; return { log: false, tell: false }; }
+    note(ok) {
+      if (ok) { failing = false; return { log: false }; }
       const log = !failing; failing = true;
-      const tell = nowMs - toldAt >= SAVE_TELL_AGAIN_MS;
-      if (tell) toldAt = nowMs;
-      return { log, tell };
+      return { log };
     },
   };
 }
