@@ -351,3 +351,46 @@ The style is there (`index.html:638`) and the test checks the markup string. Thi
 0 BLOCKER, 1 MAJOR (M-R5-1: the handler wiring of the saved-or-cell-screen decision is tested nowhere; mutants M1 and M3 survive; a Playwright test is needed now), 1 MINOR (m-R5-1 manual entry reports "Saved" on a failed save, KI-009 too broad), 3 NIT (N-R5-1, N-R5-2, N-R5-3). M-R4-1 as the developer fixed it (the rollback, the extraction, the screen choice, the recovery rule, the banner click-through, the exact message, the surviving mutant, the matrix citation) is correct in the code: I found no behaviour change in the saved path or the short-clip toast, no double count and no other place where state is changed before a save and left behind. What is missing is the proof that the real handler uses it.
 
 **CHANGES REQUIRED**
+
+---
+
+# Round 6 (diff `ad8b032..82adc8f`)
+
+Method: read the diff and the functions it touches (`persist`, `saveCountedResult`, `countAttempt`, `showCounted`, `finishRecording`, `storeManualEntry`, `saveManual`); ran `npm run verify` in the worktree (exit 0: 58 files, 907 Vitest, hygiene, `matrix check passed`, backend 106 passed); copied `82adc8f` with `git archive` to a scratch directory (`.../scratchpad/copy`, node_modules linked) and ran the spec and the mutants there only. The job worktree was not edited by me. No video or photo opened; the spec uses the synthetic clip of `tools/fixtures/fake_camera.mjs` (a block on a textured background).
+
+## What I ran
+- `save-failed.spec.mjs` unmodified, 3 runs in a row in the scratch copy: 2 of 2 passed each time (about 22-27 s).
+- M1 (`showCounted(false, shortClip, test.key)`): spec test 2 FAILS (`could not be saved on this phone` not found); Vitest source check FAILS. Test 1 passes, as the developer said.
+- M3 (`const notSaved = countAttempt(` without `await`): spec test 2 PASSES (a Promise is truthy, which also reads as "not saved"), spec test 1 FAILS (the saved sheet is not shown); Vitest source check FAILS. So M1 and M3 are each killed by the spec and by Vitest; the two-test design is needed and correct. Confirmed.
+- Extra mutant, rollback line of `saveCountedResult` removed: Vitest 5 failures; **the Playwright spec still passes 2 of 2** (see m-R6-1).
+- Extra mutant, rollback line of `storeManualEntry` removed: Vitest `m-R5-1: a manual entry whose save failed is put back...` FAILS.
+- Scratch `index.html` restored after each mutant (`diff` against the saved original empty).
+- Matrix: every `index.html:N` citation in `docs/matrix/requirements.json` compared between `ad8b032` and `82adc8f` (469 against 469): 178 moved, all 178 land on a line with the same text, 0 differ.
+- Other specs: `git diff ad8b032..82adc8f -- e2e` is one new file, 102 added lines, no deletions. No spec weakened, skipped or changed.
+
+## Findings
+
+### m-R6-1 (MINOR, follow-up) `e2e/tests/save-failed.spec.mjs:86-89`: the "nothing counted" assertions cannot see the in-memory rollback
+While `__failSave` is true the storage rejects every state write, so `Object.keys(state.results) == []` would hold with or without the rollback. The only thing that would expose a missing rollback is some later `persist()` writing the leftover in-memory result; `render()` calls `persist()`, and the toast's own 2.2 s re-render happens during the fail window, so after `__failSave=false` and the immediate `reload()` the result is not reliably written. I removed the rollback line: the spec still passed. The rollback is therefore proved by Vitest only (5 tests fail on that mutant), not by the spec, and the spec header and `E2E-001.md` ("nothing in the stored state holds the result") say slightly more than the spec shows for that point.
+Fix expected (follow-up, does not block): after `__failSave = false` and before `reload()`, force one save the way a user would (for example click the language toggle, or call a UI action that runs `render()`), then read `STATE_KEY` and assert `results` is empty; that turns the spec into proof of the rollback. Or reword the header and E2E-001 to say the rollback is covered by `state_save.test.js`.
+
+### n-R6-1 (NIT, follow-up) `save-failed.spec.mjs:80`: the toast check starts after a 60 s `toHaveCount(0)` poll
+`toast()` clears itself after 2200 ms (`index.html:5685`). The poll on `#btnRecToggle` runs at a 1 s interval by then, so the toast may already have used up to 1 s of its life. It passed 3 of 3 here and 3 of 3 for the developer; the margin is about 1.2 s on a loaded machine. Cheaper and safer: wait for the toast first (`expect(page.locator(".toast")).toContainText(...)` with its own timeout) and let the button count follow.
+
+### n-R6-2 (NIT) `save-failed.spec.mjs:5-6, 33`: header and comment say the wrapper is for "the state key"; the test is `startsWith("sai_ios_state_v5")`, which also refuses the `sai_ios_state_v5_schema1` copy. That is what the round-5 request asked for and it hits no other key the page writes (`sai_trackref_*` do not match), but say so in the comment.
+
+### n-R6-3 (NIT) `tests/state_save.test.js` (finishRecording source check): `page.indexOf('document.getElementById("btnCancelCam")', at)` returning -1 would make `slice(at, -1)` take the rest of the file. It then fails the `not.toContain('nav("saved"')` line loudly rather than passing, so it is safe, just confusing. The check matches only the prefix `const notSaved = await countAttempt(recKey, key,` and `showCounted(notSaved, shortClip, test.key);`, so re-wrapping the arguments or comments does not break it; a rename of `notSaved` would, which is acceptable for a guard on this decision.
+
+## Answers to the questions asked
+- Deterministic: no `waitForTimeout` or sleeps; every wait is an `expect`/`waitForFunction`/`expect.poll` on a condition, the marker-square wait is the camera-sprint one. Only the toast timing (n-R6-1) has a small margin.
+- Synthetic only: yes. `watch.errors` is asserted empty in both tests (QuotaExceeded is caught inside `saveState`, so no page error); the network guard of the fixture applies.
+- Wrapper scope: the state key and its `_schema1` copy only (n-R6-2).
+- Recovery assertion: after reload it proves the journal gone (`expect.poll` to 0, ordering in `recoverUnfinishedRecordings` is persist then close), `recoveredRecordings == [video key]`, `results == []` read from the real stored state (so not counted, not counted twice), and the video still stored. "No result counted" is proved by that post-reload state; the pre-reload state check is weak for the reason in m-R6-1.
+- `storeManualEntry`: snapshot with `hasOwnProperty`, assign, `persist()`, restore as the same object or delete, bilingual toast, returns false; `saveManual` returns before the photo write, the screen change and the "Saved" toast, and `VW.entry` (including `photoBlob`) is untouched, so the assessor can retry. The photo `VDB.put` now comes after the save, so a failed save no longer overwrites the earlier photo at `p:<id>:weight`; if the save works and the put fails it is logged as before (the put was already unawaited). `attemptsHistory` is built from the earlier entry before the call, unchanged. A manual entry for an athlete with an existing result is tested (`1:height` restored `toBe(earlier)`; the `earlier` object really exists in the test seed). There is one caller (`ACT.savemanual`, `index.html:5786`) and `state.results[k] =` is written only in `saveCountedResult` and `storeManualEntry`; the only `delete` is `removeAthlete`, which checks its own `persist()`.
+- Measurement behaviour: nothing changed. The page diff is a comment, the new `storeManualEntry`, and the `saveManual` re-ordering; no band, threshold, formula or protocol value is touched. `saveManual` still builds the same entry and the same success path.
+- Docs: KI-009 and `E2E-001.md` describe the spec and the M3 limit truthfully (apart from the point in m-R6-1); the matrix citations are correct.
+
+## Round-6 verdict
+0 BLOCKER, 0 MAJOR, 1 MINOR (m-R6-1, follow-up: the spec cannot see the rollback), 3 NIT (n-R6-1..3). M-R5-1 is closed: M1 and M3 are each killed by the spec and by the Vitest source check, reproduced by me; m-R5-1 is fixed correctly for the state, the photo ordering and the callers; N-R5-1..3 are done. The follow-ups are not needed for merge.
+
+**APPROVED**
