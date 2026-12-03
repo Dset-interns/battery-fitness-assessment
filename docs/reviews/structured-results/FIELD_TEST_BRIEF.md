@@ -20,6 +20,8 @@
 
 **Which build:** the Console steps (3, 9, 13 and Part C) need the **debug** build. The release build hides the app from `chrome://inspect` on purpose. See the warning in A2 before installing anything.
 
+**Export both CSV files (Results and Reference sheet) before any reinstall or build switch on a phone.** Field validation (10 to 14 Dec) uses the **debug** build of the tagged 9 Dec freeze commit; a release build only after the release keystore exists.
+
 ---
 
 ## Part A: the update on a phone that already holds data (Narzo, no volunteer)

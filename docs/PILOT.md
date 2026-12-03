@@ -2,6 +2,16 @@
 
 For the 5-volunteer pilot on **Sat 5 Dec 2026**, build tag `pilot-2026-12-05` (made on 4 Dec). The Hindi version is below the English one; both say the same. (The Hindi needs a native-speaker check before it is printed.)
 
+## Pilot-only notes (English)
+
+- **Age limit.** The app accepts ages 5 to 25 only. The pilot volunteers are 18 to 25. If someone older has to take part, register them as **25**, write the real age on the reference sheet with the note "app age capped at 25", and leave those rows out of any age-based analysis.
+- **Export both CSV files (Results and Reference sheet) before any reinstall or build switch on a phone.**
+
+## केवल पायलट के लिए नोट (हिंदी)
+
+- **आयु सीमा।** ऐप केवल 5 से 25 वर्ष की आयु स्वीकार करता है। पायलट के स्वयंसेवक 18 से 25 वर्ष के होंगे। यदि 25 से अधिक आयु के किसी व्यक्ति को भाग लेना हो, तो उसे **25** वर्ष दर्ज करें, संदर्भ शीट पर उसकी असली आयु के साथ टिप्पणी "ऐप में आयु 25 पर सीमित" लिखें, और उन पंक्तियों को आयु पर आधारित किसी भी विश्लेषण से बाहर रखें।
+- **किसी फ़ोन पर दोबारा इंस्टॉल करने या बिल्ड बदलने से पहले दोनों CSV फ़ाइलें (परिणाम और संदर्भ शीट) एक्सपोर्ट करें।**
+
 ## Checklist (English)
 
 **Friday 4 Dec, before 6 PM**
