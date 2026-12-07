@@ -114,3 +114,69 @@ Fix: write "validate to the same range as the server, to be chosen by the owner 
 Required for APPROVED: M1 and M2. Expected as well: 3, 4, 5, 6, 8 and 9 (cheap). 7, 10, 11 and the NITs may be taken or answered. Round 2 will re-run `npm run verify` and re-check the changed rows only.
 
 CHANGES REQUIRED
+
+---
+
+# Round 2 (final)
+
+Reviewer: senior developer. Scope: `git diff 7e5c261..f9f4efe` (docs only, 7 files) in `../bfa-audit`, against the round-1 findings above and the round-2 section of `01-developer.md`. No code, test or footage touched or opened.
+
+## Verdict: APPROVED
+
+0 BLOCKER, 0 MAJOR, 2 MINOR, 2 NIT. Both round-1 MAJOR findings are resolved. Nothing goes to the owner as a blocker.
+
+## `npm run verify`
+
+Run in `../bfa-audit` at `f9f4efe`: exit 0. Lint, types, 60 Vitest files / 971 tests (coverage gate), hygiene, matrix check, backend types, contract, 106 backend tests (97.2% coverage). Green first time this round (the round-1 flake in `stateStore.test.js` did not recur; it is still the orchestrator's to decide).
+
+## M1: only four owner dates, the rest proposed. RESOLVED
+
+- `SUBMISSION_PLAN.md:9` now says four dates are the owner's (Fri 11 Dec, 12 to 15 Dec, Wed 16 Dec, Sun 20 Dec) and that every other date and each gate's content beyond its name is a proposal.
+- The calendar marks the four gates "(owner)", Mon 7 Dec "(done)", the 17 to 19 Dec row "a proposed window", and its header says the content is a proposal.
+- All four Due headers (lines 42, 74, 97, 149) read "Due (proposed)"; the Owner headers read "Owner (proposed)". I found no remaining "owner's" claim on a date that is not one of the four. Owner dates inside the rows are labelled "(owner)" only for the field-validation window and the 20 Dec upload.
+
+## M2: one set of document dates. RESOLVED
+
+- `DOCUMENT_SCHEDULE.md` is named as governing in both files (plan line 9 and Part A intro; schedule line 3).
+- `git diff` of `DOCUMENT_SCHEDULE.md` confirms two changed lines only: the fixed-dates line (now 11 Dec freeze, 12 to 15 Dec field validation, 16 Dec, 20 Dec, plus the sentence saying the file governs) and the validation-report row's "measurement freeze 9 Dec" to "11 Dec". No other date there changed.
+- 19 rows of Part A compared with the schedule: HLD (draft 9, final 15), LLD (12, 16), model cards (8, 12), validation (12, 17), user guide English final 12 and Hindi final 14, Known_Issues (9, 16), API_Spec final 14, DB_Schema final 14, demo video (rehearsal 16, recorded 17), presentation (13, 18), declaration (12, 15), consent forms final 12, data inventory final 12, BUILD.md/install README final 16, DEPENDENCIES final 10, APK (build 16, rebuilt 17), test accounts final 16, README and zip (draft 18, final 19; assembled 18, checked 19). All match row by row. Parts B and C repeat the same dates (HLD 15, LLD 16, demo 17, validation final 17, declaration 15, forms and inventory 12, checklist 19): consistent. No "Thu 17 / Fri 18 / Sat 19" leftovers.
+- The "Where this plan moves or adds a date" table (release keystore 14 Dec, PostgreSQL load test 14 Dec, iOS decision 11 Dec, organisers' email 11 Dec, source and legacy removal 18 Dec, measurement freeze) is accurate for each row it has. Completeness is finding R2-1.
+
+## Minors 3 to 12 and 14 and the five "AUDIT DISAGREES" rows
+
+- **3 (C29):** fixed. `fixtures.mjs:49` is the soft check ("the app must not try to reach any host but localhost"); it is an auto fixture; the three named specs (`camera-sprint.spec.mjs:28`, `pose-situps.spec.mjs:66`, `pose-jump.spec.mjs:89`) are tests that run an analysis and take `watch`. `network-guard.spec.mjs:5,14` are described correctly (the guard blocks and records; the home screen makes no request). MATCH stands.
+- **4 (S7.7, C48):** fixed. `sprintFinish.test.js:133` asserts the finish within one frame; `:139` is `Math.abs(r.time - T) < 0.1`; the cell says the start is proven only to about 0.1 s through the total time, that `:150` does not assert the start, and marks it [T-GAP]. The cited-tests table and C48 now cite `:133,139`. MATCH kept as I allowed in round 1.
+- **5 (V4.9, B5.6):** fixed. `profiles.test.js:14` asserts `vertical_jump: 3, broad_jump: 3`; the cells say so.
+- **6 (constants):** fixed. Three rows added; I checked the cited lines: `index.html:1708` (`H * 0.008`), `:1667` (`0.25 * torsoPx`), `:2650` (`refHeightCm * 0.78`), `:2655-2658` (20-frame windows, 75th percentile), `:2720` (8 frames), `:2731/2739/2788-2790` (25 frames; 1200 ms dip window), `:2919-2922` (12 frames), `:2979` (`0.60 * ankle + 0.40 * hip`). All true. I recounted Part 4 by script: 16 "yes" plus 1 "yes (age, move)" = 17, 3 "partly", 56 others = 76. The summary's 76 / 17 / 3 / 56 is correct, and the heading now says it is not proven exhaustive.
+- **7:** `README.md:101`, `TECHNICAL.md:64`, `MODEL_CARDS.md:50` repointed to `HANDBOOK_AUDIT.md`. The remaining mentions are `docs/README.md` (an intended pointer line) and `tools/cleanup/CHANGESET.md` (historical, disclosed).
+- **8:** the "planned" sentence is gone; HLD and LLD word counts say "at `8979507`".
+- **9:** CN-5.SHUTTLE, CN-5.VJUMP, CN-7-C8, CN-6.1.1, CN-6.1.2 each carry an "AUDIT DISAGREES" note (plan lines 174, 175, 177, 178, 248). I checked each against the audit: H8.4 (every shuttle AMBER), K3.13 and V4.9 (attempts not enforced), C13 (manifest has fine location; no test that Play Services is absent), C26 (coach-order spec, both sequencings) and C52 (no individual-mode end-to-end test; `main-path.spec.mjs:46` runs `COACH`). All five are true. The note also tells the orchestrator to correct the matrix rows.
+- **10 (K2.2):** fixed; `WEIGHT_PHOTO_BYTES` is defined at `ios/iphone-pwa/src/protocol/limits.js:38` and used only by `tests/protocol/limits.test.js:68` (no page or `src` use).
+- **11 (D10):** fixed; no invented range.
+- **12 (C41):** fixed; the cell says it is the generated file and its freshness gate, not a test from the ruling.
+- **14:** the twelve MISSING rows are listed by ID and I confirmed them against the Part 1 status column by script (K1.4, K1.5, K1.6, K3.3, K3.7, B5.3, M6.3, M6.4, S7.5, H8.3, U9.6, E10.3); U9.3 is PARTLY as stated.
+- **13:** not in scope; unchanged.
+
+## Findings (round 2)
+
+### MINOR
+
+**R2-1. `docs/SUBMISSION_PLAN.md:44` (heading "Where this plan moves or adds a date") and line 61 after the table: the table does not list every date the plan adds.**
+The sentence after it ("No document date of DOCUMENT_SCHEDULE.md is otherwise changed") is true. But the plan also adds proposed dates that are not in the table and not in DOCUMENT_SCHEDULE.md: FSR-2.ABOUT 16 Dec, FSR-3.6 16 Dec, FSR-4.2.5 14 Dec, FSR-8.1 14 Dec, C10 and "page sync wired" 14 Dec, the Hindi reviewer tasks 14 Dec, the test-accounts question 11 Dec, and the second-machine BUILD.md check 16 Dec. Each is marked "(proposed)" or sits under "Due (proposed)", and the header says the plan governs non-document tasks, so no date is misrepresented; the only problem is the table's claim to list "every" deviation. Also, `DOCUMENT_SCHEDULE.md` has a "Demo script" row (draft 12 Dec, final 15 Dec) that the plan never lists.
+Fix: add one line under the table: "Dates of non-document tasks (checks, sync wiring, phone runs, questions to the organisers) are this plan's own proposals and are not listed here", and add the demo script (final 15 Dec per DOCUMENT_SCHEDULE.md) to Part A or Part B. No re-review needed.
+
+**R2-2. `docs/DOCUMENT_SCHEDULE.md:17` and `:21` (not in the changed lines): stale text next to the new owner dates.**
+The validation-report row still says "device runs 6 to 9 Dec" next to "measurement freeze 11 Dec", and the owner's field validation is 12 to 15 Dec. Presentation and others stay as the schedule's own proposals. The developer limited the change to the fixed-dates line and the freeze mention, as the brief required, and that is what the diff shows, so this is not a regression.
+Fix: when the owner next edits that file, change "device runs 6 to 9 Dec" to "field validation 12 to 15 Dec". Orchestrator's list, not this job's.
+
+### NIT
+
+**R2-3. `docs/reviews/audit/01-developer.md` round-2 section:** says "907 Vitest"; `verify` at `f9f4efe` reports 971 (round 1 saw 927). Correct the number or drop it.
+
+**R2-4. `docs/HANDBOOK_AUDIT.md` Part 4 summary:** the "56 not in its tables" includes one row marked "n/a". Say "56 not in its tables or not applicable" or recount; this does not change the total of 76.
+
+## Round-2 conclusion
+
+M1 and M2 are fixed, every minor claimed is as claimed (I opened the lines for 3, 4, 5, 6 and 10 and the five disagreement rows), and `verify` is green. The two MINOR findings and two NITs are optional for this job and may go to the orchestrator.
+
+APPROVED
