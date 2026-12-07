@@ -103,3 +103,95 @@ The proposal is honest: it says the statistic is repeatability and not accuracy,
 F-1 (fix or a written owner decision with a pinning test). F-2 to F-7 as stated, or a one-line reason in `01-developer.md` for each one declined. F-8 and F-9 are optional.
 
 CHANGES REQUIRED
+
+
+---
+
+# Round 2 (final), 7 Dec 2026
+
+Reviewed: `git diff 31bdd1b..73612ae` on `job/height` (one commit, 73612ae), against the round-1 findings F-1 to F-9 and the round-2 section of `01-developer.md`. No video or photo of a person was opened or read; nothing in the diff does that (the new script is synthetic Gaussian numbers only).
+
+## Verdict: APPROVED (no BLOCKER, no MAJOR; two MINOR and three NIT, none blocking)
+
+## What I ran
+
+- `npm run verify` on the branch: green (60 files, 972 vitest tests, lint, types, hygiene, matrix check, 106 backend tests).
+- `node tools/validation/height_spread_sim.mjs`: output is identical to the table in `01-developer.md` (for example sigma 1 cm: 1.34 / 1.45, 96 / 100 % at 2.0; sigma 2 cm: 2.71 / 2.88, 86 / 94 % at 3.5). The script copies the page's window and trim logic line for line (15th to 85th for the window, 20th to 80th for the core, 55 %, minimum 6). It reads no file but itself.
+- Mutants, in a scratch copy under the session scratchpad (`.../scratchpad/r2`), run against `height_vertex_page`, `heightVertex` and `result_reasons_page` (118 tests; the copy is green unmutated):
+
+| Mutant | Result |
+|---|---|
+| M5 (round-1 survivor): `maskTopInBand(..., win.yEnd, win.yEnd)` | killed, by the source check of the full call (the only test that can see this line; the pose model cannot run in unit tests) |
+| M6 (round-1 survivor): audit `vertex:` from the last frame | killed (2 tests) |
+| M7 new: `vertexVerdict(ok)` instead of the window frames | killed (4 tests) |
+| M8 new: `headVerdict(ok)` instead of the window frames | **survives** (see R2-2) |
+| M9 new: `person` back in `isRung12` | killed (3 tests) |
+| M10 new: `eyesSeen !== false` again | killed (1 test) |
+| M11 new: `storedHeightView` returns its input | killed (3 tests) |
+| M12 new: window frames sliced one index off the readings | killed (2 tests) |
+| M13 new: stored vertex "anything but the estimate name" counts as measured | killed (1 test) |
+
+## Round-1 findings: verified as claimed
+
+**F-1 (person scale never green): fixed.** `isRung12` is now exactly `tape | wall | sticky150 | a4marker` (index.html:2405); `person` sets `isAthleteScale`, which pushes `HEIGHT_SCALE_FROM_ATHLETE` and keeps the number, and the method line stays `METHOD_HEIGHT_TAPE`. I traced every producer of `calibMethod` on the height path: `"distance"` (getCalib fallback, line 873), `"tape"` (4302), `"person"` (4482), `"wall"` (4396, 1952), `"sticky150"` (3872, 4358, 1868), `"a4marker"` (1868). GREEN is reachable only through the four; no other code reads `isRung12` for height, and `confidence.js`, `videoQuality.js` and `limits.js` only downgrade. The page scale (`cmPerPxOptics`, line 1978, method `"distance"`) is not in the list, so it gets `HEIGHT_NO_REFERENCE` and AMBER; the test "the references that can be green ... nothing else" runs `person`, `distance` and `undefined` through the real scorer and expects AMBER. The Hindi string is marked `// NEW-HI`; the render test covers both languages. One caveat, not a defect: `tape` is set by tapping two points on a typed length (4302), a genuine independent reference, so I left it alone.
+
+**F-2 (stored green shown amber): fixed at render time, not on every path.** `storedHeightView` is pure, fails closed (no audit line, unknown name, or the estimate name all give AMBER plus `HEIGHT_VERTEX_ESTIMATED`; only an exact `segmentation_mask` stays), only touches a valid GREEN, returns the same object otherwise and builds a copy otherwise (`{...r}` plus `withReasons`, which concatenates and does not mutate; the unit test checks the record JSON is unchanged). It is called once, in `adaptResult` (3118), and every screen and the printed report card read the band from `adaptResult` through `ATH[].r[...]` (`bandOf`, the report table at 5556, the session progress, the retest list). Those show AMBER for an old green with an estimated vertex, and the reason is in the list. Paths that still show GREEN for such a record (they read the stored attempts, not `adaptResult`):
+
+1. The pilot CSV (`pilotCsv.js:107`, `confidence: at.confidence`) shows GREEN.
+2. The sync batch (`buildSyncBatch`, line 3204, `h.confidence`) sends GREEN to the server.
+3. An old green made with a typed-height ("person") scale cannot be told from a tape one, so it is not downgraded at all.
+
+The developer disclosed 1 and 3 (K-1.1 evidence says the CSV and sync are unchanged; 3 is stated). Neither is a path that an assessor sees on the phone. See R2-1.
+
+**F-3 (maskTopInBand pure, call pinned): fixed.** `maskTopInBand` is in `heightVertex.js`, body identical to the page copy it replaced (I diffed it), JSDoc typed, no DOM or clock. The page has no copy (test greps `function maskTopInBand`), imports it, and the full call `maskTopInBand(mask, W, H, cx, halfBand, win.yStart, win.yEnd)` is pinned by a regex (M5 killed). Hand check of the synthetic mask: picture 100 x 200, mask 50 x 100 so scale 0.5; band cx 50 +- 10 gives columns floor(20) = 20 to ceil(30) = 30 clamped to mask columns 20..30 (the blob is 20..29, 10 of 11 columns); `minHits = max(2, round(11 x 0.04)) = 2`; first row at or above the blob is mask row 30, which is picture row 30 / 0.5 = 60. The test expects 60. Correct. The "lone speck" and "exactly two hits" tests sit on the `minHits` boundary and the "at the threshold" test pins `> thr` (strict).
+
+**F-4 (audit and band follow the attempt verdict): fixed.** Three tests with the plateau first and a noisy tail, so the steadiest window is known: 13 of 17 (76 %) estimated with measured tail, exactly 16 of 20 (80 %) green with estimated tail, 15 of 20 estimated. Hand check: `16 >= 0.8 x 20 = 16` true; `13 >= 0.8 x 17 = 13.6` false; `15 >= 16` false. M6 killed. The tail noise of +-3 cm at alternate frames cannot beat the flat 170 plateau as a window (spread 0 against 6), so the window is the one the test says.
+
+**F-5 (verdict on the window frames): wired correctly; one test is too weak.** `withCm = ok.filter(finite cm)`; `vals = withCm.map(cm)`; the window loop slices `vals` and `withCm` with the same `i` and `winLen`; the first strictly smaller spread wins for both, so the frames passed to `vertexVerdict` and `headVerdict` are exactly the frames of the readings the median is taken from (M12 killed, so a one-off slice would be seen). When `vals.length <= winLen`, `windowFrames = withCm` (all of them), consistent with `bestWindow = vals`. The median and spread are then taken from the 20 % to 80 % core of the window, but the verdict is on the whole window (the trimmed frames are the value outliers; they are kept in the verdict). That is the closest honest definition; see R2-4. `roll` for the band is now the window's. `postureVerified` and `medCmPerPx`, `medDistM` still use all `ok` frames; that is fine for the posture flag (an attempt-level fact) and for the audit numbers.
+
+**F-6 (headVerdict fails closed): fixed.** `eyesSeen === true`; M10 killed. `rollKnown` already needed a finite number. Frames of `null` or `undefined` are not counted.
+
+**F-7:** recorded as a known limit with a concrete follow-up for the local clip script (count `GATE_HOLD_STILL` per clip, old build against new; gate on `vertexEstimateY` if pauses appear). Accepted.
+
+**F-8:** the script is in the repo, synthetic only, fixed seed, and the table reproduces. The wording is now conditional ("if the noise were independent", "no data says what real phones achieve") and mentions the window selection. No accuracy number is claimed. Accepted.
+
+**F-9:** line citations re-pointed (1611 `evalHeight`, 2364 the scorer, 3113 `adaptResult`, 1690 head cut-off are correct; 1665 is the joint-ratio block that now leads into the vertex choice, acceptable); K-1.1 names the references that can be green and the stored-result behaviour. Status stays "Partly". No over-claim.
+
+Also checked: `reasons.js` has the fifth string with `{...}` free text; `heightVertex.js` now imports `core/reasons.js` (pure, already in `sw.js` MODULES, as is `heightVertex.js`); no empty catch, no debug output, no network, no secrets, no change to `HEIGHT_GREEN_SPREAD_CM`.
+
+## Findings
+
+### R2-1 MINOR: the pilot CSV and the sync batch still say GREEN for an old estimated-vertex height
+
+`ios/iphone-pwa/src/export/pilotCsv.js:107`; `ios/iphone-pwa/index.html:3204` (`buildSyncBatch`).
+
+The phone shows AMBER and the CSV and the server record say GREEN for the same attempt. This only concerns results stored before this change (new attempts are stored correctly), so it is bounded to pilot and test devices, and it is disclosed in the matrix. But the pilot CSV is the file the team compares against the tape, and a mixed set of old greens would be read as measured. Fix expected (either): (a) apply the same pure view per attempt where the CSV and the sync batch read `confidence` (`storedHeightView(h)` for `test_key === "height"`; each history entry carries its own audit), with one test each; or (b) leave the code and add one line to `docs/PILOT.md` and to the K-1.1 evidence: "export the CSV only from results made on this build; older height greens in the CSV and the server are not re-rated". The owner chooses; I lean to (a) because it is two calls. Not blocking.
+
+### R2-2 MINOR: the "head checks on the window frames" test cannot fail (mutant M8 survives)
+
+`tests/height_vertex_page.test.js`, test "ears and eyes seen only outside the plateau do not count".
+
+With the fixture (`headRoll: i < 55 ? null : 2`, `eyesSeen: i >= 55`) the share of seen frames over all 100 is 45 %, below `HEAD_LANDMARK_MIN_SHARE` (0.8), so the verdict is "unverified" whether the frames passed are the window or all frames. Swapping `headVerdict(windowFrames)` for `headVerdict(ok)` leaves every test green. The wiring is correct today (I confirmed that a stronger fixture passes on the real code and fails on the mutant), so this is a test-strength problem. Fix expected: use `headRoll: i >= 12 ? 2 : null` and `eyesSeen: i >= 12` (88 of 100 seen over all frames, 43 of 55 = 78 % in the plateau, so only a window-based verdict says unverified), expecting `["HEIGHT_HEAD_ROLL_UNVERIFIED"]` and `["HEIGHT_EYES_NOT_SEEN"]`; add the mirror (seen in the plateau, not outside: GREEN). Not blocking since the code is right.
+
+### R2-3 NIT: the page wiring of `maskTopInBand` is proved by a source regex only
+
+Unavoidable without a pose model, and the regex pins the whole argument list, so M5 is killed. Keep the item on the list for the team's local clip script (count of frames where the mask was found against not found, per clip). No change needed.
+
+### R2-4 NIT: say that the verdict is over the whole steadiest window, not the 20 % to 80 % core
+
+`index.html:2392-2394` comment and the K-1.1 evidence say "the frames that gave the number"; strictly the number is the median of the trimmed core of those frames. One clause in the comment ("the steadiest window; the median of its middle 60 % is the number") removes the ambiguity.
+
+### R2-5 NIT: the simulation script's main guard fails silently on a path with a space
+
+`tools/validation/height_spread_sim.mjs`: `import.meta.url === \`file://${process.argv[1]}\`` is false when the path contains a space or other characters that the URL encodes, so the script prints nothing. Use `import.meta.url === pathToFileURL(process.argv[1]).href` (import `pathToFileURL` from `node:url`). Works today for the repo path.
+
+## Items for the owner (not code defects)
+
+- Still open as the developer states: spread 3.5 or 2.0; the mask-versus-estimate choice (mask kept, AMBER); head roll and eyes costing a green; the Hindi wording of the five new `// NEW-HI` strings.
+- R2-1 choice (a) or (b).
+
+## Required before merge
+
+Nothing blocking. R2-1 and R2-2 should be done or answered in one line in `01-developer.md`; the NITs are optional.
+
+APPROVED
