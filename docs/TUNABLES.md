@@ -75,6 +75,19 @@ One constant is used by the band, by the reason that says why the result is ambe
 
 Values moved here from the page without change (job structured-results, round 2).
 
+## Height: vertex and head checks (job height, 7 Dec 2026)
+
+KHOJ Test 1 says the ruler "touches the vertex of the head". The handbook gives no number for any check below. All are **invented, tune from validation** (status `tune from validation`: validate against a tape or stadiometer on real athletes, with consent, before any claim). `tests/measure/heightVertex.test.js` and `tests/height_vertex_page.test.js` pin each one on its edge.
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `VERTEX_SEARCH_CROWN_MULT` | `src/measure/heightVertex.js` | 2.0 times the estimated eye-to-crown distance | The mask top is looked for this far above the eyes. It replaces the old +-10 % band (1.08 and 0.88 times) that silently dropped a mask that was a little off. Wide enough to take a head with thick hair, narrow enough to leave out a hat brim, a raised hand or the background (those give an estimate instead). | The mask top against the estimate on clips with a known tape height (`vertexSource` and the audit `vertex`). Change the constant. | tune from validation |
+| `VERTEX_DISAGREE_MAX_CM` | same | 3 cm (median over the frames) | A mask top and a body-proportion estimate further apart than this make the result amber (`HEIGHT_VERTEX_DISAGREE`). The mask is kept; it is not replaced. A guess: it has to sit above the noise of the estimate and well below a hat or a hair bun. | The gap between the two against the tape on the same clips. If amber is too frequent on bare heads, the estimate is the weak side: raise this or fix the regression. Change the constant. | tune from validation |
+| `VERTEX_MASK_MIN_SHARE` | same | 0.8 of the frames | The share of frames of an attempt whose head top came from the mask for the vertex to count as measured. Same share as the posture check of the page. Below it the head top is an estimate and the result is never green. | Share of mask frames on real clips. Change the constant. | tune from validation |
+| `HEAD_LANDMARK_MIN_SHARE` | same | 0.8 of the frames | The share of frames in which the ears (head roll) and the eyes (head top) were seen for those checks to count as done. Below it the result is amber with `HEIGHT_HEAD_ROLL_UNVERIFIED` or `HEIGHT_EYES_NOT_SEEN`. | How often the ears and eyes are seen at 2.5 m on the pilot phones. Change the constant. | tune from validation |
+
+Not changed in this job, and proposed in `docs/reviews/height/01-developer.md` for the owner to decide: `HEIGHT_GREEN_SPREAD_CM` (3.5 cm, see "Result bands").
+
 ## Migration of stored results
 
 | Name | File | Value | Why | What to look at / how to change | Status |

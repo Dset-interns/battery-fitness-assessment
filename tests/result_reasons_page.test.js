@@ -63,7 +63,7 @@ function explained(r, where) {
 describe("height", () => {
   /** @param {{cm?: (i: number) => number, calibMethod?: string, roll?: number, verified?: boolean, n?: number}} o */
   const frames = ({ cm = () => 170, calibMethod = "tape", roll = 2, verified = true, n = 30 } = {}) => Array.from({ length: n }, (_, i) => ({
-    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", scaleSource: "marker", offWallCm: 4, postureVerified: verified,
+    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: verified,
   }));
   it("green with a reference, steady", () => { expect(explained(run("height", frames()), "height green")).toEqual([]); });
   it("amber on an assumed camera distance", () => { expect(explained(run("height", frames({ calibMethod: "distance" })), "height distance")).toEqual(["HEIGHT_NO_REFERENCE"]); });
@@ -353,7 +353,7 @@ describe("the page cannot grow a result path without a code", () => {
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
     // Height sets its band in a variable first: the four conditions of that line, and a reason for each, are in the same place.
     expect(body.match(/const band = \(isRung12/g)).toHaveLength(1);
-    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY"]) expect(body).toContain(`"${code}"`);
+    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(body).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
     expect(body).not.toMatch(/\bmethod:\s*[`"]/);
@@ -441,7 +441,7 @@ describe("on the limit is green with no reason; just past it is amber with exact
   });
   it("height: a spread of exactly 3.5 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
     const h = (/** @type {number} */ half, /** @type {number} */ roll) => ok(Array.from({ length: 30 }, (_, i) => ({
-      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "mask", scaleSource: "marker", offWallCm: 4, postureVerified: true })));
+      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })));
     const go = (/** @type {any[]} */ f) => E.computeAttemptResult(TEST("height"), ATH, f, 30, null, {});
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2, HEIGHT_GREEN_ROLL_DEG)), "height on")).toEqual([]);
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);
