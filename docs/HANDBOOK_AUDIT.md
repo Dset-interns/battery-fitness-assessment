@@ -41,7 +41,7 @@ What stands out:
 1. **Most rows are PARTLY because the proof is missing or the rule is checked at an invented number, not because the code ignores the sentence.** The tests of the measurement rules (Height, Sit and Reach, the jumps, the ball, the runs' distances) were written from the code (characterisation) and cannot lift a row. The step-2 jobs write the handbook-derived ones; this audit should be re-run after they merge.
 2. **Twelve handbook sentences are not checked at all** (MISSING): Height wall contact, feet together, arms and palms, raised heels; Sit and Reach shoes, V and heel gap; the broad jump's take-off line; the ball's stance and technique; two athletes in the shuttle and the 800 m; heels within 30 cm and a partner holding the feet in the sit-ups; the 30 m "one runner at a time". Part 5 lists 21 places where a check passes **silently** when its landmark or scale is missing.
 3. **The page does not use the 9 videos + 1 photo upload plan** that the sync module and its tests implement (ruling C42): it queues every attempt's video (Part 2, C42).
-4. **About 130 numbers in the code are not the handbook's** (Part 4). `docs/TUNABLES.md` lists about a third of them.
+4. **Many numbers in the code are not the handbook's.** Part 4 lists 73 groups of them (a row often holds several numbers): 17 groups are in `docs/TUNABLES.md`, 3 in part, and 53 are not in its tables (some only on its "to do" list).
 5. The attempt rule is the largest single gap against the handbook text: the "extra attempt" button and "best of all attempts" mean that three, two and one attempts are not enforced (job `attempts`).
 
 ---
