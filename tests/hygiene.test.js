@@ -122,3 +122,39 @@ describe("test hooks must not ship", () => {
     expect(a.status).toBe(0);
   });
 });
+
+describe('STEP2 J-E: "Debug builds only": the sit-up angle trace must not be in a release build', () => {
+  it("the trace's own marker is a test-hook marker: a shipped file that carries it fails", async () => {
+    const { TEST_HOOK_MARKERS, testHookProblems } = await import("../tools/release/hygiene.mjs");
+    expect(TEST_HOOK_MARKERS).toContain("SITUP_TRACE_V1");
+    expect(testHookProblems("ios/iphone-pwa/src/measure/x.js", 'const M = "SITUP_TRACE_V1";')).toHaveLength(1);
+  });
+  it("an APK that holds the debug folder, or the trace module's marker in its web assets, is refused", async () => {
+    const { apkTestHookProblems } = await import("../tools/release/hygiene.mjs");
+    const p = apkTestHookProblems(["assets/www/index.html", "assets/www/debug/situpTrace.js", "assets/www/src/a.js"],
+      n => (n.endsWith("a.js") ? "export const M = 'SITUP_TRACE_V1';" : "ok"));
+    expect(p.filter(m => /test-only file/.test(m))).toHaveLength(1);
+    expect(p.filter(m => /SITUP_TRACE_V1/.test(m))).toHaveLength(1);
+  });
+  it("shipped web code may reach the debug module only through the one guarded dynamic import in index.html", async () => {
+    const { debugReferenceProblems } = await import("../tools/release/hygiene.mjs");
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'const m = await import("./debug/situpTrace.js");')).toEqual([]);
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'import { x } from "./debug/situpTrace.js";')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'fetch("debug/other.json")')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/sw.js", 'const L = ["debug/situpTrace.js"];')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/src/a.js", "export const a = 1;")).toEqual([]);
+  });
+  it("the Gradle release copy of the web app must not list the debug folder; the debug copy may", async () => {
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    const ok = 'val copyWebApp = tasks.register<Copy>("copyWebApp") {\n  from(src) {\n    include("index.html", "src/**", "models/**")\n  }\n}\n' +
+      'val copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {\n  from(src) { include("debug/**") }\n}\n';
+    expect(releaseCopyProblems(ok)).toEqual([]);
+    expect(releaseCopyProblems(ok.replace('"src/**"', '"src/**", "debug/**"'))).toHaveLength(1);
+    expect(releaseCopyProblems("nothing here")).toHaveLength(1);        // the copy task is not found: fail closed, do not pass
+  });
+  it("the repository's real build file passes", async () => {
+    const fs = await import("node:fs"), path = await import("node:path");
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    expect(releaseCopyProblems(fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/build.gradle.kts"), "utf8"))).toEqual([]);
+  });
+});

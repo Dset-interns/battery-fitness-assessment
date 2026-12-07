@@ -642,17 +642,19 @@
    "ios/iphone-pwa/src/measure/situps.js:65",
    "ios/iphone-pwa/src/measure/situpCounter.js:208",
    "ios/iphone-pwa/src/protocol/targets.js",
-   "docs/VALIDATION.md"
+   "docs/VALIDATION.md",
+   "tools/validation/situp_replay.mjs"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
    "the count after each frame is the count the final score reaches, for any prefix",
    "sit-up counts must agree with the expert count at least 95% of the time",
-   "2b: a partial curl never counts"
+   "2b: a partial curl never counts",
+   "with WRIST_EAR_MAX_RATIO raised to 0.6 the same trace counts 22 reps"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
+  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Debug builds write a per-frame angle trace of every sit-up attempt and tools/validation/situp_replay.mjs scores a trace again with other thresholds (tested on synthetic traces only). Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
   "see": [
    "R-C16",
    "R-C53",

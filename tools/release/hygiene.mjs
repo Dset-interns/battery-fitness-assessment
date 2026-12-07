@@ -10,6 +10,7 @@
 //   - the Android manifest asks for the permissions the app needs and no more, forbids backup and cleartext traffic;
 //   - nothing in package.json ships (no runtime dependencies) and every tool version is pinned exactly;
 //   - the pose models and the runtime match their SHA256SUMS;
+//   - the debug-only sit-up angle trace (ios/iphone-pwa/debug) is not in the shipped web code, is not copied by the release build and is not in the APK;
 //   - no test hook is in the shipped web code, and (given the release APK, `--apk path`, or automatically when one has been built) none is in the APK:
 //     the pose-landmark injection of the end-to-end tests lives under e2e/ only and is served by the test, never by the app.
 import { spawnSync } from "node:child_process";
@@ -115,9 +116,10 @@ export function checksumProblems(dir, sums, read) {
 }
 
 /** Markers of the test-side injection (e2e/helpers/fakePose.mjs and the like). None may appear in anything that ships. */
-export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture"]);
+export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture",
+  "SITUP_TRACE_V1"]);        // the last is the first line of the debug-only sit-up angle trace (ios/iphone-pwa/debug/situpTrace.js): it must never be in shipped code
 /** Paths that must not be inside the release APK's web assets. */
-const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests)\/|\.(?:mjpeg|y4m)$/i;
+const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests|debug)\/|\.(?:mjpeg|y4m)$/i;
 
 /**
  * Test hooks in one file's text.
@@ -140,6 +142,29 @@ export function apkTestHookProblems(entries, readText) {
     if (/^assets\/www\/.*\.(?:html|js|mjs|json|css)$/i.test(e)) for (const p of testHookProblems("APK " + e, readText(e))) out.push(p);
   }
   return out;
+}
+
+/**
+ * The debug-only folder (ios/iphone-pwa/debug: the sit-up angle trace) may be reached from shipped web code only through the one guarded dynamic import in
+ * index.html (`import("./debug/situpTrace.js")`, which simply fails when the folder is not there). Any other mention of the folder in shipped code is a leak.
+ * @param {string} file repository-relative path of a shipped web file @param {string} text @returns {string[]}
+ */
+export function debugReferenceProblems(file, text) {
+  const allowed = file.endsWith("index.html") ? text.replace(/import\("\.\/debug\/situpTrace\.js"\)/g, "") : text;
+  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through the one guarded import in index.html`] : [];
+}
+
+/**
+ * The Gradle copy of the web app into a release build must not list the debug folder. `copyWebApp` is the task for every build type; the debug folder
+ * has its own task (`copyDebugWebApp`) whose output goes into the debug assets only. A build file where the copy cannot be found fails (never passes unseen).
+ * @param {string} gradle the text of app/webapp/build.gradle.kts @returns {string[]}
+ */
+export function releaseCopyProblems(gradle) {
+  const i = gradle.indexOf('register<Copy>("copyWebApp")');
+  if (i < 0) return ["app/webapp/build.gradle.kts: the copyWebApp task was not found, so the release web assets cannot be checked"];
+  const j = gradle.indexOf("register<Copy>(", i + 10), block = gradle.slice(i, j < 0 ? undefined : j);
+  const lists = [...block.matchAll(/\b(?:include|from)\(([^)]*)\)/g)].map(m => m[1]);        // what is copied: the include lists and the from() sources, not the comments around them
+  return lists.some(l => /debug/i.test(l)) ? ["app/webapp/build.gradle.kts: copyWebApp (the release web assets) lists the debug folder"] : [];
 }
 
 /** The entries of an APK and a reader for them, through the system `unzip`. @param {string} apk */
@@ -181,6 +206,8 @@ function runAll(opt = {}) {
     results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
   }
   results.push(["no test hook in the shipped web code", web.flatMap(f => testHookProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["debug-only code is not reachable from shipped web code (only the one guarded import)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["the release Gradle copy leaves out the debug folder", releaseCopyProblems(fs.readFileSync(path.join(ROOT, "app/webapp/build.gradle.kts"), "utf8"))]);
   // The release APK, when there is one (or when one is required, as for a submission build).
   let apk = opt.apk || null;
   if (!apk) {

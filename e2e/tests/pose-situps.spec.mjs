@@ -5,6 +5,7 @@
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
+import fs from "node:fs";
 import { seedState, loadState, storedVideoSize, heightResult } from "../helpers/seed.mjs";
 import { installFakePose, sitUpScenario, readInjectionLog } from "../helpers/fakePose.mjs";
 
@@ -23,8 +24,12 @@ const WORDS = { en: { reps: "REPS", knees: "Knees", cues: ["Ready", "Go", "Stop"
  * @param {import("@playwright/test").Page} page
  * @param {"en"|"hi"} lang
  * @param {import("../helpers/fakePose.mjs").SitUpScenario} scenario
+ * @returns {Promise<{traces: import("@playwright/test").Download[]}>}  the files the app offered for download during the set (the debug angle trace)
  */
 async function playSet(page, lang, scenario) {
+  /** @type {import("@playwright/test").Download[]} */
+  const traces = [];
+  page.on("download", d => traces.push(d));
   await installFakePose(page, scenario, { repsLabel: WORDS[lang].reps });
   // The athlete's measured height (Test 1) is the scale for the heel check of the sit-ups; without it that check is amber.
   await loadState(page, seedState({ lang, testKey: "sit_ups", results: heightResult(170) }));
@@ -40,6 +45,7 @@ async function playSet(page, lang, scenario) {
   await page.locator("#btnRecToggle").click();
   // the set stops by itself 45 s after "go"; the capture screen is then replaced by the result
   await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 90_000 });
+  return { traces };
 }
 
 /** @param {import("@playwright/test").Page} page */
@@ -67,7 +73,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`sit-ups: ${lang === "en" ? 10 : 7} clean reps are counted exactly, live and in the result (${lang})`, async ({ page, watch }) => {
     const N = lang === "en" ? 10 : 7;
     const sc = sitUpScenario({ reps: N });
-    await playSet(page, lang, sc);
+    const { traces } = await playSet(page, lang, sc);
 
     const r = await storedSitUps(page);
     expect(r.valid, "attempt accepted").toBe(true);
@@ -105,6 +111,13 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     await expect(page.locator(".recsheet")).toBeVisible();
     const row = await page.locator(".recsheet .rec-r", { hasText: lang === "hi" ? /सिट-अप/ : /Sit-ups/i }).first().innerText();
     expect(row, "the report row shows the count with its unit").toMatch(new RegExp(`\\b${N}\\b[\\s\\S]*(reps|रेप|सिट-अप)`));
+    // The debug angle trace (this server serves the debug folder, as a debug build does): one CSV, numbers only, with the reps the counter found
+    expect(traces, "one angle trace for the attempt").toHaveLength(1);
+    expect(traces[0].suggestedFilename(), "no name and no id in the file name").toMatch(/^situp_trace_attempt1_[0-9a-z]+\.csv$/);
+    const csv = fs.readFileSync(/** @type {string} */ (await traces[0].path()), "utf8").replace(/^\uFEFF/, "");
+    expect(csv.split("\n")[0]).toBe("# SITUP_TRACE_V1");
+    expect(csv.split("\n").filter(l => l.endsWith(",rep_ok")), "a rep_ok row for every counted rep").toHaveLength(N);
+    expect(csv, "no name in the trace").not.toMatch(/Sample|Athlete|Assessor/);
     expect(watch.errors).toEqual([]);
   });
 }

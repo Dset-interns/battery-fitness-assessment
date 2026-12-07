@@ -3940,6 +3940,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let liveSit = null;         // Sit-ups: the counter state of this recording (the same machine scores the result), created at "go"
       let recStartedAt = 0;       // performance.now() when the recording began, for the length the limits are checked against
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
+      let sitTrace = null;        // Sit-ups, DEBUG BUILDS ONLY: { mod, rows } the angle trace of this attempt; stays null in a release build (the module is not shipped)
       let recorder = null;
       let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
       let positionAsked = null;      // the position request of this recording (only with the person's consent to location): a promise, read when the recording ends
@@ -4935,9 +4936,26 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           sitTimers.push(setTimeout(() => finishRecording(), 700));      // a moment of video after the stop, then the score
         }
       }
+      // DEBUG BUILDS ONLY: the per-frame angle trace of a sit-up attempt (numbers only), saved as a CSV when the attempt ends, to be scored again with
+      // tools/validation/situp_replay.mjs. The module is in the debug assets only: in a release build the import fails, which is logged once and means "no trace".
+      function startSitTrace() {
+        sitTrace = null;
+        import("./debug/situpTrace.js").then(mod => { if (isRecording) sitTrace = { mod, rows: [] }; },
+          e => logOnce("info", "SITUP_TRACE_OFF", { detail: errText(e) }));
+      }
+      function writeSitTrace(attemptNo) {
+        const tr = sitTrace; sitTrace = null;
+        if (!tr || !tr.rows.length || !sitUi || sitUi.goMs === null) return;       // no trace without a "go": nothing was counted
+        try {       // a failed debug trace must never stop the attempt from being scored
+          const rh = refHeightInfo(athlete);
+          const csv = tr.mod.traceCsv({ windowSec: sitUi.windowSec, goMs: sitUi.goMs, cmPerPx: null, refHeightCm: rh.fromTest1 ? rh.cm : null }, tr.rows);
+          saveTextFile(`situp_trace_attempt${attemptNo}_${Date.now().toString(36)}.csv`, "text/csv", csv);      // no name and no id in the file name
+        } catch (e) { logEvent("warn", "SITUP_TRACE_NOT_SAVED", { message: errText(e) }); }
+      }
       // Pressing Start begins the recording; the athlete gets a lead-in, then "ready", then "go". Only frames after "go" are counted.
       function startSitUpCues() {
         liveSit = null;
+        startSitTrace();
         sitUi = { phase: "lead", goPending: false, goMs: null, lastT: 0, flash: null, flashAt: 0, ctx: unlockAudio(), windowSec: rules(athlete).sitUpWindowSec ?? 45 };
         sitTimers.push(setTimeout(() => { sitUi.phase = "ready"; playCue("ready", { ctx: sitUi.ctx, lang: state.lang }); }, READY_AT_MS));
         sitTimers.push(setTimeout(() => { sitUi.phase = "go"; sitUi.goPending = true; playCue("go", { ctx: sitUi.ctx, lang: state.lang }); }, GO_AT_MS));
@@ -5103,8 +5121,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 recordedFrames.push(rec);
                 if (sitUi) {
                   sitUi.lastT = tFrame;
-                  if (sitUi.goPending) { sitUi.goPending = false; sitUi.goMs = tFrame; liveSit = newSitUpCount({ windowSec: sitUi.windowSec, goMs: tFrame }); }
-                  if (liveSit) { const r = stepSitUpCount(liveSit, rec); liveSit = r.state; if (r.event) onSitUpEvent(r.event); }
+                  let goNow = false, stepEvent = null;
+                  if (sitUi.goPending) { sitUi.goPending = false; goNow = true; sitUi.goMs = tFrame; liveSit = newSitUpCount({ windowSec: sitUi.windowSec, goMs: tFrame }); }
+                  if (liveSit) { const r = stepSitUpCount(liveSit, rec); liveSit = r.state; stepEvent = r.event; if (r.event) onSitUpEvent(r.event); }
+                  if (sitTrace) sitTrace.rows.push(sitTrace.mod.traceRow(rec, liveSit ? liveSit.phase : "PRE", goNow ? "go" : sitTrace.mod.eventLabel(stepEvent)));
                 }
               }
               if (sitUi) drawLiveReps(sitUi);
@@ -5200,6 +5220,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
         const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
+        writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
