@@ -32,7 +32,7 @@ Replaces `HANDBOOK_COMPLIANCE.md`. One row for each sentence of KHOJ Tests 1 to 
 |---|---|---|---|---|---|---|
 | 1. KHOJ Tests 1 to 10 and parental height | 99 | 8 | 49 (16 are code that reads correct but has **no handbook-derived test**, marked [T-GAP]) | 12 | 7 | 23 |
 | 2. Rulings C01 to C59 | 59 | 9 | 28 (6 with [T-GAP]) | 4 | 3 | 15 |
-| 3. FSR section 13 items (second-hand) | 24 | 2 | 12 | 10 | 0 | 0 |
+| 3. FSR section 13 items (second-hand) | 25 | 2 | 13 | 10 | 0 | 0 |
 
 The rows that are MATCH: V4.10 (vertical jump = jump reach minus standing reach), M6.6 (ball weight on the screen), S7.7 (30 m start at first movement, finish at the torso), H8.6 (shuttle last crossing), U9.9, U9.10, U9.11, U9.16 (sit-up "go", "stop", the 45 s window, a foul voids only that sit-up), and rulings C21, C26, C28, C29, C30, C37, C38, C41, C48.
 
@@ -322,6 +322,7 @@ Same columns and statuses. A ruling with nothing for the code to do (a date, a c
 | 20 | Top-level README of the package | `README.md` (1,399 words) for the repository; not shaped as the package README. | PARTLY | file |
 | 21 | Source with git history | The repository with its history on `dev-hemanth`; the legacy code is still in the tree (matrix FSR-3.1). | PARTLY | repository |
 | 22 | Backend: the server code, Dockerfile and tests | `backend/` with `Dockerfile`, 106 tests (4 Dec), a coverage gate of 90% in `verify`; not run on PostgreSQL behind a load balancer. | PARTLY | `backend/`, `npm run backend:test` |
+| 2.5 and 13 | An iOS build is provided (the matrix notes that FSR 2.5 says not mandatory and section 13 says Yes; ruling C01 says mandatory) | A WKWebView shell in `ios/webapp/` (Swift sources, `project.yml`, `BUILD.md`) written and never built; no Xcode on the build machine; no IPA. The page itself runs from Safari as a Home Screen app. | PARTLY | `ios/webapp/BUILD.md` |
 | 12.0 | The package `DSeT_Submission.zip` with folders README, app, source, models, docs, demo, presentation, compliance, backend | No package script, no zip. | MISSING | none |
 | 13.1 | The section 13 checklist completed against the submission | This part and `docs/SUBMISSION_PLAN.md`; `docs/REQUIREMENTS_CHECKLIST.md` was written from the FSR but not re-checked against its text. | PARTLY | files |
 
