@@ -1,6 +1,6 @@
 # Job `situps` (STEP2 brief J-E): developer report 01
 
-Branch `job/situps` (from `dev-hemanth`), worktree `/Users/harshitharp/bfa-situps`. Nothing merged, nothing pushed, no tags.
+Branch `job/situps` (from `dev-hemanth`), worktree `/Users/harshitharp/bfa-situps`. Two commits: `9f5780b` (the rules, reasons, matrix, tests) and `3fd870e` (the debug trace, the replay tool, the hygiene checks, this report); a third small commit updates this report. Nothing merged, nothing pushed, no tags.
 
 ## Task, requirement IDs, acceptance tests
 
@@ -69,7 +69,8 @@ Existing tests I had to change, and why (none weakened: each now pins the new ru
 ## Verification
 
 - `npm run verify`: green. Frontend 60 test files, 971 tests passed; coverage statements 95.59%, branches 90.43%, functions 91.62%, lines 97.22%; lint, `tsc`, hygiene (all checks `ok`, including the two new ones), `matrix:check` (622 rows; Done 122, Partly 357, Missing 99, Deferred 4, N/A 40), backend 106 passed (97.23%).
-- Playwright `e2e/tests/pose-situps.spec.mjs` (the only spec the diff touches): 3 of 3 passed on two complete runs. One earlier run (made right after I changed the fake figure) showed two of the three tests GREEN where the other runs, and a single-test run, gave AMBER with `SITUP_HEEL_GAP` 46.4 cm. I could not reproduce it in two further full runs and have no explanation; the orchestrator's full e2e run on the final commit will show whether it comes back. The spec now also reads the downloaded trace (one file, header, one `rep_ok` row per counted rep, no name, no id).
+- Playwright `e2e/tests/pose-situps.spec.mjs` (the only spec the diff touches): 3 of 3 passed on three complete runs, the last on its own port (`E2E_PORT=47911`) on the final commit. One earlier run (right after I changed the fake figure) showed two of the three tests GREEN where every other run, and a single-test run, gave AMBER with `SITUP_HEEL_GAP` 46.4 cm. I could not reproduce it. Other jobs were running e2e on the same machine and the default port 47321 (and I used the brief's `pkill -f "node e2e/server.mjs"` before runs, which also matches other worktrees' servers: I am sorry if that stopped someone else's run), so I suspect a shared-port collision, but I did not prove it. Use `E2E_PORT` for parallel runs. The spec now also reads the downloaded trace (one file, header, one `rep_ok` row per counted rep, no name, no id).
+- One unrelated timing test (`tests/storage/stateStore.test.js`, "500 athletes ... within a budget") failed once during `npm run verify` while the machine was under load from the other jobs (load average about 27); it passed on the next run. I did not touch it.
 - Not run: the full e2e set, `evidence:*` scripts (`tools/evidence/situp_flow_check.mjs`, `privacy_check.mjs` and `csv_export_check.mjs` drive sit-ups and may see the trace download in a browser; not run), any Android build.
 
 ## 2b rule interpretation (owner decision)
