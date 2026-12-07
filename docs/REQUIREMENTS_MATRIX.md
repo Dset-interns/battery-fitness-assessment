@@ -4,12 +4,12 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 
 **Rule:** a row is *Done* only if every test it names exists and passes, or a reproducible manual check is recorded in `docs/test-evidence/`. `npm run matrix:check` enforces it. *Partly* says what is missing. *Deferred* is used only for the iPhone build. *N/A* is information with nothing to build.
 
-**622 rows. Done 122 · Partly 359 · Missing 97 · Deferred 4 · N/A 40.** 272 rows come from the Concept Note or the FSR, which are not on the build machine: they are marked **second-hand** and must be re-checked against the documents.
+**622 rows. Done 122 · Partly 360 · Missing 96 · Deferred 4 · N/A 40.** 272 rows come from the Concept Note or the FSR, which are not on the build machine: they are marked **second-hand** and must be re-checked against the documents.
 
 | Source | Done | Partly | Missing | Deferred | N/A |
 |---|---|---|---|---|---|
 | Rulings (C01 to C59) | 3 | 34 | 7 | 1 | 14 |
-| KHOJ handbook, October 2026 | 37 | 64 | 6 | 0 | 15 |
+| KHOJ handbook, October 2026 | 37 | 65 | 5 | 0 | 15 |
 | Concept Note v3.0 (second-hand) | 18 | 86 | 5 | 1 | 6 |
 | Final Submission Requirements (second-hand) | 2 | 31 | 27 | 1 | 2 |
 | Owner checklist of 30 Nov | 39 | 109 | 45 | 1 | 2 |
@@ -20,7 +20,7 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 | Tier | Done | Partly | Missing | Deferred | N/A |
 |---|---|---|---|---|---|
 | Blocks submission | 3 | 33 | 13 | 3 | 0 |
-| Scored features | 119 | 326 | 84 | 1 | 0 |
+| Scored features | 119 | 327 | 83 | 1 | 0 |
 | Nice to have | 0 | 0 | 0 | 0 | 0 |
 | Information (N/A) | 0 | 0 | 0 | 0 | 40 |
 
@@ -120,7 +120,7 @@ GENERATED from `docs/matrix/requirements.json` by `tools/matrix/matrix.mjs rende
 | K-3.3 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | The measuring tape lies in a straight line on the floor, midway between the athlete's legs, scale 0 to 53 cm. | `ios/iphone-pwa/index.html:510` |  | **Partly** | instruction text only; the tape is not detected. |
 | K-3.4 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | The 23 cm mark is aligned exactly with the heel line (0 cm is 23 cm behind the heels, numbers increase toward the feet). | `ios/iphone-pwa/index.html:510`<br>`ios/iphone-pwa/index.html:2054`<br>`ios/iphone-pwa/index.html:2459` |  | **Partly** | Instruction shown. The score adds 23 cm to the reach measured from the heel, which equals the tape reading only if the tape is set right; the tape itself is not read; built, no test yet. |
 | K-3.5 | info | KHOJ Oct 2026: Test 3, Sit and Reach | The tape is secured so that it does not fold, curl or shift; markings stay visible and the surface not slippery. |  |  | **N/A** | Assessor set-up; nothing for the app to do. |
-| K-3.6 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | The athlete removes their shoes and sits on the floor/mat. |  |  | **Missing** | Not in the on-screen text and not checked from video. |
+| K-3.6 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | The athlete removes their shoes and sits on the floor/mat. | `ios/iphone-pwa/index.html` | tells the athlete to take the shoes off, in both languages | **Partly** | The on-screen guide of the test now says "Shoes off." (English) and "जूते उतारें।" (Hindi, not yet read by a native speaker), before the sitting position (guideEn and guideHi of sit_and_reach in index.html). Not checked from video: the app does not look at the feet. |
 | K-3.7 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | Both legs fully extended in a V position, heels approximately 30 cm (12 inches) apart. | `ios/iphone-pwa/index.html:510` |  | **Partly** | Instruction shown, not checked; a side view cannot see the V or the heel gap. |
 | K-3.8 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | Both knees remain fully extended and pressed flat against the floor. | `ios/iphone-pwa/index.html:2489`<br>`ios/iphone-pwa/index.html:2104`<br>`ios/iphone-pwa/index.html:2484` | the rejections | **Partly** | Both knees are measured; an attempt is fouled (the catalogue code SITREACH_KNEES, rejectKind foul) if the knee goes under 165 degrees or lifts off the floor line during the hold. A test drives the rejection through the page (knees at 150 degrees); the measurement of the knee itself has no test of its own yet. |
 | K-3.9 | scored | KHOJ Oct 2026: Test 3, Sit and Reach | The feet remain in a fixed position, with the toes pointing upwards. | `ios/iphone-pwa/index.html:510` |  | **Partly** | Instruction shown ('toes up'); toe direction and foot movement are not checked. |

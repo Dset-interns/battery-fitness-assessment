@@ -1608,11 +1608,15 @@
   "clause": "Test 3, Sit and Reach",
   "text": "The athlete removes their shoes and sits on the floor/mat.",
   "secondHand": false,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "code": [
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "tells the athlete to take the shoes off, in both languages"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not in the on-screen text and not checked from video."
+  "evidence": "The on-screen guide of the test now says \"Shoes off.\" (English) and \"जूते उतारें।\" (Hindi, not yet read by a native speaker), before the sitting position (guideEn and guideHi of sit_and_reach in index.html). Not checked from video: the app does not look at the feet."
  },
  {
   "id": "K-3.7",
