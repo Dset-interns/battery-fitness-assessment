@@ -102,7 +102,7 @@
  * @property {ReasonItem[]} reasons  why the band is not green, or why the attempt was rejected
  * @property {ReasonItem|null} method  how a valid result was measured; null for a rejection
  * @property {AuditLine[]} audit
- * @property {"foul"|"nothing"} [rejectKind]  on a rejection: a rule foul counts as an attempt, the rest are free retakes
+ * @property {"foul"|"nothing"} [rejectKind]  on a rejection: every rejection uses up an attempt until the assessor sets it aside as a retake (ruling C23); "foul" and "nothing" tell a rule break from a capture failure
  */
 
 /**

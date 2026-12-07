@@ -47,3 +47,14 @@ describe("planUpload", () => {
     }), { numRuns: 100 });
   });
 });
+
+describe("planUpload and the attempt limit (KHOJ: best of the permitted attempts; C23)", () => {
+  it("does not pick a video from an attempt beyond the permitted number", () => {
+    const r = { vertical_jump: test1([att(30, "v1"), att(35, "v2"), att(33, "v3"), att(50, "v4")]) };
+    expect(planUpload(r, { permitted: () => 3 }).items).toEqual([{ kind: "video", testKey: "vertical_jump", attemptNo: 2, key: "v2", sizeBytes: 1000 }]);
+  });
+  it("does not pick the video of an attempt the assessor set aside", () => {
+    const r = { vertical_jump: test1([att(30, "v1"), att(60, "v2", { retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }), att(35, "v3")]) };
+    expect(planUpload(r, { permitted: () => 3 }).items).toMatchObject([{ attemptNo: 3, key: "v3" }]);
+  });
+});

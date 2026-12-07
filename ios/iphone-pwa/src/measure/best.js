@@ -1,4 +1,5 @@
-// Which attempt counts as the score (KHOJ: the best of the permitted attempts). Pure.
+// Which of the attempts it is given is the best. Pure. Which attempts count (the first N permitted, not those the assessor set aside) is decided by
+// attempts.js, which hands this function only those; calling it on a whole history takes the best over ALL of it.
 
 /** The tests where a lower number is better: the three timed runs (30 m and 4 x 10 m in seconds, the 800 m in seconds). */
 export const LOWER_IS_BETTER = Object.freeze(["sprint_30m", "shuttle_run", "endurance_run"]);

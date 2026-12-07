@@ -146,3 +146,21 @@ describe("agreement between the app and the reference", () => {
     expect([h.bias, h.sd, h.loaLow]).toEqual([-1, null, null]);
   });
 });
+
+describe("the results file and the attempt limit (KHOJ: best of the permitted attempts; C23: assessor's retake)", () => {
+  const k = keyOf(ATHS[0].id, "vertical_jump");
+  const att = (/** @type {number|null} */ v, /** @type {Record<string, unknown>} */ x = {}) => ({ valid: v !== null, value: v, unit: "cm", confidence: "GREEN", reasons: [], method: null, ...x });
+  const hist = [att(30), att(41, { retake: { code: "RETAKE_CAPTURE", atMs: 1, by: "C" } }), att(35, { replaces: 2 }), att(36), att(50)];
+  const rows = resultRows({ ...input, testKeys: ["vertical_jump"], results: { [k]: { valid: true, value: 36, attemptsHistory: hist } }, permitted: () => 3 });
+  it("says for every attempt whether it counted, was set aside by a retake, or was beyond the permitted number", () => {
+    expect(rows.map(r => r.attempt_status)).toEqual(["counted", "retaken", "counted", "counted", "not_counted"]);
+  });
+  it("names the retake reason and the attempt a new one replaces", () => {
+    expect([rows[1].retake_reason, rows[2].replaces_attempt, rows[0].retake_reason, rows[0].replaces_attempt]).toEqual(["RETAKE_CAPTURE", 2, "", ""]);
+  });
+  it("without a permitted count every attempt that was not set aside counts", () => {
+    const r = resultRows({ ...input, testKeys: ["vertical_jump"], results: { [k]: { valid: true, value: 36, attemptsHistory: hist } } });
+    expect(r.map(x => x.attempt_status)).toEqual(["counted", "retaken", "counted", "counted", "counted"]);
+  });
+  it("has the three new columns", () => { for (const c of ["attempt_status", "retake_reason", "replaces_attempt"]) expect(RESULT_COLUMNS).toContain(c); });
+});

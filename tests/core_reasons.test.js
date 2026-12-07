@@ -90,3 +90,24 @@ describe("the renderers", () => {
     expect(withReasons(/** @type {{reasons?: import("@src/core/reasons.js").Reason[]}} */ ({}), reason("LAPS_UNEVEN")).reasons).toHaveLength(1);
   });
 });
+
+describe("attempts and retakes (ruling C23, KHOJ best of the permitted attempts)", () => {
+  const codes = ["RETAKE_INTERRUPTED", "RETAKE_EQUIPMENT", "RETAKE_CAPTURE", "RETAKE_SIGNAL", "RETAKE_ENTRY", "RETAKE_OTHER", "AUDIT_RETAKE", "AUDIT_REPLACES", "ATTEMPT_RETAKEN", "ATTEMPT_NOT_COUNTED", "RETAKE_PENDING", "ATTEMPTS_LEGACY_RECOUNT"];
+  it("has every code the attempt handling stores, in both languages", () => {
+    for (const c of codes) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
+  });
+  it("the audit line names the attempt, the reason and the replacement, in English and Hindi", () => {
+    const set = { code: "AUDIT_RETAKE", params: { n: 2, why: "RETAKE_INTERRUPTED" } };
+    expect(renderAudit(set, "en")).toBe("Attempt 2 set aside by the assessor: retake, not a fair opportunity (Interrupted: someone or something got in the way)");
+    expect(renderAudit(set, "hi")).toMatch(DEVANAGARI);
+    const rep = { code: "AUDIT_REPLACES", params: { n: 3, replaces: 2, why: "RETAKE_INTERRUPTED" } };
+    expect(renderAudit(rep, "en")).toMatch(/Attempt 3 replaces attempt 2/);
+  });
+  it("the reasons of a set-aside attempt, one beyond the number allowed, a pending retake and a recount all render with their numbers", () => {
+    expect(renderReason({ code: "ATTEMPT_NOT_COUNTED", params: { permitted: 3 } }, "en")).toMatch(/first 3 attempts/);
+    expect(renderReason({ code: "ATTEMPT_RETAKEN", params: { why: "RETAKE_OTHER", by: 4 } }, "en")).toBe("Set aside: retake, not a fair opportunity (Another reason, in the assessor's judgement)");
+    expect(renderReason({ code: "ATTEMPTS_LEGACY_RECOUNT", params: { recorded: 4, permitted: 3, was: 55, now: 41 } }, "en")).toMatch(/55.*41/);
+    expect(renderReason({ code: "RETAKE_PENDING", params: { n: 1 } }, "hi")).toMatch(DEVANAGARI);
+  });
+  it("none of them is a rule foul (a retake is the assessor's call, not the athlete's fault)", () => { for (const c of codes) expect(isFoulCode(c), c).toBe(false); });
+});
