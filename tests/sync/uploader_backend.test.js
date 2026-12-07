@@ -9,10 +9,11 @@ import path from "node:path";
 import { signDeclaration } from "@src/integrity/signer.js";
 import { sha256Blob } from "@src/integrity/sha256.js";
 import { uploadFile } from "@src/sync/uploader.js";
+import { backendPython } from "../../tools/backend/py.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const PY = path.join(ROOT, "backend/.venv/bin/python");
-const HAVE = fs.existsSync(PY);
+const PY = backendPython(ROOT);      // bin/python on macOS and Linux, Scripts\python.exe on Windows; null when the environment is not installed
+const HAVE = PY !== null;
 const PORT = 47500 + Math.floor(Math.random() * 400);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DEV = { "x-api-key": "dk" }, ADM = { "x-api-key": "ak" };
@@ -35,7 +36,7 @@ const j = (/** @type {string} */ p, /** @type {any} */ body, /** @type {Record<s
 const VIDEO = new Uint8Array(30_000).map((_, i) => (i * 7 + (i >> 8)) & 255);
 
 beforeAll(async () => {
-  if (!HAVE) return;
+  if (!PY) return;
   media = fs.mkdtempSync(path.join(os.tmpdir(), "bfa-media-"));
   server = spawn(PY, [path.join(ROOT, "backend/scripts/serve_test.py"), String(PORT), media], { stdio: ["ignore", "pipe", "inherit"] });
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("backend did not start")), 20000); server?.stdout?.on("data", d => { if (String(d).includes("ready")) { clearTimeout(t); res(null); } }); server?.on("exit", () => rej(new Error("backend exited"))); });
