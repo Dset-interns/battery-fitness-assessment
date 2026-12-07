@@ -8,6 +8,7 @@
 // The build date is written in version.json by hand when a build is cut, not read from the clock, so the same commit always
 // produces the same APK (ruling C57: an evaluator must be able to reproduce it).
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -28,7 +29,7 @@ export const BUILD_INFO = Object.freeze({
 `;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = path.join(root, "ios/iphone-pwa/src/core/build-info.js");
   fs.writeFileSync(out, buildInfoSource(v));
   console.log("wrote", path.relative(root, out), "for", v.version, v.buildDate);

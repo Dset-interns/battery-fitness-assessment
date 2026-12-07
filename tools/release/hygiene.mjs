@@ -15,7 +15,9 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
+import zlib from "node:zlib";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
@@ -107,7 +109,7 @@ export function checksumProblems(dir, sums, read) {
   for (const line of sums.split(/\r?\n/).filter(l => l.trim())) {
     const m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
     if (!m) { out.push(`${dir}/SHA256SUMS: cannot read the line "${line}"`); continue; }
-    const bytes = read(path.join(dir, m[2]));
+    const bytes = read(path.posix.join(dir, m[2]));      // repository paths use "/" on every system (path.join gives "\\" on Windows)
     if (!bytes) out.push(`${dir}/${m[2]}: listed in SHA256SUMS but missing`);
     else if (createHash("sha256").update(bytes).digest("hex") !== m[1]) out.push(`${dir}/${m[2]}: does not match SHA256SUMS`);
   }
@@ -142,11 +144,43 @@ export function apkTestHookProblems(entries, readText) {
   return out;
 }
 
-/** The entries of an APK and a reader for them, through the system `unzip`. @param {string} apk */
-function apkReader(apk) {
-  const list = spawnSync("unzip", ["-Z1", apk], { encoding: "utf8", maxBuffer: 1 << 26 });
-  if (list.status !== 0) throw new Error(`cannot list ${apk}: ${list.stderr}`);
-  return { entries: list.stdout.split("\n").filter(Boolean), readText: (/** @type {string} */ n) => spawnSync("unzip", ["-p", apk, n], { encoding: "utf8", maxBuffer: 1 << 26 }).stdout };
+/**
+ * The entries of an APK and a reader for them. The archive is read here, in Node, so that the check does not depend on an `unzip`
+ * program being installed (there is none on Windows). Anything that cannot be read throws, so the caller reports it: an entry that
+ * cannot be read is never treated as empty.
+ * @param {string} apk
+ * @returns {{entries: string[], readText: (name: string) => string}}
+ */
+export function apkReader(apk) {
+  const buf = fs.readFileSync(apk);
+  // The end-of-central-directory record is the last one; only an archive comment (at most 65535 bytes) may follow it.
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 0xffff); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error(`cannot list ${apk}: not a zip archive`);
+  const count = buf.readUInt16LE(eocd + 10), directoryStart = buf.readUInt32LE(eocd + 16);
+  if (count === 0xffff || directoryStart === 0xffffffff) throw new Error(`cannot list ${apk}: zip64 archives are not supported`);
+  /** @type {Map<string, {method: number, size: number, local: number}>} */
+  const index = new Map();
+  let p = directoryStart;
+  for (let n = 0; n < count; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error(`cannot list ${apk}: the central directory is damaged at entry ${n + 1}`);
+    const nameLength = buf.readUInt16LE(p + 28), extraLength = buf.readUInt16LE(p + 30), commentLength = buf.readUInt16LE(p + 32);
+    index.set(buf.toString("utf8", p + 46, p + 46 + nameLength), { method: buf.readUInt16LE(p + 10), size: buf.readUInt32LE(p + 20), local: buf.readUInt32LE(p + 42) });
+    p += 46 + nameLength + extraLength + commentLength;
+  }
+  /** @param {string} name */
+  const readText = name => {
+    const e = index.get(name);
+    if (!e) throw new Error(`cannot read ${name} in ${apk}: no such entry`);
+    if (buf.readUInt32LE(e.local) !== 0x04034b50) throw new Error(`cannot read ${name} in ${apk}: its local header is damaged`);
+    const dataStart = e.local + 30 + buf.readUInt16LE(e.local + 26) + buf.readUInt16LE(e.local + 28);
+    if (dataStart + e.size > buf.length) throw new Error(`cannot read ${name} in ${apk}: its data runs past the end of the file`);
+    const raw = buf.subarray(dataStart, dataStart + e.size);
+    if (e.method === 0) return raw.toString("utf8");                               // stored
+    if (e.method === 8) return zlib.inflateRawSync(raw).toString("utf8");          // deflated
+    throw new Error(`cannot read ${name} in ${apk}: compression method ${e.method} is not supported`);
+  };
+  return { entries: [...index.keys()], readText };
 }
 
 /** @param {string} dir @returns {string[]} files under dir (recursive), repository-relative */
@@ -193,7 +227,7 @@ function runAll(opt = {}) {
   return results;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), i = args.indexOf("--apk");
   const results = runAll({ apk: i >= 0 ? args[i + 1] : null, requireApk: args.includes("--require-apk") });
   let bad = 0;

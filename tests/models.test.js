@@ -24,7 +24,7 @@ describe("the shipped model and runtime files match their pinned SHA-256", () =>
     /** @param {string} d */
     const listed = d => new Set(parseSums(fs.readFileSync(path.join(WEB, d, "SHA256SUMS"), "utf8")).map(x => x.file));
     /** @param {string} d @param {RegExp} ext */
-    const files = (d, ext) => fs.readdirSync(path.join(WEB, d), { recursive: true }).filter(f => ext.test(String(f))).map(String);
+    const files = (d, ext) => fs.readdirSync(path.join(WEB, d), { recursive: true }).filter(f => ext.test(String(f))).map(f => String(f).split(path.sep).join("/"));      // "/" as in SHA256SUMS, on Windows too
     for (const f of files("models", /\.task$/)) expect(listed("models").has(f), f).toBe(true);
     for (const f of files("vendor/mediapipe", /\.(mjs|js|wasm|task)$/)) expect(listed("vendor/mediapipe").has(f), f).toBe(true);
   });

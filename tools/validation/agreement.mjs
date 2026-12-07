@@ -9,6 +9,7 @@
 // src/protocol/targets.js). By confidence band: the same share, so "is green really within tolerance" can be answered. Sit-ups: the
 // share of attempts whose count equals the reference count, against the 95 percent target.
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import { parseCsv } from "../../ios/iphone-pwa/src/export/pilotCsv.js";
 import { ACCURACY_TARGETS } from "../../ios/iphone-pwa/src/protocol/targets.js";
 
@@ -140,7 +141,7 @@ export function agreement(pairs) {
 /** @param {string[]} a @returns {Record<string, number>} */
 const countBy = a => a.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), /** @type {Record<string, number>} */ ({}));
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [appPath, refPath] = process.argv.slice(2).filter(a => !a.startsWith("--"));
   if (!appPath || !refPath) { console.error("usage: node tools/validation/agreement.mjs results.csv reference.csv [--json]"); process.exit(2); }
   const { pairs, problems } = join(parseCsv(fs.readFileSync(appPath, "utf8")), parseCsv(fs.readFileSync(refPath, "utf8")));

@@ -12,6 +12,7 @@
 //   node tools/fixtures/fake_camera.mjs          prints the paths (making the files if they are not there)
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -56,4 +57,4 @@ export function ensureFakeCameras() {
   return { idle, sprint };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.stdout.write(JSON.stringify(ensureFakeCameras(), null, 1) + "\n");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.stdout.write(JSON.stringify(ensureFakeCameras(), null, 1) + "\n");

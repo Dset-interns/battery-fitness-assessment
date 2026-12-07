@@ -15,6 +15,7 @@
 // re-check the lines of the rows that cite it (grep for the function or code name the row is about) and re-point them in the same commit.
 // Prefer a file or a function name in the evidence text over a line number when the code is likely to move.
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -175,7 +176,9 @@ export const pytestNamesOf = text => [...text.matchAll(/^def (test_\w+)/gm)].map
 
 /** @returns {MatrixContext} */
 function loadContext() {
-  const run = spawnSync("npx", ["vitest", "run", "--reporter=json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+  // Vitest is started with the node that runs this file, not through `npx`: on Windows npx is npx.cmd, which cannot be started without a shell.
+  const run = spawnSync(process.execPath, [path.join(ROOT, "node_modules/vitest/vitest.mjs"), "run", "--reporter=json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (run.error || typeof run.stdout !== "string") throw new Error("could not start Vitest: " + String(run.error && run.error.message));
   const text = run.stdout.slice(run.stdout.indexOf("{"));
   /** @type {VitestJson} */
   let json; try { json = /** @type {VitestJson} */ (JSON.parse(text)); } catch { throw new Error("could not read the Vitest results: " + run.stderr.slice(0, 300)); }
@@ -196,7 +199,7 @@ const natural = (a, b) => a.localeCompare(b, "en", { numeric: true });
 /** @param {MatrixRow[]} rows */
 export const sortRows = rows => [...rows].sort((a, b) => rank(a.id) - rank(b.id) || natural(a.id, b.id));
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === "merge") {
     /** @type {MatrixRow[]} */

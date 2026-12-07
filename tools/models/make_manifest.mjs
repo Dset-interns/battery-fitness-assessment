@@ -4,6 +4,7 @@
 //
 // Also exports verifySums(dir): recomputes every hash listed in a SHA256SUMS file and returns the problems (used by the tests).
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -45,7 +46,7 @@ ${entries.join("\n")}
 `;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = path.join(WEB, "models");
   fs.writeFileSync(path.join(WEB, "src/models/manifest.js"), manifestSource(dir));
   console.log("wrote ios/iphone-pwa/src/models/manifest.js");
