@@ -5,15 +5,24 @@ import { fail } from "../core/result.js";
 import { t } from "../core/i18n.js";
 import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG, TOP_HIP_MAX_DEG, scoreSitUpFrames } from "./situpCounter.js";
 
-export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText } from "./situpCounter.js";
+/** Least visibility of the four landmarks the posture gate needs (shoulder, hip, knee, ankle). Moved here unchanged from the first version; tune from validation. */
+const CORE_MIN_VISIBILITY = 0.38;
+/** Least visibility of the elbow, wrist, ear and heel for the rule checks. Moved here unchanged; tune from validation. Below it a landmark is "not seen" and its reading is null, never another landmark's. */
+const RULE_MIN_VISIBILITY = 0.35;
+/** The foot is "ahead" of the hip only when it is at least this share of the torso length away along the floor; under it the direction toward the knees is not known and the elbow-forward reading is null. Own design; tune from validation. */
+const MIN_DIRECTION_RATIO = 0.05;
+
+export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, SITUP_THRESHOLDS } from "./situpCounter.js";
 
 // TEST 9 — SIT-UPS (Scale-free isotropic joint angles + revised KHOJ handbook, Rule 2a, 2b, 2c)
 // Enforces:
-//  - Rule 1: Lying on floor (rejects standing or upright swinging without lying flat on back <= 28°)
+//  - Rule 1: Lying on floor (rejects standing or upright swinging without lying flat on back, torso at most FLAT_TORSO_MAX_DEG)
 //  - Setup: knees bent (under 90° per the handbook). A larger angle is flagged amber with the angle and never stops the count.
-//  - Rule 2a: Hands clasped behind neck/head
-//  - Rule 2b: Curl torso up (>= 46°) until elbows reach knees WITHOUT pushing off the floor with the elbow
-//  - Rule 2c: Return shoulder blades & elbows flat to floor (torsoDeg <= 28° and hipDeg >= 104°) before next rep counts
+//  - Rule 2a: Hands clasped behind neck/head (wrist to ear)
+//  - Rule 2b: Curl torso up until elbows come forward and reach the knees WITHOUT pushing off the floor with the elbow
+//  - Rule 2c: Return shoulder blades & elbows flat to floor (torso and hip flat, elbow at the floor line) before next rep counts
+// A landmark that is not seen gives null for its reading (elbowY, elbowFwd, wristEar, heelHipPx): it is never replaced by another landmark, and the counter
+// turns "not seen" into an amber result with a reason (situpCounter.js).
 /**
  * @typedef {Object} SitUpPosture One frame the posture gate accepted: the angles and points the counter and the overlay read.
  * @property {true} postureOk
@@ -24,9 +33,15 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText } 
  * @property {boolean} isSupineFlat
  * @property {boolean} isCurledUp
  * @property {number|null} elbowKnee
- * @property {number} elbowY
+ * @property {number|null} elbowY      elbow height in pixels; null when the elbow is not seen (never the shoulder's)
+ * @property {boolean} elbowSeen
+ * @property {number|null} elbowFwd    how far the elbow is ahead of the shoulder toward the knees, as a share of the torso length; null when not known
+ * @property {number} floorY           the floor line in pixels: the heel when seen, otherwise the ankle
+ * @property {boolean} heelSeen
+ * @property {number|null} heelHipPx   distance of the heel from the hip along the floor in pixels; null when the heel is not seen
+ * @property {number} legPx            thigh plus shin length in pixels
  * @property {number} torsoPx
- * @property {number|null} wristEar
+ * @property {number|null} wristEar    wrist-to-ear distance as a share of the torso length; null when the wrist or the ear is not seen
  * @property {number} shX
  * @property {number} shY
  * @property {number} hipX
@@ -50,7 +65,7 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText } 
 export function evalSitUps(lm, mask, W, H) {
   const s = sideChain(lm);
   for (const i of [s.sh, s.hip, s.kn, s.an]) {
-    if (!vis(lm, i, 0.38)) {
+    if (!vis(lm, i, CORE_MIN_VISIBILITY)) {
       return fail(t("Side profile needed (Show Full Legs)", "बगल से दृश्य चाहिए (पूरे पैर दिखाएँ)"),
         t("Lie side-on to the camera: shoulder, hip, bent knees, and ankles must all be visible.", "कैमरे की ओर बगल से लेटें: कंधा, कूल्हा, मुड़े घुटने और टखने साफ़ दिखने चाहिए।"), { gate: "GATE_SITUP_SIDE_PROFILE" });
     }
@@ -80,13 +95,20 @@ export function evalSitUps(lm, mask, W, H) {
 
   const kneeOver = kneeDeg > KNEE_AMBER_DEG;       // flagged amber with the angle; never a foul (owner answer of 30 Nov)
 
-  const hasEl = vis(lm, s.el, 0.35);
+  const hasEl = vis(lm, s.el, RULE_MIN_VISIBILITY);
   const elPt = hasEl ? p(s.el) : null;
   const elbowKnee = hasEl ? dist2D(/** @type {import("../core/types.js").Point} */ (elPt), kn) / femur : null;   // hasEl means elPt is set
-  const elbowY = hasEl ? /** @type {import("../core/types.js").Point} */ (elPt).y : sh.y;
-  const wristEar = (vis(lm, s.wr, 0.35) && vis(lm, s.ear, 0.35))
-    ? Math.min(dist2D(p(s.wr), p(s.ear)), vis(lm, 0, 0.35) ? dist2D(p(s.wr), p(0)) : 999) / torso
-    : null;
+  const elbowY = elPt ? elPt.y : null;                                       // a hidden elbow is null: the shoulder is never used in its place
+  // 2a: the wrist to the ear only (the nose is not used: a hand near the nose is not behind the neck).
+  const wristEar = (vis(lm, s.wr, RULE_MIN_VISIBILITY) && vis(lm, s.ear, RULE_MIN_VISIBILITY)) ? dist2D(p(s.wr), p(s.ear)) / torso : null;
+  // 2c and the heel check: the floor line is the heel when it is seen, otherwise the ankle (the ankle is always seen here: the gate needs it).
+  const heelSeen = vis(lm, s.heel, RULE_MIN_VISIBILITY);
+  const heelPt = heelSeen ? p(s.heel) : null;
+  const floorY = heelPt ? heelPt.y : an.y;
+  const heelHipPx = heelPt ? Math.abs(heelPt.x - hip.x) : null;
+  // 2b "elbows forward": the elbow's distance ahead of the shoulder along the floor, toward the feet.
+  const toFeet = an.x - hip.x;
+  const elbowFwd = elPt && Math.abs(toFeet) >= MIN_DIRECTION_RATIO * torso ? (elPt.x - sh.x) * Math.sign(toFeet) / torso : null;
 
   const isSupineFlat = torsoDeg <= FLAT_TORSO_MAX_DEG && hipDeg >= FLAT_HIP_MIN_DEG;
   const isCurledUp = torsoDeg >= TOP_TORSO_MIN_DEG && hipDeg <= TOP_HIP_MAX_DEG;
@@ -113,6 +135,12 @@ export function evalSitUps(lm, mask, W, H) {
     isCurledUp,
     elbowKnee,
     elbowY,
+    elbowSeen: hasEl,
+    elbowFwd,
+    floorY,
+    heelSeen,
+    heelHipPx,
+    legPx: femur + tibia,
     torsoPx: torso,
     wristEar,
     shX: sh.x, shY: sh.y,
@@ -122,15 +150,16 @@ export function evalSitUps(lm, mask, W, H) {
     liveMetric: stateText,
     reason: kneeOver
       ? t(`Knees over ${KNEE_AMBER_DEG}° are flagged amber; the reps still count. Bend them more if you can.`, `${KNEE_AMBER_DEG}° से अधिक घुटने पीले रंग में चिह्नित होते हैं; सिट-अप फिर भी गिने जाते हैं। हो सके तो और मोड़ें।`)
-      : t("Start flat on back (Torso ≤28°) → Curl up to knees (Torso ≥46°, Hip ≤90°) → Return flat to floor (≤28°).",
-          "पीठ के बल सीधा लेटें (धड़ ≤28°) → घुटनों तक उठें (धड़ ≥46°, कूल्हा ≤90°) → वापस सीधा लेटें (≤28°)।")
+      : t(`Start flat on back (Torso ≤${FLAT_TORSO_MAX_DEG}°) → Curl up to knees (Torso ≥${TOP_TORSO_MIN_DEG}°, Hip ≤${TOP_HIP_MAX_DEG}°) → Return flat to floor (≤${FLAT_TORSO_MAX_DEG}°).`,
+          `पीठ के बल सीधा लेटें (धड़ ≤${FLAT_TORSO_MAX_DEG}°) → घुटनों तक उठें (धड़ ≥${TOP_TORSO_MIN_DEG}°, कूल्हा ≤${TOP_HIP_MAX_DEG}°) → वापस सीधा लेटें (≤${FLAT_TORSO_MAX_DEG}°)।`)
   };
 }
 
 /**
- * Final sit-up score from the usable frames (postureOk) of one recording: the same machine the live count runs.
- * @param {import("./situpCounter.js").SitUpFrame[]} ok  usable frames in time order
+ * Final sit-up score from the recorded frames of one recording: the same machine the live count runs.
+ * @param {import("./situpCounter.js").SitUpFrame[]} frames  the frames in time order, including those with no usable pose (they count toward SITUP_FRAMES_MISSING)
  * @param {number} windowSec  counting window from the protocol profile (45 s under KHOJ)
  * @param {number|null} [goMs]  time of "go" on the frame clock; null: the first usable frame
+ * @param {{scale?: import("./situpCounter.js").SitUpScale|null}} [o]  the scale for the heel check (a tape reference or the athlete's measured height); none: that check is amber
  */
-export function scoreSitUps(ok, windowSec, goMs = null) { return scoreSitUpFrames(ok, windowSec, goMs); }
+export function scoreSitUps(frames, windowSec, goMs = null, o = {}) { return scoreSitUpFrames(frames, windowSec, goMs, o); }

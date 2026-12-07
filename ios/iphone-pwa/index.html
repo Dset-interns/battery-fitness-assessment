@@ -3003,7 +3003,10 @@ body.cam .rotate{display:none!important}
         if (windowSec == null) {     // only under the Concept Note profile, and only when the registration has no age
           return rejected(test, "SITUP_AGE_NEEDED");
         }
-        return scoreSitUps(ok, windowSec, opts.goMs ?? null);
+        // The heel check needs a scale: the athlete's measured height (Test 1) gives one; an age-table height does not (the check is then amber with a reason).
+        const refH = refHeightInfo(athlete);
+        // All the frames, not only the usable ones: frames with no usable pose count toward the amber "too few usable frames" reason.
+        return scoreSitUps(recordedFrames, windowSec, opts.goMs ?? null, { scale: refH.fromTest1 ? { refHeightCm: refH.cm } : null });
       }
 
       return null;

@@ -1,7 +1,7 @@
 // KI-006 and KI-007 through the page's scorer: every result that is not green says why, in codes of the catalogue with all their numbers,
 // and a stored result holds no display text. The paths are driven with the synthetic generators (tests/helpers/gen.js) and hand-made frames.
 // Nothing here uses footage of a person.
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
@@ -268,6 +268,14 @@ describe("standing broad jump", () => {
 });
 
 describe("sit-ups", () => {
+  // The athlete's measured height (Test 1) is the scale for the heel check; with none, that check is amber (the test below).
+  beforeEach(() => { results = { "1:height": { valid: true, value: 170 } }; });
+  afterEach(() => { results = {}; });
+  it("without a measured height the heel distance cannot be checked: amber with one reason, the reps still counted", () => {
+    results = {};
+    const r = run("sit_ups", situpFrames({ seconds: 50 }));
+    expect([r.valid, r.value, r.confidence, explained(r, "no scale")]).toEqual([true, 22, "AMBER", ["SITUP_HEEL_GAP_UNVERIFIED"]]);
+  });
   it("green; amber with the knee angle; the rejections", () => {
     expect(explained(run("sit_ups", situpFrames({ seconds: 50 })), "situps green")).toEqual([]);
     expect(explained(run("sit_ups", situpFrames({ seconds: 50, knee: 150 })), "situps knee")).toEqual(["KNEE_OVER"]);

@@ -6,11 +6,13 @@ import { situpFrames, pose, LYING_FLAT, CURLED_UP, STANDING, SITTING_LEGS_OUT, L
 
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+// The athlete's measured height (Test 1) is the scale for the heel check of the sit-ups; without it that check is amber.
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: { "1:height": { valid: true, value: 170 } }, calib: {} } }); });
 const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" };
 const ATH = { id: 1, age: 16, gender: "M" };
 /** @param {unknown} frames */
 const score = frames => L.computeAttemptResult(TEST, ATH, frames, 30, null);
+
 
 describe("sit-up posture gate per frame (evalSitUps)", () => {
   /** @type {Array<[string, import("../helpers/gen.js").PosePoints, boolean, string]>} */
@@ -54,6 +56,16 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
   });
   it("counts only the first 45 s even when the recording runs to 60 s", () => {
     expect(score(situpFrames({ seconds: 60 })).value).toBe(22);
+  });
+  it("without a measured height the heel distance cannot be checked: the reps still count, the set is amber with SITUP_HEEL_GAP_UNVERIFIED (no scale)", async () => {
+    const g = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } });     // no height result saved: only the age table is known
+    const r = g.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null);
+    expect([r.valid, r.value, r.confidence, r.reasons]).toEqual([true, 22, "AMBER", [{ code: "SITUP_HEEL_GAP_UNVERIFIED", params: { why: "SITUP_WHY_NO_SCALE" } }]]);
+  });
+  it("a recording whose frames mostly had no usable pose is amber with SITUP_FRAMES_MISSING", () => {
+    const fr = situpFrames({ seconds: 50 });
+    fr.forEach((f, i) => { if (i % 2) f.postureOk = false; });
+    expect(score(fr).reasons.map((/** @type {{code: string}} */ r) => r.code)).toContain("SITUP_FRAMES_MISSING");
   });
   it("rejects a recording with too few usable frames", () => {
     const r = score(situpFrames({ seconds: 0.2 }));

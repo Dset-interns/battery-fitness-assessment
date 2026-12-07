@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/core/migrate.js";
 import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/measure/bands.js";
-import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "@src/measure/situpCounter.js";
+import { KNEE_AMBER_DEG } from "@src/measure/situpCounter.js";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/core/reasons.js";
 import { syncAttemptText, englishMethodLine } from "@src/export/syncText.js";
 
@@ -437,9 +437,9 @@ describe("the limits of the bands are named once", () => {
     expect(unsteady.reasons[0].params.maxCm).toBe(HEIGHT_VALID_SPREAD_CM);
     expect(migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method: "REJECTED — sitting still (<5.0 cm forward reach)", audit: [{ label: "Rejected", detail: "x", valid: false }] }).reasons[0].params).toEqual({ minCm: SITREACH_MIN_EXCURSION_CM });
     const never = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "FOUL (Rule 2c) — never lay flat on the back (lowest torso 40° > 28°)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
-    expect(never.reasons[0].params).toEqual({ minTorso: 40, maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG });
+    expect(never.reasons[0].params).toEqual({ minTorso: 40, maxFlat: 28, minHip: 104 });
     const cycle = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "No sit-up curl cycle (torso 12° range)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
-    expect(cycle.reasons[0].params).toMatchObject({ maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG });
+    expect(cycle.reasons[0].params).toMatchObject({ maxFlat: 28, minTop: 46 });
     const knee = migrateResult({ valid: true, value: 22, unit: "reps", confidence: "AMBER", method: "AI State Machine (45s window) · 22/22 valid reps · Knees 150° (over 90°)", audit: [] });
     expect(knee.reasons[0].params).toEqual({ kneeDeg: 150, limit: KNEE_AMBER_DEG });
   });
