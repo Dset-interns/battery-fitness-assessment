@@ -9,6 +9,7 @@ import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 import { CATALOGUE, renderReason, placeholders } from "@src/core/reasons.js";
 import { VERTEX_DISAGREE_MAX_CM } from "@src/measure/heightVertex.js";
+import { syncAttemptText } from "@src/export/syncText.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };
@@ -158,9 +159,14 @@ describe("round 2, F-5: the head checks are made on the frames that gave the num
     const r = run(clip(i => ({ vertexSource: i < 55 ? "segmentation_mask" : "joint_ratio_regression" })));
     expect([r.confidence, codes(r)]).toEqual(["GREEN", []]);
   });
-  it("ears and eyes seen only outside the plateau do not count", () => {
-    expect(codes(run(clip(i => ({ headRoll: i < 55 ? null : 2 }))))).toEqual(["HEIGHT_HEAD_ROLL_UNVERIFIED"]);
-    expect(codes(run(clip(i => ({ eyesSeen: i >= 55 }))))).toEqual(["HEIGHT_EYES_NOT_SEEN"]);
+  // 88 of 100 frames have the ears and eyes seen, but only 43 of the 55 plateau frames (78 %, under 80 %): only a verdict made on the plateau says "not verified"
+  it("ears and eyes seen mostly outside the plateau (88 % of all frames, 78 % of the plateau) do not count", () => {
+    expect(codes(run(clip(i => ({ headRoll: i >= 12 ? 2 : null }))))).toEqual(["HEIGHT_HEAD_ROLL_UNVERIFIED"]);
+    expect(codes(run(clip(i => ({ eyesSeen: i >= 12 }))))).toEqual(["HEIGHT_EYES_NOT_SEEN"]);
+  });
+  it("mirror: ears and eyes seen in the plateau and missing outside it (the plateau is what counts): green", () => {
+    const r = run(clip(i => ({ headRoll: i < 55 ? 2 : null, eyesSeen: i < 55 })));
+    expect([r.confidence, codes(r)]).toEqual(["GREEN", []]);
   });
 });
 
@@ -199,5 +205,21 @@ describe("round 2: wiring checks of the page", () => {
   it("the mask top is found by the module's maskTopInBand over the search window (the page has no copy of it)", () => {
     expect(src).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
     expect(src).not.toMatch(/function maskTopInBand/);
+  });
+});
+
+describe("round 3, R2-1: the sync batch does not send an old estimated-vertex height as GREEN", () => {
+  const stored = (/** @type {string} */ vertex) => ({ valid: true, value: 170.2, unit: "cm", confidence: "GREEN", method: { code: "METHOD_HEIGHT_TAPE", params: { h: 170.2, distM: 2.5, frames: 30 } }, reasons: [],
+    audit: [{ code: "AUDIT_HEIGHT", params: { h: 170.2, distM: 2.5, bodyPx: 630, cmPerPx: 0.27, vertex, spread: 1.2, build: "b" }, valid: true }] });
+  const sync = async (/** @type {any} */ rec) => {
+    const state = { lang: "en", athletes: [], results: { "1:height": rec, "1:sprint_30m": { valid: true, value: 6.1, unit: "s", confidence: "GREEN", method: null, reasons: [], audit: [] } }, calib: {}, deviceId: "d", assessor: "" };
+    const LL = loadLegacy({ ...(await moduleGlobals()), state, t: tEn, syncAttemptText, BATTERY_TESTS: [{ key: "height" }, { key: "sprint_30m" }], VDB: { get: async () => null }, idTypeOut: (/** @type {string} */ x) => x, todayISO: () => "2026-12-07", BUILD_INFO: { version: "t" }, logEvent: () => {}, errText: String });
+    const batch = await LL.buildSyncBatch([{ id: 1, name: "n", age: 16, gender: "M", consent: { v: 1, at: NOW, signer: "s", rel: "self", minor: false, items: {}, sigKey: "k" } }]);
+    return Object.fromEntries(batch.results.map((/** @type {any} */ r) => [r.test_key, r.attempts[0]]));
+  };
+  it("estimated: AMBER with the reason; measured: GREEN; another test: untouched", async () => {
+    const a = await sync(stored("joint_ratio_regression"));
+    expect([a.height.confidence, a.height.reasons.map((/** @type {any} */ r) => r.code), a.sprint_30m.confidence]).toEqual(["AMBER", ["HEIGHT_VERTEX_ESTIMATED"], "GREEN"]);
+    expect((await sync(stored("segmentation_mask"))).height.confidence).toBe("GREEN");
   });
 });

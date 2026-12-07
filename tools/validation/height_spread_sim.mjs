@@ -7,6 +7,7 @@
 // (spread of its 15th to 85th percentile), then the peak-to-peak of the central 60 % (20th to 80th percentile) of that window.
 //
 //   node tools/validation/height_spread_sim.mjs
+import { pathToFileURL } from "node:url";
 const TRIALS = 2000, SIGMAS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0], FRAME_COUNTS = [30, 100], LIMITS = [3.5, 2.0, 1.0];
 
 let seed = 12345;
@@ -34,7 +35,7 @@ export function spreadOf(vals) {
 /** @param {number[]} xs @param {number} p @returns {number} the p-quantile */
 const quantile = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const n of FRAME_COUNTS) {
     console.log(`${n} frames, ${TRIALS} trials per row (synthetic independent Gaussian noise)`);
     for (const sigma of SIGMAS) {

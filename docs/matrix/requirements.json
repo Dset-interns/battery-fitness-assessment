@@ -1329,7 +1329,8 @@
    "ios/iphone-pwa/src/measure/heightVertex.js",
    "ios/iphone-pwa/index.html:1611",
    "ios/iphone-pwa/index.html:2364",
-   "ios/iphone-pwa/index.html:3113"
+   "ios/iphone-pwa/index.html:3113",
+   "ios/iphone-pwa/src/export/pilotCsv.js"
   ],
   "tests": [
    "a head top estimated from body proportions is never green",
@@ -1338,11 +1339,13 @@
    "the references that can be green are tape, wall, sticky150 and a4marker, nothing else",
    "a stored GREEN height made from an estimated or unknown head top is shown as AMBER",
    "maskTopInBand finds the top of the head on the person mask",
-   "the audit and the band follow the attempt's verdict over the steadiest window"
+   "the audit and the band follow the attempt's verdict over the steadiest window",
+   "an old GREEN height made from an estimated or unknown head top is not exported as GREEN",
+   "the sync batch does not send an old estimated-vertex height as GREEN"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "evalHeight (page) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/measure/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs a tape, wall mark or A4 marker reference (a scale typed from the athlete's own height is shown but never green: HEIGHT_SCALE_FROM_ATHLETE) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record and the CSV or sync export keep what was stored; an old green made with a typed-height scale cannot be told from a tape one). Tested on synthetic frames and a synthetic mask only (tests/measure/heightVertex.test.js, tests/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler."
+  "evidence": "evalHeight (page) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/measure/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs a tape, wall mark or A4 marker reference (a scale typed from the athlete's own height is shown but never green: HEIGHT_SCALE_FROM_ATHLETE) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/measure/heightVertex.test.js, tests/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler."
  },
  {
   "id": "K-1.2",

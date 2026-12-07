@@ -2392,7 +2392,7 @@ body.cam .rotate{display:none!important}
         const h = median(core);
         const spread = core.length > 1 ? (core[core.length - 1] - core[0]) : 0.0;
         // Head top and head checks (src/measure/heightVertex.js): measured or estimated, mask against estimate, ears and eyes seen or not
-        // judged on the frames of the steadiest window that gave the number, not on the walk-in and step-out frames
+        // judged on the whole steadiest window (the median of its middle 60 % is the number), not on the walk-in and step-out frames
         const vtx = vertexVerdict(windowFrames);
         const head = headVerdict(windowFrames);
         const roll = head.roll;
@@ -3199,10 +3199,11 @@ body.cam .rotate{display:none!important}
         for (const te of BATTERY_TESTS) {
           const r = state.results[cellKey(a.id, te.key)]; if (!r) continue;
           const hist = (r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r]).slice(-12);
-          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: hist.map((h, i) => ({
+          // An old height stored as GREEN without a mask-measured head top is sent as AMBER (the stored copy is not changed)
+          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: hist.map((h0, i) => { const h = te.key === "height" ? storedHeightView(h0) : h0; return ({
             attempt_id: h.video ? h.video.key : `${a.id}:${te.key}:${i + 1}`, attempt_no: i + 1, valid: !!(h.valid && h.value != null), value: h.valid && h.value != null ? +h.value : null,
             unit: h.unit || "", confidence: ["GREEN", "AMBER", "RED"].includes(h.confidence) ? h.confidence : "RED", ...syncAttemptText(h),
-            video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null })) });
+            video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null }); }) });
         }
       }
       return { device_id: state.deviceId, assessor: state.assessor || "", app_version: BUILD_INFO.version, sent_at: new Date().toISOString(), athletes, results };
