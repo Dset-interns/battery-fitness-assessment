@@ -12,8 +12,9 @@ import { englishLabel } from "../core/reasons.js";
 export const RESULT_COLUMNS = Object.freeze([
   "participant_code", "age_years", "gender", "test_key", "attempt_no", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
   "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
-  // Was the recording one continuous take (src/integrity/continuity.js): yes, no, or empty when it was not checked; what broke it; the longest gap between frames.
-  "take_continuous", "take_breaks", "max_frame_gap_ms",
+  // Was the recording one continuous take (src/integrity/continuity.js): yes, no, or empty when it was not checked; what broke it; the longest gap between frames;
+  // the recording time minus the duration the stored file reports (empty when the file gave none).
+  "take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -98,15 +99,16 @@ function* attempts(x) {
  * The three continuity cells of an attempt. An attempt recorded before the check existed, or one where nothing could be checked, has empty cells:
  * "not checked" is never written as "yes".
  * @param {unknown} take  meta.take as stored: { continuous, findings, maxFrameGapMs }
- * @returns {{take_continuous: string, take_breaks: string, max_frame_gap_ms: number|string}}
+ * @returns {{take_continuous: string, take_breaks: string, max_frame_gap_ms: number|string, file_missing_ms: number|string}}
  */
 function takeCells(take) {
-  const t = /** @type {{continuous?: unknown, findings?: unknown, maxFrameGapMs?: unknown}} */ (take && typeof take === "object" ? take : {});
+  const t = /** @type {{continuous?: unknown, findings?: unknown, maxFrameGapMs?: unknown, fileMissingMs?: unknown}} */ (take && typeof take === "object" ? take : {});
+  const n = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : "");
   const codes = (Array.isArray(t.findings) ? t.findings : []).map(f => (f && typeof f.code === "string" ? f.code : "")).filter(Boolean);
   return {
     take_continuous: t.continuous === true ? "yes" : t.continuous === false ? "no" : "",
     take_breaks: codes.join(";"),
-    max_frame_gap_ms: typeof t.maxFrameGapMs === "number" && Number.isFinite(t.maxFrameGapMs) ? t.maxFrameGapMs : "",
+    max_frame_gap_ms: n(t.maxFrameGapMs), file_missing_ms: n(t.fileMissingMs),
   };
 }
 

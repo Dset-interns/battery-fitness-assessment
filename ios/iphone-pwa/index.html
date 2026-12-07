@@ -496,7 +496,7 @@ body.cam .rotate{display:none!important}
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
-    import { newTake, checkContinuity, takeSummary } from "./src/integrity/continuity.js";
+    import { newTake, checkContinuity, takeSummary, firstReportedBreak } from "./src/integrity/continuity.js";
     import { signDeclaration } from "./src/integrity/signer.js";
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
@@ -671,6 +671,11 @@ body.cam .rotate{display:none!important}
       }
       nav("saved", {}, true);
       if (shortClip) toast(t(`Short clip: under ${minSeconds(testKey)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(testKey)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
+    }
+    // The recording was broken (src/integrity/continuity.js). The result is not changed: the assessor is told once, on the saved screen, and decides whether to
+    // record again (ruling C23). Only for a break the phone itself reported; nothing is said when the result could not be saved (showCounted says that).
+    function tellTakeBreak(takeBreak) {
+      if (takeBreak) toast(t(`Recording interrupted: ${renderReason(takeBreak, "en")}. The result is unchanged; check it, or record again.`, `रिकॉर्डिंग बीच में रुकी: ${renderReason(takeBreak, "hi")}। नतीजा बदला नहीं गया; इसे जाँचें या फिर रिकॉर्ड करें।`));
     }
 
 
@@ -5177,10 +5182,29 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         } catch (e) { logEvent("warn", "TAKE_WATCH_FAILED", { message: errText(e) }); }
       }
       function unwatchTake() { if (takeWatch) { takeWatch.abort(); takeWatch = null; } }
-      // The recording has stopped: the evidence is closed at this moment and judged. The file's own duration is not read yet, so that part does not run.
+      // The recording has stopped: the evidence is closed at this moment. It is judged later (judgeTake), once the stored file can say how long it is.
       function closeTake() {
         const tk = take; take = null; unwatchTake();
-        try { return tk ? checkContinuity(tk.end(performance.now())) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+        try { return tk ? tk.end(performance.now()) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+      }
+      function judgeTake(evidence, fileDurationMs) {
+        try { return evidence ? checkContinuity({ ...evidence, fileDurationMs }) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+      }
+      // The duration the stored file itself reports, in ms, or null when it gives none in time (a WebM from the recorder has none; then that part of the
+      // check does not run). Never rejects and never waits longer than the limit: reading it must not hold up the result.
+      function blobDurationMs(blob, limitMs = 1500) {
+        return new Promise(resolve => {
+          let url = "", done = false;
+          const finish = ms => { if (done) return; done = true; clearTimeout(timer); if (url) URL.revokeObjectURL(url); resolve(ms); };
+          const timer = setTimeout(() => finish(null), limitMs);
+          try {
+            const v = document.createElement("video");
+            v.preload = "metadata"; v.muted = true;
+            v.onloadedmetadata = () => finish(Number.isFinite(v.duration) && v.duration > 0 ? v.duration * 1000 : null);
+            v.onerror = () => finish(null);
+            url = URL.createObjectURL(blob); v.src = url;
+          } catch (e) { logOnce("warn", "TAKE_DURATION_UNREADABLE", { message: errText(e) }); finish(null); }
+        });
       }
       // Stops the recorder; resolves with the whole video (the last piece arrives after stop() is called), or null when nothing was recorded.
       function stopRecorder() {
@@ -5214,7 +5238,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (finishedOnce) return;
         finishedOnce = true;
         isRecording = false;
-        const takeCheck = closeTake();      // here, before the scoring below takes its time
+        const takeEvidence = closeTake();      // here, before the scoring below takes its time
         const calibUsed = isSprint ? { trackLines: (state.trackLines || {})[test.key] } : currentCalib();
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
@@ -5232,9 +5256,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (attemptOut) {
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
-          if (takeCheck) attemptOut.meta.take = takeSummary(takeCheck);
         }
-        if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs });
         // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
         let videoMeta;
         try {
@@ -5242,6 +5264,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           await Promise.all(pendingSaves);
           videoMeta = await finalizeRecord(VDB, recKey, { blob: /** @type {Blob} */ (blob), durationSec: captureElapsed, decl: curDecl }, recMeta);
         } catch (e) { saveFailed(e); return; }
+        // Was it one continuous take? Judged now that the stored file can say how long it is. Kept with the attempt and logged; the result is not changed.
+        const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);
+        if (takeCheck && attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), take: takeSummary(takeCheck) };
+        if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs, fileMissingMs: takeCheck.stats.missingMs });
         // The signed declaration (Concept Note 6.3, ruling C43): the SHA-256 of the stored video and the location sidecar's hash (or the reason there is no fix) are
         // inside the document the Keystore signs. If it cannot be signed the attempt is still counted on the phone, but it is marked UNSIGNED with the reason and
         // is never sent to the server as if it were signed (src/integrity/signer.js).
@@ -5267,6 +5293,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const best = bestAttempt(test.key, newHistory);
         const notSaved = await countAttempt(recKey, key, { ...(best || attemptOut), attemptsHistory: newHistory });
         showCounted(notSaved, shortClip, test.key);
+        if (!notSaved) tellTakeBreak(firstReportedBreak(takeCheck));
       }
 
       document.getElementById("btnCancelCam").onclick = () => {

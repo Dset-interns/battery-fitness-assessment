@@ -187,6 +187,15 @@ def("SITUP_NEVER_FLAT", "reject", "Rule 2c: never lay flat on the back (lowest t
 def("SITUP_NO_CYCLE", "reject", "No sit-up curl cycle (torso {range:0}° range): complete a full flat ({maxFlat}° or less) → curl up to the knees ({minTop}° or more) → flat cycle.", "सिट-अप गति नहीं मिली (धड़ की गति {range:0}°): पूरा चक्र करें: सीधा लेटना ({maxFlat}° या कम) → घुटनों तक उठना ({minTop}° या अधिक) → फिर सीधा लेटना।"); // NEW-HI
 def("SITUP_ALL_FOULED", "reject", "0/{reps} valid reps: every rep broke a rule (see the rep list).", "0/{reps} मान्य सिट-अप: हर सिट-अप में नियम टूटा (रेप सूची देखें)।", { foul: true }); // NEW-HI
 
+// ---- What broke a recording (src/integrity/continuity.js). Phrases: the page puts one inside its "recording was interrupted" message; they never change a result ----
+def("TAKE_APP_IN_BACKGROUND", "part", "the app was in the background at {atSec:1} s for {forSec:1} s", "{atSec:1} सेकंड पर ऐप {forSec:1} सेकंड के लिए पीछे चला गया"); // NEW-HI
+def("TAKE_CAMERA_INTERRUPTED", "part", "the camera was interrupted at {atSec:1} s for {forSec:1} s", "{atSec:1} सेकंड पर कैमरा {forSec:1} सेकंड के लिए रुका"); // NEW-HI
+def("TAKE_RECORDER_PAUSED", "part", "the recorder paused at {atSec:1} s for {forSec:1} s", "{atSec:1} सेकंड पर रिकॉर्डर {forSec:1} सेकंड के लिए रुका"); // NEW-HI
+def("TAKE_CAMERA_LOST", "part", "the camera stopped at {atSec:1} s", "{atSec:1} सेकंड पर कैमरा बंद हो गया"); // NEW-HI
+def("TAKE_RECORDER_FAILED", "part", "the recorder failed at {atSec:1} s", "{atSec:1} सेकंड पर रिकॉर्डर विफल हो गया"); // NEW-HI
+def("TAKE_FRAMES_STOPPED", "part", "no frame was analysed for {forSec:1} s from {atSec:1} s", "{atSec:1} सेकंड से {forSec:1} सेकंड तक कोई फ़्रेम नहीं जाँचा गया"); // NEW-HI
+def("TAKE_FILE_SHORTER", "part", "the saved video is {missingSec:1} s shorter than the {recordedSec:1} s recorded", "सहेजा गया वीडियो रिकॉर्ड किए गए {recordedSec:1} सेकंड से {missingSec:1} सेकंड छोटा है"); // NEW-HI
+
 /** The catalogue, read-only. @type {Readonly<Record<string, Readonly<Entry>>>} */
 export const CATALOGUE = Object.freeze(C);
 

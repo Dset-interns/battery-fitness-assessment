@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit, renderReasons, englishLabel, isFoulCode, rejectKindOf, reason, foulCode, finishWhyCode, withReasons } from "@src/core/reasons.js";
 import { FINISH_REASONS } from "@src/measure/sprintFinish.js";
+import { checkContinuity, FINDING_CODES } from "@src/integrity/continuity.js";
 
 const KINDS = ["reject", "reason", "method", "audit", "part"];
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -88,5 +89,35 @@ describe("the renderers", () => {
     expect(more.reasons.map(r => r.code)).toEqual(["LAPS_UNEVEN", "TRAVEL_DISAGREE"]);
     expect(base.reasons).toHaveLength(1);
     expect(withReasons(/** @type {{reasons?: import("@src/core/reasons.js").Reason[]}} */ ({}), reason("LAPS_UNEVEN")).reasons).toHaveLength(1);
+  });
+});
+
+describe("what broke a recording (src/integrity/continuity.js)", () => {
+  it("every finding code has its phrase, in both languages", () => {
+    for (const code of FINDING_CODES) {
+      expect(CATALOGUE[code], code).toBeDefined();
+      expect(CATALOGUE[code].kind, code).toBe("part");      // a phrase inside the page's message; never a reason, so it cannot change a result's band
+    }
+  });
+  it("the phrase is made from the numbers the check gives, with nothing left unfilled", () => {
+    const T0 = 1000, every33 = Array.from({ length: 600 }, (_, i) => T0 + 33 * (i + 1));
+    const c = checkContinuity({
+      startedMs: T0, stoppedMs: T0 + 20_000, fileDurationMs: 15_000, frameTimesMs: every33.filter(t => t < T0 + 5000 || t > T0 + 7500),
+      events: [{ type: "hidden", tMs: T0 + 5000 }, { type: "visible", tMs: T0 + 7500 }, { type: "track_muted", tMs: T0 + 9000 }, { type: "track_unmuted", tMs: T0 + 9400 },
+        { type: "recorder_paused", tMs: T0 + 11_000 }, { type: "recorder_resumed", tMs: T0 + 11_200 }, { type: "track_ended", tMs: T0 + 15_000 }, { type: "recorder_error", tMs: T0 + 16_000 }],
+    });
+    expect(new Set(c.findings.map(f => f.code))).toEqual(new Set(FINDING_CODES));
+    for (const f of c.findings) for (const lang of /** @type {const} */ (["en", "hi"])) {
+      const text = renderReason(f, lang);
+      expect(text, `${f.code} ${lang}`).not.toMatch(/[{}–]|undefined|NaN/);      // every placeholder filled; "–" is what a missing number reads as
+      expect(text.length, f.code).toBeGreaterThan(10);
+    }
+    expect(renderReason(c.findings[0], "en")).toBe("the app was in the background at 5.0 s for 2.5 s");
+    expect(renderReason(c.findings.find(f => f.code === "TAKE_CAMERA_LOST"), "en")).toBe("the camera stopped at 15.0 s");
+    expect(renderReason(c.findings.find(f => f.code === "TAKE_FILE_SHORTER"), "en")).toBe("the saved video is 5.0 s shorter than the 20.0 s recorded");
+    expect(renderReason(c.findings[0], "hi")).toMatch(/5\.0 सेकंड पर ऐप 2\.5 सेकंड/);
+  });
+  it("a phrase starts in lower case and has no full stop: the page puts it inside a sentence", () => {
+    for (const code of FINDING_CODES) { expect(CATALOGUE[code].en, code).toMatch(/^[a-z]/); expect(CATALOGUE[code].en, code).not.toMatch(/\.$/); expect(CATALOGUE[code].hi, code).not.toMatch(/।$/); }
   });
 });

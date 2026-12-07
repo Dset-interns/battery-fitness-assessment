@@ -14,7 +14,8 @@
 //
 // The page gathers the evidence with newTake() while it records and keeps takeSummary() with the attempt (meta.take); the pilot CSV
 // shows it. The result and its confidence are NOT changed: what a broken take should do (cap at amber, or ask for a retake) is a
-// decision for the owner. The codes below are therefore not in the catalogue (src/core/reasons.js) and no screen shows them yet.
+// decision for the owner. The assessor is told once, in a short message after the attempt is saved, and only about a break the phone
+// itself reported (firstReportedBreak); the words are in the catalogue (src/core/reasons.js).
 //
 // Pure: no DOM, no clock.
 
@@ -179,10 +180,29 @@ export function newTake(startedMs) {
  * What is kept with the attempt: the verdict, what broke the take, and the longest gap between frames (the number the frame limit is
  * tuned from). Small on purpose: it is stored with every attempt on the phone.
  * @param {Continuity} c
- * @returns {{continuous: boolean|null, findings: Finding[], maxFrameGapMs: number|null}}
+ * fileMissingMs is the recording time minus the duration the stored file reports (the number the duration allowance is tuned from), or
+ * null when the file gave no duration.
+ * @returns {{continuous: boolean|null, findings: Finding[], maxFrameGapMs: number|null, fileMissingMs: number|null}}
  */
 export function takeSummary(c) {
-  return { continuous: c.continuous, findings: c.findings.map(f => ({ code: f.code, params: { ...f.params } })), maxFrameGapMs: c.stats.maxFrameGapMs };
+  return { continuous: c.continuous, findings: c.findings.map(f => ({ code: f.code, params: { ...f.params } })), maxFrameGapMs: c.stats.maxFrameGapMs, fileMissingMs: c.stats.missingMs };
+}
+
+/**
+ * The findings that rest on something the phone itself reported (the page left the foreground, the camera or the recorder stopped), as
+ * opposed to the two that rest on an own-design limit (TAKE_FRAMES_STOPPED, TAKE_FILE_SHORTER). Only these are told to the assessor:
+ * a limit that has not been measured on phones must not put a false alarm on the screen.
+ */
+export const REPORTED_CODES = /** @type {ReadonlyArray<string>} */ (Object.freeze([...Object.values(BREAK_PAIRS).map(p => p.code), ...Object.values(BREAK_FINAL)]));
+
+/**
+ * The first finding, in time order, that the phone itself reported, or null.
+ * @param {{findings?: ReadonlyArray<Finding>}|null|undefined} summary  a Continuity or a takeSummary
+ * @returns {Finding|null}
+ */
+export function firstReportedBreak(summary) {
+  const list = summary && Array.isArray(summary.findings) ? summary.findings : [];
+  return list.find(f => f && REPORTED_CODES.includes(f.code)) || null;
 }
 
 /** Every code a finding can carry: the catalogue entries to add (English and Hindi) when a screen starts to show them. */

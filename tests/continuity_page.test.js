@@ -11,7 +11,7 @@ const fn = name => { const start = page.indexOf(`function ${name}(`); expect(sta
 
 describe("continuity of the take on the capture screen", () => {
   it("imports the module, and the service worker ships it", () => {
-    expect(page).toMatch(/import \{ newTake, checkContinuity, takeSummary \} from "\.\/src\/integrity\/continuity\.js";/);
+    expect(page).toMatch(/import \{ newTake, checkContinuity, takeSummary, firstReportedBreak \} from "\.\/src\/integrity\/continuity\.js";/);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/sw.js"), "utf8")).toContain('"src/integrity/continuity.js"');
   });
   it("starts the evidence with the recording, on the clock the recording length is measured on", () => {
@@ -40,30 +40,61 @@ describe("continuity of the take on the capture screen", () => {
     expect(w).toMatch(/unwatchTake\(\);\s*try \{\s*takeWatch = new AbortController\(\);\s*const o = \{ signal: takeWatch\.signal \}/);
     expect(fn("unwatchTake")).toMatch(/if \(takeWatch\) \{ takeWatch\.abort\(\); takeWatch = null; \}/);
   });
-  it("closes and judges the evidence the moment the recording stops, before the scoring takes its time", () => {
+  it("closes the evidence the moment the recording stops, before the scoring takes its time", () => {
     const f = page.slice(page.indexOf("async function finishRecording()"));
-    const closed = f.indexOf("const takeCheck = closeTake();"), scored = f.indexOf("computeAttemptResult(");
+    const closed = f.indexOf("const takeEvidence = closeTake();"), scored = f.indexOf("computeAttemptResult(");
     expect(closed).toBeGreaterThan(0);
     expect(closed).toBeLessThan(scored);
     expect(f.slice(0, closed)).toMatch(/isRecording = false;\s*$/);      // nothing between the recording ending and the evidence closing
-    expect(fn("closeTake")).toMatch(/const tk = take; take = null; unwatchTake\(\);\s*try \{ return tk \? checkContinuity\(tk\.end\(performance\.now\(\)\)\) : null; \}/);
+    expect(fn("closeTake")).toMatch(/const tk = take; take = null; unwatchTake\(\);\s*try \{ return tk \? tk\.end\(performance\.now\(\)\) : null; \}/);
+  });
+  it("judges it once the video is stored, with the duration the stored file reports, and before the declaration is signed", () => {
+    const f = page.slice(page.indexOf("async function finishRecording()"));
+    const stored = f.indexOf("videoMeta = await finalizeRecord("), judged = f.indexOf("const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);"), signed = f.indexOf("await signDeclaration(");
+    expect(stored).toBeGreaterThan(0);
+    expect(judged).toBeGreaterThan(stored);
+    expect(signed).toBeGreaterThan(judged);
+    expect(fn("judgeTake")).toMatch(/try \{ return evidence \? checkContinuity\(\{ \.\.\.evidence, fileDurationMs \}\) : null; \}/);
+  });
+  it("reads the file's duration without ever holding up or failing the result: a time limit, null when there is none, the object URL released", () => {
+    const d = fn("blobDurationMs");
+    expect(d).toMatch(/function blobDurationMs\(blob, limitMs = 1500\)/);
+    expect(d).toMatch(/const timer = setTimeout\(\(\) => finish\(null\), limitMs\);/);
+    expect(d).toMatch(/v\.onloadedmetadata = \(\) => finish\(Number\.isFinite\(v\.duration\) && v\.duration > 0 \? v\.duration \* 1000 : null\);/);      // a WebM from the recorder reports Infinity
+    expect(d).toMatch(/v\.onerror = \(\) => finish\(null\);/);
+    expect(d).toMatch(/if \(done\) return; done = true; clearTimeout\(timer\); if \(url\) URL\.revokeObjectURL\(url\); resolve\(ms\);/);
+    expect(d).toMatch(/catch \(e\) \{ logOnce\("warn", "TAKE_DURATION_UNREADABLE", \{ message: errText\(e\) \}\); finish\(null\); \}/);
+    expect(d).not.toMatch(/reject/);
+    expect(page).toMatch(/media-src 'self' blob:/);      // the page's own policy lets it open a stored video
   });
   it("can never cost an attempt: a failure while watching or judging is logged and the recording goes on without a verdict", () => {
     expect(fn("watchTake")).toMatch(/\} catch \(e\) \{ logEvent\("warn", "TAKE_WATCH_FAILED", \{ message: errText\(e\) \}\); \}/);
     expect(fn("closeTake")).toMatch(/catch \(e\) \{ logEvent\("warn", "TAKE_CHECK_FAILED", \{ message: errText\(e\) \}\); return null; \}/);
-    expect(page).toMatch(/if \(takeCheck\) attemptOut\.meta\.take = takeSummary\(takeCheck\);/);      // no verdict, nothing stored: never a made-up one
+    expect(fn("judgeTake")).toMatch(/catch \(e\) \{ logEvent\("warn", "TAKE_CHECK_FAILED", \{ message: errText\(e\) \}\); return null; \}/);
+    expect(page).toMatch(/if \(takeCheck && attemptOut\) attemptOut\.meta = \{ \.\.\.\(attemptOut\.meta \|\| \{\}\), take: takeSummary\(takeCheck\) \};/);      // no verdict, nothing stored: never a made-up one
   });
   it("keeps the verdict with the attempt and logs a broken take, without personal data", () => {
-    expect(page).toMatch(/if \(takeCheck\) attemptOut\.meta\.take = takeSummary\(takeCheck\);/);
-    expect(page).toMatch(/if \(takeCheck && takeCheck\.continuous === false\) logEvent\("warn", "TAKE_NOT_CONTINUOUS", \{ testKey: test\.key, codes: takeCheck\.findings\.map\(f => f\.code\), maxFrameGapMs: takeCheck\.stats\.maxFrameGapMs \}\);/);
+    expect(page).toMatch(/if \(takeCheck && takeCheck\.continuous === false\) logEvent\("warn", "TAKE_NOT_CONTINUOUS", \{ testKey: test\.key, codes: takeCheck\.findings\.map\(f => f\.code\), maxFrameGapMs: takeCheck\.stats\.maxFrameGapMs, fileMissingMs: takeCheck\.stats\.missingMs \}\);/);
   });
-  it("does not change the result: the verdict is used for nothing but the stored summary and the log", () => {
+  it("does not change the result: the verdict is used for nothing but the stored summary, the log and the message", () => {
     const uses = [...page.matchAll(/takeCheck\b[^\n]*/g)].map(m => m[0]);
-    expect(uses).toHaveLength(3);      // made, stored, logged
+    expect(uses).toHaveLength(4);      // made, stored, logged, told
     for (const line of [...page.matchAll(/[^\n]*\btakeCheck\b[^\n]*/g)].map(m => m[0])) expect(line, line.trim().slice(0, 80)).not.toMatch(/confidence|\.valid|reasons|withReasons|rejected\(|rsn\(/);
   });
   it("a cancelled recording, and one the phone could not even note, leave no listener and no evidence behind", () => {
     expect(page).toMatch(/isRecording = false; finishedOnce = true;\s*unwatchTake\(\); take = null;\s*discardRecording\(\);/);
     expect(page).toMatch(/finishedOnce = true; isRecording = false; unwatchTake\(\); take = null;\s*const rec = recorder; recorder = null;/);
+  });
+  it("tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages", () => {
+    const f = page.slice(page.indexOf("async function finishRecording()"));
+    expect(f).toMatch(/showCounted\(notSaved, shortClip, test\.key\);\s*if \(!notSaved\) tellTakeBreak\(firstReportedBreak\(takeCheck\)\);/);      // after the saved screen is up, and not when the result could not be saved
+    const start = page.indexOf("function tellTakeBreak("), tell = page.slice(start, page.indexOf("\n    }\n", start));
+    expect(start).toBeGreaterThan(0);
+    expect(tell).toMatch(/if \(takeBreak\) toast\(t\(`Recording interrupted: \$\{renderReason\(takeBreak, "en"\)\}\. The result is unchanged; check it, or record again\.`, `रिकॉर्डिंग बीच में रुकी: \$\{renderReason\(takeBreak, "hi"\)\}। नतीजा बदला नहीं गया; इसे जाँचें या फिर रिकॉर्ड करें।`\)\);/);
+    expect(tell).not.toMatch(/nav\(|state\.results|confidence/);      // a message only
+  });
+  it("leaves the reviewed way the saved screen is chosen as it was (tests/state_save.test.js, M-R5-1)", () => {
+    expect(page).toMatch(/function showCounted\(notSaved, shortClip, testKey\) \{/);
+    expect(page).toContain("showCounted(notSaved, shortClip, test.key);");
   });
 });

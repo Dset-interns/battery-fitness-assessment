@@ -268,11 +268,11 @@ describe("gathering the evidence while recording (newTake)", () => {
 });
 
 describe("what is kept with the attempt (takeSummary)", () => {
-  it("is the verdict, the findings and the longest frame gap, and nothing else", () => {
+  it("is the verdict, the findings, the longest frame gap and how much shorter the file is, and nothing else", () => {
     const c = K.checkContinuity(clean({ events: [{ type: "hidden", tMs: T0 + 5000 }, { type: "visible", tMs: T0 + 7500 }] }));
     const s = K.takeSummary(c);
-    expect(s).toEqual({ continuous: false, findings: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }], maxFrameGapMs: c.stats.maxFrameGapMs });
-    expect(Object.keys(s).sort()).toEqual(["continuous", "findings", "maxFrameGapMs"]);
+    expect(s).toEqual({ continuous: false, findings: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }], maxFrameGapMs: c.stats.maxFrameGapMs, fileMissingMs: 100 });
+    expect(Object.keys(s).sort()).toEqual(["continuous", "fileMissingMs", "findings", "maxFrameGapMs"]);
   });
   it("is a copy: changing it does not change the check it came from", () => {
     const c = K.checkContinuity(clean({ events: [{ type: "track_ended", tMs: T0 + 3000 }] })), s = K.takeSummary(c);
@@ -281,7 +281,29 @@ describe("what is kept with the attempt (takeSummary)", () => {
   });
   it("keeps 'not checked' as null, and survives being stored as JSON", () => {
     const s = K.takeSummary(K.checkContinuity({ startedMs: T0, stoppedMs: T0 + 1000 }));
-    expect(s).toEqual({ continuous: null, findings: [], maxFrameGapMs: null });
+    expect(s).toEqual({ continuous: null, findings: [], maxFrameGapMs: null, fileMissingMs: null });
+    expect(K.takeSummary(K.checkContinuity(clean({ fileDurationMs: Infinity }))).fileMissingMs).toBeNull();      // a file that gave no duration: nothing to compare
     expect(JSON.parse(JSON.stringify(K.takeSummary(K.checkContinuity(clean()))))).toEqual(K.takeSummary(K.checkContinuity(clean())));
+  });
+});
+
+describe("what the assessor is told (firstReportedBreak)", () => {
+  it("only a break the phone itself reported: the two findings that rest on an own-design limit are never shown", () => {
+    expect([...K.REPORTED_CODES].sort()).toEqual(["TAKE_APP_IN_BACKGROUND", "TAKE_CAMERA_INTERRUPTED", "TAKE_CAMERA_LOST", "TAKE_RECORDER_FAILED", "TAKE_RECORDER_PAUSED"]);
+    expect(K.FINDING_CODES.filter(c => !K.REPORTED_CODES.includes(c)).sort()).toEqual(["TAKE_FILE_SHORTER", "TAKE_FRAMES_STOPPED"]);
+    const limitsOnly = K.checkContinuity(clean({ frameTimesMs: frames(20_000).filter(x => x < T0 + 5000 || x > T0 + 9000), fileDurationMs: 12_000 }));
+    expect(limitsOnly.continuous).toBe(false);
+    expect(limitsOnly.findings.map(f => f.code)).toEqual(["TAKE_FRAMES_STOPPED", "TAKE_FILE_SHORTER"]);
+    expect(K.firstReportedBreak(limitsOnly)).toBeNull();
+  });
+  it("the first one in time order, from a check or from the stored summary", () => {
+    const c = K.checkContinuity(clean({ events: [{ type: "track_ended", tMs: T0 + 9000 }, { type: "hidden", tMs: T0 + 2000 }, { type: "visible", tMs: T0 + 3000 }], frameTimesMs: [] }));
+    expect(K.firstReportedBreak(c)).toEqual({ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 2, forSec: 1 } });
+    expect(K.firstReportedBreak(K.takeSummary(c))).toEqual({ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 2, forSec: 1 } });
+  });
+  it("nothing for a continuous take, a take that was not checked, or no check at all", () => {
+    expect(K.firstReportedBreak(K.checkContinuity(clean()))).toBeNull();
+    expect(K.firstReportedBreak(K.checkContinuity({ startedMs: T0, stoppedMs: T0 + 1000 }))).toBeNull();
+    for (const nothing of /** @type {any[]} */ ([null, undefined, {}, { findings: "x" }, { findings: [null, {}] }])) expect(K.firstReportedBreak(nothing)).toBeNull();
   });
 });
