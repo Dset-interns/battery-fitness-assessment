@@ -1,0 +1,63 @@
+// The page wires the attempt rules; it keeps no count of its own. Pinned here because the page cannot be unit-tested as a whole; the
+// behaviour is run in a browser by e2e/tests/attempts.spec.mjs. Names quote the handbook clause or ruling.
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const WEB = path.resolve(import.meta.dirname, "../ios/iphone-pwa");
+const page = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
+
+describe("the page keeps no attempt count of its own (never hard-code a protocol rule outside src/protocol)", () => {
+  it("the test table has no attempts number", () => { expect(page).not.toMatch(/^\s*attempts: \d, unit:/m); });
+  it("nothing reads a count from the test table", () => { expect(page).not.toMatch(/te\.b\.attempts|b\.attempts\b/); });
+});
+
+describe('KHOJ "best of the permitted attempts": the screens follow the permitted number', () => {
+  it("the cell screen takes its counts from the attempts view built on the rules in force", () => {
+    expect(page).toMatch(/SCR\.cell[\s\S]{0,900}attemptsView\(hist, nAtt\)/);
+  });
+  it("the Start capture button is off when no attempt is left, and the old 'extra attempt' label is gone", () => {
+    expect(page).toMatch(/id="btnOpenCamera"[^>]*\$\{view\.canRecord \? "" : "disabled"\}/);
+    expect(page).not.toMatch(/extra attempt/);
+  });
+  it("recording is refused at the camera when no attempt is left (fail closed), before anything is recorded", () => {
+    expect(page).toMatch(/btnRec\.onclick[\s\S]{0,1500}attemptsView\([\s\S]{0,300}canRecord[\s\S]{0,200}return capHint/);
+  });
+  it("a finished recording joins the history only through appendAttempt, and the stored result comes from cellResult", () => {
+    expect(page).toMatch(/appendAttempt\(prevHistory, attemptOut, permittedN\)/);
+    expect(page).toMatch(/cellResult\(test\.key, ap\.history, permittedN\)/);
+    expect(page).not.toMatch(/const newHistory = \[\.\.\.prevHistory, attemptOut\]/);
+  });
+  it("a typed result joins the history through appendAttempt too, and is refused when no attempt is left", () => {
+    expect(page).toMatch(/function saveManual[\s\S]{0,3500}appendAttempt\(/);
+  });
+  it("the Re-take button on the saved screen follows the view, not a number", () => {
+    expect(page).toMatch(/SCR\.saved[\s\S]{0,600}attemptsView\(/);
+  });
+});
+
+describe('ruling C23: "upto the assessor if they want to retake an attempt"', () => {
+  it("each attempt that counts has a retake button, and the reasons offered are the protocol's list", () => {
+    expect(page).toMatch(/data-act="retake"/);
+    expect(page).toMatch(/RETAKE_REASON_CODES\.map/);
+    expect(page).toMatch(/retakeConfirm: /);
+  });
+  it("a retake is saved through markRetake and the result is rewritten from cellResult; a failed save puts the state back", () => {
+    expect(page).toMatch(/markRetake\(/);
+    expect(page).toMatch(/function applyRetake[\s\S]{0,1800}cellResult\([\s\S]{0,600}persist\(\)/);
+  });
+  it("the retake texts are in both languages", () => {
+    expect(page).toMatch(/Retake: not a fair opportunity/);
+    expect(page).toMatch(/दोबारा लें: निष्पक्ष अवसर नहीं मिला/);
+  });
+  it("the audit line naming the replaced attempt is shown on the result sheet and the cell screen", () => {
+    expect(page).toMatch(/replacedLine\(/);
+  });
+});
+
+describe("results made before the limit: recounted loudly at load, never silently", () => {
+  it("the loaded state goes through recountResults, every change is logged and the assessor is told", () => {
+    expect(page).toMatch(/recountResults\(/);
+    expect(page).toMatch(/logEvent\("warn", "ATTEMPTS_RECOUNTED"/);
+  });
+});

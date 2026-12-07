@@ -63,17 +63,26 @@ One constant is used by the band, by the reason that says why the result is ambe
 | Name | File | Value | Why | What to look at / how to change | Status |
 |---|---|---|---|---|---|
 | `HEIGHT_GREEN_SPREAD_CM` | `src/measure/bands.js` | 3.5 cm | Largest spread of the readings in the steadiest window for a green height. Own design, a first guess written into the page before the standards; no handbook, ruling or Concept Note number. Moved here unchanged. | Spread of the height readings against the tape in the pilot. Change the constant. | tune from pilot |
-| `HEIGHT_VALID_SPREAD_CM` | same | 5 cm | A height whose readings spread more than this is not accepted as a result: rejected as a free retake (`HEIGHT_UNSTEADY`). Own design, moved unchanged. | Same. | tune from pilot |
+| `HEIGHT_VALID_SPREAD_CM` | same | 5 cm | A height whose readings spread more than this is not accepted as a result: rejected, not as a rule foul (`HEIGHT_UNSTEADY`); it uses an attempt until the assessor sets it aside as a retake (C23). Own design, moved unchanged. | Same. | tune from pilot |
 | `HEIGHT_GREEN_ROLL_DEG` | same | 10 degrees | Largest median head tilt for a green height. Own design, moved unchanged. | The `headRoll` readings against the tape in the pilot. | tune from pilot |
 | `GREEN_FRAME_MS` | same | 40 ms | Largest analysis time per frame for a green 30 m or 800 m result. Own design, moved unchanged. | `frame_ms` against the error of the same run in the pilot CSV. | tune from pilot |
 | `GREEN_MAX_GAPS` | same | 6 | Most tracking gaps between the start and the finish for a green 30 m result. Own design, moved unchanged. | Same. | tune from pilot |
 | `GREEN_MIN_START_RATIO` | same | 1.5 times the noise | Smallest ratio of the start signal to the noise for a green 30 m or 800 m result. Own design, moved unchanged. | Same. | tune from pilot |
 | `BALL_GREEN_FRAME_MS` | same | 45 ms | Largest analysis time per frame for a green ball throw. Own design, moved unchanged. | Same, on ball clips. | tune from pilot |
-| `SITREACH_MIN_EXCURSION_CM` | same | 5 cm | A forward reach under this is read as "sitting still", not a reach: rejected as a free retake. Own design, moved unchanged. | Reach excursions in the pilot. | tune from pilot |
+| `SITREACH_MIN_EXCURSION_CM` | same | 5 cm | A forward reach under this is read as "sitting still", not a reach: rejected, not as a rule foul; it uses an attempt until the assessor sets it aside as a retake (C23). Own design, moved unchanged. | Reach excursions in the pilot. | tune from pilot |
 | `VJ_CROSS_MAX_CM`, `VJ_CROSS_MIN_CM` | same | +25 cm, -12 cm | The jump reach minus the ankle lift must lie between these for the fingertip and ankle readings to agree (`crossCheckAgrees`); outside, the result is amber with `CROSS_CHECK_DISAGREE`. Own design, moved unchanged. | The two readings on real jump clips. | tune from pilot |
 | `BJ_TRAVEL_MIN_RATIO`, `BJ_TRAVEL_MAX_RATIO` | same | 0.65, 1.05 of the body's travel | The toe-to-heel distance must be within these shares of the distance the body travelled (`travelAgrees`); outside, the result is amber with `TRAVEL_DISAGREE`. Own design, moved unchanged. | Same, on real broad-jump clips. | tune from pilot |
 
 Values moved here from the page without change (job structured-results, round 2).
+
+## Attempts and retakes
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `KHOJ_ATTEMPTS` | `src/protocol/profiles.js` | 3 (Sit and Reach, Vertical Jump, Broad Jump, Medicine Ball), 2 (30 m), 1 (Shuttle, Sit-ups, 800 m), 1 (Height, Weight) | Handbook Tests 3 to 10, one sentence each (docs/reviews/attempts/01-developer.md has the table). Height and Weight: the handbook gives no number, 1 is the app's choice. Medicine Ball: "three attempts" and "a third attempt will be granted in cases of valid reasons" is read as three. | Not ours to tune except Height, Weight and the ball reading, which the owner decides. | fixed (Height, Weight, Ball: owner decision pending) |
+| `RETAKE_REASON_CODES` | `src/protocol/retake.js` | six reasons: interrupted, equipment, recording problem, start signal, reading misread or mistyped, other | Ruling C23 and Tests 6 and 9 give only "not a fair opportunity" and "valid reasons such as faults or interruptions". The six are the app's own grouping so the audit says why. | The reasons the assessors actually pick in the pilot; add or merge in that one file (and the catalogue). | invented, tune from validation |
+| (rule) no cap on retakes per test | `src/measure/attempts.js` | none | The rulings give the assessor the decision (C23). Every retake is in the audit and in the CSV (`attempt_status`). A cap (for example one retake per attempt) is the owner's decision. | Count `retaken` rows per assessor in the pilot CSV. | owner decision pending |
+| `SYNC_MAX_ATTEMPTS` | `src/sync/attemptRows.js` | 12 | The server accepts at most 12 attempts per test (`ResultIn.attempts`, docs/API_Spec.yaml). | Change together with the API. | fixed |
 
 ## Migration of stored results
 

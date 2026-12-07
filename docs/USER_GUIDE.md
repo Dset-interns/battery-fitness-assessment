@@ -24,7 +24,13 @@ browser, and as the Android app.
 5. **Session screen**: **Next up** is always at the top. Tap it, or any test in the list.
 6. **Each test**: read the short instruction, tap **Start capture**, confirm the declaration (the athlete, or the parent or
    guardian, and you), set the lines if the test needs them, and record. The attempt is checked on the phone. If it is rejected, the
-   reason is shown; fix that and record another attempt. The assessor decides whether to allow a retake.
+   reason is shown. A rejected attempt, and an attempt with a rule foul, still uses up one of the permitted attempts. The screen shows
+   how many are used (for example 1/3) and **Start capture** is off when none is left (Sit and Reach, the two jumps and the ball:
+   three; 30 m: two; shuttle, sit-ups and 800 m: one). The score is the best of the permitted attempts; only the first ones count.
+   If the athlete did not get a fair opportunity (someone got in the way, the tape or the stopwatch was wrong, the phone failed, the
+   start signal was not heard), you decide: tap **Retake: not a fair opportunity** on that attempt, choose the reason and confirm. The
+   attempt and its video are kept but it stops counting, and the next attempt replaces it; the report and the audit name the attempt that
+   was replaced.
 7. **Report**: when you have at least one result, **View report** is at the bottom of the session. **Download PDF** opens the
    print screen: choose **Save as PDF**. **All athletes** makes one page each plus a roster page.
 8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**, **Sync now**.
@@ -74,7 +80,8 @@ itself after the finish, or 17 minutes after it starts. One attempt.
 
 The screen says why. The common reasons: the phone moved too much (hold it steadier or rest it on something), no one or more than one person in view, the start or
 finish was not seen (keep the lines in view and record until the athlete is past them), the athlete did not hold the standing reach,
-or a rule was broken. Nothing is ever recorded as zero.
+or a rule was broken. Nothing is ever recorded as zero. A rejected attempt counts as an attempt until you set it aside with **Retake: not a
+fair opportunity** (see step 6).
 
 ## Colours on the report
 

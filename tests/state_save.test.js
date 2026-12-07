@@ -355,7 +355,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     const page = (await import("node:fs")).readFileSync(new URL("../ios/iphone-pwa/index.html", import.meta.url), "utf8");
     const at = page.indexOf("    function saveManual() {");
     const body = page.slice(at, page.indexOf("    // Saved result sheet", at));
-    expect(body).toContain("if (!storeManualEntry(key, entry)) return;");
+    expect(body).toMatch(/if \(!storeManualEntry\(key, cellResult\(te\.key, ap\.history, nAtt\)\)\) return;/);
     expect(body).not.toMatch(/state\.results\[key\]\s*=/);
   });
 
