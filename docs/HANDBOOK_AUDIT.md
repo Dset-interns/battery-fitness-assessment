@@ -25,6 +25,25 @@ Replaces `HANDBOOK_COMPLIANCE.md`. One row for each sentence of KHOJ Tests 1 to 
 
 **The "cannot verify" rule (owner, 7 Dec).** When a rule cannot be checked (landmark hidden, no scale, line not set, too few frames), the result should be capped at AMBER with a reason code, never passed silently. The column "what the code does" says where the code fails this today (a **silent pass**).
 
+
+### Summary (counts of the status cells, at `8979507`)
+
+| Part | Rows | MATCH | PARTLY | MISSING | INTERPRETATION | N/A |
+|---|---|---|---|---|---|---|
+| 1. KHOJ Tests 1 to 10 and parental height | 99 | 8 | 49 (16 are code that reads correct but has **no handbook-derived test**, marked [T-GAP]) | 12 | 7 | 23 |
+| 2. Rulings C01 to C59 | 59 | 9 | 28 (6 with [T-GAP]) | 4 | 3 | 15 |
+| 3. FSR section 13 items (second-hand) | 24 | 2 | 12 | 10 | 0 | 0 |
+
+The rows that are MATCH: V4.10 (vertical jump = jump reach minus standing reach), M6.6 (ball weight on the screen), S7.7 (30 m start at first movement, finish at the torso), H8.6 (shuttle last crossing), U9.9, U9.10, U9.11, U9.16 (sit-up "go", "stop", the 45 s window, a foul voids only that sit-up), and rulings C21, C26, C28, C29, C30, C37, C38, C41, C48.
+
+What stands out:
+
+1. **Most rows are PARTLY because the proof is missing or the rule is checked at an invented number, not because the code ignores the sentence.** The tests of the measurement rules (Height, Sit and Reach, the jumps, the ball, the runs' distances) were written from the code (characterisation) and cannot lift a row. The step-2 jobs write the handbook-derived ones; this audit should be re-run after they merge.
+2. **Twelve handbook sentences are not checked at all** (MISSING): Height wall contact, feet together, arms and palms, raised heels; Sit and Reach shoes, V and heel gap; the broad jump's take-off line; the ball's stance and technique; two athletes in the shuttle and the 800 m; heels within 30 cm and a partner holding the feet in the sit-ups; the 30 m "one runner at a time". Part 5 lists 21 places where a check passes **silently** when its landmark or scale is missing.
+3. **The page does not use the 9 videos + 1 photo upload plan** that the sync module and its tests implement (ruling C42): it queues every attempt's video (Part 2, C42).
+4. **About 130 numbers in the code are not the handbook's** (Part 4). `docs/TUNABLES.md` lists about a third of them.
+5. The attempt rule is the largest single gap against the handbook text: the "extra attempt" button and "best of all attempts" mean that three, two and one attempts are not enforced (job `attempts`).
+
 ---
 
 ## Part 1. KHOJ Tests 1 to 10 and the parental-height section
