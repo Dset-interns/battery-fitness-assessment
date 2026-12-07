@@ -418,3 +418,67 @@ Every constant a measurement or a rule depends on, other than a number the handb
 | Registration age | `index.html:3575`, `backend/app/schemas.py:37` | 5 to 25 | no (a queued job moves it to `src/protocol`) |
 | Parent height range (server) | `backend/app/schemas.py:43,45` | 50 to 250 cm | no |
 | `attempts:` in the test list | `index.html:519,527,534,541,548,555,562,569,576,583` | 1, 1, 3, 3, 3, 3, 2, 1, 1, 1: a second copy of the attempt counts **outside `src/protocol`** (the "Re-take" button uses it, `index.html:3747`) | n/a |
+
+---
+
+## Part 5. Where the code passes silently today (the "cannot verify" rule)
+
+Each is a rule check that cannot be done in some situations and then **passes without a flag**, or a landmark that is quietly replaced by another. The step-2 jobs named in brackets are meant to close some of them; the rest have no job yet.
+
+| # | Where | What happens when the fact is missing | Job |
+|---|---|---|---|
+| 1 | Sit and Reach, two hands (`index.html:2111`, `2494`, `2511`) | A hidden wrist gives an offset of 0, which passes; `handsChecked` is computed and never used, so GREEN is not capped. | sitreach |
+| 2 | Sit and Reach, other knee (`index.html:2048-2050`) | A hidden leg is taken as 180 degrees (straight). | none |
+| 3 | `angleDeg` (`src/core/geometry.js:39`) | Two coincident points return 180 degrees, so a degenerate knee or elbow reads as "straight". | none |
+| 4 | Height, head tilt (`index.html:1714-1716`) | Ears not visible: the roll is set to 1.5 degrees, which is under the green limit. | height |
+| 5 | Height, estimated head-top (`index.html:1694-1706`, `2411`) | A mask that is not accepted is dropped with no reason and the estimate can still be GREEN. | height |
+| 6 | Height, wall contact, heels, bare feet, feet together, arms (K1.3 to K1.6) | Never checked; the result carries no note that they were not. `AUDIT_HEIGHT_OFF_WALL` always prints 0 cm. | height |
+| 7 | Vertical jump, elbow hidden (`index.html:2179`) | Counts as a straight arm. | jumpsball |
+| 8 | Vertical jump, heels (`index.html:2669`) | "Heels down" is read from the ankles; the heels are never looked at. | jumpsball |
+| 9 | Vertical jump, no tilt readings (`index.html:2702`) | "cannot tell, do not block": a phone bump is not detected and nothing is said. | none |
+| 10 | Vertical jump, no shoulder reading (`src/measure/verticalJump.js:34-42`) | Not side-on is not claimed and green is not capped. | none |
+| 11 | Broad jump, heel or toe not visible (`index.html:2260-2265`) | The ankle's x stands in for the heel or the toe. | jumpsball |
+| 12 | Broad jump, tail after landing too short (`index.html:2962`) | The step-back check is skipped. | none |
+| 13 | Broad jump, take-off line (B5.3, B5.7) | There is no line; the athlete's own toe is the reference. | jumpsball |
+| 14 | Medicine ball, facing and heels at the line (M6.3) | Never seen (no pose on the ball test). | jumpsball |
+| 15 | 30 m, course length (S7.2) and a second runner (S7.5) | Not checked, no note. | none (D8, D12) |
+| 16 | 800 m, lap length (E10.2) and a group start (E10.3) | Taken on trust. | shuttle800 (the group start only) |
+| 17 | Sit-ups, wrist or ear hidden (`src/measure/situps.js:87`) | Rule 2a is not checked for that frame. | situps |
+| 18 | Sit-ups, elbow hidden (`src/measure/situps.js:83-86`) | The elbow's height is replaced by the shoulder's and the elbow-to-knee distance is null, so 2b-knees is skipped and 2c reads the shoulder. | situps |
+| 19 | Sit-ups, knee missing (`src/measure/situpCounter.js:145`) | Taken as 90 degrees (not amber). | situps |
+| 20 | Sit-ups, heels within 30 cm and a partner holding the feet (U9.3, U9.6) | Not checked, no note. | situps (the heels) |
+| 21 | Parental height, source (`index.html:5698`) | Not chosen: stored as "self". | none (D10) |
+
+Cases where the code **does** cap at AMBER with a reason, for the record: no scale reference (Height, Sit and Reach, the jumps), legs not in view for Height, no pose at the finish line, the shuttle's hand touch (always), a hand-held phone, a slow phone or low frame rate, a short clip, a camera below 1280x720 at 27 fps.
+
+## Part 6. Where this audit disagrees with the earlier compliance page, the matrix or the code's own comments
+
+| Earlier statement | What the code shows |
+|---|---|
+| Compliance page, Test 4 and Test 5: built (✅) | Vertical jump rejects a jump with no knee bend (V4.6) and measures the broad jump from the athlete's toe with no take-off line (B5.7); both are PARTLY or INTERPRETATION here. |
+| Compliance page, ruling C42: built (✅), "one video per attempt, an optional photo" | The 9 + 1 plan exists in `src/sync/uploadPlan.js` and is tested, but `index.html` does not use it (`index.html:3202-3215` queues every attempt's video). |
+| Compliance page, ruling C23: built (✅) | A retake has no reason and does not name the attempt it replaces; every stored attempt counts as used and the best of all is kept. |
+| Compliance page, Test 3: "hands within 5 cm" | Only when both wrists are visible; otherwise it passes (row 1 above). |
+| `docs/TUNABLES.md`, closing paragraph: the sit-up angles "come from the handbook's wording with margins" | The handbook's numbers in Test 9 are 45 s, 30 cm and 90 degrees; 28, 104, 46, 24, 0.68, 0.85, 0.25 and 0.55 are the team's, and are not in the table (Part 4). |
+| Comment at `index.html:2801`: "SAI Handbook Test IV ... drift over 30 cm is a foul" | The handbook says "without shuffling of feet and approach steps" and gives no distance. |
+| Comment at `index.html:2972`: "Take-off Toe Line to Nearest Landing Heel" | The handbook says "take-off line"; the code measures from the toe. |
+| Matrix `FSR-12.6`: `Known_Issues.md` is missing | The file exists (Part 3, item 6). |
+
+## Part 7. Owner decisions needed
+
+Each states the quoted text, the options and a recommendation. None is decided by this audit.
+
+| ID | Where | The text | Options | Recommendation |
+|---|---|---|---|---|
+| D1 | C24, `src/protocol/active.js` | C24: "Concept note prevails in this case"; SAI's 4 Nov guidance: the revised handbook must be followed. The two differ on the sit-up window, the endurance distance and the ball weight. | (a) KHOJ as now; (b) Concept Note; (c) ask. | Send `docs/ORGANISER_QUESTIONS.md` before Fri 11 Dec; keep KHOJ and the one-line switch. |
+| D2 | C22, C23, H8.8, U9.12, E10.5 | C22: "Allow one attempt only" (shuttle). C23: "upto the assessor if they want to retake an attempt". Test 9: "Only one trial ... unless the tester believes the athlete has not had a fair opportunity". | (a) Count only the permitted number of attempts; a further one only as a retake with a reason from the assessor, naming the replaced attempt (job `attempts`); (b) leave the unlimited "extra attempt". | (a). |
+| D3 | K3.5, K3.16, C31 | "The 0 cm mark should be positioned 23 cm behind the heels"; "No addition or subtraction of 23 cm is required". | (a) Keep computing the tape reading (23 + reach past the heel) and fix 23 in `src/protocol` with the field removed; (b) keep the editable field; (c) read the tape itself later. | (a). |
+| D4 | V4.6 | "jump for maximum vertical height with forceful extension of knees and arm swing" (no dip is required). The code rejects a jump with a hip drop under 4 cm as `VJ_NO_TAKEOFF`. | (a) keep rejecting; (b) AMBER with a reason when the other checks (phone moved, size change) are clean; (c) drop. | (b). |
+| D5 | M6.7 | "Each athlete will be given three attempts ... A third attempt will be granted in cases of valid reasons such as faults or interruptions." | (a) three in all, a retake on valid grounds replaces an attempt; (b) three, plus a fourth on valid grounds. | (a), and put it in the organisers' email with D1. |
+| D6 | U9.14, U9.15 | "b) Bring both elbows forward ... without pushing off the floor with the elbow"; "c) Return ... with elbows flat on the surface". | (a) a push-off is the elbow staying planted at floor level while the torso rises above that rep's own flat baseline, and "elbows not forward" is a separate check (job `situps`); (b) keep the elbow-drop rule. | (a). |
+| D7 | U9.4 | "The angle at the knees should be less than 90 degrees." Owner answer of 30 Nov: flag amber, never cancel. | Keep; or make it a foul. | Keep, and put the answer in the Hindi and English help text so an assessor is not surprised. |
+| D8 | S7.2, H8.2, E10.2 | "30-meter marked track"; "a running course of 10 meters"; "ensures an accurate distance of 800 m". The app cannot check any of these distances. | (a) leave as instruction; (b) the assessor confirms "course measured" with a tick that is stored; unconfirmed means AMBER with a reason. | (b). |
+| D9 | E10.4 | "Upon the starter command "ready" and the clap or sound of the starting signal ...". The handbook gives no start rule for the timing. | (a) first movement (as the 30 m run); (b) the signal (the assessor taps start). | (a), say so in the report card. |
+| D10 | P3, P1 | "indicate whether each value was measured or self-reported". The app stores "self" when none is chosen; the server rejects a value outside 50 to 250 cm and fails the whole request. | (a) require the choice when a height is typed; validate 100 to 250 cm in the app; (b) as now. | (a), and make the server reject only that athlete's field. |
+| D11 | C51 | "Attached Document to be referred" (minimum durations). The document is not here; the Concept Note 6.3.1 values are used. | Obtain the document, or ask in the email. | Obtain it. |
+| D12 | S7.5 | "Only one participant runs at a time." | (a) nothing; (b) AMBER with a reason when a second torso is seen near the line. | (b). |
