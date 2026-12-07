@@ -272,3 +272,149 @@ Same columns and statuses. A ruling with nothing for the code to do (a date, a c
 | C57 | "evaluator should be able to reproduce a signed APK" | `app/BUILD.md`, `app/webapp/build.gradle.kts` | A build recipe and a Gradle build that refuses an unsigned release exist; a debug APK was built for the pilot. No release keystore or `app/release-cert.sha256` was confirmed. Never run on a device by the evaluator's route. | PARTLY | C: `tests/build_files.test.js`. |
 | C58 | ".MD will also work" | `docs/*.md` | The documents are Markdown. | N/A | |
 | C59 | "Yes" (demo narration) | none | No demo and no narration exist. | MISSING | None. |
+
+---
+
+## Part 3. FSR section 13 items (all second-hand)
+
+**The Final Submission Requirements are not on this machine.** The item list and its numbering come from the matrix rows `FSR-12.1` to `FSR-12.22` and `FSR-13.1` (`docs/matrix/requirements.json`), which were written from the FSR (sections 12 and 13) and the owner's package list earlier. I checked what **exists now** in the repository, not what the matrix says. Any wording of the requirement is the matrix's and must be checked against the FSR before the submission. "MATCH" for a document means the file exists in the form named; whether the FSR's length or content rules are met is not known (marked).
+
+| # | Item (second-hand) | What exists now | Status | Evidence |
+|---|---|---|---|---|
+| 1 | HLD, 8 to 15 pages, in `docs/` | `docs/HLD.md`, 1,869 words. The page count is not measured; the page range is the FSR's. | PARTLY | file |
+| 2 | LLD, 10 to 20 pages, in `docs/` | `docs/LLD.md`, 1,922 words. No ER diagram and no state-machine diagrams in the file (matrix FSR-4.2.ER, FSR-4.2.STATES). | PARTLY | file |
+| 3 | Model cards in `docs/` | `docs/MODEL_CARDS.md` (811 words) and a card for each model in `ios/iphone-pwa/models/*.md`. The file name differs from the item (`Model_Cards`). | PARTLY | files |
+| 4 | Validation report in `docs/` | `docs/VALIDATION.md` is a validation **plan** (801 words); there is no report because no real footage has been analysed. | MISSING | none |
+| 5 | User guide in Hindi and English with a diagram per test | `docs/USER_GUIDE.md`, English only (no Devanagari in the file) and no diagrams. | PARTLY | file |
+| 6 | `Known_Issues.md` with KI-001-style entries | `docs/Known_Issues.md` exists with KI-001 onward in that format. (The matrix still says it is missing; the file is there.) | MATCH | file |
+| 7 | `API_Spec.yaml` in `docs/` | `docs/API_Spec.yaml`, generated from the code; `npm run verify` fails if it is stale. | MATCH | `npm run backend:contract` |
+| 8 | `DB_Schema.sql` in `docs/` | `docs/DB_Schema.sql`, kept equal to `backend/schema.sql` by a test. No ER diagram. | PARTLY | file, test |
+| 9 | Demo video, one narrated 8 to 12 minute screen recording | None. | MISSING | none |
+| 10 | Presentation, 12 to 20 slides in the stated order | None. | MISSING | none |
+| 11 | Compliance: data-protection declaration signed by all team members | None; `docs/DATA_PROTECTION.md` is a draft. | MISSING | none |
+| 12 | Compliance: anonymised consent forms | None (`.gitignore` blocks `compliance/consent_raw/` until anonymised). Draft wording only. | MISSING | none |
+| 13 | Compliance: data inventory | A "Data inventory" section in `docs/DATA_PROTECTION.md`; not in a compliance folder. | PARTLY | file |
+| 14 | `BUILD.md` that reproduces the APK | `app/BUILD.md` (and `BUILD.md` at the root). Not run by anyone but its writer. | PARTLY | files |
+| 15 | `DEPENDENCIES.md` listing every library and model with version and licence | None. | MISSING | none |
+| 16 | `/models` folder with each model and its card | `ios/iphone-pwa/models/` (two models, `SHA256SUMS`, two cards, a README); the folder name and place may not be the one the FSR names. | PARTLY | files, `tests/models.test.js` |
+| 17 | Signed release APK `DSeT_BatteryTest_vX.Y.apk` | None built. A debug APK was built for the pilot; no release keystore confirmed. | MISSING | none |
+| 18 | Install README with permissions | None for evaluators (`app/BUILD.md` is for builders). | MISSING | none |
+| 19 | Two test accounts | None: the app has no login (ruling C18), so the item may be moot; the matrix keeps it as Missing. | MISSING | none |
+| 20 | Top-level README of the package | `README.md` (1,399 words) for the repository; not shaped as the package README. | PARTLY | file |
+| 21 | Source with git history | The repository with its history on `dev-hemanth`; the legacy code is still in the tree (matrix FSR-3.1). | PARTLY | repository |
+| 22 | Backend: the server code, Dockerfile and tests | `backend/` with `Dockerfile`, 106 tests (4 Dec), a coverage gate of 90% in `verify`; not run on PostgreSQL behind a load balancer. | PARTLY | `backend/`, `npm run backend:test` |
+| 12.0 | The package `DSeT_Submission.zip` with folders README, app, source, models, docs, demo, presentation, compliance, backend | No package script, no zip. | MISSING | none |
+| 13.1 | The section 13 checklist completed against the submission | This part and `docs/SUBMISSION_PLAN.md`; `docs/REQUIREMENTS_CHECKLIST.md` was written from the FSR but not re-checked against its text. | PARTLY | files |
+
+Other FSR rows that the matrix holds (FSR 2 to 9) are carried into `docs/SUBMISSION_PLAN.md`.
+
+---
+
+## Part 4. Numbers that are not the handbook's: "invented, tune from validation"
+
+Every constant a measurement or a rule depends on, other than a number the handbook or a ruling states. "In TUNABLES" says whether `docs/TUNABLES.md` lists it. **Every row here is invented, tune from validation** unless said otherwise. `docs/TUNABLES.md` uses the status "tune from pilot"; the step-2 brief calls it "tune from validation"; the two should be renamed in one pass after the merges, not now, to avoid conflicts with the jobs that edit that file.
+
+**From the handbook or a ruling (not invented):** the 2 s sit-and-reach hold (`index.html:2333`, Test 3); the 23 cm and 53 cm marks (Test 3, but see K3.5); the 90 degree knee limit (`situpCounter.js:24`, Test 9, used as an amber flag by owner decision); the 45 s sit-up window (`profiles.js:70`); 800 m (`profiles.js:71`); ball 2 kg and 1 kg (`profiles.js:73`); the attempt counts (`profiles.js:35-38`) except Height and Weight, which are the app's choice; the 17 minute stop (`limits.js:26`, C38). The 30 m of the course and the 10 m of the shuttle exist only in the instruction text. The 500 ms pose window (`sprintFinish.js:15`) is an owner decision of 2 Dec, not a handbook number.
+
+### Height (`index.html`, `src/measure/bands.js`)
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Green spread, valid spread, head roll | `bands.js:13,15,17` | 3.5 cm, 5 cm, 10 degrees | yes |
+| Plateau window and percentiles | `index.html:2383-2400` | 55% of the frames, at least 6; 15% to 85% to choose, 20% to 80% to read | named only as "to do" |
+| Posture verified share | `index.html:2410` | 80% of frames | no |
+| Knee, hip, leg-to-torso for "upright" | `index.html:1677` | 155, 152 degrees, 1.2 x torso | no |
+| Head-to-neck, crown offset and leg-to-torso coefficients | `index.html:1684-1691` | 0.62, 0.075, 7.35, 2.42, blend 50/50 | no |
+| Mask acceptance band | `index.html:1699-1700` | 1.08 and 0.88 of the crown offset | no |
+| Hold-still gate | `index.html:1726` | 1.2% of H per frame, 1.5% of W | no |
+| Wall-mark phone move | `index.html:1755-1756` | 6, 6 and 12 degrees | no |
+| Mark seen live | `index.html:1748` | 4 s | no |
+| Head-to-shoulder scale, note and upper blend | `index.html:1811,1817` | 27.5 cm; 65% and 35% | no |
+| Plausible height | `index.html:1863` | 85 to 215 cm | no |
+| Camera sensor factors | `index.html:1734` | 34.61/25.4 and 25.96/25.4 (a 4:3 phone is assumed) | no |
+| Camera distance | `index.html:606,619` | 2.50 m, valid 1.2 to 4.5 m | no |
+| Floor zone checks | `index.html:1912,1924,1933,1978,1984` | 1.28, 0.30, 0.992, 0.28, 0.855, 0.076, 0.735 | no |
+| Height hold | `limits.js:70` | 3 s and 18 frames | yes |
+| Age-table height | `index.html:934-945` | 114 to 170 cm by age and sex (a fall-back scale for other tests) | no |
+| Reference height accepted | `index.html:930` | 90 to 220 cm | no |
+
+### Sit and Reach (`index.html`)
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Visibility to accept a landmark | `index.html:2018,2023,2048` | 0.42, 0.38, 0.5 | no |
+| Seated check | `index.html:2034,2039` | leg slope 34 degrees, 14% of the frame, 8% of the leg | no |
+| Knees: straight, lifted, thigh up | `index.html:2103-2104` | 165 degrees, 0.058, 0.04 of the leg | no |
+| Reaching frame | `index.html:2107,2456,2462` | 0.68 of the leg, trunk 78 degrees, -18 cm; at least 5 frames | no |
+| Excursion for "a reach" | `bands.js:29` | 5 cm | yes |
+| Hold tolerance and gap | `index.html:2333` | 3.5 cm (10th to 90th percentile), 400 ms; the live loop uses 4.5 cm | partly ("sit-and-reach hold rules" is on the to-do list) |
+| Hold knees in scoring | `index.html:2487` | 165, 162 degrees, 15% of frames | no |
+| Two hands | `index.html:2111,2494` | wrists seen at 0.55; 5 cm; at least 3 readings | no |
+| Tibia as a share of height | `index.html:2090` | 24.2%, 46% of the leg | no |
+| Start reach percentiles and caps | `index.html:2450-2452` | 12th and 88th, -35 cm, 45 cm | no |
+| Hold auto-stop | `index.html:5113-5126` | 2.6 s tail, 600 ms sit-back, 4 s after the hold | no |
+
+### Vertical and broad jump (`index.html`, `src/measure/verticalJump.js`, `bands.js`)
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Standing reach hold, drift, recency | `verticalJump.js:11,13,15` | 1000 ms, 3 cm, 6 s | yes |
+| Side-on | `verticalJump.js:21,23` | 0.55, 70% | yes |
+| Arm up and straight | `index.html:2178-2179` | 22% of shoulder-to-ankle, 145 degrees | no |
+| Lift threshold | `index.html:2661` | 3.2 cm or 2.6% of shoulder-to-foot | no |
+| Airborne and rise checks | `index.html:2747,2767,2794-2800` | floor within 6 cm, 0.06 s, 0.75 s, 3.5 cm and 3.8 cm | no |
+| Dip, body size, phone tilt | `index.html:2788,2796,2703` | 4 cm, 10%, 4 degrees | no |
+| Run-up foul | `index.html:2802` | 30 cm (the comment calls it a handbook rule; the handbook gives no number) | no |
+| Reach range | `index.html:2817` | 3.5 to 130 cm | no |
+| Cross-check | `bands.js:32,34` | +25 cm, -12 cm | yes |
+| Broad jump: no jump, walk-up, step back | `index.html:2935,2943,2967` | 25 and 20 cm, 25 cm, 15 cm | no |
+| Broad jump: two feet | `index.html:2957` | 38 cm with 2.2 cm lift, 26 cm, 28 cm, 55 cm/s | no |
+| Broad jump: take-off detection | `index.html:2913` | 35 cm/s, 25% of the peak | no |
+| Leg length share of height | `index.html:2889` | 47.5% (a comment cites Winter 2009; the source is not in `docs/`) | no |
+| Travel agreement | `bands.js:36,38` | 65%, 105% | yes |
+
+### Medicine ball and timed runs
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Ball diameter, thrower's zone, change threshold | `index.html:3281-3283` | 0.22 m, 1.2 m, 28 grey levels | no ("the ball tracker's blob sizes" is on the to-do list) |
+| Blob shape | `index.html:3318` | aspect 0.35 to 2.8, fill 0.35 | no |
+| Distance range, beyond, sparse | `index.html:3365-3366` | 1.2 to 25 m, 1.6 x the marker, under 4 points | no |
+| Frame time limits | `bands.js:20,26` | 40 ms, 45 ms | yes |
+| Gaps, start ratio | `bands.js:22,24` | 6, 1.5 | yes |
+| Camera shake | `motionTiming.js:50` | 0.4% | yes |
+| Noise and start rule | `motionTiming.js:70-83` | 5 x MAD, 0.0004, 2.5 x MAD, 0.00015, shake 8, 3 frames, 0.2 | "to do" |
+| Shuttle turn rule | `motionTiming.js:123,144-149` | 3%, 88%, 70%, 15%, 30% | partly (the 3%) |
+| 800 m departure and laps | `motionTiming.js:195,200` | 8 s, 1.8 x, 20 s | "to do" |
+| Pose window, gap, visibility, disagree | `sprintFinish.js:15-25` | 500 (owner), 650, 650, 0.5, 250, 650 ms | yes |
+| Realistic time | `index.html:2533,2564,2619` | 30 m: 2.5 to 20 s; shuttle: 7 to 30 s; 800 m: 80 to 1020 s | no |
+
+### Sit-ups (`src/measure/situpCounter.js`, `situps.js`, `src/core/cues.js`)
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Flat on the back | `situpCounter.js:26-27` | torso at most 28 degrees, hip at least 104 | **no**: a closing paragraph says they "come from the handbook's wording"; the numbers are not the handbook's |
+| Top of the curl | `situpCounter.js:29-30` | torso at least 46, hip at most 90 | no |
+| Rise start | `situpCounter.js:32` | 32 degrees | no |
+| Curl range | `situpCounter.js:34` | 24 degrees | no |
+| Elbow to knee | `situpCounter.js:36` | 0.68 of the thigh | no |
+| Wrist to ear | `situpCounter.js:38` | 0.85 of the torso | no |
+| Push-off drop | `situpCounter.js:40` | 0.25 of the torso | no |
+| Elbow flat tolerance | `situpCounter.js:42` | 0.55 of the torso | no |
+| Torso floor, reference samples, in-progress frames | `situpCounter.js:44,46,48` | 40 px, 30, 4 | no |
+| Gate | `situps.js:53,67,83,87` | visibility 0.38 and 0.35; standing 0.70 and 1.45 | no |
+| Ready and go lead-in | `cues.js:10-11` | 1.5 s, 3.5 s | yes |
+
+### Phone, video and registration
+
+| Constant | Where | Value | In TUNABLES |
+|---|---|---|---|
+| Scale reference age, camera move, aspect | `calibration.js:10,15,17` | 2 h, 2%, 1% | yes (age, move) |
+| Frame rate for green, tolerance | `confidence.js:32-37` | by test, 1 fps | yes |
+| Video required | `videoQuality.js:13` | 720p, 30 fps (Concept Note 6.3 and 9.1, second-hand) | yes |
+| Block, full rate | `videoQuality.js:15,17` | 27 fps, 29 fps (owner, 2 Dec) | yes |
+| Durations and sizes | `limits.js:12-23,31-44` | Concept Note 6.3.1 (second-hand); the document of ruling C51 not seen | partly |
+| Warning before the stop | `limits.js:45-47` | 10%, at least 5 s | yes |
+| Registration age | `index.html:3575`, `backend/app/schemas.py:37` | 5 to 25 | no (a queued job moves it to `src/protocol`) |
+| Parent height range (server) | `backend/app/schemas.py:43,45` | 50 to 250 cm | no |
+| `attempts:` in the test list | `index.html:519,527,534,541,548,555,562,569,576,583` | 1, 1, 3, 3, 3, 3, 2, 1, 1, 1: a second copy of the attempt counts **outside `src/protocol`** (the "Re-take" button uses it, `index.html:3747`) | n/a |
