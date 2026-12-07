@@ -80,7 +80,7 @@ describe('KHOJ Test 1: "the vertex of the head" - the band of a height', () => {
 });
 
 describe("the new reason codes are in both languages, with their numbers", () => {
-  for (const code of ["HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) {
+  for (const code of ["HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN", "HEIGHT_SCALE_FROM_ATHLETE"]) {
     it(code, () => {
       const e = CATALOGUE[code];
       expect(e).toMatchObject({ kind: "reason" });
@@ -108,4 +108,96 @@ describe("the page: no silent clamp, and the frames carry what the verdict needs
     expect((src.match(/eyesSeen,/g) || []).length).toBeGreaterThanOrEqual(3);
   });
   it("the head roll is null, not 1.5, when the ears are not seen", () => { expect(src).not.toMatch(/: 1\.5;\s*\n\s*\n\s*\/\/ -{10,}\s*\n\s*\/\/ MOTION/); expect(src).toMatch(/const headRoll = .*\n.*\n\s*: null;/); });
+});
+
+describe('round 2, F-1: "Stadiometer (or steel ruler or tape measure placed against a wall)" - a scale typed from the athlete\'s own height is not a reference', () => {
+  it("calibMethod person with a measured head top is AMBER with HEIGHT_SCALE_FROM_ATHLETE, and keeps its number", () => {
+    const r = run(frames({ calibMethod: "person" }));
+    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["HEIGHT_SCALE_FROM_ATHLETE"], 170]);
+    expect(r.method).not.toBeNull();
+    expect(renderReason(r.reasons[0], "en")).toMatch(/own (typed )?height/i);
+  });
+  it("person and an estimated head top: both reasons, scale first", () => {
+    expect(codes(run(frames({ calibMethod: "person", vertexSource: "joint_ratio_regression" })))).toEqual(["HEIGHT_SCALE_FROM_ATHLETE", "HEIGHT_VERTEX_ESTIMATED"]);
+  });
+  it("the references that can be green are tape, wall, sticky150 and a4marker, nothing else", () => {
+    const green = ["tape", "wall", "sticky150", "a4marker", "person", "distance", undefined].filter(m => run(frames({ calibMethod: m })).confidence === "GREEN");
+    expect(green).toEqual(["tape", "wall", "sticky150", "a4marker"]);
+  });
+});
+
+describe("round 2, F-4: the audit and the band follow the attempt's verdict over the steadiest window, not the last frame", () => {
+  /** plateau: the first `win` frames (cm 170, so the first and steadiest window); tail: the rest, cm noisy so it never beats the plateau */
+  const attempt = (/** @type {number} */ n, /** @type {number} */ win, /** @type {(i: number) => boolean} */ plateauMask, /** @type {boolean} */ tailMask) =>
+    Array.from({ length: n }, (_, i) => frames({
+      cm: i < win ? 170 : 170 + (i % 2 ? 3 : -3),
+      vertexSource: (i < win ? plateauMask(i) : tailMask) ? "segmentation_mask" : "joint_ratio_regression",
+    }, 1)[0]);
+  it("plateau of 17 frames: 13 measured (76 %, under 80 %), the last frames measured: estimated, audit says so", () => {
+    const r = run(attempt(30, 17, i => i >= 4, true));
+    expect([r.confidence, codes(r), r.audit[0].params.vertex]).toEqual(["AMBER", ["HEIGHT_VERTEX_ESTIMATED"], "joint_ratio_regression"]);
+  });
+  it("plateau of 20 frames: 16 measured (exactly 80 %), the last frames estimated: measured, green, audit says so", () => {
+    const r = run(attempt(36, 20, i => i >= 4, false));
+    expect([r.confidence, codes(r), r.audit[0].params.vertex]).toEqual(["GREEN", [], "segmentation_mask"]);
+  });
+  it("one frame fewer measured than 80 % of the plateau (15 of 20): estimated", () => {
+    const r = run(attempt(36, 20, i => i >= 5, false));
+    expect([r.confidence, codes(r), r.audit[0].params.vertex]).toEqual(["AMBER", ["HEIGHT_VERTEX_ESTIMATED"], "joint_ratio_regression"]);
+  });
+});
+
+describe("round 2, F-5: the head checks are made on the frames that gave the number (the steadiest window), not on the walk-in and step-out frames", () => {
+  /** 100 frames; the window is the first 55 (cm 170); the other 45 are noisy and never the steadiest window */
+  const clip = (/** @type {(i: number) => Record<string, unknown>} */ f) => Array.from({ length: 100 }, (_, i) => frames({ cm: i < 55 ? 170 : 170 + (i % 2 ? 3 : -3), ...f(i) }, 1)[0]);
+  it("plateau mostly estimated, the frames outside it measured (88 % of all frames measured): not green", () => {
+    const r = run(clip(i => ({ vertexSource: i >= 12 ? "segmentation_mask" : "joint_ratio_regression" })));
+    expect([r.confidence, codes(r)]).toEqual(["AMBER", ["HEIGHT_VERTEX_ESTIMATED"]]);
+  });
+  it("plateau measured, the frames outside it estimated (45 % estimated over all frames): green", () => {
+    const r = run(clip(i => ({ vertexSource: i < 55 ? "segmentation_mask" : "joint_ratio_regression" })));
+    expect([r.confidence, codes(r)]).toEqual(["GREEN", []]);
+  });
+  it("ears and eyes seen only outside the plateau do not count", () => {
+    expect(codes(run(clip(i => ({ headRoll: i < 55 ? null : 2 }))))).toEqual(["HEIGHT_HEAD_ROLL_UNVERIFIED"]);
+    expect(codes(run(clip(i => ({ eyesSeen: i >= 55 }))))).toEqual(["HEIGHT_EYES_NOT_SEEN"]);
+  });
+});
+
+describe("round 2, F-2 through the page: a stored GREEN height from an estimated head top is shown AMBER with its reason; the stored record stays", () => {
+  /** @type {any} */ let S;
+  beforeAll(() => { S = { lang: "en", athletes: [], results: {}, calib: {} }; });
+  const stored = (/** @type {string} */ vertex) => ({ valid: true, value: 170.2, unit: "cm", confidence: "GREEN", method: { code: "METHOD_HEIGHT_TAPE", params: { h: 170.2, distM: 2.5, frames: 30 } }, reasons: [],
+    audit: [{ code: "AUDIT_HEIGHT", params: { h: 170.2, distM: 2.5, bodyPx: 630, cmPerPx: 0.27, vertex, spread: 1.2, build: "b" }, valid: true }] });
+  /** @param {any} rec */
+  const adapt = async rec => {
+    const G = { ...(await moduleGlobals()), state: S, t: tEn, X: (/** @type {string} */ k) => `<${k}>` };
+    const LL = loadLegacy(G);
+    S.results = { "1:height": rec };
+    return LL.adaptResult({ id: 1 }, { id: "height", key: "height", m: "ai" });
+  };
+  it("estimated: band A and the reason in the list; measured: band G", async () => {
+    const rec = stored("joint_ratio_regression"), before = JSON.stringify(rec);
+    const a = await adapt(rec);
+    expect([a.band, a.whys]).toEqual(["A", [renderReason({ code: "HEIGHT_VERTEX_ESTIMATED" }, "en")]]);
+    expect(JSON.stringify(rec)).toBe(before);
+    expect((await adapt(stored("segmentation_mask"))).band).toBe("G");
+  });
+  it("the page uses the stored-result view in adaptResult", () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    expect(src).toMatch(/storedHeightView\(/);
+  });
+});
+
+describe("round 2: wiring checks of the page", () => {
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+  it("the scale reference that can be green does not include person", () => {
+    const line = src.split("\n").find(l => /const isRung12 =/.test(l)) || "";
+    expect(line).not.toContain("person");
+    expect(line).toContain("tape");
+  });
+  it("the mask top is found by the module's maskTopInBand over the search window (the page has no copy of it)", () => {
+    expect(src).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
+    expect(src).not.toMatch(/function maskTopInBand/);
+  });
 });

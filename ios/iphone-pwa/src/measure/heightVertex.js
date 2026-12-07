@@ -12,6 +12,8 @@
 // Pure: numbers in, numbers out. No DOM, clock or global state. Every limit below is "invented, tune from validation"
 // (docs/TUNABLES.md, section "Height: vertex and head checks"); the handbook gives no number for any of them.
 
+import { reason, withReasons } from "../core/reasons.js";
+
 /** Name of the vertex source when the top of the person mask above the head was used. The page, the audit and the band all use this string. */
 export const VERTEX_SOURCE_MASK = "segmentation_mask";
 /** Name of the vertex source when the head top was estimated from body proportions. */
@@ -96,17 +98,65 @@ export function vertexVerdict(frames) {
 }
 
 /**
- * The head checks of an attempt. The roll of a frame is null when the ears were not seen; eyesSeen is false when the nose stood in for
- * the eyes (a frame without the flag is taken as seen, like the posture flag: the page always sets it).
+ * The head checks of an attempt. The roll of a frame is null when the ears were not seen; eyesSeen is true only when the eyes were seen.
+ * A frame that does not carry the flag is not counted as seen (fail closed).
  * @param {ReadonlyArray<{headRoll?: number|null, eyesSeen?: boolean}>} frames
  * @returns {{roll: number|null, rollKnown: boolean, eyesSeen: boolean}} roll: median over the frames that have one, null when none has
  */
 export function headVerdict(frames) {
   const rolls = frames.map(f => f && f.headRoll).filter(fin);
-  const eyes = frames.filter(f => f && f.eyesSeen !== false).length;
+  const eyes = frames.filter(f => f && f.eyesSeen === true).length;
   return {
     roll: rolls.length ? median(rolls) : null,
     rollKnown: frames.length > 0 && rolls.length >= HEAD_LANDMARK_MIN_SHARE * frames.length,
     eyesSeen: frames.length > 0 && eyes >= HEAD_LANDMARK_MIN_SHARE * frames.length,
   };
+}
+
+/**
+ * The row of the picture where the top of the person mask begins, looked for in a column band and a window of rows: the first mask row
+ * (from the top of the window down) with enough mask pixels inside the band. Null when there is no mask or no such row. Moved here from the
+ * page so that it can be tested on a synthetic mask. A window that starts below the real top returns its own first row (the mask runs on
+ * above it); the gap to the estimate then shows as a disagreement.
+ * @param {{w: number, h: number, data: ArrayLike<number>, thr: number}|null|undefined} mask the mask picture; a pixel is the person when it is over `thr`
+ * @param {number} W width of the analysis picture the rows and columns below are in
+ * @param {number} H height of that picture
+ * @param {number} cx centre column of the band, in picture pixels
+ * @param {number} halfBand half width of the band, in picture pixels
+ * @param {number} yStart first (upper) row of the window, in picture pixels
+ * @param {number} yEnd last (lower) row of the window, in picture pixels
+ * @returns {number|null} the row in picture pixels
+ */
+export function maskTopInBand(mask, W, H, cx, halfBand, yStart, yEnd) {
+  if (!mask) return null;
+  const sx = mask.w / W, sy = mask.h / H;
+  const c0 = Math.max(0, Math.floor((cx - halfBand) * sx));
+  const c1 = Math.min(mask.w - 1, Math.ceil((cx + halfBand) * sx));
+  const r0 = Math.max(0, Math.floor(yStart * sy));
+  const r1 = Math.min(mask.h - 1, Math.ceil(yEnd * sy));
+  const minHits = Math.max(2, Math.round((c1 - c0 + 1) * 0.04));
+  for (let r = r0; r <= r1; r++) {
+    const off = r * mask.w;
+    let hits = 0;
+    for (let c = c0; c <= c1; c++) {
+      if (mask.data[off + c] > mask.thr && ++hits >= minHits) break;
+    }
+    if (hits >= minHits) return r / sy;
+  }
+  return null;
+}
+
+/**
+ * How a STORED height result is shown (render time only; the stored record is never changed). A result stored as GREEN before the head top
+ * had to be measured is shown as AMBER with HEIGHT_VERTEX_ESTIMATED when its audit line does not say the head top came from the mask
+ * (an estimate, a name that is not known, or no audit line at all: fail closed). Anything else is returned as it is.
+ * @template {{valid?: boolean, confidence?: string, reasons?: Array<{code: string, params?: Record<string, unknown>}>, audit?: Array<{code: string, params?: Record<string, unknown>}>}} R
+ * @param {R} r a stored height result
+ * @returns {R}
+ */
+export function storedHeightView(r) {
+  if (!r || !r.valid || r.confidence !== "GREEN") return r;
+  const line = (r.audit || []).find(a => a && a.code === "AUDIT_HEIGHT");
+  if (line && line.params && line.params.vertex === VERTEX_SOURCE_MASK) return r;
+  return /** @type {R} */ (withReasons({ ...r, confidence: "AMBER" }, reason("HEIGHT_VERTEX_ESTIMATED")));
 }
