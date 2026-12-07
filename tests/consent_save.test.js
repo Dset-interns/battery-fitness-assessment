@@ -68,7 +68,7 @@ describe("consent-save: the page's own functions with a storage that is full", (
     await load(s);
     const a = L.registerAthlete({ ...FORM });
     expect(a && a.name).toBe("Test Adult");
-    expect([ctx.state.selectedAthleteId, ctx.VW.picked[a.id], ctx.toasts]).toEqual([a.id, true, []]);
+    expect([ctx.state.selectedAthleteId, ctx.VW.picked[a.id], ctx.toasts]).toEqual([a.id, undefined, []]);      // not picked: it has no consent yet
     expect(saved(s).athletes.map((/** @type {any} */ x) => x.name)).toEqual(["Riya", "Test Adult"]);
   });
   it("registerAthlete: the message has Hindi", async () => {
@@ -102,12 +102,6 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(L.recordConsent(a, { ...CONSENT, signer: "Later" }, false)).toBe(false);
     expect(a.consent).toBe(earlier);
   });
-  it("recordConsent: recording is blocked after the failure: the athlete has no consent in memory, so it cannot be picked", async () => {
-    const s = new FakeStorage(); s.failAll = true;
-    await load(s);
-    L.recordConsent(ctx.state.athletes[0], { ...CONSENT }, false);
-    expect(ctx.state.athletes.filter((/** @type {any} */ x) => x.consent)).toEqual([]);      // pick, startsession and the sync list all read a.consent
-  });
   it("recordConsent: a storage that works records the consent and, without parent height, clears the parents' heights; no message", async () => {
     const s = new FakeStorage();
     await load(s);
@@ -123,7 +117,87 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
   });
 
-  // ---- the two handlers use them (a second layer, as for finishRecording)
+  // ---- an athlete with no saved consent cannot be picked, started or sent (round 2: senior MAJOR 1, MINOR 3)
+  // The page's own functions: pickedMap (the setup screen's pick list), eligibleAthletes (the setup count and the ids startsession stores),
+  // pickNeedsConsent (the pick handler), athletesToSync (the sync list), consentBlocks (the gate on the cell, manual and capture screens).
+  const ids = (/** @type {any[]} */ l) => l.map(a => a.id);
+  /** Registers a second athlete the way ACT.saveath does when the assessor is on the setup screen, with a working storage; the consent is not given. */
+  const registerSecondFromSetup = async (/** @type {FakeStorage} */ s) => {
+    await load(s);
+    ctx.state.athletes[0].consent = { ...CONSENT };
+    ctx.VW.picked = null; L.pickedMap();      // the setup screen has been drawn: athlete 1 is picked
+    return L.registerAthlete({ ...FORM });
+  };
+  it("an athlete registered from the setup screen and not yet consented is not picked, not counted, not in the stored session ids", async () => {
+    const a = await registerSecondFromSetup(new FakeStorage());
+    expect(ctx.VW.picked[a.id], "registering does not pick it").toBeFalsy();
+    expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap())), "count and startsession ids").toEqual([1]);
+  });
+  it("the same holds if the pick list was dropped and is built again (the setup screen is redrawn)", async () => {
+    const a = await registerSecondFromSetup(new FakeStorage());
+    ctx.VW.picked = null;
+    expect(L.pickedMap()[a.id]).toBe(false);
+    expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap()))).toEqual([1]);
+  });
+  it("a pick list that says true for an athlete without consent (an old or damaged list) still does not make it eligible", async () => {
+    const a = await registerSecondFromSetup(new FakeStorage());
+    ctx.VW.picked[a.id] = true;
+    expect(ids(L.eligibleAthletes(ctx.state.athletes, ctx.VW.picked))).toEqual([1]);
+  });
+  it("after the consent is saved the athlete is picked and counted again (the consent-return path rebuilds the list)", async () => {
+    const s = new FakeStorage();
+    const a = await registerSecondFromSetup(s);
+    expect(L.recordConsent(a, { ...CONSENT, sigKey: "s:2:consent:y" }, true)).toBe(true);
+    ctx.VW.picked = null;      // what ACT.consentsave does after a saved consent
+    expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap()))).toEqual([1, a.id]);
+  });
+  it("after a consent that could not be saved: it cannot be picked, started, or sent to the server", async () => {
+    const s = new FakeStorage();
+    const a = await registerSecondFromSetup(s);
+    s.failAll = true;
+    expect(L.recordConsent(a, { ...CONSENT }, true)).toBe(false);
+    ctx.VW.picked = null;      // even when the list is rebuilt
+    expect(L.pickNeedsConsent(ctx.state.athletes, a.id), "pick sends it to the consent screen").toBe(true);
+    expect(L.pickNeedsConsent(ctx.state.athletes, 1), "an athlete with a consent is picked normally").toBe(false);
+    expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap())), "startsession ids and the count").toEqual([1]);
+    expect(ids(L.athletesToSync(ctx.state.athletes)), "the sync list").toEqual([1]);
+  });
+  it("consentBlocks: the cell, manual and capture screens refuse an athlete without a consent, and no other screen is affected", async () => {
+    await load(new FakeStorage());
+    const withC = { id: 1, consent: { ...CONSENT } }, without = { id: 2 };
+    for (const route of ["cell", "manual", "capture"]) {
+      expect(L.consentBlocks(route, [withC, without], 2), route).toBe(true);
+      expect(L.consentBlocks(route, [withC, without], 1), route).toBe(false);
+    }
+    for (const route of ["home", "setup", "consent", "register", "session", "reports", "report", "roster", "saved"]) expect(L.consentBlocks(route, [withC, without], 2), route).toBe(false);
+    expect(L.consentBlocks("cell", [without, withC], 99), "an unknown id falls back to the first athlete, as curA() does").toBe(true);
+    expect(L.consentBlocks("cell", [], 1), "no athletes").toBe(false);
+  });
+  it("consentBlocks: the message is in both languages", async () => {
+    await load(new FakeStorage());
+    expect(L.consentBlockedMessage((/** @type {string} */ en) => en)).toMatch(/consent/i);
+    expect(L.consentBlockedMessage((/** @type {string} */ _en, /** @type {string} */ hi) => hi)).toMatch(/[ऀ-ॿ]/);
+  });
+
+  // ---- the signature image of an unsaved consent (round 2: senior MINOR 4)
+  it("discardUnsavedSignature: deletes the stored image by its key and logs nothing when that works", async () => {
+    const deleted = /** @type {string[]} */ ([]);
+    await load(new FakeStorage(), { globals: { VDB: { del: async (/** @type {string} */ k) => { deleted.push(k); } } } });
+    await L.discardUnsavedSignature("s:2:consent:z");
+    expect([deleted, ctx.entries, ctx.toasts]).toEqual([["s:2:consent:z"], [], []]);
+  });
+  it("discardUnsavedSignature: a delete that fails is logged once as CONSENT_SIGNATURE_CLEANUP_FAILED (no personal data), does not throw, and changes no state", async () => {
+    await load(new FakeStorage(), { globals: { VDB: { del: async () => { throw new Error("the media store refused"); } } } });
+    const before = JSON.stringify(ctx.state);
+    await expect(L.discardUnsavedSignature("s:2:consent:z")).resolves.toBeUndefined();
+    const hits = ctx.entries.filter((/** @type {any} */ e) => e.code === "CONSENT_SIGNATURE_CLEANUP_FAILED");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].level).toBe("error");
+    expect(JSON.stringify(ctx.entries)).not.toMatch(/Riya|Test Adult/);
+    expect([JSON.stringify(ctx.state), ctx.navs, ctx.toasts]).toEqual([before, [], []]);
+  });
+
+  // ---- the handlers use them (a second layer, as for finishRecording)
   const page = fs.readFileSync(new URL("../ios/iphone-pwa/index.html", import.meta.url), "utf8");
   const handler = (/** @type {string} */ name, /** @type {string} */ next) => { const at = page.indexOf(`      ${name}: `); return page.slice(at, page.indexOf(`      ${next}: `, at)); };
   it("saveath goes through registerAthlete and leaves the form and the screen alone when it returns null", () => {
@@ -141,7 +215,15 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const ok = h.indexOf("if (!recordConsent("), tick = h.indexOf("Consent recorded");
     expect(ok).toBeGreaterThan(0);
     expect(ok).toBeLessThan(tick);
-    expect(h.slice(ok, tick)).toContain("VDB.del(sigKey)");
+    expect(h.slice(ok, tick)).toContain("await discardUnsavedSignature(sigKey);");
     expect(h.slice(ok, tick)).toContain("return;");
+  });
+  it("startsession, the setup count, pick and the sync list use the functions tested above, and render gates the result screens", () => {
+    expect(handler("startsession", "list")).toContain("eligibleAthletes(state.athletes, pickedMap())");
+    expect(handler("pick", "startsession")).toContain("pickNeedsConsent(state.athletes, id)");
+    expect(handler("syncnow", "dlmedia")).toContain("athletesToSync(state.athletes)");
+    expect(page).toContain("n = eligibleAthletes(state.athletes, P).length");
+    expect(page).toMatch(/function render\(\) \{\s*if \(consentBlocks\(state\.route, state\.athletes, state\.selectedAthleteId\)\)/);
+    expect(handler("saveath", "addath")).not.toMatch(/picked/);
   });
 });

@@ -2,11 +2,13 @@
 // What the assessor sees and what is stored:
 //   - the athlete is not registered: the form stays, the message says so, the stored state has no such athlete; with the storage working again the same form saves;
 //   - the consent is not recorded: no "Consent recorded", the pad is empty again, the athlete in the stored state has no consent, the stored signature image is removed,
-//     and with the storage working again signing again records it.
+//     and with the storage working again signing again records it;
+//   - an athlete registered from the setup screen and not yet consented (backed out, or the consent could not be saved) is not counted on the Start button and
+//     is not in the stored session's athleteIds (senior review round 1, MAJOR 1).
 // The storage failure is made by the test: an init script makes Storage.prototype.setItem throw QuotaExceededError for the state key while window.__failSave is true.
 // Synthetic names only; no camera, no video. Nothing in ios/ is changed.
 import { test, expect } from "../helpers/fixtures.mjs";
-import { openApp, loginAssessor, readState, STATE_KEY } from "../helpers/app.mjs";
+import { openApp, loginAssessor, readState, registerAthlete, signConsent, STATE_KEY } from "../helpers/app.mjs";
 
 test.setTimeout(90_000);
 
@@ -103,5 +105,92 @@ test("a consent that cannot be saved is not recorded: no 'Consent recorded', no 
   await page.locator("#btnConsent").click();
   await expect(page.locator("#sigpad")).toHaveCount(0);
   await expect.poll(async () => (await readState(page))?.athletes.find((/** @type {{name: string}} */ a) => a.name === "Test Adult")?.consent?.signer).toBe("Test Adult");
+  expect(watch.errors).toEqual([]);
+});
+
+const FIRST = { name: "First Adult", age: 22, gender: /** @type {const} */ ("Female"), school: "Synthetic School" };
+const SECOND = { name: "Second Adult", age: 24, gender: /** @type {const} */ ("Male"), school: "Synthetic School" };
+const startButton = (/** @type {import("@playwright/test").Page} */ page) => page.locator('.bb [data-act="startsession"]');
+
+/** Registers and consents the first athlete from home (back on the setup screen), then registers the second from the setup screen; the consent screen is open. */
+async function secondAthleteAtConsent(/** @type {import("@playwright/test").Page} */ page) {
+  await failableStorage(page);
+  await openApp(page);
+  await loginAssessor(page, "Test Assessor");
+  await registerAthlete(page, FIRST, "home");
+  await signConsent(page);
+  await expect(startButton(page)).toContainText("· 1");
+  await expect(page.locator(".toast"), "the 'Consent recorded' message has gone (its timer redraws the screen)").toHaveCount(0);
+  await registerAthlete(page, SECOND, "setup");
+}
+
+test("an athlete registered from the setup screen who backs out of the consent is not counted and not started in the session", async ({ page, watch }) => {
+  await secondAthleteAtConsent(page);
+  await page.locator('[data-act="back"]').click();
+  await expect(page.locator(".lirow", { hasText: "Second Adult" })).toContainText(/Consent needed/);
+  await expect(startButton(page), "only the consented athlete is counted").toContainText("· 1");
+  await expect(startButton(page)).toBeEnabled();
+  await startButton(page).click();
+  await expect(page.locator('[role="progressbar"]')).toBeVisible();
+  const s = await readState(page);
+  const first = s.athletes.find((/** @type {{name: string}} */ a) => a.name === FIRST.name), second = s.athletes.find((/** @type {{name: string}} */ a) => a.name === SECOND.name);
+  expect(second, "the second athlete is registered").toBeTruthy();
+  expect(second.consent, "and has no consent").toBeUndefined();
+  expect(s.session.athleteIds, "the stored session has only the consented athlete").toEqual([first.id]);
+  expect(watch.errors).toEqual([]);
+});
+
+test("an athlete whose consent could not be saved is not counted and not started in the session", async ({ page, watch }) => {
+  await secondAthleteAtConsent(page);
+  await fillConsent(page);
+  await failSave(page, true);
+  await page.locator("#btnConsent").click();
+  await expect(page.locator(".toast")).toContainText(/consent could not be saved on this phone/);
+  await failSave(page, false);
+  await page.locator('[data-act="back"]').click();
+  await expect(page.locator(".lirow", { hasText: "Second Adult" })).toContainText(/Consent needed/);
+  await expect(startButton(page)).toContainText("· 1");
+  await startButton(page).click();
+  await expect(page.locator('[role="progressbar"]')).toBeVisible();
+  const s = await readState(page);
+  const first = s.athletes.find((/** @type {{name: string}} */ a) => a.name === FIRST.name);
+  expect(s.session.athleteIds).toEqual([first.id]);
+  expect(watch.errors).toEqual([]);
+});
+
+test("an athlete registered from the setup screen and then consented is counted and started (the consent-return path picks it)", async ({ page, watch }) => {
+  await secondAthleteAtConsent(page);
+  await signConsent(page);
+  await expect(startButton(page)).toContainText("· 2");
+  await startButton(page).click();
+  await expect(page.locator('[role="progressbar"]')).toBeVisible();
+  const s = await readState(page);
+  expect(s.session.athleteIds, "both athletes").toHaveLength(2);
+  const byName = (/** @type {string} */ n) => s.athletes.find((/** @type {{name: string}} */ a) => a.name === n);
+  expect([byName(FIRST.name).id, byName(SECOND.name).id].sort()).toEqual([...s.session.athleteIds].sort());
+  expect(byName(SECOND.name).consent, "the second athlete has its consent").toBeTruthy();
+  expect(watch.errors).toEqual([]);
+});
+
+test("a screen that records a result refuses an athlete without a consent and goes to the setup screen with a message", async ({ page, watch }) => {
+  await secondAthleteAtConsent(page);
+  await page.locator('[data-act="back"]').click();
+  await expect(startButton(page)).toBeVisible();
+  // the unconsented athlete is selected and the page is reloaded on the cell screen: the saved route is not trusted
+  await page.evaluate(k => {
+    const st = JSON.parse(localStorage.getItem(k) || "null");
+    st.selectedAthleteId = st.athletes.find((/** @type {{consent?: object}} */ a) => !a.consent).id;
+    st.route = "cell"; st.selectedTestKey = st.selectedTestKey || "height";
+    localStorage.setItem(k, JSON.stringify(st));
+  }, STATE_KEY);
+  // the message lasts about two seconds, so it is recorded as it appears instead of being looked for afterwards
+  await page.addInitScript(() => {
+    /** @type {any} */ (window).__toasts = [];
+    new MutationObserver(() => { document.querySelectorAll(".toast").forEach(n => { const w = /** @type {any} */ (window); if (!w.__toasts.includes(n.textContent)) w.__toasts.push(n.textContent); }); }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(startButton(page), "back on the setup screen").toBeVisible();
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__toasts.join(" | ")), { message: "the assessor is told why" }).toMatch(/no saved consent/);
+  expect((await readState(page)).route).toBe("setup");
   expect(watch.errors).toEqual([]);
 });
