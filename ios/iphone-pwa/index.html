@@ -496,6 +496,7 @@ body.cam .rotate{display:none!important}
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
+    import { newTake, checkContinuity, takeSummary } from "./src/integrity/continuity.js";
     import { signDeclaration } from "./src/integrity/signer.js";
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
@@ -3940,6 +3941,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let recorder = null;
       let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
       let positionAsked = null;      // the position request of this recording (only with the person's consent to location): a promise, read when the recording ends
+      let take = null, takeWatch = null;      // the continuity evidence of the recording in progress, and the handle that removes its listeners (src/integrity/continuity.js)
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
@@ -4987,6 +4989,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function onFrame(nowArg, meta) {
         if (token !== captureToken) return;
         const now = performance.now();
+        if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
         if (dt > 0 && dt < 1) fps = 0.9 * fps + 0.1 * (1 / dt);
@@ -5158,6 +5161,27 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return true;
         } catch (e) { logEvent("error", "RECORDER_START_FAILED", { message: errText(e) }); recorder = null; return false; }
       }
+      // Continuity of the take (Concept Note 6.3): while recording, the page going to the background, the camera being interrupted or lost and the
+      // recorder pausing or failing are noted with their time. Nothing is decided here: finishRecording keeps the verdict with the attempt (meta.take)
+      // and logs a broken take. The result and its confidence are not changed. The check must never cost an attempt: if any part of it fails, the
+      // recording and its result go on without a verdict and the log says so.
+      function watchTake() {
+        unwatchTake();
+        try {
+          takeWatch = new AbortController();
+          const o = { signal: takeWatch.signal }, note = type => () => { if (isRecording && take) take.note(type, performance.now()); };
+          document.addEventListener("visibilitychange", () => note(document.hidden ? "hidden" : "visible")(), o);
+          const track = mediaStream && mediaStream.getVideoTracks()[0];
+          if (track) { track.addEventListener("mute", note("track_muted"), o); track.addEventListener("unmute", note("track_unmuted"), o); track.addEventListener("ended", note("track_ended"), o); }
+          if (recorder) { recorder.addEventListener("pause", note("recorder_paused"), o); recorder.addEventListener("resume", note("recorder_resumed"), o); recorder.addEventListener("error", note("recorder_error"), o); }
+        } catch (e) { logEvent("warn", "TAKE_WATCH_FAILED", { message: errText(e) }); }
+      }
+      function unwatchTake() { if (takeWatch) { takeWatch.abort(); takeWatch = null; } }
+      // The recording has stopped: the evidence is closed at this moment and judged. The file's own duration is not read yet, so that part does not run.
+      function closeTake() {
+        const tk = take; take = null; unwatchTake();
+        try { return tk ? checkContinuity(tk.end(performance.now())) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+      }
       // Stops the recorder; resolves with the whole video (the last piece arrives after stop() is called), or null when nothing was recorded.
       function stopRecorder() {
         const rec = recorder; recorder = null;
@@ -5190,6 +5214,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (finishedOnce) return;
         finishedOnce = true;
         isRecording = false;
+        const takeCheck = closeTake();      // here, before the scoring below takes its time
         const calibUsed = isSprint ? { trackLines: (state.trackLines || {})[test.key] } : currentCalib();
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
@@ -5207,7 +5232,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (attemptOut) {
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
+          if (takeCheck) attemptOut.meta.take = takeSummary(takeCheck);
         }
+        if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs });
         // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
         let videoMeta;
         try {
@@ -5246,6 +5273,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const rec = recorder; recorder = null;
         if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (e) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(e) }); } }
         isRecording = false; finishedOnce = true;
+        unwatchTake(); take = null;
         discardRecording();
         stopCamera();
         nav("cell", {}, true);
@@ -5270,17 +5298,19 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
           recStartedAt = performance.now();
+          take = newTake(recStartedAt);
           captureElapsed = 0;
           let validSec = 0;
           recordedFrames.length = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
           recMeta.mime = recMime;
+          watchTake();
           // Location is optional and only with the person's own consent: without it nothing is asked of the phone.
           positionAsked = athlete.consent && athlete.consent.items && athlete.consent.items.location ? readPosition(navigator.geolocation) : null;
           beginRecord(VDB, recKey, recMeta).catch(e => {       // the phone cannot even note the recording: stop at once, nothing is counted
             if (finishedOnce) return;
-            finishedOnce = true; isRecording = false;
+            finishedOnce = true; isRecording = false; unwatchTake(); take = null;
             const rec = recorder; recorder = null; if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (err) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(err) }); } }
             recKey = null; saveFailed(e);
           });

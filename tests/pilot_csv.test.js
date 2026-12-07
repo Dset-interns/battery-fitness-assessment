@@ -72,6 +72,26 @@ describe("the results file", () => {
     const x = resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta: { fps: 30, fpsEffective: 24.5, tier: "mid", poseMs: 41, clipSec: 12.4 } } } })[0];
     expect([x.fps_effective, x.tier, x.pose_ms, x.clip_seconds]).toEqual([24.5, "mid", 41, 12.4]);
   });
+  it("carries whether the recording was one continuous take, what broke it and the longest gap between frames", () => {
+    const one = (/** @type {unknown} */ take) => resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta: { fps: 30, take } } } })[0];
+    const cells = (/** @type {Record<string, unknown>} */ r) => [r.take_continuous, r.take_breaks, r.max_frame_gap_ms];
+    expect(cells(one({ continuous: true, findings: [], maxFrameGapMs: 41 }))).toEqual(["yes", "", 41]);
+    expect(cells(one({ continuous: false, findings: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }, { code: "TAKE_FRAMES_STOPPED", params: { atSec: 5, forSec: 2.6, gaps: 1, maxSec: 1 } }], maxFrameGapMs: 2600 }))).toEqual(["no", "TAKE_APP_IN_BACKGROUND;TAKE_FRAMES_STOPPED", 2600]);
+  });
+  it("leaves the continuity cells empty for an attempt that was not checked: 'not checked' is never written as 'yes'", () => {
+    const one = (/** @type {unknown} */ meta) => resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta } } })[0];
+    for (const meta of [{ fps: 30 }, undefined, { take: null }, { take: "yes" }, { take: { continuous: null, findings: [], maxFrameGapMs: null } }, { take: { continuous: "true", findings: "x", maxFrameGapMs: "41" } }, { take: { findings: [null, {}, { code: 7 }], maxFrameGapMs: NaN } }]) {
+      const r = one(meta);
+      expect([r.take_continuous, r.take_breaks, r.max_frame_gap_ms], JSON.stringify(meta)).toEqual(["", "", ""]);
+    }
+  });
+  it("puts the three continuity columns at the end of the file, so the columns before them keep their places", () => {
+    expect(RESULT_COLUMNS.slice(-3)).toEqual(["take_continuous", "take_breaks", "max_frame_gap_ms"]);
+    expect(RESULT_COLUMNS[RESULT_COLUMNS.length - 4]).toBe("session_date");
+    const text = toCsv(RESULT_COLUMNS, rows), head = text.replace(/^\uFEFF/, "").split("\r\n")[0];
+    expect(head.endsWith(",session_date,take_continuous,take_breaks,max_frame_gap_ms")).toBe(true);
+    expect(parseCsv(text)[0]).toMatchObject({ take_continuous: "", take_breaks: "", max_frame_gap_ms: "" });      // the fixtures above were recorded without the check
+  });
   it("carries what the camera delivered: size and frame rate, empty when not known", () => {
     const x = resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "AMBER", meta: { camW: 1280, camH: 720, camFps: 29.7 } } } })[0];
     expect([x.camera_w, x.camera_h, x.camera_fps]).toEqual([1280, 720, 29.7]);

@@ -4540,15 +4540,24 @@
  },
  {
   "id": "CN-6.3.5",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Detect edited or non-continuous video (screen-recording detection is a bonus)",
-  "secondHand": true,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/integrity/continuity.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/export/pilotCsv.js"
+  ],
+  "tests": [
+   "is continuous: no events, frames all the way, the file as long as the recording",
+   "the app in the background: when it left and for how long",
+   "keeps the verdict with the attempt and logs a broken take, without personal data",
+   "carries whether the recording was one continuous take, what broke it and the longest gap between frames"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The app records live and stamps a frame overlay, but no edited-video or screen-recording detection is built."
+  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. Not built: the result and its confidence are not changed by a broken take and no screen shows it (the owner has not decided what a broken take does; the seven finding codes are not in the reasons catalogue); the duration the stored file reports is not read, so that part of the check does not run; screen-recording detection (the bonus) is not built. The frame-gap limit of 1 s is an own design value, not measured on a phone (docs/TUNABLES.md). Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "CN-6.3.6",
@@ -9374,12 +9383,19 @@
   "text": "Edited or non-continuous video is detected.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5157"
+   "ios/iphone-pwa/src/integrity/continuity.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/export/pilotCsv.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "is continuous: no events, frames all the way, the file as long as the recording",
+   "the app in the background: when it left and for how long",
+   "keeps the verdict with the attempt and logs a broken take, without personal data",
+   "carries whether the recording was one continuous take, what broke it and the longest gap between frames"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): No continuity or edit check exists. The clip is recorded live from the camera by the app, which is the only protection."
+  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. Not built: the result and its confidence are not changed by a broken take and no screen shows it (the owner has not decided what a broken take does; the seven finding codes are not in the reasons catalogue); the duration the stored file reports is not read, so that part of the check does not run; screen-recording detection (the bonus) is not built. The frame-gap limit of 1 s is an own design value, not measured on a phone (docs/TUNABLES.md). Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.19",

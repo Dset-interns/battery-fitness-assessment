@@ -233,3 +233,55 @@ describe("properties", () => {
     }), { numRuns: 300 });
   });
 });
+
+describe("gathering the evidence while recording (newTake)", () => {
+  it("keeps what it is told, with the times it is given, and hands back copies", () => {
+    const take = K.newTake(T0);
+    take.frame(T0 + 30); take.note("hidden", T0 + 500); take.frame(T0 + 60); take.note("visible", T0 + 900);
+    const e = take.end(T0 + 2000);
+    expect(e).toEqual({ startedMs: T0, stoppedMs: T0 + 2000, events: [{ type: "hidden", tMs: T0 + 500 }, { type: "visible", tMs: T0 + 900 }], frameTimesMs: [T0 + 30, T0 + 60], fileDurationMs: null });
+    /** @type {number[]} */ (e.frameTimesMs).push(1); /** @type {K.TakeEvent[]} */ (e.events).length = 0;      // changing what was handed back
+    expect(take.end(T0 + 2000)).toMatchObject({ events: [{ type: "hidden" }, { type: "visible" }], frameTimesMs: [T0 + 30, T0 + 60] });      // does not change what is kept
+  });
+  it("does not keep an event of a type the module does not read, or a time that is not a number", () => {
+    const take = K.newTake(T0), anything = /** @type {any} */ (take);
+    take.note("orientation", T0 + 100); take.note("hidden", NaN); anything.note("hidden", "soon"); anything.note(null, T0 + 5); take.frame(NaN); anything.frame("12"); take.frame(Infinity);
+    expect(take.end(T0 + 1000)).toMatchObject({ events: [], frameTimesMs: [] });
+  });
+  it("the file duration is passed through when it is known", () => { expect(K.newTake(T0).end(T0 + 5000, 4900).fileDurationMs).toBe(4900); });
+  it("what it gathers is what checkContinuity judges: a clean recording, and one that went to the background", () => {
+    const run = (/** @type {boolean} */ leave) => {
+      const take = K.newTake(T0);
+      for (let t = T0 + 33; t < T0 + 10_000; t += 33) {
+        if (leave && t > T0 + 4000 && t < T0 + 6500) continue;      // no frames while the page is hidden
+        take.frame(t);
+      }
+      if (leave) { take.note("hidden", T0 + 4000); take.note("visible", T0 + 6500); }
+      return K.checkContinuity(take.end(T0 + 10_000));
+    };
+    expect(run(false)).toMatchObject({ continuous: true, findings: [], checked: { events: true, frames: true, duration: false } });
+    const broken = run(true);
+    expect(broken.continuous).toBe(false);
+    expect(broken.findings.map(f => f.code)).toEqual(["TAKE_APP_IN_BACKGROUND", "TAKE_FRAMES_STOPPED"]);
+    expect(broken.findings[0].params).toEqual({ atSec: 4, forSec: 2.5 });
+  });
+});
+
+describe("what is kept with the attempt (takeSummary)", () => {
+  it("is the verdict, the findings and the longest frame gap, and nothing else", () => {
+    const c = K.checkContinuity(clean({ events: [{ type: "hidden", tMs: T0 + 5000 }, { type: "visible", tMs: T0 + 7500 }] }));
+    const s = K.takeSummary(c);
+    expect(s).toEqual({ continuous: false, findings: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }], maxFrameGapMs: c.stats.maxFrameGapMs });
+    expect(Object.keys(s).sort()).toEqual(["continuous", "findings", "maxFrameGapMs"]);
+  });
+  it("is a copy: changing it does not change the check it came from", () => {
+    const c = K.checkContinuity(clean({ events: [{ type: "track_ended", tMs: T0 + 3000 }] })), s = K.takeSummary(c);
+    s.findings[0].params.atSec = 99; s.findings.length = 0;
+    expect(c.findings).toEqual([{ code: "TAKE_CAMERA_LOST", params: { atSec: 3 } }]);
+  });
+  it("keeps 'not checked' as null, and survives being stored as JSON", () => {
+    const s = K.takeSummary(K.checkContinuity({ startedMs: T0, stoppedMs: T0 + 1000 }));
+    expect(s).toEqual({ continuous: null, findings: [], maxFrameGapMs: null });
+    expect(JSON.parse(JSON.stringify(K.takeSummary(K.checkContinuity(clean()))))).toEqual(K.takeSummary(K.checkContinuity(clean())));
+  });
+});

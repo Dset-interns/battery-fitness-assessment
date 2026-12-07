@@ -12,8 +12,9 @@
 // A fact that was not gathered (no frame times, no file duration) is never counted against the take: that check is reported as not run.
 // With no check run at all the answer is `null`, not `true`.
 //
-// Not wired into the page yet. The codes below are not in the catalogue (src/core/reasons.js) until the page uses them; what the page
-// does with a broken take (cap at amber, or ask for a retake) is a decision for the owner and is not made here.
+// The page gathers the evidence with newTake() while it records and keeps takeSummary() with the attempt (meta.take); the pilot CSV
+// shows it. The result and its confidence are NOT changed: what a broken take should do (cap at amber, or ask for a retake) is a
+// decision for the owner. The codes below are therefore not in the catalogue (src/core/reasons.js) and no screen shows them yet.
 //
 // Pure: no DOM, no clock.
 
@@ -154,5 +155,35 @@ export function checkContinuity(take, { maxFrameGapMs = MAX_FRAME_GAP_MS, tolera
   return result;
 }
 
-/** Every code a finding can carry: the catalogue entries to add (English and Hindi) when the page starts to show them. */
+/**
+ * The evidence of one recording, gathered as it happens. The page gives every time, all from one clock; nothing here reads a clock.
+ * An event of a type this module does not read, and a time that is not a number, are not kept.
+ * @param {number} startedMs  when the recorder started
+ */
+export function newTake(startedMs) {
+  /** @type {TakeEvent[]} */
+  const events = [];
+  /** @type {number[]} */
+  const frameTimesMs = [];
+  return {
+    /** Something happened to the page, the camera or the recorder. @param {string} type one of EVENT_TYPES @param {number} tMs */
+    note(type, tMs) { if (EVENT_TYPES.includes(type) && fin(tMs)) events.push({ type, tMs }); },
+    /** The analysis loop saw a frame. @param {number} tMs */
+    frame(tMs) { if (fin(tMs)) frameTimesMs.push(tMs); },
+    /** The recording stopped: the evidence, as copies. @param {number} stoppedMs @param {number|null} [fileDurationMs] @returns {TakeEvidence} */
+    end(stoppedMs, fileDurationMs = null) { return { startedMs, stoppedMs, events: events.slice(), frameTimesMs: frameTimesMs.slice(), fileDurationMs }; },
+  };
+}
+
+/**
+ * What is kept with the attempt: the verdict, what broke the take, and the longest gap between frames (the number the frame limit is
+ * tuned from). Small on purpose: it is stored with every attempt on the phone.
+ * @param {Continuity} c
+ * @returns {{continuous: boolean|null, findings: Finding[], maxFrameGapMs: number|null}}
+ */
+export function takeSummary(c) {
+  return { continuous: c.continuous, findings: c.findings.map(f => ({ code: f.code, params: { ...f.params } })), maxFrameGapMs: c.stats.maxFrameGapMs };
+}
+
+/** Every code a finding can carry: the catalogue entries to add (English and Hindi) when a screen starts to show them. */
 export const FINDING_CODES = Object.freeze([...new Set([...Object.values(BREAK_PAIRS).map(p => p.code), ...Object.values(BREAK_FINAL), "TAKE_FRAMES_STOPPED", "TAKE_FILE_SHORTER"])]);
