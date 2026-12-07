@@ -14,7 +14,7 @@ Dated so that they do not all land on 17 to 19 Dec. Fixed dates (the owner's): m
 | **Compliance folder**: data inventory | exists (DATA_PROTECTION.md) | 8 Dec | 12 Dec | H | consent version 2 (done) | exists, to update |
 | Compliance: anonymised consent forms | 5 Dec (pilot) | 9 Dec | 12 Dec | T | pilot consent forms, data-protection sign-off of the wording | open |
 | Compliance: **data-protection declaration signed by every team member** | 8 Dec | 12 Dec | 15 Dec | T | declaration text from H on 8 Dec | open |
-| **Validation report** (ground truth, 50 Indian subjects, device matrix, four conditions, per-test mean error, SD, min, max, n, three failure cases, dataset disclosure, honest assessment) | 3 Dec skeleton | 12 Dec | 17 Dec | H with T | pilot 5 Dec; device runs 6 to 9 Dec (measurement freeze 11 Dec); the report is written from the data the day it exists | open; sections and tables now |
+| **Validation report** (ground truth, 50 Indian subjects, device matrix, four conditions, per-test mean error, SD, min, max, n, three failure cases, dataset disclosure, honest assessment) | 3 Dec skeleton | 12 Dec | 17 Dec | H with T | pilot 5 Dec; device runs 12 to 15 Dec (field validation, the owner's date) (measurement freeze 11 Dec); the report is written from the data the day it exists | open; sections and tables now |
 | **User guide, English** (a diagram per test) | 4 Dec | 8 Dec | 12 Dec | H | none | open |
 | **User guide, Hindi** | 8 Dec | 10 Dec | 14 Dec | H then native speaker | the English guide; native-speaker review 12 to 14 Dec | open |
 | **BUILD.md** that reproduces the APK (ruling C57) and **install README** with permissions | 8 Dec | 12 Dec | 16 Dec | H with M | release keystore from the team; deterministic build (done) | open |

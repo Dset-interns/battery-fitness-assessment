@@ -28,6 +28,8 @@ Statuses are from the files as they are now (the same as Part 3 of the audit). D
 
 ### Where this plan moves or adds a date (all proposals)
 
+Dates of non-document tasks in this plan (decisions, keystore, load test, sync wiring and similar) are this plan's own proposals and are not listed in this table. DOCUMENT_SCHEDULE.md's "Demo script" row (draft 12 Dec, final 15 Dec) is taken over unchanged.
+
 | Item | DOCUMENT_SCHEDULE.md says | This plan proposes | Why |
 |---|---|---|---|
 | Release keystore | not listed | Mon 14 Dec | The release build is on 16 Dec and needs the key; no keystore is confirmed. |
