@@ -167,7 +167,7 @@ function runAll(opt = {}) {
   const ls = spawnSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" });
   if (ls.status !== 0) return [["git", ["git ls-files failed: is this a repository?"]]];
   const tracked = ls.stdout.split("\n").filter(Boolean);
-  const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.txt)$/.test(f));
+  const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.(txt|lock))$/.test(f));
   results.push(["no secrets in tracked files", text.flatMap(f => { try { return findSecrets(f, fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { return []; } })]);
   results.push(["no keystore, password or .env file tracked", forbiddenFiles(tracked)]);
   results.push([".gitignore keeps keys and media out", missingIgnores(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"))]);

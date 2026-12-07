@@ -3,8 +3,9 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# The exact versions (requirements.lock), not the readable list (requirements.txt): the same dependencies on every build. See BUILD.md.
+COPY requirements.lock .
+RUN pip install --no-cache-dir -r requirements.lock
 
 COPY app ./app
 # Migrations: run `alembic upgrade head` as a release step, e.g. `docker compose run --rm api alembic upgrade head`.

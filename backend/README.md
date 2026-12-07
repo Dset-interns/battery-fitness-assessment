@@ -57,7 +57,7 @@ The best result per test follows the handbook: the highest value for jumps, thro
 Development, with nothing to install except Python:
 
 ```bash
-pip install -r backend/requirements-dev.txt
+pip install -r backend/requirements-dev.lock      # exact versions; requirements.txt is the readable list, see BUILD.md
 cd backend
 BFA_DEV_OPEN=1 uvicorn app.main:app --reload          # no keys, a development secret: never in production
 pytest
