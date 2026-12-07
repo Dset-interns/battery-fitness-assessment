@@ -12,7 +12,7 @@ Branch `job/audit` in `../bfa-audit`, from `dev-hemanth` at `8979507`. 16 commit
 
 | File | What |
 |---|---|
-| `docs/HANDBOOK_AUDIT.md` | Part 1: 99 rows (Tests 1 to 10, parental height, the general table). Part 2: 59 rulings. Part 3: 25 FSR section 13 items (second-hand). Part 4: 73 groups of invented numbers. Part 5: 21 places where a check passes silently. Part 6: where the audit disagrees with the earlier compliance page, the matrix and code comments. Part 7: owner decisions D1 to D12. |
+| `docs/HANDBOOK_AUDIT.md` | Part 1: 99 rows (Tests 1 to 10, parental height, the general table). Part 2: 59 rulings. Part 3: 25 FSR section 13 items (second-hand). Part 4: 76 groups of invented numbers (73 in round 1, three rows added in round 2). Part 5: 21 places where a check passes silently. Part 6: where the audit disagrees with the earlier compliance page, the matrix and code comments. Part 7: owner decisions D1 to D12. |
 | `docs/HANDBOOK_COMPLIANCE.md` | Replaced by a one-line pointer to the audit and the plan (the old name is linked from `README.md`, `docs/README.md`, `docs/TECHNICAL.md`, `docs/MODEL_CARDS.md`). |
 | `docs/SUBMISSION_PLAN.md` | Calendar with the four dates; Part A the 22 artifacts plus the iOS build, the package and the checklist; Part B the other FSR rows; Part C rulings C01 to C59 (mandatory ones in bold); Part D the 116 Concept Note rows from the matrix (the matrix's own status, not re-checked). |
 | `docs/README.md` | Two index rows (audit, plan). |
@@ -73,3 +73,24 @@ D1 to D12 are in Part 7 of `docs/HANDBOOK_AUDIT.md`, each with the quoted text, 
 - **Not run**: the 422 for an out-of-range parent height (read from the schema and the age test), the "Sync now" path, the release build, any phone. I ran no tool on any video or photo and opened none.
 - **Part D of the plan** copies the matrix's status and evidence for the Concept Note rows (second-hand and possibly stale); owners and dates there are by theme.
 - **The FSR section 13 list** is the matrix's (22 artifacts, the iOS build, the package, the checklist). If the FSR numbers them differently the table needs renumbering.
+
+## Round 2 (after `02-senior.md`, round 1: CHANGES REQUIRED)
+
+Docs only; `npm run verify` re-run at the end: exit 0 (907 Vitest, matrix check, hygiene, 106 backend tests).
+
+| Finding | What I did |
+|---|---|
+| **M1** invented dates stated as the owner's | `SUBMISSION_PLAN.md`: the header now says four dates are the owner's (11 Dec, 12 to 15 Dec, 16 Dec, 20 Dec) and that every other date and each gate's content is a proposal; the column is "Due (proposed)" in Parts A to D; calendar rows are marked "(owner)" for the four gates and "(done)" / "proposed window" for the rest, and the gate-contents column says it is a proposal. |
+| **M2** two schedules | `DOCUMENT_SCHEDULE.md` governs the document dates (named in both files). Part A now takes each document's draft and final date from it, cited per row; a table "Where this plan moves or adds a date" lists the only deviations (release keystore 14 Dec, PostgreSQL load test 14 Dec, iOS decision 11 Dec, organisers' email 11 Dec, source/legacy removal 18 Dec) with the reason. Parts B and C were changed to the schedule's dates (the demo is recorded 17 Dec, validation report final 17 Dec, HLD 15, LLD 16, and so on). I updated `DOCUMENT_SCHEDULE.md`'s fixed-dates line to measurement freeze Fri 11 Dec, field validation 12 to 15 Dec, and its "measurement freeze 9 Dec" mention to 11 Dec; no other date there was changed or invented. I dropped my earlier idea of moving the consent forms: the schedule's source for them is the pilot's forms (5 Dec), so 12 Dec stands. |
+| 3 (C29) | Test cell now cites `e2e/helpers/fixtures.mjs:49` (applied in the specs that run an analysis) and says what `network-guard.spec.mjs` covers. |
+| 4 (S7.7, C48) | Cell now says the finish is proven to a frame (`sprintFinish.test.js:133`) and the start only through the total time within 0.1 s (`:139`); `:150` does not assert the start. Status kept MATCH as the reviewer allowed; the [T-GAP] for the start is stated in the cell. |
+| 5 (V4.9, B5.6) | Cite `profiles.test.js:14`. |
+| 6 constants | Added three rows to Part 4 (head cut-off and shoulders-square; the vertical jump's 0.78 scale and its windows; the broad jump's windows and 0.60/0.40 blend), recounted: 76 groups, 17 in TUNABLES, 3 in part, 56 not; the heading now says it is as complete as a read allowed and not proven exhaustive. |
+| 7 | `README.md`, `docs/TECHNICAL.md`, `docs/MODEL_CARDS.md` repointed to `HANDBOOK_AUDIT.md`. (`tools/cleanup/CHANGESET.md` still names the old file in a historical table; left.) |
+| 8 | Removed the unsupported "still describes structured results as planned"; HLD and LLD word counts now say "at `8979507`". |
+| 9 | Five Concept Note rows the audit contradicts are marked "AUDIT DISAGREES" in Part D: CN-5.SHUTTLE, CN-5.VJUMP, CN-7-C8, CN-6.1.1, CN-6.1.2. Add these to the matrix rows for the orchestrator to correct. |
+| 10 (K2.2) | Says the 100 KB to 1 MB range is defined in `limits.js:38` and not used by the page. |
+| 11 (D10) | No new number: validation range "to be chosen by the owner (the handbook gives none)". |
+| 12 (C41) | Cell says the basis is the generated file and its freshness gate, not a test from the ruling. |
+| 14 | Summary point 2 lists the twelve MISSING rows by ID and notes U9.3 is PARTLY. |
+| 13 | Not touched (orchestrator's). |
