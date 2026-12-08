@@ -5,8 +5,9 @@
 // fair opportunity to perform." Test 6 (Medicine Ball) grants a further throw "in cases of valid reasons such as faults or interruptions".
 //
 // So an attempt is set aside (and its slot freed) only when the assessor marks it "retake: not a fair opportunity" and names a reason from
-// this list. A rule foul, or a rejection for any other cause, still uses up its attempt until the assessor does that. The reasons are
-// codes of core/reasons.js (English and Hindi there); nothing here is display text.
+// this list. A rule foul still uses up its attempt until the assessor does that; a TECHNICAL rejection never used one (src/protocol/rejections.js,
+// owner decision of 8 Dec 2026). There is no cap on retakes (owner decision 8 Dec). Height and Weight need no retake: the latest value stands.
+// The reasons are codes of core/reasons.js (English and Hindi there); nothing here is display text.
 
 /** What the retake rule rests on, for the profile's sources and the audit. */
 export const RETAKE_RULING = 'Ruling C23 ("It will be upto the assessor if they want to retake an attempt") and KHOJ Test 9 ("unless the tester believes the athlete has not had a fair opportunity to perform")';

@@ -432,15 +432,17 @@
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
    "ios/iphone-pwa/src/measure/attempts.js",
-   "ios/iphone-pwa/index.html:3731"
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
    "KHOJ Test 8 and ruling C22: \"One attempt will be given\" (4x10 m Shuttle)",
-   "only the first shuttle run counts, and no second recording is allowed"
+   "only the first shuttle run counts, and no second recording is allowed",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "One shuttle attempt: the profile says 1, the cell screen and the camera allow one recording, and a second is possible only after the assessor sets the first aside as a retake with a reason (C23). Tested.",
+  "evidence": "One shuttle attempt: the profile says 1, the cell screen and the camera allow one recording, and a second is possible only after the assessor sets the first aside as a retake with a reason (C23). Tested. A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js).",
   "see": [
    "R-C23"
   ]
@@ -455,17 +457,22 @@
    "ios/iphone-pwa/src/protocol/retake.js",
    "ios/iphone-pwa/src/measure/attempts.js",
    "ios/iphone-pwa/index.html:3713",
-   "ios/iphone-pwa/index.html:5322"
+   "ios/iphone-pwa/index.html:5322",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
    "a retake frees the slot, and the new attempt replaces the set-aside one",
    "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording",
    "each attempt that counts has a retake button, and the reasons offered are the protocol's list",
-   "a set-aside attempt (\"retake: not a fair opportunity\") goes as not valid with ATTEMPT_RETAKEN and the audit line naming the reason and the replacement"
+   "a set-aside attempt (\"retake: not a fair opportunity\") goes as not valid with ATTEMPT_RETAKEN and the audit line naming the reason and the replacement",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do",
+   "owner decision 8 Dec: \"Technical rejections ... do NOT use an attempt\"",
+   "classifies EVERY rejecting code of the catalogue (a new rejecting code without a class fails this test)",
+   "owner decision 8 Dec: every retake and every replaced reading shows on the report, with its reason"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The assessor sets an attempt aside with 'Retake: not a fair opportunity' and one of six reasons (src/protocol/retake.js: the app's own grouping, to be confirmed). The attempt, its numbers and its video stay (a separate video for each attempt); it stops counting and the next attempt replaces it. Both attempts carry an audit line naming the other and the reason (shown on the cell screen and the result sheet, sent in the sync, written to the CSV). No cap on the number of retakes (owner decision pending).",
+  "evidence": "The assessor sets an attempt aside with 'Retake: not a fair opportunity' and one of six reasons (src/protocol/retake.js). The attempt, its numbers and its video stay (a separate video for each attempt); it stops counting and the next attempt replaces it. Both carry an audit line naming the other and the reason; every retake shows on the cell screen, the result sheet, the report card and PDF (box 'Retakes and replaced readings'), the sync and the CSV. No cap on retakes (owner decision 8 Dec, C23). Technical rejections (phone moved, athlete not in frame, lines not set, recording too short, no usable frames) use no attempt; athlete fouls do; the class is by reason code (src/protocol/rejections.js, tested complete).",
   "see": [
    "R-C42",
    "R-C22"
@@ -2309,7 +2316,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The ball allows three attempts; a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons). Whether 'a third attempt will be granted' means three in all or two plus one is an open question for the owner (docs/reviews/attempts/01-developer.md).",
+  "evidence": "The ball allows three attempts (owner decision 8 Dec: stays 3); a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons), and a technical rejection uses no attempt. Whether 'a third attempt will be granted' means three in all or two plus one stays an open question for the organisers (docs/ORGANISER_QUESTIONS.md (f)).",
   "see": [
    "K-6.7"
   ]
@@ -2908,18 +2915,20 @@
    "ios/iphone-pwa/src/protocol/profiles.js",
    "ios/iphone-pwa/src/measure/attempts.js",
    "ios/iphone-pwa/index.html:3731",
-   "ios/iphone-pwa/index.html:5345"
+   "ios/iphone-pwa/index.html:5345",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
    "KHOJ Test 9: \"Only one trial shall be allowed unless the tester believes the athlete has not had a fair opportunity\" (Sit-ups)",
    "the page keeps no attempt count of its own on the test prep screen",
    "the cell screen takes its counts from the attempts view built on the rules in force",
    "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded",
-   "a retake frees the slot, and the new attempt replaces the set-aside one"
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "1 trial for the Sit-ups come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
+  "evidence": "1 trial for the Sit-ups come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested). A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js)."
  },
  {
   "id": "K-9.13",
@@ -3686,10 +3695,12 @@
    "ios/iphone-pwa/index.html:2368",
    "ios/iphone-pwa/index.html:5347"
   ],
-  "tests": [],
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code.",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
   "see": [
    "CN-2.ACC-HEIGHT"
   ]
@@ -6466,13 +6477,17 @@
   "text": "Height can be re-measured.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3079",
-   "ios/iphone-pwa/index.html:5196"
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:3731"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays",
+   "Height: an earlier reading goes as not valid (ATTEMPT_SUPERSEDED) with an audit line holding its value and time, so the server sees only the latest"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "A new recording is appended to the attempt history and the latest valid height counts; a re-test hint is shown when the band is amber; built, no test yet."
+  "evidence": "Height has no limit on readings (owner decision 8 Dec): any number may be recorded, the latest valid reading stands, every earlier reading stays in the history and the audit with its time, marked Replaced; the same for Weight. Tested in unit and e2e."
  },
  {
   "id": "U-AI.9",

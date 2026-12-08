@@ -163,4 +163,14 @@ describe("the results file and the attempt limit (KHOJ: best of the permitted at
     expect(r.map(x => x.attempt_status)).toEqual(["counted", "retaken", "counted", "counted", "counted"]);
   });
   it("has the three new columns", () => { for (const c of ["attempt_status", "retake_reason", "replaces_attempt"]) expect(RESULT_COLUMNS).toContain(c); });
+  it("says which readings were technical rejections (no attempt used) and which Height readings were superseded by a later one", () => {
+    const h = keyOf(ATHS[0].id, "height"), v = keyOf(ATHS[0].id, "sit_ups");
+    const r = resultRows({ ...input, testKeys: ["height", "sit_ups"], permitted: (/** @type {string} */ k) => (k === "height" ? Infinity : 1), results: {
+      [h]: { valid: true, value: 171, attemptsHistory: [att(170, { atMs: Date.UTC(2026, 11, 8, 10, 0) }), att(171, { atMs: Date.UTC(2026, 11, 8, 10, 5) })] },
+      [v]: { valid: true, value: 20, attemptsHistory: [att(null, { reasons: [{ code: "PHONE_NOT_STEADY" }] }), att(20)] } } });
+    expect(r.map(x => x.attempt_status)).toEqual(["superseded", "counted", "technical", "counted"]);
+    expect(r[0].attempt_at).toBe("2026-12-08T10:00:00.000Z");
+    expect(r[3].attempt_at).toBe("");
+  });
+  it("has the column attempt_at (the time of an attempt, for the earlier values that stay in the audit)", () => { expect(RESULT_COLUMNS).toContain("attempt_at"); });
 });

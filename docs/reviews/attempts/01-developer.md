@@ -121,3 +121,90 @@ The six retake reasons, `AUDIT_RETAKE`, `AUDIT_REPLACES`, `ATTEMPT_RETAKEN`, `AT
 - e2e, run on this branch: `attempts.spec.mjs` 5/5, `attempts-camera.spec.mjs` 1/1, `main-path.spec.mjs` (all variants), `coach-order.spec.mjs` 2/2, `save-failed.spec.mjs` 2/2, `camera-sprint.spec.mjs` 2/2, `pose-jump.spec.mjs` 5/5, `pose-situps.spec.mjs` 3/3. The full set is for the orchestrator.
 - **Flaky runs I saw, not caused by this job:** several of my e2e runs failed with `net::ERR_CONNECTION_REFUSED` because the shared test server (`node e2e/server.mjs`, port 47321) was stopped by another job's `pkill -f "node e2e/server.mjs"` (the brief tells every job to kill a stray one, so parallel jobs kill each other's). I re-ran with a private port and a server started under another command line (a local, uncommitted config). A second kind: while the machine was busy (load average 10 to 12, other jobs' Playwright runs) the fake-camera 30 m recordings ran to the 45 s limit (`poseMs` 531 instead of 13) and the analysis said "Finish line not crossed"; `camera-sprint` (en) and `save-failed` ("working storage") failed that way and passed on the same code once the load dropped (poseMs 13, clip 10 s). The unchanged code passed in a quiet moment and mine in the next; I took this as load, but the orchestrator should look at those two when it runs the full set. My own `pkill` once also stopped someone else's server: sorry.
 - Commits on `job/attempts`: (1) the pure rules, reasons, sync/CSV/upload plan and their tests; (2) the page wiring, page tests, e2e, matrix, docs and this file. No attribution lines (CLAUDE.md), nothing pushed or merged.
+
+---
+
+# Round 2 (owner decisions of 8 Dec 2026, brief section "J-A2 attempts")
+
+Round 2 overrides round 1 where they differ. Where an earlier paragraph above says otherwise (Height and Weight at 1 attempt, "owner decisions 1 to 6", the recount of old Height and Weight, "a rejection that is not a foul uses an attempt", "no cap pending"), this section is current.
+
+## What the owner decided, and what changed
+
+1. **Medicine ball stays at 3 attempts; the organiser question stays open.** No code change. The question is now written in `docs/ORGANISER_QUESTIONS.md` as (f) ("How many medicine-ball attempts?"); a test pins that it is there.
+2. **Height and Weight: the LATEST value stands, no retake reason needed, every earlier value stays in the audit with its time.**
+   - `protocol/profiles.js`: `height` and `weight` are `Infinity` in `KHOJ_ATTEMPTS` (both profiles; the Concept Note profile inherits it); `permittedAttempts` returns `{count: Infinity, exact: true, latest: true}`. KHOJ `unverified` now says "owner decision 8 Dec: no limit, the latest value stands".
+   - `measure/attempts.js`: with an unlimited count every attempt can be recorded; the latest valid reading is `counted`, every earlier valid one is `superseded` (`replacedBy` = the later one). `measure/best.js` has `LATEST_WINS = ["height", "weight"]` (Weight used to take the highest, which was wrong).
+   - Time: the page stamps `atMs` on every attempt it records (camera and typed). Earlier readings keep value and time; the cell screen, the result sheet and the report box show them ("Reading 1 (171.2 cm, 08/12/2026, 10:15) was replaced by the later reading 3"). The sync sends a superseded reading as not valid (reason `ATTEMPT_SUPERSEDED`) with an audit line `AUDIT_SUPERSEDED` that holds the value and the ISO time, because the server's best-of picks the highest Weight otherwise. The CSV has `attempt_status = superseded` and a new column `attempt_at`.
+   - UI: no retake button for Height and Weight, "Readings so far · n" with the note "the latest valid reading counts", Start capture and typed entry always on, label "new reading". `RETAKE_ENTRY` stays on the list but is now not needed by any test (see the six reasons below).
+   - **Old stored Height and Weight: the latest stands.** `recountResults` is told `Infinity`, finds nothing beyond the limit, and leaves the cell untouched (tested). The recount-to-first of round 1 is gone for them. Old Height or Weight readings have no `atMs`, so their time shows "–".
+   - **What legacy recount remains, precisely, and why.** Only for tests WITH a limit (Sit and Reach, the two jumps, ball, 30 m, shuttle, sit-ups, 800 m): a stored cell whose history holds more than N attempts that USE an attempt (valid attempts, and athlete fouls, not set aside). If the score from the first N differs from the stored one, the result is rebuilt from the first N, capped AMBER with `ATTEMPTS_LEGACY_RECOUNT {recorded, permitted, was, now}`, and the banner is shown. Why: the handbook says only the permitted attempts count and the old app let any attempt count. Technical rejections in an old history no longer count toward N, so they never trigger it (tested). An old record whose rejection reason cannot be read (`LEGACY_TEXT`) or has none counts as using an attempt (fail closed). KI-010 rewritten accordingly.
+3. **Technical rejections do not use an attempt; athlete fouls do; by reason code, in `src/protocol`.** New `protocol/rejections.js`: `REJECTION_CLASS` (code -> `technical` | `athlete_foul`), `rejectionClass(code)`, `attemptUsesSlot(attempt)`. `measure/attempts.js` gives such an attempt the status `technical`: it keeps its video and its record, takes no attempt, and the next recording is the same attempt again. This replaces the `rejectKind: "nothing"` handling (that field stays stamped but nothing reads it for counting; its comments are corrected). Fail closed: a code in neither list, a rejection with no code, and an old unreadable record all USE an attempt. `tests/protocol/rejections.test.js` fails when any `reject` code of the catalogue is not in the table, when the table names a code the catalogue lacks, and when an athlete-foul entry and the catalogue's `foul` flag disagree.
+4. **No retake cap (C23), and every retake shows on the report with its reason.** Checked place by place:
+   - cell screen: attempt rows with the note (`AUDIT_RETAKE` line and "Replaced by attempt n"), as in round 1;
+   - **result sheet**: each attempt row lists the note (set aside, replaced, technical) and the strike-through value; set-aside attempts are no longer counted as "rejected" in the mini plot;
+   - **report card and PDF** (both come from `recordBody`): new box "Retakes and replaced readings" (`retakesBox`), one line per set-aside attempt (test, attempt number, the audit text with the reason, the replacing attempt) and per replaced Height or Weight reading with its time; hidden when there is none. In Hindi: "पुनः लिए गए और बदले गए रीडिंग";
+   - **CSV**: `attempt_status` (counted, retaken, technical, superseded, not_counted), `retake_reason`, `replaces_attempt`, `attempt_at`;
+   - sync: the retaken attempt carries `ATTEMPT_RETAKEN` and the `AUDIT_RETAKE` line (round 1).
+5. **The six retake reasons, for the owner's review** (`src/protocol/retake.js`, English and Hindi in `core/reasons.js`, Hindi `// NEW-HI`, not read by a native speaker):
+
+   | Code | English | Hindi |
+   |---|---|---|
+   | `RETAKE_INTERRUPTED` | Interrupted: someone or something got in the way | बाधा: किसी व्यक्ति या वस्तु के कारण रुकावट आई |
+   | `RETAKE_EQUIPMENT` | Equipment or marking fault (tape, line, scale, ball, stopwatch or mat) | उपकरण या निशान में गड़बड़ी (टेप, रेखा, स्केल, गेंद, स्टॉपवॉच या मैट) |
+   | `RETAKE_CAPTURE` | Recording problem: the athlete was not in view or the phone moved | रिकॉर्डिंग की समस्या: एथलीट फ्रेम में नहीं था या फ़ोन हिल गया |
+   | `RETAKE_SIGNAL` | The athlete did not hear or understand the start signal or the instruction | एथलीट ने शुरू का संकेत या निर्देश सुना या समझा नहीं |
+   | `RETAKE_ENTRY` | A reading was misread or mistyped | रीडिंग ग़लत पढ़ी या ग़लत दर्ज हुई |
+   | `RETAKE_OTHER` | Another reason, in the assessor's judgement | अन्य कारण, मूल्यांकनकर्ता के निर्णय से |
+
+   Two notes for the owner: `RETAKE_CAPTURE` now overlaps with the technical rejections (a technical problem needs no retake; the reason stays for the case the app did not notice the problem); `RETAKE_ENTRY` is no longer needed by Height and Weight (latest stands) and no other test is typed, so it could be dropped.
+
+## The classification table (reason code -> class), as in `src/protocol/rejections.js`
+
+**Athlete fouls: use an attempt (10)**, exactly the catalogue's `foul` codes: `SITREACH_HOLD_NOT_HELD` (no 2 s hold), `SITREACH_KNEES` (knees bent), `SITREACH_UNEVEN_REACH`, `VJ_RUNUP`, `VJ_NO_STANDING_REACH`, `BJ_WALKUP`, `BJ_TWO_FOOT`, `BJ_STEPPED_BACK`, `SITUP_NEVER_FLAT`, `SITUP_ALL_FOULED`.
+
+**Technical: use no attempt (65)**
+- Framing and the athlete's place in the picture (athlete not in frame, others in frame, camera side): `TOO_CLOSE`, `TOO_FAR`, `POSTURE_NOT_DETECTED`, `GATE_STEP_INTO_VIEW_MARK`, `GATE_STEP_INTO_VIEW_BODY`, `GATE_HEAD_CUT_OFF`, `GATE_FEET_BLOCKED`, `GATE_FEET_CUT_OFF`, `GATE_HANDS_NOT_VISIBLE`, `GATE_FULL_BODY`, `GATE_FULL_BODY_SIDE`, `GATE_NO_PERSON`, `GATE_NO_PERSON_NOTE`, `GATE_MULTIPLE_PEOPLE`, `GATE_SITREACH_SIDE_PROFILE`, `GATE_SITUP_SIDE_PROFILE`, `GATE_TURN_SIDEWAYS`, `GATE_FACE_CAMERA`.
+- Phone moved, scene or lighting changed, wall reference: `PHONE_NOT_STEADY`, `VJ_PHONE_MOVED`, `SCENE_CHANGED`, `GATE_A4_MARKER`, `GATE_WALL_MARK_MOVED_PHOTO`, `GATE_WALL_MARK_MOVED`, `GATE_PHONE_MOVED_MARK`, `GATE_MARK_NOT_CONFIRMED`, `GATE_HEIGHT_OUT_OF_RANGE`.
+- Posture and stance gates (nothing of an attempt was measured), my reading: `GATE_NOT_UPRIGHT`, `GATE_HOLD_STILL`, `GATE_STAND_AT_MARK`, `GATE_LEANING`, `GATE_NOT_SEATED`, `GATE_LYING_FLAT`, `GATE_BJ_NOT_UPRIGHT`, `GATE_SITUP_STANDING`, `HEIGHT_UNSTEADY`.
+- Lines, recording, age: `LINES_NOT_SET_SPRINT`, `LINES_NOT_SET_SHUTTLE`, `LINES_NOT_SET_BALL`, `LINES_NOT_SET_RUN`, `RECORDING_TOO_SHORT_SPRINT`, `RECORDING_TOO_SHORT_SHUTTLE`, `RECORDING_TOO_SHORT_BALL`, `RECORDING_TOO_SHORT_RUN`, `SITUP_NO_FRAMES`, `SITUP_AGE_NEEDED`.
+- The app could not read the attempt or nothing measurable happened (it cannot tell the athlete's non-performance from a tracking failure), my reading: `NO_START`, `NO_FINISH`, `SHUTTLE_TURNS`, `RUN_LAPS_SEEN`, `TIME_NOT_REALISTIC`, `TIME_NOT_REALISTIC_RUN`, `BALL_NOT_SEEN`, `BALL_NO_LANDING`, `BALL_DISTANCE_NOT_REALISTIC`, `VJ_MOVED_TOWARD_CAMERA`, `VJ_NO_TAKEOFF`, `VJ_TIP_NOT_VISIBLE`, `VJ_REACH_NOT_ABOVE`, `VJ_NO_JUMP`, `BJ_NO_HORIZONTAL`, `SITREACH_NO_REACH`, `SITREACH_SITTING_STILL`, `SITUP_NO_CYCLE`.
+- `RETAKE_PENDING` (the cell's own mark that every attempt was set aside; not an attempt).
+
+Of the owner's six technical examples: phone moved, athlete not in frame and lines not set have codes (above); "too dark or bright" has only `SCENE_CHANGED` (the app has no brightness check, so no code exists); "recording interrupted" is not an attempt at all (the unfinished recording is recovered at the next start and never counted); "model failure" has no reject code either (the camera and model failure screens end before an attempt is made, and a pose model that finds no one gives `POSTURE_NOT_DETECTED`, `SITUP_NO_FRAMES`, `GATE_NO_PERSON`). When such codes appear they must be added to the table (the test forces it).
+
+## Tests written first, and how they failed
+
+From the owner's text and the handbook, before any code: `tests/protocol/rejections.test.js` (the named technical and foul examples, completeness over every `reject` code, agreement with the `foul` flag, fail-closed, `attemptUsesSlot`), new describes in `tests/measure/attempts.test.js` (technical rejection does not use the trial; foul does; between good attempts; unknown code; property "slots used = valid or foul, not set aside"; Height and Weight: unlimited, latest valid stands, earlier ones superseded and kept, Weight latest not highest, rejected later reading does not remove an earlier valid one, old Height with several values untouched; what is left of the recount), `tests/protocol/attempts.test.js` (Height and Weight `Infinity` and `latest`, ball stays 3 and the organiser question exists), `tests/protocol/profiles.test.js` (the KHOJ attempts line), `tests/core_reasons.test.js`, `tests/sync/attemptRows.test.js`, `tests/pilot_csv.test.js`, `tests/attempts_page.test.js` (retakes box, notes on the result sheet, technical text in both languages, latest-reading UI, `atMs`). Before the change: **29 failed tests and 1 file that could not load** (`rejections.test.js`: module missing) in the 8 files above (`vitest`, run before editing any source). After: all pass.
+
+e2e (`e2e/tests/attempts.spec.mjs`, now 8 tests): the round-1 seeds used a rejection that is now technical, so they now use the athlete foul `SITUP_NEVER_FLAT` on Sit-ups; new tests: a technical rejection leaves Start capture on and says so; Height with three readings (latest stands, earlier ones listed with their time, no retake button); a retake shows on the report card with its reason and the replacing attempt.
+
+## "Can't verify, so AMBER with a reason": updated list
+
+1. Old result recounted from the first N (tests with a limit only): AMBER, `ATTEMPTS_LEGACY_RECOUNT`. **No longer for Height and Weight.**
+2. All attempts set aside: RED, `RETAKE_PENDING`.
+3. Unknown athlete or test at load: skipped and logged (`ATTEMPTS_UNKNOWN_TEST`).
+4. Set-aside, beyond-N and superseded attempts are sent as not valid with a reason (`ATTEMPT_RETAKEN`, `ATTEMPT_NOT_COUNTED`, `ATTEMPT_SUPERSEDED`).
+5. **A rejection whose reason code is unclassified, missing or unreadable uses an attempt** (fail closed), never a free one.
+6. The assessor's retake reason: recorded, not capped (judgement).
+7. No attempt left: fails closed (cell screen, camera, typed entry).
+8. An old Height or Weight reading without a time: shown with "–", never a guessed time.
+
+## Owner decisions needed (round 2)
+
+1. **Unclassified rejecting codes: fail closed or open?** I chose closed: a code nobody has classified USES an attempt (an athlete cannot be given unlimited tries by a code we forgot), and a test fails until the code is classified. The alternative (open: it uses none) risks free retries; the cost of closed is that a new technical code used before it is added costs the athlete a try. Please confirm. The same rule covers a rejection with no code and an old record whose reason could not be read.
+2. **My grouping of the 75 codes**, especially (a) the posture and stance gates (`GATE_NOT_UPRIGHT`, `GATE_LEANING`, `GATE_NOT_SEATED`, ...), which I treat as technical because nothing of an attempt was measured, and (b) the codes where the app cannot tell the athlete's non-performance from a tracking failure (`VJ_NO_JUMP`, `BJ_NO_HORIZONTAL`, `SITREACH_NO_REACH`, `SITUP_NO_CYCLE`, `VJ_REACH_NOT_ABOVE`, `NO_START`, ...), which I treat as technical so that a tracking failure never takes a try. If the owner wants any of them to be an athlete foul, it is one word in the table.
+3. **Technical rejections are unlimited.** There is no cap on technical retries either. If the phone keeps failing the assessor can record again indefinitely; every one has its video and is in the CSV (`technical`).
+4. **`RETAKE_ENTRY` and `RETAKE_CAPTURE`** (see the note under the six reasons): drop or keep.
+5. Old Height and Weight have no time stamp: their earlier values show "–" for time. Acceptable?
+6. The six reasons and all new Hindi (the two new codes `AUDIT_SUPERSEDED`, `ATTEMPT_SUPERSEDED`, the report box title, "Replaced", "new reading", "Readings so far", the no-limit note, "Technical problem: not counted as an attempt") are for a native speaker.
+
+Still open from round 1 and unchanged: the medicine ball (3 attempts, organiser question (f) open).
+
+## Other changes in round 2
+
+`docs/Known_Issues.md` KI-010 rewritten; `docs/USER_GUIDE.md` step 6; `docs/HANDBOOK_COMPLIANCE.md` C23 row; `docs/TUNABLES.md` (attempts section: Height/Weight, `REJECTION_CLASS`, no cap now "fixed"; two lines that said "free retake"); `docs/PILOT.md` (`attempt_status` values, `attempt_at`); matrix rows R-C22, R-C23, K-6.8, K-9.12, U-AI.8, CN-5.HEIGHT (U-AI.8 now Done). `sw.js` lists `protocol/rejections.js`.
+
+## Round 2 test results
+
+- `npm run verify`: green (see the last run below). e2e on this branch with `E2E_PORT=47481` and a server started under another command line (a local, uncommitted config; no `pkill`): `attempts.spec.mjs` 8/8, `attempts-camera.spec.mjs` 1/1, `main-path.spec.mjs`, `coach-order.spec.mjs`, `save-failed.spec.mjs` 2/2, `camera-sprint.spec.mjs` 2/2, `pose-jump.spec.mjs` 5/5, `pose-situps.spec.mjs` 3/3. In the first pass `camera-sprint` (hi) and `pose-situps` (hi) failed (a 30 m finish "not crossed" and a missing "stop" cue) while another job's runs loaded the machine; both pass alone on the same code (same kind of load flake as in round 1).
+- Commit: one commit "Attempts round 2", no attribution lines. Nothing pushed or merged.

@@ -61,3 +61,26 @@ describe("results made before the limit: recounted loudly at load, never silentl
     expect(page).toMatch(/logEvent\("warn", "ATTEMPTS_RECOUNTED"/);
   });
 });
+
+describe("owner decision 8 Dec: every retake and every replaced reading shows on the report, with its reason", () => {
+  it("the report card (the screen and the PDF share recordBody) has a box listing retakes, with the reason, and replaced Height/Weight readings with their time", () => {
+    expect(page).toMatch(/function retakesBox\(a\)/);
+    expect(page).toMatch(/\$\{retakesBox\(a\)\}/);
+    expect(page).toMatch(/Retakes and replaced readings/);
+    expect(page).toMatch(/पुनः लिए गए और बदले गए रीडिंग/);
+  });
+  it("the result sheet lists every attempt's note (set aside, replaced, not counted, technical)", () => {
+    expect(page).toMatch(/x\.note \? `<div class="small"/);
+  });
+  it("technical rejections are named as such and do not use an attempt, in both languages", () => {
+    expect(page).toMatch(/Technical problem: not counted as an attempt/);
+    expect(page).toMatch(/तकनीकी समस्या: प्रयास में नहीं गिना गया/);
+  });
+  it("Height and Weight show the readings so far and that the latest counts, with no retake button", () => {
+    expect(page).toMatch(/the latest valid reading counts/);
+    expect(page).toMatch(/view\.latest/);
+  });
+  it("the page stamps the time on every attempt it records", () => {
+    expect(page).toMatch(/atMs: Date\.now\(\)/);
+  });
+});

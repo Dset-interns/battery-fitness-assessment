@@ -38,4 +38,16 @@ describe("what is sent for each attempt", () => {
     const rows = syncAttempts("7", "vertical_jump", Array.from({ length: 14 }, (_, i) => a(i)), 3);
     expect(rows).toHaveLength(12); expect(rows[0].attempt_no).toBe(3); expect(rows[11].attempt_no).toBe(14);
   });
+  it("Height: an earlier reading goes as not valid (ATTEMPT_SUPERSEDED) with an audit line holding its value and time, so the server sees only the latest", () => {
+    const rows = syncAttempts("7", "height", [a(171.2, { atMs: Date.UTC(2026, 11, 8, 10, 15) }), a(170.4, { atMs: Date.UTC(2026, 11, 8, 10, 20) })], Infinity);
+    expect(rows[0]).toMatchObject({ valid: false, value: null });
+    expect(rows[0].reasons).toEqual([{ code: "ATTEMPT_SUPERSEDED", params: { by: 2 } }]);
+    expect(rows[0].audit.find((/** @type {any} */ x) => x.code === "AUDIT_SUPERSEDED").params).toEqual({ n: 1, value: 171.2, unit: "cm", by: 2, at: "2026-12-08T10:15:00.000Z" });
+    expect(rows[1]).toMatchObject({ valid: true, value: 170.4 });
+  });
+  it("a technical rejection goes as it is (not valid, its own reason): it never used an attempt", () => {
+    const rows = syncAttempts("7", "sit_ups", [a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }] }), a(20)], 1);
+    expect(rows.map(r => [r.valid, r.attempt_no])).toEqual([[false, 1], [true, 2]]);
+    expect(rows[0].reasons).toEqual([{ code: "PHONE_NOT_STEADY", params: {} }]);
+  });
 });

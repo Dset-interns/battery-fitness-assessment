@@ -199,3 +199,89 @@ describe("properties", () => {
     for (const bad of [0, -1, 1.5, NaN, undefined]) expect(() => attemptsView([], /** @type {any} */ (bad))).toThrow(/permitted/);
   });
 });
+
+describe('owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do', () => {
+  const tech = () => a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }], rejectKind: "nothing" });
+  const foul = () => a(null, { reasons: [{ code: "SITUP_NEVER_FLAT" }], rejectKind: "foul" });
+  it("Sit-ups (one trial): after a technical rejection the athlete can be recorded again", () => {
+    const v = attemptsView([tech()], 1);
+    expect(v.canRecord).toBe(true); expect(v.slotsUsed).toBe(0);
+    expect(v.entries[0].status).toBe("technical");
+  });
+  it("Sit-ups (one trial): after an athlete foul the trial is used", () => {
+    const v = attemptsView([foul()], 1);
+    expect(v.canRecord).toBe(false); expect(v.entries[0].status).toBe("counted");
+  });
+  it("a technical rejection between two good attempts leaves the numbering and the slots right", () => {
+    const v = attemptsView([a(30), tech(), a(33), a(31)], 3);
+    expect(v.entries.map(e => e.status)).toEqual(["counted", "technical", "counted", "counted"]);
+    expect(v.slotsUsed).toBe(3); expect(v.canRecord).toBe(false);
+  });
+  it("an unknown rejection code uses an attempt (fail closed)", () => {
+    expect(attemptsView([a(null, { reasons: [{ code: "SOME_NEW_CODE" }] })], 1).canRecord).toBe(false);
+  });
+  it("a recorded attempt can be appended after any number of technical rejections", () => {
+    let h = /** @type {Attempt[]} */ ([]);
+    for (let i = 0; i < 5; i++) h = H(appendAttempt(h, tech(), 1));
+    expect(appendAttempt(h, a(20), 1).ok).toBe(true);
+  });
+  it("a technical attempt is kept, with its video, and is shown as the result when nothing else exists", () => {
+    const r = present(cellResult("sit_ups", [tech()], 1));
+    expect(r.valid).toBe(false); expect(present(r.reasons)[0].code).toBe("PHONE_NOT_STEADY"); expect(r.retakePending).toBeUndefined();
+  });
+  it("slots used = attempts that are valid or athlete fouls and were not set aside (property)", () => {
+    fc.assert(fc.property(fc.array(fc.constantFrom("ok", "tech", "foul", "retaken"), { maxLength: 8 }), fc.integer({ min: 1, max: 4 }), (kinds, N) => {
+      const h = kinds.map(k => k === "ok" ? a(10) : k === "tech" ? tech() : k === "foul" ? foul() : a(10, { retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }));
+      const want = Math.min(N, kinds.filter(k => k === "ok" || k === "foul").length);
+      return attemptsView(h, N).slotsUsed === want;
+    }), { numRuns: 200 });
+  });
+});
+
+describe('owner decision 8 Dec: Height and Weight: "the LATEST value stands", no retake reason needed, every earlier value stays', () => {
+  it("any number of readings may be recorded", () => {
+    let h = /** @type {Attempt[]} */ ([]);
+    for (let i = 0; i < 6; i++) h = H(appendAttempt(h, a(170 + i), Infinity));
+    expect(h).toHaveLength(6);
+    expect(attemptsView(h, Infinity).canRecord).toBe(true);
+  });
+  it("the latest valid reading is the result; every earlier one is kept and marked superseded", () => {
+    const h = [a(171.2, { atMs: 1 }), a(170.4, { atMs: 2 }), a(172.0, { atMs: 3 })];
+    const v = attemptsView(h, Infinity);
+    expect(v.entries.map(e => e.status)).toEqual(["superseded", "superseded", "counted"]);
+    expect(v.entries[0].replacedBy).toBe(3);
+    const r = present(cellResult("height", h, Infinity));
+    expect(r.value).toBe(172.0); expect(r.attemptsHistory).toBe(h);
+    expect(h.map(x => x.value)).toEqual([171.2, 170.4, 172.0]);               // nothing is changed or removed
+  });
+  it("Weight: the latest value stands, not the highest", () => {
+    const r = present(cellResult("weight", [a(52), a(50)], Infinity));
+    expect(r.value).toBe(50);
+  });
+  it("a later reading that was rejected does not remove the earlier valid one", () => {
+    const h = [a(150), a(null, { reasons: [{ code: "HEIGHT_UNSTEADY" }] })];
+    expect(present(cellResult("height", h, Infinity)).value).toBe(150);
+  });
+  it("old stored Height or Weight with several values: the latest stands and nothing is recounted", () => {
+    const r = { ...a(172.0), attemptsHistory: [a(171.2), a(170.4), a(172.0)] };
+    const out = recountResults({ "1:height": r }, () => Infinity);
+    expect(out.results["1:height"]).toBe(r); expect(out.changes).toEqual([]);
+  });
+  it("a retake still works for Height and Weight (never needed): a set-aside reading does not count", () => {
+    const h = H(markRetake([a(150, { atMs: 1 }), a(160, { atMs: 2 })], 2, "RETAKE_ENTRY", BY));
+    expect(present(cellResult("height", h, Infinity)).value).toBe(150);
+  });
+});
+
+describe("what is left of the recount of old results (owner decision 8 Dec)", () => {
+  it("attempts that were technical rejections no longer use an attempt, so a cell with them is not recounted", () => {
+    const tech = a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }] });
+    const r = { ...a(30), attemptsHistory: [tech, tech, tech, a(30)] };
+    const out = recountResults({ "1:sit_ups": r }, () => 1);
+    expect(out.results["1:sit_ups"]).toBe(r); expect(out.changes).toEqual([]);
+  });
+  it("a cell with more valid or fouled attempts than permitted is still recounted from the first N (the rule still applies to counted attempts)", () => {
+    const r = { ...a(55), attemptsHistory: [a(30), a(41), a(38), a(55)] };
+    expect(recountResults({ "1:vertical_jump": r }, () => 3).changes).toHaveLength(1);
+  });
+});

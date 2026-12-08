@@ -11,7 +11,7 @@ import { attemptsView } from "../measure/attempts.js";
 
 /** Columns of the results file, in order. */
 export const RESULT_COLUMNS = Object.freeze([
-  "participant_code", "age_years", "gender", "test_key", "attempt_no", "attempt_status", "retake_reason", "replaces_attempt", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
+  "participant_code", "age_years", "gender", "test_key", "attempt_no", "attempt_status", "attempt_at", "retake_reason", "replaces_attempt", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
   "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
@@ -108,7 +108,7 @@ export function resultRows(x) {
     const meta = at.meta || {};
     out.push({
       participant_code: participantCode(a.id), age_years: a.age, gender: a.gender, test_key: testKey, attempt_no: n,
-      attempt_status: status, retake_reason: at.retake ? at.retake.code : "", replaces_attempt: replaces ?? "",
+      attempt_status: status, attempt_at: typeof at.atMs === "number" ? new Date(at.atMs).toISOString() : "", retake_reason: at.retake ? at.retake.code : "", replaces_attempt: replaces ?? "",
       app_value: ok ? at.value : "", unit: at.unit || "", valid: ok ? "yes" : "no", confidence: at.confidence || "",
       reason_codes: reasonCodes(at), reason_labels: reasonLabels(at),
       fps: meta.fps ?? "", fps_effective: meta.fpsEffective ?? "", camera_w: meta.camW ?? "", camera_h: meta.camH ?? "", camera_fps: meta.camFps ?? "", tier: meta.tier ?? "", pose_ms: meta.poseMs ?? "", frames: meta.frames ?? "", usable_frames: meta.usableFrames ?? "", clip_seconds: meta.clipSec ?? "", go_ms: meta.goMs ?? "",

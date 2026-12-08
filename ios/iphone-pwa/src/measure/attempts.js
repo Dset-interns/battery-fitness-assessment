@@ -6,19 +6,26 @@
 //         opportunity" (with a reason from src/protocol/retake.js) is set aside: it keeps its record and its video, it no longer uses an
 //         attempt, and the next attempt replaces it. The audit lines name the one replaced.
 //
+//   8 Dec 2026 (owner): a TECHNICAL rejection (phone moved, athlete not in frame, lines not set, ...) does not use an attempt; an athlete foul does
+//         (src/protocol/rejections.js, by reason code). Height and Weight have no limit: the LATEST valid value stands, every earlier one stays, with its
+//         time, marked "superseded" (permitted = Infinity).
 // An attempt is one entry of `attemptsHistory`; the history only ever grows (nothing is deleted), so an attempt's number is its place in it.
 // A set-aside attempt carries `retake: {code, atMs, by}`; its replacement carries `replaces: <attempt number>`.
 import { bestAttempt } from "./best.js";
 import { isRetakeReason } from "../protocol/retake.js";
+import { attemptUsesSlot } from "../protocol/rejections.js";
 import { reason, withReasons } from "../core/reasons.js";
 
 /** @typedef {{valid?: boolean, value?: number|null, unit?: string, confidence?: string, reasons?: any[], audit?: any[], retake?: {code: string, atMs: number, by: string}, replaces?: number, [k: string]: any}} Attempt */
-/** @typedef {"counted"|"retaken"|"not_counted"} AttemptStatus */
+/** @typedef {"counted"|"retaken"|"not_counted"|"technical"|"superseded"} AttemptStatus
+ * counted: uses an attempt and counts; retaken: set aside by the assessor; not_counted: beyond the permitted number (old results); technical: a technical
+ * rejection, uses no attempt; superseded: an earlier Height or Weight reading, replaced by a later one. */
 /**
  * @typedef {Object} View
  * @property {Array<{no: number, attempt: Attempt, status: AttemptStatus, replaces: number|null, replacedBy: number|null}>} entries  every attempt, numbered from 1
  * @property {Attempt[]} counted      the first `permitted` attempts that were not set aside
- * @property {number} permitted
+ * @property {number} permitted      Infinity for Height and Weight
+ * @property {boolean} latest         no limit, the latest valid value stands (permitted is Infinity)
  * @property {number} slotsUsed       attempts used (counted ones; fouled and rejected attempts use one too)
  * @property {number} slotsLeft
  * @property {boolean} canRecord      an attempt may be recorded now
@@ -29,7 +36,7 @@ import { reason, withReasons } from "../core/reasons.js";
 
 /** @param {unknown} n @returns {number} the permitted number, or an error: a wrong count must never be guessed */
 function checkPermitted(n) {
-  if (typeof n !== "number" || !Number.isInteger(n) || n < 1) throw new Error(`permitted attempts must be a whole number of 1 or more, got ${String(n)}`);
+  if (typeof n !== "number" || (n !== Infinity && (!Number.isInteger(n) || n < 1))) throw new Error(`permitted attempts must be a whole number of 1 or more, got ${String(n)}`);
   return n;
 }
 
@@ -40,20 +47,26 @@ function checkPermitted(n) {
  * @returns {View}
  */
 export function attemptsView(history, permitted) {
-  const N = checkPermitted(permitted);
+  const N = checkPermitted(permitted), latest = N === Infinity;
   const list = Array.isArray(history) ? history : [];
   let slot = 0;
-  const entries = list.map((attempt, i) => {
+  const entries = /** @type {View["entries"]} */ (list.map((attempt, i) => {
     /** @type {AttemptStatus} */ let status;
     if (attempt && attempt.retake) status = "retaken";
+    else if (!attemptUsesSlot(attempt)) status = "technical";
     else { slot++; status = slot <= N ? "counted" : "not_counted"; }
     return { no: i + 1, attempt, status, replaces: typeof attempt?.replaces === "number" ? attempt.replaces : null, replacedBy: /** @type {number|null} */ (null) };
-  });
+  }));
+  if (latest) {      // the latest valid value stands: every earlier valid one is superseded (and stays, with its time)
+    const valid = entries.filter(e => e.status === "counted" && e.attempt.valid && typeof e.attempt.value === "number");
+    const last = valid[valid.length - 1];
+    for (const e of valid) if (e !== last) { e.status = "superseded"; e.replacedBy = last.no; }
+  }
   for (const e of entries) if (e.replaces !== null) { const target = entries[e.replaces - 1]; if (target && target.status === "retaken" && target.replacedBy === null) target.replacedBy = e.no; }
   const counted = entries.filter(e => e.status === "counted").map(e => e.attempt);
   const awaiting = entries.find(e => e.status === "retaken" && e.replacedBy === null);
   return {
-    entries, counted, permitted: N, slotsUsed: counted.length, slotsLeft: N - counted.length, canRecord: counted.length < N,
+    entries, counted, permitted: N, latest, slotsUsed: counted.length, slotsLeft: N - counted.length, canRecord: counted.length < N,
     retakes: entries.filter(e => e.status === "retaken").length, notCounted: entries.filter(e => e.status === "not_counted").length,
     awaiting: awaiting ? awaiting.no : null,
   };
@@ -113,7 +126,7 @@ export function markRetake(history, no, code, who) {
 
 /**
  * The result the cell stores at the top level, beside the whole history: the best counted attempt; when none is valid the latest counted
- * attempt (so its rejection and reason show); when every attempt was set aside, a rejection with the reason RETAKE_PENDING (never the
+ * attempt (so its rejection and reason show), else the latest technical rejection; when every attempt was set aside, a rejection with the reason RETAKE_PENDING (never the
  * value of a set-aside attempt). Null when there is no attempt at all.
  * @param {string} testKey
  * @param {Attempt[]} history
@@ -127,6 +140,8 @@ export function cellResult(testKey, history, permitted) {
   const best = bestAttempt(testKey, view.counted);
   if (best) return { ...best, attemptsHistory: list };
   if (view.counted.length) return { ...view.counted[view.counted.length - 1], attemptsHistory: list };
+  const tech = view.entries.filter(e => e.status === "technical");
+  if (tech.length) return { ...tech[tech.length - 1].attempt, attemptsHistory: list };      // a technical rejection used no attempt: show why nothing counts yet
   const last = view.entries[view.entries.length - 1];
   const why = reason("RETAKE_PENDING", { n: view.awaiting ?? last.no });
   return {

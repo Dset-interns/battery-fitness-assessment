@@ -17,9 +17,19 @@ describe("attempts per test under KHOJ_2026 (the table in docs/reviews/attempts/
   it('KHOJ Test 8 and ruling C22: "One attempt will be given" (4x10 m Shuttle)', () => { expect(n("shuttle_run")).toEqual({ count: 1, exact: true }); });
   it('KHOJ Test 9: "Only one trial shall be allowed unless the tester believes the athlete has not had a fair opportunity" (Sit-ups)', () => { expect(n("sit_ups")).toEqual({ count: 1, exact: true }); });
   it('KHOJ Test 10: "Only one attempt is allowed for each athlete" (800 m)', () => { expect(n("endurance_run")).toEqual({ count: 1, exact: true }); });
-  it("KHOJ Tests 1 and 2 give no number: one measurement is the app's own choice, listed as unverified", () => {
-    expect([n("height").count, n("weight").count]).toEqual([1, 1]);
+  it('owner decision 8 Dec (Concept Note 5.1 re-measurement, 5.2 fewer entry errors): Height and Weight have no limit, the LATEST value stands', () => {
+    expect(n("height")).toEqual({ count: Infinity, exact: true, latest: true });
+    expect(n("weight")).toEqual({ count: Infinity, exact: true, latest: true });
+    for (const k of ["sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]) expect(n(k).latest, k).toBeUndefined();
+  });
+  it("KHOJ gives no number for Height and Weight: listed as unverified, with the owner's decision", () => {
     expect(khoj.unverified.join(" ")).toMatch(/height, weight/);
+    expect(khoj.unverified.join(" ")).toMatch(/latest/);
+  });
+  it("Medicine Ball stays at three attempts (owner decision 8 Dec); the organiser question stays open in docs/ORGANISER_QUESTIONS.md", async () => {
+    expect(n("medicine_ball_throw").count).toBe(3);
+    const q = (await import("node:fs")).readFileSync(new URL("../../docs/ORGANISER_QUESTIONS.md", import.meta.url), "utf8");
+    expect(q).toMatch(/How many medicine-ball attempts/);
   });
   it("the active profile is the one the page asks (no count of its own in the page)", () => {
     expect(rules({ age: 15, gender: "M" }).attempts).toEqual(khoj.attempts);

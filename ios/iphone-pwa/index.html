@@ -3130,13 +3130,15 @@ body.cam .rotate{display:none!important}
       const view = attemptsView(hist, permittedAttempts(rules(a.raw), te.key).count);
       const attempts = view.entries.map(e => {
         const x = e.attempt, video = x.video || null, note = replacedLine(e, view);
+        if (e.status === "superseded") return { ok: 0, superseded: true, v: x.value, note, video };
+        if (e.status === "technical") return { ok: 0, why: shortWhy(x), tech: true, note, video };
         if (e.status === "retaken") return { ok: 0, set: true, v: x.valid && x.value != null ? x.value : null, note, video };
         if (e.status === "not_counted") return { ok: 0, beyond: true, note: t("Not counted: only the first attempts count", "गिना नहीं गया: केवल पहले प्रयास गिने जाते हैं"), video };
         return (x.valid && x.value !== null) ? { v: x.value, ok: 1, note, video } : { ok: 0, why: shortWhy(x), note, video };
       });
       if (r.retakePending) return { status: "notrec", reason: t("Retake pending: record a new attempt", "दोबारा लेना बाकी: नया प्रयास रिकॉर्ड करें"), method: "", attempts };
       if (!(r.valid && r.value !== null)) {
-        const why = shortWhy(r), used = view.counted.length;
+        const why = shortWhy(r), used = attempts.filter(x => !x.set && !x.beyond && !x.superseded).length;
         return { status: "rejected", band: "R", reason: used > 1 ? `${t("All", "सभी")} ${used} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
       }
       const manual = isManualEntry(r);
@@ -3680,11 +3682,17 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
 
     // ---- Attempts and the assessor's retake (KHOJ: best of the permitted attempts; ruling C23). The rules are in src/measure/attempts.js and src/protocol/. ----
     // The line that names the attempt a retake set aside, or the one a new attempt replaced, made from the stored reason code in the language of the moment.
+    // The time an attempt was recorded, for the audit lines (the clock of the phone, in the page's local time).
+    function timeText(ms) { return typeof ms === "number" ? new Date(ms).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-GB", { dateStyle: "short", timeStyle: "short" }) : "–"; }
+    // "2 / 3" for a test with a limit, "new reading" for Height and Weight (no limit, the latest value stands).
+    function attemptLabel(view) { return view.latest ? t("new reading", "नई रीडिंग") : `${t("attempt", "प्रयास")} ${view.slotsUsed + 1} / ${view.permitted}`; }
     function replacedLine(e, view) {
       if (e.status === "retaken") {
         const tail = e.replacedBy ? `${t("Replaced by attempt", "बदले में प्रयास")} ${e.replacedBy}` : t("No new attempt recorded yet", "नया प्रयास अभी दर्ज नहीं हुआ");
         return `${renderAudit({ code: "AUDIT_RETAKE", params: { n: e.no, why: e.attempt.retake.code } }, state.lang)} · ${tail}`;
       }
+      if (e.status === "superseded") return renderAudit({ code: "AUDIT_SUPERSEDED", params: { n: e.no, value: e.attempt.value, unit: e.attempt.unit || "", by: e.replacedBy, at: timeText(e.attempt.atMs) } }, state.lang);
+      if (e.status === "technical") return t("Technical problem: not counted as an attempt", "तकनीकी समस्या: प्रयास में नहीं गिना गया");
       if (e.replaces) return renderAudit({ code: "AUDIT_REPLACES", params: { n: e.no, replaces: e.replaces, why: view.entries[e.replaces - 1]?.attempt?.retake?.code } }, state.lang);
       return "";
     }
@@ -3693,11 +3701,12 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       if (!view.entries.length) return "";
       const pick = VW.retake;
       const rows = view.entries.map(e => {
-        const x = e.attempt, note = replacedLine(e, view), asking = e.status === "counted" && pick && pick.no === e.no;
-        const body = e.status === "retaken" ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.valid && x.value != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.value)}</span>` : ""}`
+        const x = e.attempt, note = replacedLine(e, view), asking = e.status === "counted" && !view.latest && pick && pick.no === e.no;
+        const body = e.status === "superseded" ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.value)}</span>`
+          : e.status === "retaken" ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.valid && x.value != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.value)}</span>` : ""}`
           : e.status === "not_counted" ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>`
           : (x.valid && x.value !== null) ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`;
-        const btn = e.status === "counted" && !asking ? `<div style="padding:0 0 8px"><button class="btn q" style="width:auto;min-height:40px;padding:4px 12px" data-act="retake" data-n="${e.no}">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button></div>` : "";
+        const btn = e.status === "counted" && !view.latest && !asking ? `<div style="padding:0 0 8px"><button class="btn q" style="width:auto;min-height:40px;padding:4px 12px" data-act="retake" data-n="${e.no}">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button></div>` : "";
         const picker = asking ? `<div class="stack" id="retakePicker" style="gap:8px;padding:8px 0 12px"><span class="eyebrow">${t("Why was it not a fair opportunity?", "निष्पक्ष अवसर क्यों नहीं मिला?")}</span>
   ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"}" data-act="retakeReason" data-c="${c}" aria-pressed="${pick.code === c}">${esc(renderReason({ code: c }, state.lang))}</button>`).join("")}
   <span class="small">${t("The attempt and its video are kept. It stops counting and a new attempt replaces it. The reason goes to the audit.", "प्रयास और उसका वीडियो रखा जाता है। वह गिना जाना बंद होता है और नया प्रयास उसकी जगह लेता है। कारण ऑडिट में जाता है।")}</span>
@@ -3706,7 +3715,9 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       }).join("");
       const full = !view.canRecord ? `<div class="note am" id="attemptsFull">${IC.info}<span>${t(`All ${view.permitted} permitted attempt(s) are used. If the athlete did not get a fair opportunity, mark the attempt below as a retake, with the reason; then record again.`, `अनुमत सभी ${view.permitted} प्रयास हो चुके हैं। यदि एथलीट को निष्पक्ष अवसर नहीं मिला, तो नीचे प्रयास को कारण सहित “दोबारा लें” चिह्नित करें; फिर दोबारा रिकॉर्ड करें।`)}</span></div>` : "";
       const waiting = view.awaiting !== null ? `<div class="note" id="attemptsAwaiting">${IC.info}<span>${t(`Attempt ${view.awaiting} was set aside. Record a new attempt to replace it.`, `प्रयास ${view.awaiting} अलग रखा गया। उसकी जगह नया प्रयास रिकॉर्ड करें।`)}</span></div>` : "";
-      return `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempts so far", "अब तक के प्रयास")} · ${view.slotsUsed}/${view.permitted}</span></div>${rows}${waiting}${full}</div>`;
+      const head = view.latest ? `${t("Readings so far", "अब तक की रीडिंग")} · ${view.entries.length}` : `${t("Attempts so far", "अब तक के प्रयास")} · ${view.slotsUsed}/${view.permitted}`;
+      const latestNote = view.latest ? `<div class="note" id="attemptsLatest">${IC.info}<span>${t("No limit: the latest valid reading counts. Earlier readings stay in the audit with their time.", "कोई सीमा नहीं: नवीनतम मान्य रीडिंग गिनी जाती है। पहले की रीडिंग समय सहित ऑडिट में रहती हैं।")}</span></div>` : "";
+      return `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${head}</span></div>${rows}${latestNote}${waiting}${full}</div>`;
     }
     // The assessor confirmed a retake: the attempt is set aside (nothing is deleted), the cell's result is made again from the attempts that count, and it is
     // saved. If the save fails the state is put back as it was and the assessor is told.
@@ -3740,11 +3751,11 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
- <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
+ <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
  ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. A rejected attempt still uses up an attempt; if the athlete did not get a fair opportunity, mark it as a retake.", "यह टेस्ट केवल कैमरे से मापा जाता है। अस्वीकृत प्रयास भी एक प्रयास गिना जाता है; यदि एथलीट को निष्पक्ष अवसर नहीं मिला, तो उसे “दोबारा लें” चिह्नित करें।")}</span></div>`}
 </main>
-<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera" ${view.canRecord ? "" : "disabled"}>${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${view.canRecord ? t("attempt", "प्रयास") + " " + (used + 1) + " / " + nAtt : t("no attempt left", "कोई प्रयास शेष नहीं")}</button>` : `<button class="btn p" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
+<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera" ${view.canRecord ? "" : "disabled"}>${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${view.canRecord ? attemptLabel(view) : t("no attempt left", "कोई प्रयास शेष नहीं")}</button>` : `<button class="btn p" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
     };
     function bindCell() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
@@ -3797,7 +3808,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
       else { val = parseFloat(String(E.val).replace(",", ".")); if (te.id === "weight") val = Math.round(val); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
       const key = cellKey(a.id, te.key);
-      const entry = { valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
+      const entry = { atMs: Date.now(), valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
       let photoToStore = null;
       if (te.id === "weight") {
         const pk = `p:${a.id}:weight:${prevHist.length + 1}`;      // one key per attempt, so a retake's photo never overwrites the photo of the attempt it replaces
@@ -3824,7 +3835,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
   <div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
   ${b === "R" ? `<div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Rejected", "अस्वीकृत")}</span></div>` : valH(a, te, "big").replace('class="val', 'style="justify-content:flex-start" class="val')}
   <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}</div>
-  <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.canRecord ? `<button class="btn q" data-act="go" data-s="capture">${t("Record next attempt", "अगला प्रयास रिकॉर्ड करें")} · ${savedView.slotsUsed + 1} / ${savedView.permitted}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.counted.length ? `<button class="btn q" data-act="retakelast" data-n="${savedView.entries.length}" id="btnRetakeLast">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button>` : ""}</div></div></div>`;
+  <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.canRecord ? `<button class="btn q" data-act="go" data-s="capture">${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest ? `<button class="btn q" data-act="retakelast" data-n="${savedView.entries.length}" id="btnRetakeLast">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button>` : ""}</div></div></div>`;
     };
 
 SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
@@ -5286,6 +5297,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
+          attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
@@ -5482,7 +5494,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function attH(te, r) {
       const W = 150, y = 17, dash = `<svg viewBox="0 0 ${W} 28" class="ac" aria-hidden="true"><line x1="4" y1="${y}" x2="${W - 4}" y2="${y}" stroke="var(--line-strong)" stroke-width="1.4" stroke-dasharray="3 3"/></svg>`;
       if (te.m === "planned" || !r.attempts || !r.attempts.length) return dash;
-      const at = r.attempts;
+      const at = r.attempts.filter(x => !(x.set || x.beyond || x.superseded));      // set aside, beyond the permitted number, or replaced: listed in the retakes box, not plotted as attempts
       if (te.id === "situps" && r.status === "rec") {
         const fo = (r.fouls || []).map(f => f.rep), d = Math.max(Math.round(r.best) + fo.length, 1), w = (W - 8) / d;
         const bars = Array.from({ length: d }, (_, k) => { const f = fo.includes(k + 1); return `<rect x="${(4 + k * w + .3).toFixed(2)}" y="${f ? 2 : 8}" width="${Math.max(w - .8, 1).toFixed(2)}" height="${f ? 24 : 18}" rx=".8" fill="${f ? "var(--red)" : "var(--green)"}"/>`; }).join("");
@@ -5514,6 +5526,13 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const li = l => `<li><span class="rp" style="color:var(--ink)">${t("Leg", "चरण")} ${l.n}</span>${l.time} s · ${l.out ? t("to the far line", "दूर की रेखा तक") : t("back to the start line", "वापस शुरुआती रेखा तक")}</li>`;
       return `<div class="rec-box"><h3>${t("4 × 10 m shuttle: the four legs", "4 × 10 मी शटल: चारों चरण")}</h3><ul>${v.legs.map(li).join("")}<li><b>${t("Total", "कुल")} ${v.total} s</b></li></ul></div>`;
     }
+    // Every retake the assessor made (with the reason and the attempt that replaced it) and every Height or Weight reading that a later one replaced (with its
+    // time), for the report card and the PDF (owner decision 8 Dec: every retake shows on the report with its reason).
+    function retakesBox(a) {
+      const items = [];
+      TESTS.forEach(te => (a.r[te.id].attempts || []).forEach((x, k) => { if ((x.set || x.superseded) && x.note) items.push(`<li><b>${tname(a, te)}</b> · ${t("attempt", "प्रयास")} ${k + 1}: ${esc(x.note)}</li>`); }));
+      return items.length ? `<div class="rec-box" id="retakesBox"><h3>${t("Retakes and replaced readings", "पुनः लिए गए और बदले गए रीडिंग")}</h3><ul>${items.join("")}</ul></div>` : "";
+    }
     function recordBody(a, live) {
       const sm = athSummary(a), bw = BW(), sit = a.r.situps;
       const leg = [["G", sm.g, `${bw.G} · ${t("measured", "मापे")}`], ["A", sm.am, `${bw.A} · ${t("estimate", "अनुमान")}`], ["R", sm.rj, bw.R], ["P", sm.nr, t("Not recorded or planned", "दर्ज नहीं या प्रस्तावित")]];
@@ -5533,6 +5552,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${GROUPS.map(g => `<div class="rec-g">${t(g.n[0], g.n[1])}</div>` + g.ids.map(id => recRow(a, dT(id), live)).join("")).join("")}
  </div>
  ${shuttleLegsBox(a)}
+ ${retakesBox(a)}
  <div class="rec-two">
   <div class="rec-box"><h3>${t("Sit-up rule audit", "सिट-अप नियम ऑडिट")}</h3><ul>${audit}</ul></div>
   <div class="rec-box"><h3>${t("Re-test suggested", "दोबारा टेस्ट सुझाया")}</h3><ul>${rt.length ? rt.join("") : `<li>${t("None", "कोई नहीं")}</li>`}</ul></div>
@@ -5578,7 +5598,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${r.whys && r.whys.length ? `<div class="note am"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}
   ${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}
   ${r.attempts.length ? `<div class="sec"><div class="sec-h" style="padding:0"><span class="eyebrow">${r.attempts.length === 1 ? t("1 attempt", "1 प्रयास") : r.attempts.length + " " + t("attempts", "प्रयास")}</span><span class="small">${valid > 1 ? `${t("Spread", "अंतर")} <b class="num" style="color:var(--ink)">${fmtS(te, sp)}</b>` : valid === 1 ? t("One valid attempt", "एक वैध प्रयास") : t("No valid attempt", "कोई वैध प्रयास नहीं")}</span></div>${te.id !== "situps" ? plot(te, r) : ""}
-   <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
+   <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.superseded ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
   ${(() => {
       const rows = [];
       r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });

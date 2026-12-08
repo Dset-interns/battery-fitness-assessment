@@ -111,3 +111,15 @@ describe("attempts and retakes (ruling C23, KHOJ best of the permitted attempts)
   });
   it("none of them is a rule foul (a retake is the assessor's call, not the athlete's fault)", () => { for (const c of codes) expect(isFoulCode(c), c).toBe(false); });
 });
+
+describe("Height and Weight: the latest reading stands (owner decision 8 Dec)", () => {
+  it("has the codes for a superseded reading, in both languages", () => {
+    for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
+  });
+  it("the audit line keeps the earlier value and its time", () => {
+    const x = { code: "AUDIT_SUPERSEDED", params: { n: 1, value: 171.2, unit: "cm", by: 3, at: "2026-12-08T10:15:00.000Z" } };
+    expect(renderAudit(x, "en")).toBe("Reading 1 (171.2 cm, 2026-12-08T10:15:00.000Z) was replaced by the later reading 3");
+    expect(renderAudit(x, "hi")).toMatch(DEVANAGARI);
+  });
+  it("is not a rule foul and not a rejection", () => { for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(isFoulCode(c)).toBe(false); expect(CATALOGUE[c].kind).not.toBe("reject"); } });
+});
