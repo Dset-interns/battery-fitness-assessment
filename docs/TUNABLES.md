@@ -46,6 +46,20 @@ How to read the last column: *what to look at* is the measurement that tells you
 | `STANDING_REACH_HOLD_MS` | same | 1000 ms | Matches the on-screen instruction ("hold 1 second"). | n/a | fixed to the instruction |
 | `STANDING_REACH_MAX_DRIFT_CM`, `STANDING_REACH_MAX_BEFORE_JUMP_MS` | same | 3 cm; 6 s | How still the reach must be, and how recent. | Real jump clips. | tune from pilot |
 
+## Jumps: take-off line and heels (job jumps, KHOJ Tests 4 and 5)
+
+The handbook gives no number for any of these. Each is invented and marked `tune from validation`; the field validation of 12 to 15 Dec should report, for each, how often it fired on correct attempts (numbers only).
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `BJ_TOE_OVER_LINE_REJECT_CM` | `src/measure/broadJump.js` | 3 cm | A lead toe over the take-off line by more than this at take-off is the foul `BJ_TOE_OVER_LINE`; between 0 and this the result is amber `BJ_TOE_NEAR_LINE`. The allowance is for the pose model's own error at the toe (the toe landmark's jitter) so that a toe on the line is not rejected on a reading error. | Toe-over-line readings on correct attempts (should be at or under 0), and on a deliberate toe-over attempt. | tune from validation |
+| `BJ_LINE_MAX_OFFSET_CM` | same | 60 cm | A tapped line further than this from the athlete's lead toe (either side) is not taken as this athlete's take-off line (a wrong tap, or a phone that moved by more than the picture comparison saw): amber `TAKEOFF_LINE_UNVERIFIED`, measured from the toe, never a foul. | How far behind the line athletes stand in practice. | tune from validation |
+| `BJ_MIN_FOOT_SEEN_SHARE` | same | 0.5 of the frames | The toes must have been read (not replaced by the ankle) in at least this share of the 12 frames before take-off, and the heels in this share of the 12 frames after landing, or `BJ_TOE_NOT_SEEN` / `BJ_HEEL_NOT_SEEN` (amber). | How often the toe and heel landmarks are seen at 0.35 visibility on the test phone. | tune from validation |
+| `VJ_HEEL_RAISE_MAX_CM` | `src/measure/verticalJump.js` | 4 cm | During the standing reach the heel landmark may be at most this far above the toe landmark (median over the frames of the hold) and count as "heels down". A flat foot reads about 1 to 2 cm (the two landmarks are not at one height); standing on the toes reads several. Over it: amber `VJ_HEELS_RAISED`. | Heel-over-toe readings on flat-footed standing reaches and on deliberate tip-toe reaches. | tune from validation |
+| `VJ_MIN_STANDING_SEEN_SHARE` | same | 0.5 of the frames | The heels (and the elbow of the raised arm) must have been read in at least this share of the standing-reach frames, or `VJ_HEELS_NOT_SEEN` / `VJ_ARM_NOT_VERIFIED` (amber). | As above. | tune from validation |
+| (rule) heels and elbow checks never reject | `computeAttemptResult` | amber only | Owner brief of 8 Dec: heels not down is "AMBER with a reason". | n/a | owner decision |
+| (existing, noted) 4 cm knee dip before a vertical jump | `computeAttemptResult` | 4 cm (`dipCm < 4.0`, `VJ_NO_TAKEOFF`) | Not in the handbook text ("forceful extension of knees"); left as it is, see `docs/HANDBOOK_AUDIT.md` D4. | Not changed in this job. | tune from validation |
+
 ## Storage, integrity and sync (block C)
 
 | Name | File | Value | Why | What to look at / how to change | Status |
