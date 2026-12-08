@@ -196,3 +196,35 @@ describe("the results file and the attempt limit (KHOJ: best of the permitted at
   });
   it("has the column attempt_at (the time of an attempt, for the earlier values that stay in the audit)", () => { expect(RESULT_COLUMNS).toContain("attempt_at"); });
 });
+
+describe("the numbers behind the jump and Sit and Reach checks are in the results file (CTO gate freeze2, T-F9)", () => {
+  const A = ATHS[0], mk = (/** @type {string} */ key, /** @type {object[]} */ hist) => ({ ...input, testKeys: [key], results: { [keyOf(A.id, key)]: { valid: true, attemptsHistory: hist } } });
+  const SR_CHECKS = { code: "AUDIT_SITREACH_CHECKS", valid: true, params: { footDeg: 78, heelGapCm: 29, fingertipCm: 1.5, palmTilt: 0.08, bounceCycles: 0, peakSpeed: 22 } };
+  it("broad jump: the toe over the take-off line, in cm (negative = behind the line)", () => {
+    const r = resultRows(mk("broad_jump", [{ valid: true, value: 201, unit: "cm", confidence: "AMBER", reasons: [{ code: "BJ_TOE_NEAR_LINE", params: { cm: 1.4, tolCm: 3 } }], audit: [{ code: "AUDIT_BJUMP_LINE", params: { jumpCm: 201, toeOverLineCm: 1.4 }, valid: true }] }]))[0];
+    expect([r.toe_over_line_cm, r.vj_heel_raise_cm, r.sr_setup_confirmed]).toEqual([1.4, "", ""]);
+    const neg = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "GREEN", reasons: [], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2.5 }, valid: true }] }]))[0];
+    expect(neg.toe_over_line_cm).toBe(-2.5);
+  });
+  it("vertical jump: the heel raise from the VJ_HEELS_RAISED reason", () => {
+    const r = resultRows(mk("vertical_jump", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 } }] }]))[0];
+    expect(r.vj_heel_raise_cm).toBe(10);
+  });
+  it("Sit and Reach: the check readings and whether the assessor ticked the set-up box, for each attempt", () => {
+    const rows2 = resultRows(mk("sit_and_reach", [
+      { valid: true, value: 30, unit: "cm", confidence: "GREEN", reasons: [], audit: [SR_CHECKS, { code: "AUDIT_SITREACH_SETUP_CONFIRMED", valid: true }] },
+      { valid: true, value: 31, unit: "cm", confidence: "AMBER", reasons: [{ code: "SITREACH_V_HEEL_GAP_UNVERIFIED", params: {} }], audit: [SR_CHECKS] },
+    ]));
+    expect(rows2.map(r => r.sr_setup_confirmed)).toEqual(["yes", "no"]);
+    expect([rows2[0].sr_foot_deg, rows2[0].sr_heel_gap_cm, rows2[0].sr_fingertip_cm, rows2[0].sr_palm_tilt, rows2[0].sr_bounce_cycles, rows2[0].sr_peak_speed]).toEqual([78, 29, 1.5, 0.08, 0, 22]);
+  });
+  it("a number that was not read (null) or an attempt without the entry is an empty cell, never 0", () => {
+    const r = resultRows(mk("sit_and_reach", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [], audit: [{ code: "AUDIT_SITREACH_CHECKS", valid: true, params: { footDeg: null, heelGapCm: null, fingertipCm: null, palmTilt: null, bounceCycles: null, peakSpeed: null } }] }]))[0];
+    expect([r.sr_foot_deg, r.sr_peak_speed]).toEqual(["", ""]);
+    const none = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [] }]))[0];
+    expect([none.toe_over_line_cm, none.vj_heel_raise_cm, none.sr_foot_deg, none.sr_setup_confirmed]).toEqual(["", "", "", ""]);
+  });
+  it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
+    expect(RESULT_COLUMNS.slice(-9)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed"]);
+  });
+});
