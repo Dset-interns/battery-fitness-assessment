@@ -124,3 +124,54 @@ Fail-closed threshold resolution (`resolveThresholds` throws on an unknown name 
 3. `npm run verify` green, `pose-situps.spec.mjs` on a private port.
 
 CHANGES REQUIRED
+
+---
+
+# Senior review 02, round 2 (final): job `situps`
+
+Reviewer: senior developer. Diff `git diff d4a8ba9..8f6251b` (commit `8f6251b`, 22 files), against my round 1 above and the "Round 3" section of `01-developer.md`. No video or photo was opened; the traces below are synthetic, made with the app's own writer.
+
+## Verdict: APPROVED (no BLOCKER, no MAJOR; 1 MINOR and 2 NIT remain, none blocking)
+
+## What I ran
+
+| Check | Result |
+|---|---|
+| `npm run verify` | green, exit 0: 63 test files, 1027 tests; lint, tsc, hygiene, matrix:check (622 rows), backend 106 |
+| `E2E_PORT=47441 npx playwright test -c e2e/playwright.config.mjs e2e/tests/pose-situps.spec.mjs` | 3 of 3 passed (no pkill) |
+| Mutants, scratch copy of `8f6251b` under the session scratchpad (`git archive`, `node_modules` linked), rules + trace + measure + characterisation tests | M4 `PUSHOFF_MIN_FRAMES` 3 to 1: killed (2 tests). M13 `GAP_REPS` 3 to 1: killed (1). M8 baseline not reset at the rep end: killed (1). Run not reset on a dip: killed (1). A use of `PUSHOFF_DROP_RATIO` added to the push-off test: killed by the new "unused" test (1). All five were fixed by round-3 tests that were not there in round 1 |
+| Hygiene, `releaseCopyProblems` against the real `build.gradle.kts` with the `copyWebApp` include list altered | refused (as required): `"**"`; the real list plus `"**"`; `"**/*.js"`; `"*/**"`; `"**/situp*.js"`; `"d*"`; `"**/*Trace*"`; `"debug/"`; `"**/debug/**"`; `"*/situpTrace.js"`; a `from(...)` of the debug folder. The real file: no problem. Only `"de?ug/**"` (a `?` wildcard) gets through: NIT 2 |
+| The plan's commands, in `zsh`, on a scratch copy (root = the copy), three synthetic traces made with `scaleFromLegPx`, `traceRow`, `traceCsv` and the BOM, plus a `truth.csv` in `validation_work/` | The `replay_sweep` function and the six calls: I checked each line is in the plan text verbatim (`grep -xF`), ran them: 66 output files (3 traces x 22 values), no `FAILED`, none for `truth.csv`. The `node -e` table command, taken from the plan by `grep` and run unchanged: `clean,22,22,0,GREEN`, `hands_off,0,0,0,RED,SITUP_ALL_FOULED`, `incomplete,0,0,0,RED,SITUP_ALL_INCOMPLETE`. Plain replay and `--set FLAT_TORSO_MAX_DEG=24` work. The header line is `# window_sec=45 go_ms=0 cm_per_px=0.2019` and the file has no word "height" (grep count 0). Replaying `truth.csv` exits 1 "not a sit-up trace". The baseline values at the head of each call match the constants in `situpCounter.js` (20, 0.45, 15, 0.25, 75, 0.68). The `adb` lines were not run (no phone) |
+| Hygiene gitignore | `missingIgnores` now requires `validation_work/` and `situp_trace_*.csv`; both are in `.gitignore` |
+
+## Round 1 findings, one by one
+
+- **MAJOR 1, fixed.** `reasons.js:204` `SITUP_ALL_INCOMPLETE` has `{ foul: true }`, so `rejectKind` is `"foul"` and it uses an attempt; `situpRules.test.js:200-201` expects `"foul"` and the flag; `core_reasons.test.js:32` pins it in the foul list; K-9.7 in the matrix says it uses the attempt (`matrix:check` green). I grepped the repository (`git grep`) for "free retake", "free attempt" and similar: the only hits are other tests' own rejections (height unsteady, sit-and-reach still, jump run-up, no-go sit-ups, page comments), none about incomplete sit-ups; `REP_INCOMPLETE` is still outside `fouls`. The merge instruction is in `01-developer.md` Round 3, MAJOR 1: add `SITUP_ALL_INCOMPLETE: "athlete_foul"` to `REJECTION_CLASS` in `job/attempts` `src/protocol/rejections.js`, next to `SITUP_ALL_FOULED`, with the reason that its table test fails until it is listed; `SITUP_NO_CYCLE` stays `technical`. This is exact and enough. The orchestrator must carry it out at merge; a branch that merges without it fails the attempts table test, so it cannot be missed silently.
+- **MAJOR 2, fixed.** English "Heels {gapCm:1} cm from the buttocks ..."; Hindi "एड़ियाँ नितंब से {gapCm:1} cm दूर". The new test renders 30.4 in both: "30.4", "buttocks" and "नितंब", and neither "hip" nor "कूल्हे".
+- **3, fixed.** Mutants M4, M8, M13 and the dip-run mutant are killed (see the table). The `pushRun` reset is written as `else if (rise < PUSHOFF_TORSO_RISE_DEG) pushRun = 0`: a hidden elbow while risen leaves the run alone (consistent with "an unseen elbow neither adds nor ends the run"), a dip ends it. Correct. `GAP_REPS` is exported, in `SITUP_THRESHOLDS`, and has a TUNABLES row (the TUNABLES test now lists it).
+- **4, fixed.** The test reads the code without comments: the name occurs once in `situpCounter.js`, none in the six other files and the page. My mutant proves it can fail.
+- **5, fixed.** `globMatches` plus a per-pattern check; the tests cover the cases I gave and the real lists; `BUILD.md` release steps carry `hygiene.mjs --require-apk`.
+- **6, fixed.** `docs/VALIDATION.md` and the `parseSets` test use `PUSHOFF_TORSO_RISE_DEG`.
+- **7, fixed.** `truth.csv` is outside `traces/`, the loop reads `situp_trace_*.csv`, one function with `"$@"` (I confirm the zsh point: `for v in $VALUES` would not split), one call per threshold; `validation_work/` and `situp_trace_*.csv` are ignored and required by hygiene.
+- **8, fixed.** The height is no longer in the file; the header carries `cm_per_px` from `scaleFromLegPx` (median of `leg_px`, 4 significant digits). The plan and `VALIDATION.md` now say plainly that the file is body measurements, not anonymous, and keep it private. Honest and accurate: `leg_px` x scale / 0.475 recovers a height estimate, and the docs say so.
+- **9, fixed.** `valid !== true` returns null; the test covers a missing `valid` and `"yes"`. I checked the page's Height result: `valid` is always an explicit boolean (`index.html` around 2431), so no good result is refused. `METHOD_HEIGHT_DISTANCE` is listed as an open owner decision in `01-developer.md`; the note for the merger about `job/attempts` and the latest Height result is there.
+- **10, fixed.** The audit stores `SITUP_CHECK_2A/2B/2C/INCOMPLETE` codes and the label is `"incomplete"`; the report line reads "could not be checked: rule 2a (hands behind the neck); whether the elbows reached the knees", and the Hindi test checks no Latin word is left.
+- **Nits 11 to 15.** Answered or fixed as the developer lists; TUNABLES carries the `LEG_SEGMENT_SHARE` source warning (0.491 against 0.475), the baseline note, `GAP_REPS`, `MIN/MAX_HEIGHT_CM`; the stale comments (`hip landmark`, `heelHipPx`, the `PUSHOFF_MIN_FRAMES` row) are corrected. The merge notes (`sw.js` v17 and modules, `KI-010` number, `.gitignore` tail, `reasons.js` block) are in `01-developer.md`.
+
+## New findings
+
+**MINOR A. The replay's heel scale can differ from the live scale** (`ios/iphone-pwa/debug/situpTrace.js:75-82` `scaleFromLegPx`, `index.html` `writeSitTrace`). The trace header scale is `0.475 * height / median(leg_px over every row)`; the live check (`heelCheck`, `situpCounter.js:359-365`) uses the median of `legPx` over the frames in which the heel was seen before the first rise. While the athlete curls, the hip moves and `leg_px` changes, so the two scales can differ by a few percent, and a replay can then flag (or not flag) a heel gap that the live run did not (or did). The replay is for tuning only and the heel limit is not tuned (the plan says so), so this does not block. Fix expected (next job or the validation step): compute the header scale from the rows whose `heel_seen` is 1 and `phase` is before the first rep (the same frames), or have the page write the scale the counter actually used; until then say in `SITUP_TRACE_PLAN.md` section 4 that the heel check in a replay is indicative.
+
+**NIT 1.** `globMatches` does not understand `?`; `include("de?ug/**")` passes `releaseCopyProblems`. Nobody writes this by accident, and the APK check (`--require-apk`, now in `BUILD.md`) catches the debug folder in any case. Add `?` to the glob (`[^/]`) when convenient.
+
+**NIT 2.** `01-developer.md` Round 3 does not say that no Android build was run this round (the changes touch `hygiene.mjs`, docs and JS only, no Gradle file, so none is needed); add one line so the evidence file is complete.
+
+## Still open for the owner (not review findings)
+
+`PUSHOFF_DROP_RATIO` meaning; accepting `METHOD_HEIGHT_DISTANCE` as the scale; the `LEG_SEGMENT_SHARE` source (0.475 or 0.491); the buttocks-from-outline method (untested against a tape); round-1 decisions 6 to 8. Merge instructions for the orchestrator: the `SITUP_ALL_INCOMPLETE` line for `job/attempts` (above), the Height-result check after the attempts merge, `sw.js` and `KI-010` collisions.
+
+## Decision
+
+All round 1 findings are fixed and demonstrated: both MAJOR findings, the three survivor mutants, the hygiene wildcard hole, the plan commands (run in zsh), the trace header, the height check, the report token and the audit line. `npm run verify` is green and `pose-situps.spec.mjs` passes. No BLOCKER and no MAJOR remains.
+
+APPROVED
