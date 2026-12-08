@@ -37,3 +37,32 @@ export function applyAthleteEdit(athlete, values, at, by) {
   next.edits = [...(Array.isArray(athlete.edits) ? athlete.edits : []), ...changes];
   return next;
 }
+
+/** The legal age of consent in the form: under 18 a parent or guardian signs (the page's own rule, `minor = age < 18`). */
+export const ADULT_AGE = 18;
+
+/**
+ * An age edit that moves the athlete across 18 would leave a consent signed by the wrong person (a self-signed consent for a child, or a guardian's for an
+ * adult). Such an edit is not allowed: the athlete has to be registered again so that the right person signs (owner decision pending; fails closed).
+ * @param {{consent?: {minor?: boolean}|null}} athlete @param {number} newAge
+ * @returns {boolean}
+ */
+export function ageChangeNeedsNewConsent(athlete, newAge) {
+  if (!athlete || !athlete.consent) return false;
+  return !!athlete.consent.minor !== (newAge < ADULT_AGE);
+}
+
+/**
+ * The stored ID number for the form. Aadhaar is stored masked ("XXXX XXXX 1234"), so an empty or short box on an Aadhaar athlete keeps the stored one.
+ * @param {{idType: string, idNo: string}} form @param {{idType?: string, externalId?: string}} [previous]
+ * @returns {string}
+ */
+export function externalIdFromForm(form, previous) {
+  if (form.idType === "none") return "";
+  if (form.idType === "Aadhaar") {
+    const digits = String(form.idNo || "").replace(/\D/g, "");
+    if (digits.length < 4 && previous && previous.idType === "Aadhaar") return previous.externalId || "";
+    return "XXXX XXXX " + digits.slice(-4);
+  }
+  return String(form.idNo || "").trim();
+}

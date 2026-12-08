@@ -73,3 +73,19 @@ test("a change that cannot be saved is rolled back with a message; with the stor
   expect([a.age, a.edits.length]).toEqual([25, 1]);
   expect(watch.errors).toEqual([]);
 });
+
+test("an age edit across 18 is refused (the saved consent would be signed by the wrong person): message, nothing changed", async ({ page, watch }) => {
+  await openEdit(page);
+  await page.locator("#f-age").fill("16");
+  await page.locator("#btnSaveAth").click();
+  await expect(page.locator(".toast")).toContainText(/cannot be changed here/);
+  await expect(page.locator("#f-age"), "the form keeps what was typed").toHaveValue("16");
+  const a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
+  expect([a.age, a.edits, a.consent?.minor]).toEqual([22, undefined, false]);
+  // an age on the same side of 18 saves
+  await page.locator("#f-age").fill("19");
+  await page.locator("#btnSaveAth").click();
+  await expect(page.locator(`[data-act="startsession"]`)).toBeVisible();
+  expect((await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name).age).toBe(19);
+  expect(watch.errors).toEqual([]);
+});

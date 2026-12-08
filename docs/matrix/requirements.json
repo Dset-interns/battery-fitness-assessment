@@ -5693,11 +5693,12 @@
   ],
   "tests": [
    "test_sync_is_idempotent",
-   "test_results_arrive_in_a_later_batch"
+   "test_results_arrive_in_a_later_batch",
+   "athlete edit: each change is recorded with who, when and old to new"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept. Edits to an athlete's details are kept on the phone with an audit trail (who, when, old to new; src/core/athleteEdit.js, tested); they are not yet sent to the server or exported."
  },
  {
   "id": "FSR-4.2.8",

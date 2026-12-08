@@ -508,7 +508,7 @@ body.cam .rotate{display:none!important}
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
-    import { applyAthleteEdit } from "./src/core/athleteEdit.js";
+    import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets } from "./src/core/guideBullets.js";
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
@@ -3832,9 +3832,12 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
     // Edits the details of a registered athlete (src/core/athleteEdit.js) and saves them with the audit trail (who, when, old to new). Recorded results and the
     // consent are not touched. When the save fails the athlete is put back as it was and the assessor is told. Returns true when saved or when nothing changed.
     function editAthleteSave(a, R) {
-      const id = R.idType === "none" ? "LOCAL" : R.idType;
-      let ext = R.idType === "none" ? "" : R.idType === "Aadhaar" ? "XXXX XXXX " + R.idNo.replace(/\D/g, "").slice(-4) : R.idNo.trim();
-      if (R.idType === "Aadhaar" && R.idNo.replace(/\D/g, "").length < 4 && a.idType === "Aadhaar") ext = a.externalId;      // the stored number is masked: an empty box keeps it
+      const id = R.idType === "none" ? "LOCAL" : R.idType, ext = externalIdFromForm(R, a);
+      // An age edit across 18 would leave a consent signed by the wrong person (self for a child, guardian for an adult): not allowed, the athlete is registered again.
+      if (ageChangeNeedsNewConsent(a, parseInt(R.age, 10))) {
+        toast(t("This age changes whether a parent or guardian must sign (under 18). The saved consent would be wrong, so the age cannot be changed here. Remove the athlete and register again.", "यह आयु बदलने से माता-पिता/अभिभावक के हस्ताक्षर की ज़रूरत (18 से कम) बदल जाती है। सहेजी सहमति गलत हो जाएगी, इसलिए आयु यहाँ नहीं बदली जा सकती। एथलीट हटाकर फिर से पंजीकरण करें।"));
+        return false;
+      }
       const next = applyAthleteEdit(a, { name: R.name.trim(), age: parseInt(R.age, 10), gender: R.g === "Female" ? "F" : R.g === "Male" ? "M" : "O", school: R.school.trim(), idType: id, externalId: ext, date: R.date || a.date }, Date.now(), state.assessor);
       if (!next) return true;
       const before = { ...a };
@@ -4949,7 +4952,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const cueCode = situpLiveCue(ev), over = ev.kneeOver === true;
           ctx.fillStyle = over ? "#FFB020" : (ev.isSupineFlat ? "#00E6A8" : (ev.isCurledUp ? "#FFD166" : "#00E5FF"));
           if (cueCode) ctx.fillText(SITUP_CUES[cueCode][state.lang === "hi" ? "hi" : "en"], (ev.knX || 40) + 10, Math.max(28, (ev.knY || 80) - 10));
-          const nb = document.getElementById("liveNumbersBody"); if (nb) nb.textContent = situpNumbersText(ev, KNEE_AMBER_DEG);
+          const nb = document.getElementById("liveNumbersBody"); if (nb) nb.textContent = situpNumbersText(ev, KNEE_AMBER_DEG, state.lang === "hi" ? "hi" : "en");
         }
         if (test.key === "broad_jump") {
           if (!ev.postureOk) {
@@ -5971,6 +5974,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       },
       saveath: () => {
         const R = VW.reg; if (!regOK()) return;
+        if (VW.editId != null && !state.athletes.some(x => x.id === VW.editId)) VW.editId = null;      // the athlete was removed meanwhile: this is a new registration
         if (VW.editId != null) {      // editing a registered athlete: the details only, with the audit trail
           const a = state.athletes.find(x => x.id === VW.editId);
           if (a && !editAthleteSave(a, R)) return;      // not saved: the form stays with what was typed

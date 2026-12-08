@@ -7,10 +7,10 @@ describe("sit-up live cue: one short plain word for the frame", () => {
     expect(situpLiveCue({ postureOk: true, kneeOver: true, isSupineFlat: true })).toBe("KEEP_KNEES_BENT");
     expect(situpLiveCue({ postureOk: true, kneeOver: true, isCurledUp: true })).toBe("KEEP_KNEES_BENT");
   });
-  it("flat on the back: curl up; curled up: go down; otherwise lie flat", () => {
+  it("flat on the back: curl up; curled up: go down; in between (rising or lowering): no cue, never a wrong word mid-rep", () => {
     expect(situpLiveCue({ postureOk: true, isSupineFlat: true })).toBe("CURL_UP");
     expect(situpLiveCue({ postureOk: true, isCurledUp: true })).toBe("GO_DOWN");
-    expect(situpLiveCue({ postureOk: true })).toBe("LIE_FLAT");
+    expect(situpLiveCue({ postureOk: true })).toBeNull();
   });
   it("no person in the picture: no cue", () => {
     expect(situpLiveCue({ postureOk: false, kneeOver: true })).toBeNull();
@@ -25,5 +25,6 @@ describe("the numbers panel keeps the angles", () => {
   it("knee and torso with the limit; a dash for a number not read", () => {
     expect(situpNumbersText({ kneeDeg: 95.4, torsoDeg: 40.2 }, 90)).toBe("Knee 95° (bend to 90° or less) · Torso 40°");
     expect(situpNumbersText({}, 90)).toBe("Knee — (bend to 90° or less) · Torso —");
+    expect(situpNumbersText({ kneeDeg: 95.4, torsoDeg: 40.2 }, 90, "hi")).toMatch(/घुटना 95°.*धड़ 40°/);
   });
 });

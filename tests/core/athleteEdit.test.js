@@ -1,6 +1,6 @@
 // Editing an athlete's details with an audit trail (who, when, old to new). Owner decision 8 Dec 2026: never for recorded results.
 import { describe, it, expect } from "vitest";
-import { athleteChanges, applyAthleteEdit, EDITABLE_FIELDS } from "@src/core/athleteEdit.js";
+import { athleteChanges, applyAthleteEdit, EDITABLE_FIELDS, ageChangeNeedsNewConsent, externalIdFromForm } from "@src/core/athleteEdit.js";
 
 const ATH = { id: 7, name: "Test Adult", age: 20, gender: "F", school: "Synthetic School", idType: "LOCAL", externalId: "", date: "2026-12-05", consent: { v: 2 }, motherCm: 160 };
 
@@ -35,5 +35,33 @@ describe("athlete edit: each change is recorded with who, when and old to new", 
   });
   it("the editable fields are the details of the registration form only", () => {
     expect([...EDITABLE_FIELDS]).toEqual(["name", "age", "gender", "school", "idType", "externalId", "date"]);
+  });
+});
+
+describe("an age edit across 18 would leave the wrong person's consent: not allowed", () => {
+  const adult = { consent: { minor: false } }, child = { consent: { minor: true } };
+  it("adult to under 18 and under 18 to adult need a new consent; staying on the same side does not", () => {
+    expect(ageChangeNeedsNewConsent(adult, 17)).toBe(true);
+    expect(ageChangeNeedsNewConsent(adult, 18)).toBe(false);
+    expect(ageChangeNeedsNewConsent(child, 18)).toBe(true);
+    expect(ageChangeNeedsNewConsent(child, 17)).toBe(false);
+    expect(ageChangeNeedsNewConsent(child, 5)).toBe(false);
+  });
+  it("an athlete without a consent has nothing to be wrong", () => { expect(ageChangeNeedsNewConsent({}, 16)).toBe(false); });
+});
+
+describe("the ID number of the edit form", () => {
+  it("none: no number; other types: the typed number trimmed", () => {
+    expect(externalIdFromForm({ idType: "none", idNo: "123" })).toBe("");
+    expect(externalIdFromForm({ idType: "APAAR", idNo: "  A1B2  " })).toBe("A1B2");
+  });
+  it("Aadhaar: stored masked with the last 4 digits; an empty box keeps the stored mask; a new number replaces it", () => {
+    const prev = { idType: "Aadhaar", externalId: "XXXX XXXX 9999" };
+    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" }, prev)).toBe("XXXX XXXX 9999");
+    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "1234 5678 4321" }, prev)).toBe("XXXX XXXX 4321");
+    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" })).toBe("XXXX XXXX ");
+  });
+  it("Aadhaar chosen for an athlete who had another type: an empty box does not keep the old number", () => {
+    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" }, { idType: "APAAR", externalId: "A1B2" })).toBe("XXXX XXXX ");
   });
 });
