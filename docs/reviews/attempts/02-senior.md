@@ -126,3 +126,103 @@ Fix: when there are more than `SYNC_MAX_ATTEMPTS` entries, choose the 12 so that
 MAJOR 1 and MAJOR 2 fixed with the tests named above; MINOR 2, 3, 4, 5, 6 fixed or each answered in one line; the `SITUP_ALL_INCOMPLETE` line added to the owner decisions; `npm run verify` green.
 
 CHANGES REQUIRED
+
+---
+
+# Round 2 (final) senior review of job `attempts`
+
+Reviewer: senior developer. Branch `job/attempts`, `git diff 6702614..9d10545` (one commit, "Attempts round 3"). Read: the diff, my round-1 findings, the "Round 3" section of `01-developer.md`, and the functions the diff touches (`attemptsView`, `appendAttempt`, `markRetake`, `syncAttempts`). No video or photo was opened; every input below is synthetic.
+
+## Verdict: APPROVED
+
+No BLOCKER or MAJOR finding remains. Both round-1 MAJORs are fixed and I reproduced them as fixed. Remaining items are one MINOR (an e2e test that can fail under machine load, by design of the new rule) and NITs.
+
+## What I ran
+
+- `npm run verify` in `/Users/harshitharp/bfa-attempts`: exit 0. Vitest 63 files, 1045 tests passed (matches the report). Lint, types, hygiene, matrix:check and backend (110 passed, 97% coverage) green.
+- `E2E_PORT=47451 npx playwright test -c e2e/playwright.config.mjs e2e/tests/attempts.spec.mjs e2e/tests/attempts-camera.spec.mjs` (no `pkill`):
+  - first run: 8 passed, **1 failed** (`attempts-camera.spec.mjs:19`, `expect(h[2].replaces).toBe(2)` received `undefined`; the machine was loaded, load average about 4-5);
+  - the camera spec alone, twice: passed (11.3 s, 11.6 s);
+  - the full set again: 9 of 9 passed.
+  See MINOR 1 for why this is a test weakness and not a product bug.
+- Hand reproduction in scratch scripts (session scratchpad: `repro.mjs`, `repro2.mjs`, `repro3.mjs`), calling the real modules:
+
+| Case | Result |
+|---|---|
+| MAJOR 1: Shuttle N=1, attempt 1 valid, set aside; attempt 2 technical (`PHONE_NOT_STEADY`); attempt 3 valid | entries `[1 retaken, replacedBy 3] [2 technical, replaces null] [3 counted, replaces 1]`; `awaiting` is 1 after the technical recording and null after attempt 3; attempt 3 carries `AUDIT_REPLACES`, the technical one does not. Fixed. |
+| MAJOR 2: jump N=3, counted attempt 1 then 13 technical retries (14 entries) | 12 rows sent, attempt 1 is sent `valid: true`; dropped numbers 2 and 3 (technical); one `SYNC_ATTEMPTS_TRUNCATED {total 14, sent 12, dropped 2, droppedNumbers [2,3]}`. Fixed. |
+| MAJOR 2 variant: 17 set-aside or technical entries and the counted attempt last (18 entries) | counted attempt 18 sent valid, the newest eleven non-technical ones sent `valid: false`, the three technical ones and the oldest three set-aside ones dropped, cut logged with numbers. As specified. |
+| 10 entries (nine set aside, one counted) | all 10 sent, nothing logged (no cut under the limit). |
+
+Hand check of the cut: `rank` is 0 for counted, 2 for technical, 1 otherwise; the sort is by rank then newest first (`y - x`); the first 12 are kept and rows are returned in their original order with their true numbers. Worked on the 14-entry case: counted (rank 0) plus 11 technical (rank 2, newest first: 14 down to 4) are kept, so 3 and 2 are dropped, as the output shows.
+
+## Round-1 findings, one by one
+
+- **MAJOR 1: fixed.** `appendAttempt` stamps `replaces` and the audit line only when `attemptUsesSlot(attempt)`; `attemptsView` makes only a non-technical entry the `replacedBy` of a set-aside attempt (so a `replaces` written on a technical entry by an earlier build is ignored). Tests exist for the three orders (retake, technical, valid; the old-build case; two set-aside attempts with technical recordings between).
+- **MAJOR 2: fixed.** See the table. `log` is a required argument; the page passes a logger that writes a structured `warn` with the code; a regex wiring test pins that (N14 below).
+- **MINOR 1 (`VJ_MOVED_TOWARD_CAMERA`):** now `foul: true` in the catalogue and `athlete_foul` in the table (11 fouls, 64 technical = 75 codes). The catalogue foul list, the agreement test, `TUNABLES.md`, `HANDBOOK_COMPLIANCE.md` and the page comment all agree. Killed mutant N8.
+- **MINOR 1 (the "app cannot tell" group) as owner decisions:** the nine codes (`BJ_NO_HORIZONTAL`, `SITREACH_NO_REACH`, `SITREACH_SITTING_STILL`, `VJ_NO_JUMP`, `VJ_NO_TAKEOFF`, `VJ_REACH_NOT_ABOVE`, `SITUP_NO_CYCLE`, `SHUTTLE_TURNS`, `NO_FINISH`) are listed in "Owner decisions needed" item 1 with the consequence on the one-attempt tests (Shuttle, Sit-ups, 800 m / 30 m `NO_FINISH`: an unlimited re-run with no reason) and with the eight codes that stay technical because a camera or tracking cause is likely. 9 + 8 + the moved `VJ_MOVED_TOWARD_CAMERA` = my 18; nothing lost.
+- **MINOR 2 ("All n attempts rejected"):** `!x.tech` added in `adaptResult`; the old test now uses the foul `VJ_RUNUP`; a mixed foul-and-technical test added. Killed mutant N11.
+- **MINOR 3 (dead `rejectKind`, stale comment):** the stale comments are corrected. `rejectKind` is **not** removed; the developer states it is informational only, that about 25 tests pin it, and that `situpCounter.js` and `migrate.js` are in the situps branch's area. I accept this: removal now would create a merge conflict with `job/situps` for no behaviour change. It is a follow-up after the merge (NIT 1 below). Nothing reads it for counting (I grepped `attempts.js` and the classifier: it is read only by display/migration tests).
+- **MINOR 4 (`permitted` required):** `resultRows`, `referenceRows` and `planUpload` throw without it. The page's `csvInput` and `buildSyncBatch` pass it; no other caller exists in `ios`, `tools`, `backend` or `e2e` (grepped). Killed mutant N10 (`planUpload`); N7 is an equivalent mutant (NIT 2).
+- **MINOR 5 (Weight):** `best.test.js` now pins "weight: the latest valid reading, not the highest"; my round-1 surviving mutant M3 is **killed** (1 failed: that test). The backend takes `weight` in `LATEST_VALID` with `backend/tests/test_deid_best.py` (4 tests: Weight latest not highest, Height latest, a later invalid reading does not remove the earlier valid one). Consistent with the owner decision; no schema or API change.
+- **MINOR 6 (Weight photo):** pure `photoForReading(prevPhoto, prevValue, newValue)` keeps the photo only for the same number; `saveManual` uses it. Helper tests and a wiring test; killed N6 and N12.
+- **NITs:** `markRetake` now refuses a technical rejection (`RETAKE_TECHNICAL`, killed N9; a beyond-N attempt is still accepted, documented, only old results); the recount is logged only for changed cells (killed N13); the `RETAKE_PENDING` table comment is corrected; `docs/PILOT.md` says the agreement tool pairs every row and the report must say which it used. `RETAKE_CAPTURE` / `RETAKE_ENTRY` left to the owner, as I recommended.
+
+## Mutants (scratch copy `.../scratchpad/m3`, tests: measure, protocol, sync, attempts_page, core_reasons, pilot_csv, result_language_page, state_save, legs)
+
+| # | Mutation | Result |
+|---|---|---|
+| M3 (round-1 survivor) | remove "weight" from `LATEST_WINS` | **killed** (best.test.js Weight case) |
+| N1 | `appendAttempt` lets a technical attempt take `replaces` (MAJOR 1 reverted) | killed (2 tests) |
+| N2 | `attemptsView` lets a technical entry become `replacedBy` | killed (old-build test) |
+| N3 | sync ranks technical before counted (drops the counted one) | killed (2 tests) |
+| N4 | sync cut not logged | killed (2 tests) |
+| N5 | sync keeps the oldest instead of the newest | killed (2 tests) |
+| N6 | photo carried whatever the number | killed (2 tests) |
+| N7 | remove the `permitted` guard in `pilotCsv` | **survives, equivalent**: with any result present `x.permitted(...)` is then a TypeError, which still fails closed |
+| N8 | `VJ_MOVED_TOWARD_CAMERA` technical again | killed (2 tests) |
+| N9 | `markRetake` accepts technical | killed |
+| N10 | `planUpload` guard removed | killed |
+| N11 | `!x.tech` removed from "All n rejected" | killed |
+| N12 | `saveManual` keeps the previous photo regardless | killed (wiring test) |
+| N13 | recount logged for unchanged cells | killed (wiring test) |
+| N14 | page passes a no-op logger to `syncAttempts` | killed (wiring test) |
+
+14 mutants, 13 killed, 1 equivalent.
+
+## The merge instruction for `SITUP_ALL_INCOMPLETE`
+
+Written in `01-developer.md`, "Owner decisions needed" item 2, as five numbered steps for the merger. I checked it against `/Users/harshitharp/bfa-situps` (read only): the code is a `reject` entry in `core/reasons.js` line 204 without a `foul` flag and `situpCounter.js` stamps `rejectKind: rejectKindOf(why.code)`; the steps are correct and complete in substance (classify as `athlete_foul`; make the two-way agreement test pass by `foul: true` plus the fouls list in `core_reasons.test.js`, or relax it to one direction; `rejectKind` becomes "foul", informational; fix the situps wording; resolve `sw.js`, matrix, Known_Issues; verify). Two details the merger should add to step 3 (NIT 3): `docs/TUNABLES.md` `REJECTION_CLASS` counts change (11 and 64 become 12 and 65) and the catalogue comment in `HANDBOOK_COMPLIANCE.md`, if a foul count is quoted.
+
+## Findings
+
+### BLOCKER / MAJOR
+
+None.
+
+### MINOR
+
+**MINOR 1. `e2e/tests/attempts-camera.spec.mjs:46` `expect(h[2].replaces).toBe(2)`: the test now depends on the synthetic recording producing a result that uses an attempt, and failed once under load.**
+In the failing run the saved sheet showed the earlier 6.20 s and "Record next - attempt 2 / 2": the new recording was a technical rejection (most likely the 30 m finish not read on a loaded machine, a flake the developer already recorded in rounds 2 and 3 for `camera-sprint` and `pose-situps`). Before the MAJOR 1 fix a technical re-recording was also stamped `replaces`, so the line passed whatever the recording gave; the fix correctly makes it fail when the recording is technical. The product behaviour is right; the test cannot tell "recording was technical" from "link not made", and a red here under load will cost the merger time.
+Fix expected (before the merge or as a follow-up, not blocking): in that test read the new attempt first and, when it is a technical rejection, fail with its reason code in the message (`expect(h[2].reasons?.[0]?.code ?? "counted", "the synthetic recording must give a result that uses an attempt").toBe("counted")`-style), or retry the recording once; and keep the link assertions only for the non-technical case. The deterministic cases are already covered in `tests/measure/attempts.test.js`.
+
+**MINOR 2 (residual, informational). `ios/iphone-pwa/src/sync/attemptRows.js` cut when the non-technical entries alone exceed 12.**
+With more than 11 set-aside or superseded attempts in one cell (reproduced with 17 retakes: attempts 1, 2 and 3 are dropped), an earlier-synced-valid attempt that now lies outside the 12 sent stays valid on the server. The fix is logged (never silent, as I asked) and the state needs 12 or more retakes in one cell, which the owner's no-cap decision allows but which is implausible. No change required now; the pilot should count `SYNC_ATTEMPTS_TRUNCATED` entries. If it ever appears, the server should mark attempts absent from a sync as not valid (a backend change, outside this job).
+
+### NIT
+
+1. `rejectKind` stays (informational only, pinned by about 25 tests). Remove it in one clean-up commit after `job/situps` is merged; until then do not read it for any decision.
+2. `pilotCsv.js`: the `permitted` guard runs inside a generator, so with an empty `results` it throws nothing; with any result present a missing `permitted` fails closed anyway (the explicit message, or a TypeError if the guard were removed, which is why mutant N7 is equivalent). Optional: check the argument before the generator starts so the failure does not depend on the data.
+3. Merge step 3 for `SITUP_ALL_INCOMPLETE`: add the `docs/TUNABLES.md` count update (see above).
+4. Several page checks (`attempts_page.test.js`, `state_save`, `legs`) are regex matches on `index.html` source, not behaviour. They do fail when the wiring is removed (N12, N13, N14), which is what they are for, and the project already works this way; the e2e specs cover the behaviour.
+
+## Checklist
+
+- Pure functions: `attemptsView`, `appendAttempt`, `markRetake`, `photoForReading`, `syncAttempts` have no DOM, clock or global state; `log` is injected; inputs are not mutated (tests exist).
+- Reason codes, structured results, bilingual: no new code strings without both languages; the only new code (`SYNC_ATTEMPTS_TRUNCATED`) is a log event; `RETAKE_TECHNICAL` is a result code of a pure function (never shown as text).
+- No empty catch, no debug logs, no secrets, no network call added.
+- Footage rule: nothing opens, reads or uploads real video or photos; all tests and my scripts use synthetic data.
+- Matrix: `matrix:check` green; docs (TUNABLES, HANDBOOK_COMPLIANCE, PILOT) match the code.
+
+APPROVED
