@@ -170,6 +170,13 @@ The numbers that come from the handbook are in `src/protocol/sitReach.js` (profi
 |---|---|---|---|---|---|
 | `LEGACY_BACKUP_MAX_CHARS` | `src/core/migrate.js` | 600 000 characters | The raw state of schema 1 is kept under a second key before the migrated state replaces it. The copy sits in the same `localStorage` and doubles what the state uses, so a larger state is migrated without a copy (log entry `MIGRATE_BACKUP_SKIPPED`). Own design; the real size of a state on a phone is not known yet. | Entries `MIGRATE_BACKUP_SKIPPED` and `MIGRATE_BACKUP_FAILED` after the first run on the Narzo. Change the constant. | tune from pilot |
 
+## Load test (`backend/scripts/load_test.py`, `backend/LOAD_TEST.md`)
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `DEFAULT_BUDGET_MS` | `backend/scripts/load_test.py` | 500 ms at the 95th percentile of `POST /v1/sync` | The 500 ms comes from requirement U-SYNC.11 ("API response under 500 ms", owner checklist, from the Concept Note). It does not say which percentile or which endpoint: **p95 and sync are the team's engineering choice, not a programme figure.** | The first run on PostgreSQL (`backend/LOAD_TEST.md`). Change the default or pass `--budget-ms`. | engineering choice; not measured |
+| `DEFAULT_MAX_ERROR_PCT` | same | 0.1 percent of sync requests | **No source in the programme documents: the team's engineering choice** for "almost no failed syncs"; it is judged on the sync endpoint alone, so clean reads cannot dilute it. | Same. Change the default or pass `--max-error-pct`. | engineering choice; not measured |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:

@@ -352,8 +352,8 @@
   "text": "No live login is required.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3774",
-   "backend/app/security.py:1"
+   "backend/app/security.py:1",
+   "ios/iphone-pwa/index.html:3774"
   ],
   "tests": [
    "test_authentication_and_scopes"
@@ -547,9 +547,9 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:589",
+   "ios/iphone-pwa/src/protocol/limits.js",
    "ios/iphone-pwa/index.html:5342",
-   "ios/iphone-pwa/index.html:5253",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/index.html:5253"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -660,10 +660,10 @@
   "text": "Each test's accuracy must be confirmed against offline data; sit-up counting accuracy is defined by proper posture and angle detection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:65",
-   "ios/iphone-pwa/src/measure/situpCounter.js:208",
    "ios/iphone-pwa/src/protocol/targets.js",
    "docs/VALIDATION.md",
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:208",
    "tools/validation/situp_replay.mjs"
   ],
   "tests": [
@@ -719,9 +719,9 @@
   "text": "Data-protection deliverable: yes; all signatures are mandatory (eSign or digital signing allowed).",
   "secondHand": false,
   "code": [
+   "docs/DATA_PROTECTION.md",
    "ios/iphone-pwa/index.html:5525",
-   "ios/iphone-pwa/index.html:5554",
-   "docs/DATA_PROTECTION.md"
+   "ios/iphone-pwa/index.html:5554"
   ],
   "tests": [
    "test_incomplete_consent_is_rejected_and_nothing_is_stored",
@@ -744,9 +744,9 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3205",
-   "ios/iphone-pwa/index.html:5618",
    "backend/app/config.py:31",
-   "backend/app/main.py:213"
+   "backend/app/main.py:213",
+   "ios/iphone-pwa/index.html:5618"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -1557,8 +1557,8 @@
   "text": "The weight is rounded to the nearest kilogram.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3926",
-   "ios/iphone-pwa/index.html:3578"
+   "ios/iphone-pwa/index.html:3578",
+   "ios/iphone-pwa/index.html:3926"
   ],
   "tests": [
    "weight is shown to the nearest kg"
@@ -1771,9 +1771,9 @@
    "ios/iphone-pwa/index.html"
   ],
   "tests": [
+   "does not count a slowly creeping reach",
    "a lunge of 27 cm in 0.2 s",
-   "a slow reach of 27 cm in 3 s is allowed",
-   "does not count a slowly creeping reach"
+   "a slow reach of 27 cm in 3 s is allowed"
   ],
   "status": "Partly",
   "tier": "scored",
@@ -2832,12 +2832,12 @@
   "text": "The heels are not more than 30 cm (12 inches) from the buttocks.",
   "secondHand": false,
   "code": [
+   "ios/iphone-pwa/index.html:558",
    "ios/iphone-pwa/src/measure/situpCounter.js:356",
    "ios/iphone-pwa/src/measure/situpCounter.js:71",
    "ios/iphone-pwa/src/measure/situps.js:115",
    "ios/iphone-pwa/src/measure/bodyOutline.js",
-   "ios/iphone-pwa/src/measure/measuredHeight.js",
-   "ios/iphone-pwa/index.html:558"
+   "ios/iphone-pwa/src/measure/measuredHeight.js"
   ],
   "tests": [
    "exactly 30 cm is allowed; over it is AMBER with the distance, and every rep still counts",
@@ -2965,9 +2965,9 @@
   "text": "The timer gives the signal 'ready-go'; the sit-up performance starts on 'go' and the watch starts with 'go'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5066",
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "counts nothing from reps done before 'go'",
@@ -2990,9 +2990,9 @@
   "text": "Performance is stopped on the word 'stop'; the watch stops with 'stop'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4981",
    "ios/iphone-pwa/src/measure/situpCounter.js:142",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:4981"
   ],
   "tests": [
    "emits one time_up at the first frame after the window and counts nothing afterwards",
@@ -3318,10 +3318,10 @@
   "text": "In addition to the 10 tests the heights of the child's biological mother and father are recorded in centimetres, where available.",
   "secondHand": false,
   "code": [
+   "backend/app/schemas.py:42",
    "ios/iphone-pwa/index.html:3803",
    "ios/iphone-pwa/index.html:3804",
-   "ios/iphone-pwa/index.html:5651",
-   "backend/app/schemas.py:42"
+   "ios/iphone-pwa/index.html:5651"
   ],
   "tests": [],
   "status": "Partly",
@@ -3335,9 +3335,9 @@
   "text": "Collected in accordance with the programme's approved consent and data-protection procedures.",
   "secondHand": false,
   "code": [
+   "backend/app/deid.py:68",
    "ios/iphone-pwa/index.html:5522",
-   "ios/iphone-pwa/index.html:5682",
-   "backend/app/deid.py:68"
+   "ios/iphone-pwa/index.html:5682"
   ],
   "tests": [],
   "status": "Partly",
@@ -3351,9 +3351,9 @@
   "text": "The mother's and father's heights are recorded separately, and each is marked measured or self-reported.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3804",
    "ios/iphone-pwa/index.html:3159",
-   "backend/app/schemas.py:43"
+   "backend/app/schemas.py:43",
+   "ios/iphone-pwa/index.html:3804"
   ],
   "tests": [],
   "status": "Partly",
@@ -3621,8 +3621,8 @@
   "text": "Weight target: correct entry, with OCR assist (no numeric tolerance)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3928",
-   "ios/iphone-pwa/index.html:1231"
+   "ios/iphone-pwa/index.html:1231",
+   "ios/iphone-pwa/index.html:3928"
   ],
   "tests": [],
   "status": "Partly",
@@ -3892,9 +3892,9 @@
   "text": "Weight: typed by the assessor, optional OCR of the scale display, one photo of the display",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3928",
    "ios/iphone-pwa/index.html:1231",
-   "ios/iphone-pwa/index.html:3589"
+   "ios/iphone-pwa/index.html:3589",
+   "ios/iphone-pwa/index.html:3928"
   ],
   "tests": [],
   "status": "Partly",
@@ -4983,8 +4983,8 @@
   "text": "Integration design for APAAR, Aadhaar e-KYC, NSRS and the Khelo India Portal (design level)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3833",
-   "docs/HLD.md"
+   "docs/HLD.md",
+   "ios/iphone-pwa/index.html:3833"
   ],
   "tests": [],
   "status": "Partly",
@@ -5270,8 +5270,8 @@
   "secondHand": true,
   "code": [
    "backend/app/main.py:310",
-   "ios/iphone-pwa/index.html:5716",
-   "ios/iphone-pwa/src/storage/stateSave.js"
+   "ios/iphone-pwa/src/storage/stateSave.js",
+   "ios/iphone-pwa/index.html:5716"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -5357,9 +5357,9 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/measure/confidence.js",
-   "ios/iphone-pwa/index.html:5255",
    "ios/iphone-pwa/index.html:757",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5255"
   ],
   "tests": [
    "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
@@ -5588,8 +5588,8 @@
   "text": "An About screen shows the version, the build date and the team name 'DSeT Consulting (AthleteIQ)'",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5483",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -5655,12 +5655,15 @@
   "text": "HLD of 8 to 15 pages with the required contents",
   "secondHand": true,
   "code": [
-   "docs/HLD.md"
+   "docs/HLD.md",
+   "docs/DOCUMENT_SCHEDULE.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. docs/HLD.md is 78 lines of markdown, not 8 to 15 pages; the full contents list is unknown. Update 2 Dec: HLD skeleton with the section list and dates added; dated schedule in docs/DOCUMENT_SCHEDULE.md.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. Update 2 Dec: docs/HLD.md is filled (ten sections: purpose and sources, architecture with a diagram, offline, AI approach per test, data model and zones, integrity, sync and production, security, quality, limits; about 4,400 words) and every statement is marked built or planned; a test fails if it cites a file, function or constant that does not exist. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: the FSR's own list of required contents is unknown (second-hand), so a match cannot be claimed; no senior or CTO review yet; no validation results to quote (none exist); no measured capacity or latency (not run).",
   "see": [
    "FSR-12.1"
   ]
@@ -5672,12 +5675,18 @@
   "text": "LLD of 10 to 20 pages",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "backend/tests/test_er_diagram.py",
+   "tests/docs_lld.test.js"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "test_lld_names_every_route_of_the_api",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. docs/LLD.md is 71 lines, not 10 to 20 pages. Update 2 Dec: LLD skeleton (module map, state machines, model integration, video pipeline, integrity, sync queue, report, API and database, error cases, threat model) added with dates.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. Update 2 Dec: docs/LLD.md is rewritten (sections A to J: module map, five state diagrams as Mermaid (battery and session, capture, sit-up counting, shuttle turns, upload queue), per-test model integration, video pipeline, integrity and storage, sync queue and uploader, report generation, API and database with an ER diagram, error cases, threat model; about 9,400 words, seven diagrams), every statement marked built, planned or a gap, and the pre-modularisation text removed. Checks: the ER diagram equals backend/app/models.py, every API route is named, and every file, function and constant it cites exists in the code. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: no senior or CTO review; the requirement is second-hand; two cases (dark or bright video, a persistent log) are described as not built.",
   "see": [
    "FSR-12.2"
   ]
@@ -5689,8 +5698,8 @@
   "text": "Synced results are never overwritten (corrections append and keep the audit trail)",
   "secondHand": true,
   "code": [
-   "backend/app/main.py:103",
-   "backend/app/main.py:88"
+   "backend/app/main.py",
+   "docs/LLD.md"
   ],
   "tests": [
    "test_sync_is_idempotent",
@@ -5699,7 +5708,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept. Edits to an athlete's details are kept on the phone with an audit trail (who, when, old to new; src/core/athleteEdit.js, tested); they are not yet sent to the server or exported."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept. Update 2 Dec: LLD section F and J say so plainly (planned, not met); an old batch replayed with the same attempt ids rewrites those attempts. Edits to an athlete's details are kept on the phone with an audit trail (who, when, old to new; src/core/athleteEdit.js, tested); they are not yet sent to the server or exported."
  },
  {
   "id": "FSR-4.2.8",
@@ -5710,10 +5719,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "has a row for"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. The page handles several of these cases (out of frame, wrong person, camera permission) and the LLD names some; storage-full and crash recovery are not handled or fully listed."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. LLD section I has a row for each case (crash, storage full before and during, camera and location permission denied, athlete leaving the frame, dark or bright video, more than one person, low frame rate, moved camera, phone rotated, failed signature, failed sync, altered stored file and others) with how it is detected, what the assessor sees, what is logged and its status; a test fails if a case has no row or an empty cell. Partly, not Done: the test checks that a row exists, not that its content is right (the first version of the section had wrong statements that the test did not catch); the section has not been reviewed against the FSR; and several cases are listed as gaps in the product (dark or bright video has no detector, the log is in memory only, nothing on the phone detects an altered stored file)."
  },
  {
   "id": "FSR-4.2.API",
@@ -5722,12 +5733,16 @@
   "text": "LLD describes the API",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:59"
+   "docs/LLD.md",
+   "backend/app/main.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_lld_names_every_route_of_the_api"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has a backend section; the API detail is in openapi.json; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as a gap: the legacy POST /v1/media checks no declaration and no device binding (KI-017).",
   "see": [
    "FSR-4.2"
   ]
@@ -5739,12 +5754,16 @@
   "text": "LLD contains an ER diagram",
   "secondHand": true,
   "code": [
-   "backend/schema.sql"
+   "docs/LLD.md",
+   "backend/app/models.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "test_er_diagram_matches_the_models"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No ER diagram in the LLD (backend/schema.sql exists); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H has a Mermaid erDiagram of all twelve tables (identified and de-identified zones) with keys, nullability, foreign keys and cascades; a pytest compares it with the SQLAlchemy models, so it cannot drift. Two links that are values, not foreign keys, are stated in the text.",
   "see": [
    "FSR-4.2"
   ]
@@ -5756,12 +5775,14 @@
   "text": "LLD describes the per-test model integration",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:24"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has per-test sections; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section C has a table of the ten tests (input, where the logic is, output and units, confidence rules) and the shared analyser and phone-limit rules; every function and constant it cites is checked to exist. Partly, not Done: the pose evaluators and the ball analyser are still inside index.html and are cited by name only; thresholds are engineering values, none validated; the table has not been reviewed against the FSR.",
   "see": [
    "FSR-4.2"
   ]
@@ -5773,12 +5794,14 @@
   "text": "LLD describes report generation",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:55"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. A Report and PDF section exists; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section G describes the card, the shuttle legs, the PDF through the print service, the pilot CSV and the consent page, from the code. Partly: the 10 s budget is not measured (see CN-6.1.RC-1, U-RPT.2), and the card text is being reworked with the structured results, so the section describes layout and flow, not wording.",
   "see": [
    "FSR-4.2"
   ]
@@ -5795,7 +5818,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No state-machine diagrams in the LLD; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B has Mermaid state diagrams for the battery and session, one generic capture machine used by every camera test (with each test's stop conditions in text), sit-up counting (from situpCounter.js), shuttle turns (from shuttleAnalyze) and the upload queue. Partly, not Done: there is no separate diagram for each of the ten tests, only the generic capture machine and the per-test stop rules in text, and the diagrams are checked by reading, not by a test.",
   "see": [
    "FSR-4.2"
   ]
@@ -5807,12 +5830,15 @@
   "text": "LLD describes the sync queue",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "ios/iphone-pwa/src/sync/queue.js"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No sync queue exists to describe (see CN-6.4.2); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B5 and F describe the queue (states, backoff, Retry-After, reconnection, the C42 upload set, the resumable chunked upload with a sequence diagram, delete only on confirmation). Partly: the page does not use the queue or the uploader yet (it has its own manual sender), and corrections that append are not built (FSR-4.2.5); the LLD says both plainly.",
   "see": [
    "FSR-4.2"
   ]
@@ -5826,10 +5852,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. Capture is described only in passing; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section D describes the camera request, the 1280 by 720 and 27 fps rule, room to store, the declaration, limits and countdown, recording, the journalled IndexedDB storage with quota handling and recovery, SHA-256 in pieces, and the delete-after-confirmation rule (planned: the page does not delete after a sync). Partly: no run on a phone of the kill-and-recover path; thresholds not checked on real phones (KI-003).",
   "see": [
    "FSR-4.2"
   ]
@@ -6187,10 +6215,12 @@
   "code": [
    "docs/HLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is 78 lines of markdown, not the required size."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is now a filled document of about 4,400 words (see FSR-4.1). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.2",
@@ -6201,10 +6231,13 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is 71 lines, not the required size and without the ER diagram and state machines."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is now about 9,400 words with an ER diagram and the state machines (see FSR-4.2). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.3",
@@ -6668,8 +6701,8 @@
   "text": "Weight is typed in by the assessor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3920",
-   "ios/iphone-pwa/index.html:3573"
+   "ios/iphone-pwa/index.html:3573",
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [
    "weight is shown to the nearest kg"
@@ -6705,8 +6738,8 @@
   "text": "One photo of the scale display is stored with the weight.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3909",
-   "ios/iphone-pwa/index.html:3556"
+   "ios/iphone-pwa/index.html:3556",
+   "ios/iphone-pwa/index.html:3909"
   ],
   "tests": [],
   "status": "Partly",
@@ -6976,8 +7009,8 @@
   "text": "Each attempt's video is kept on the device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5222",
-   "ios/iphone-pwa/index.html:3205"
+   "ios/iphone-pwa/index.html:3205",
+   "ios/iphone-pwa/index.html:5222"
   ],
   "tests": [],
   "status": "Partly",
@@ -7062,8 +7095,8 @@
   "text": "The consent text names the location with its purpose and retention.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5536",
-   "backend/app/schemas.py"
+   "backend/app/schemas.py",
+   "ios/iphone-pwa/index.html:5536"
   ],
   "tests": [
    "the consent names the location, its purpose and its retention, in both languages, and the version was raised",
@@ -7295,8 +7328,8 @@
   "text": "Sit-ups start with an audible 'ready, go' countdown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5066",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "plays the beeps at the scheduled times and says the word in English",
@@ -7353,8 +7386,8 @@
   "text": "An audible cue sounds at the end of the window.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5056",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5056"
   ],
   "tests": [
    "sounds 'stop' and finishes the recording when the counter reports that time is up",
@@ -7420,8 +7453,8 @@
   "text": "Sync works by the 16 Dec freeze so the demo can show reconnection (FSR 7.2).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5708",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5708"
   ],
   "tests": [
    "test_sync_stores_athlete_consent_and_results",
@@ -7467,7 +7500,7 @@
   ],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation."
+  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation. Update 2 Dec: per-device tokens (bound to one device, stored as a SHA-256, revocable) exist and are tested; the legacy POST /v1/media route does not enforce the binding (KI-017)."
  },
  {
   "id": "U-ANS.30",
@@ -7607,9 +7640,9 @@
   "text": "Withdrawal of consent deletes everything about the athlete.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5716",
    "ios/iphone-pwa/src/storage/stateSave.js",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5716"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -8378,9 +8411,9 @@
   "text": "An About screen shows the app version.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5483",
    "version.json",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source",
@@ -8398,8 +8431,8 @@
   "text": "The About screen shows the build date.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5483",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -8419,8 +8452,8 @@
   "text": "The About screen shows the team name 'DSeT Consulting (AthleteIQ)'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5483",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -8455,9 +8488,9 @@
   "text": "The UI is in Hindi and English, switchable in the app.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5642",
    "ios/iphone-pwa/src/core/i18n.js",
-   "app/webapp/src/main/res/values-hi/strings.xml"
+   "app/webapp/src/main/res/values-hi/strings.xml",
+   "ios/iphone-pwa/index.html:5642"
   ],
   "tests": [],
   "status": "Partly",
@@ -8475,8 +8508,8 @@
   "text": "The app launches in under 3 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5734",
-   "ios/iphone-pwa/sw.js:12"
+   "ios/iphone-pwa/sw.js:12",
+   "ios/iphone-pwa/index.html:5734"
   ],
   "tests": [],
   "status": "Partly",
@@ -8525,8 +8558,8 @@
   "text": "Coach mode (one assessor runs several athletes).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5658",
-   "ios/iphone-pwa/index.html:606"
+   "ios/iphone-pwa/index.html:606",
+   "ios/iphone-pwa/index.html:5658"
   ],
   "tests": [],
   "status": "Partly",
@@ -8790,8 +8823,8 @@
   "text": "Raw scores for all 10 tests are shown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5405",
-   "ios/iphone-pwa/index.html:3584"
+   "ios/iphone-pwa/index.html:3584",
+   "ios/iphone-pwa/index.html:5405"
   ],
   "tests": [],
   "status": "Partly",
@@ -9055,13 +9088,15 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
    "backend/README.md",
-   "backend/app/db.py"
+   "backend/app/db.py",
+   "docs/HLD.md"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Pool settings, stateless design and a load-test script exist; the only run was on SQLite and nothing documents capacity for 10,000 sessions."
+  "evidence": "The design for scale is written (HLD section 7: stateless API, pool of 10 plus 20 overflow per worker, replicas behind a load balancer, PgBouncer, object storage, a database role per zone) and marked planned; the load test and its procedure exist (backend/LOAD_TEST.md, with an empty results table). Nothing has been run on PostgreSQL and fifty concurrent phones is far below 10,000 sessions, so no capacity is claimed."
  },
  {
   "id": "U-SYNC.11",
@@ -9070,12 +9105,19 @@
   "text": "API response under 500 ms.",
   "secondHand": false,
   "code": [
-   "backend/scripts/load_test.py"
+   "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_load_test.py"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_p95_equal_to_the_budget_passes_and_over_it_fails",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server",
+   "test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast",
+   "test_the_error_limit_is_judged_on_sync_not_diluted_by_clean_reads"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The script reports p50 and p95 batch latency, but no run is recorded and no test asserts a budget.",
+  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate of the sync requests is over 0.1 percent (the rate over all requests is reported too); pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). The 500 ms is the requirement's number; p95 and 0.1 percent are the team's own choices (docs/TUNABLES.md, Load test). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
   "see": [
    "U-ANS.32"
   ]
@@ -9106,12 +9148,17 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
-   "backend/docker-compose.yml"
+   "backend/docker-compose.yml",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_compose_follows_the_rules",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Script and a PostgreSQL compose stack exist; no run on PostgreSQL is recorded (docs/VALIDATION.md: 'the only run so far was on SQLite').",
+  "evidence": "The PostgreSQL stack (db, a migrate step, api) and the commands to run the load test against it (500 athletes in batches, 50 concurrent phones, what to record, an empty results table) are written, and the compose file is checked statically. Docker and PostgreSQL are not installed on the development machine, so the stack has never been started and no run exists. Done needs a recorded run on a machine with Docker.",
   "see": [
    "S-TEST.13",
    "U-ANS.32"
@@ -9176,12 +9223,21 @@
   "code": [
    "backend/Dockerfile",
    "backend/docker-compose.yml",
-   "backend/README.md"
+   "backend/.dockerignore",
+   "backend/README.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_dockerfile_follows_the_rules",
+   "test_compose_follows_the_rules",
+   "test_compose_secrets_have_no_default_and_the_variables_are_required",
+   "test_service_creates_tables_on_sqlite_only",
+   "test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there",
+   "test_the_api_port_is_published_on_the_loopback_only_by_default"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Image runs as an unprivileged user with a health check; compose adds PostgreSQL; there is no record that the image was built and run, and no TLS or production deployment steps.",
+  "evidence": "Dockerfile reviewed and fixed (base image pinned to python:3.11.9-slim-bookworm, numeric non-root user, HEALTHCHECK with a start period, VOLUME for media, no secret in the image, .dockerignore keeps keys and data out); compose now has PostgreSQL 16.4 pinned, healthchecks, a migrate step that runs alembic upgrade head before the api, volumes for the database and media, and no secret with a default. A bug was fixed: the service created tables on PostgreSQL itself, which would make a later alembic upgrade fail; it now creates tables on SQLite only. the API port is bound to 127.0.0.1 (a TLS proxy must sit in front), and /healthz now answers 503 when the database has no schema. pytest parses the files and asserts these rules. The image tags are unconfirmed and carry no digest (KI-019). Still missing: the image was never built and the stack never started (no Docker here); no TLS or production deployment steps beyond the README.",
   "see": [
    "U-ANS.33"
   ]
@@ -9344,8 +9400,8 @@
   "text": "One video per test per athlete (C23).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5222",
-   "ios/iphone-pwa/index.html:3205"
+   "ios/iphone-pwa/index.html:3205",
+   "ios/iphone-pwa/index.html:5222"
   ],
   "tests": [],
   "status": "Partly",
@@ -9593,8 +9649,8 @@
   "text": "The app warns near the maximum duration.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5224",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -9612,8 +9668,8 @@
   "text": "Recording stops automatically at the maximum duration (C27).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5224",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -9955,10 +10011,10 @@
   "text": "User-facing error messages are in both languages.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5817",
-   "ios/iphone-pwa/index.html:5840",
    "ios/iphone-pwa/index.html:672",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5817",
+   "ios/iphone-pwa/index.html:5840"
   ],
   "tests": [
    "gives every code a known kind and non-empty English AND Hindi, the Hindi in Devanagari"
@@ -10007,8 +10063,8 @@
   "text": "Consent fails closed: no consent, no recording and no sync.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5660",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5660"
   ],
   "tests": [
    "test_incomplete_consent_is_rejected_and_nothing_is_stored",
@@ -10193,8 +10249,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:470",
-   "ios/iphone-pwa/index.html:5588",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5588"
   ],
   "tests": [],
   "status": "Partly",
@@ -10267,9 +10323,9 @@
   "text": "The app validates registration, manual entry, the server address and the signature before use.",
   "secondHand": false,
   "code": [
+   "ios/iphone-pwa/index.html:3139",
    "ios/iphone-pwa/index.html:3792",
-   "ios/iphone-pwa/index.html:3920",
-   "ios/iphone-pwa/index.html:3139"
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [],
   "status": "Partly",
@@ -10354,8 +10410,8 @@
   "text": "Pose processing time per frame is recorded per device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5055",
-   "ios/iphone-pwa/src/measure/confidence.js"
+   "ios/iphone-pwa/src/measure/confidence.js",
+   "ios/iphone-pwa/index.html:5055"
   ],
   "tests": [
    "carries the frame rate the analysis saw, the device tier and the pose time per frame"
@@ -10896,8 +10952,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/index.html:5794",
-   "ios/iphone-pwa/index.html:3401"
+   "ios/iphone-pwa/index.html:3401",
+   "ios/iphone-pwa/index.html:5794"
   ],
   "tests": [
    "has one row per attempt: two sit-up attempts and one sprint",

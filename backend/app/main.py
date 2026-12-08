@@ -18,7 +18,7 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -81,9 +81,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise HTTPException(503, "Server has no pseudonym secret configured (set BFA_PSEUDONYM_SECRET)")
 
     # ------------------------------------------------------------------------------------------------ ops
-    @app.get("/healthz", response_model=schemas.Health, tags=["ops"], summary="Liveness and database check")
+    @app.get("/healthz", response_model=schemas.Health, tags=["ops"], summary="Readiness check: the database answers and has its schema",
+             responses={503: {"description": "The database is unreachable or has no schema: run `alembic upgrade head`. This is a readiness check, not a liveness probe: "
+                                             "use GET /v1/config, which does not touch the database, to ask whether the process is alive."}})
     def healthz(s: Session = Depends(get_session)) -> schemas.Health:
         s.execute(select(1))
+        # A missing schema, not a version check: a half-migrated or old-version schema still passes (comparing alembic_version with the head revision is a later task).
+        if not inspect(s.connection()).has_table(Device.__tablename__):          # reachable but never migrated: not healthy, whatever select(1) says
+            raise HTTPException(503, "The database has no schema: run `alembic upgrade head`")
         return schemas.Health(status="ok", version=__version__, database="up")
 
     @app.get("/v1/config", response_model=schemas.ServerConfig, tags=["ops"], summary="Limits the app should respect")

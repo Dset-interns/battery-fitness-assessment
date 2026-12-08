@@ -6,8 +6,8 @@ Dated so that they do not all land on 17 to 19 Dec. Fixed dates (the owner's): m
 |---|---|---|---|---|---|---|
 | **Known_Issues.md** (KI-001 style entries, source of the honest limits) | 2 Dec | 9 Dec | 16 Dec | H | every block: an entry is added the day a limit is found | started: KI-001 to KI-003 |
 | **DEPENDENCIES.md** (every library and model, version, licence) | 3 Dec | 4 Dec | 10 Dec | H | none (npm tools do not ship; MediaPipe, models, Android libraries, Python libraries) | open |
-| **HLD** (8 to 15 pages) | 2 Dec skeleton | 9 Dec | 15 Dec | H | block C and D designs; filled as each finishes | skeleton 2 Dec |
-| **LLD** (10 to 20 pages: ER, API, model integration, video pipeline, sync queue, report generation, state machines, error cases, threat model) | 2 Dec skeleton | 12 Dec | 16 Dec (code freeze) | H | state machines now (code exists); video pipeline after block C1; sync queue after C6; ER and API after block D | skeleton 2 Dec |
+| **HLD** (8 to 15 pages) | 2 Dec skeleton | 9 Dec | 15 Dec | H | block C and D designs; filled as each finishes | filled 2 Dec (10 sections, built and planned marked); review pending |
+| **LLD** (10 to 20 pages: ER, API, model integration, video pipeline, sync queue, report generation, state machines, error cases, threat model) | 2 Dec skeleton | 12 Dec | 16 Dec (code freeze) | H | state machines now (code exists); video pipeline after block C1; sync queue after C6; ER and API after block D | rewritten 2 Dec (sections A to J, ER diagram checked against the models); review pending |
 | **Model cards** (docs/MODEL_CARDS.md, models/ folder) | exists | 8 Dec (pilot results added) | 12 Dec | H | pilot 5 Dec and device runs | exists, to update |
 | **API_Spec.yaml** (OpenAPI as YAML, with securitySchemes) | 7 Dec | 10 Dec | 14 Dec | H | block D endpoints | open |
 | **DB_Schema.sql** (with Alembic migrations) | 7 Dec | 10 Dec | 14 Dec | H | block D | open |

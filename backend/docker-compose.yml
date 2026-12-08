@@ -1,29 +1,50 @@
-# Local production-like stack: the API plus PostgreSQL.
-#   BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=... docker compose up --build
+# Local production-like stack: PostgreSQL, a one-off migration step, and the API.
+#   export POSTGRES_PASSWORD=... BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=...
+#   docker compose up --build
+# POSTGRES_PASSWORD is placed inside DATABASE_URL below, so it must be URL-safe (letters, digits, - . _ ~ only): `openssl rand -hex 16` is. A password with @ / : or %
+# breaks the URL and the failure message is unhelpful.
+# The API is published on 127.0.0.1 only. The service speaks plain HTTP: put a TLS-terminating proxy or load balancer in front of it before it is reachable
+# from another machine (then change the binding on purpose).
+# Order: db becomes healthy -> migrate runs `alembic upgrade head` and exits 0 -> api starts. No secret has a default here.
+# NOT RUN in the development environment (no Docker there); the first run on a machine with Docker is the real test (see LOAD_TEST.md).
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16.4-alpine3.20
+    restart: unless-stopped
     environment:
       POSTGRES_USER: bfa
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: bfa
     volumes: [dbdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U bfa -d bfa"]
       interval: 5s
+      timeout: 5s
       retries: 10
-  api:
+  migrate:
     build: .
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    healthcheck: {disable: true}        # a one-off container: it never serves, so the image's HEALTHCHECK does not apply
     depends_on:
       db: {condition: service_healthy}
     environment:
-      DATABASE_URL: postgresql+psycopg://bfa:${POSTGRES_PASSWORD:-change-me}@db:5432/bfa
+      DATABASE_URL: postgresql+psycopg://bfa:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/bfa
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: postgresql+psycopg://bfa:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/bfa
       BFA_KEYS: "${BFA_DEVICE_KEY:?set BFA_DEVICE_KEY}:device,${BFA_EXPORT_KEY:?set BFA_EXPORT_KEY}:export,${BFA_ADMIN_KEY:?set BFA_ADMIN_KEY}:admin"
       BFA_PSEUDONYM_SECRET: ${BFA_PSEUDONYM_SECRET:?set BFA_PSEUDONYM_SECRET}
       BFA_RETENTION_DAYS: ${BFA_RETENTION_DAYS:-0}
       BFA_CORS_ORIGINS: ${BFA_CORS_ORIGINS:-*}
     volumes: [media:/data/media]
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
+    # The health check is the image's own (Dockerfile HEALTHCHECK on /healthz): one place to change.
 volumes:
   dbdata:
   media:

@@ -37,7 +37,11 @@ class Database:
     def __init__(self, settings: Settings) -> None:
         self.engine = make_engine(settings.database_url)
         self._sessions = sessionmaker(self.engine, expire_on_commit=False)
-        Base.metadata.create_all(self.engine)
+        # SQLite (development and tests) creates its tables here. PostgreSQL does not: its schema is created and changed only by
+        # `alembic upgrade head` (the "migrate" step of docker-compose.yml). A service that also created tables could run before the
+        # migration, which would then fail with "already exists", and would hide a missing migration on a table that already exists.
+        if self.engine.dialect.name == "sqlite":
+            Base.metadata.create_all(self.engine)
 
     def open(self) -> Session:
         """A session the caller closes itself (the authentication check, outside a request's own session)."""

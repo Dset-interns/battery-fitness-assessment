@@ -11,6 +11,8 @@ Every row of `requirements.json` has a `tier`. The daily report gives the counts
 
 The owner's own checklist of 30 Nov (rows U-PKG, U-PLT and so on) repeats many of these items. A row there is tiered by its own source, so the same artifact can show as a blocker under its FSR row and as scored under the U- row; read the blocker list as the FSR rows.
 
+Defects that a review finds in code outside a row's own scope are recorded in `docs/Known_Issues.md` first and are tied to the row they violate in that row's evidence, not given a row of their own (for example KI-017, the media route that does not check the device binding, is cited by U-ANS.29). A row is added only when a source document names the requirement.
+
 A row moves by editing its `tier` in `requirements.json` and running `npm run matrix`.
 
 ## Code citations in a row

@@ -12,7 +12,8 @@ PostgreSQL in production, SQLite for development.
 | `migrations/`, `alembic.ini` | The Alembic migration that creates the schema in production. |
 | `tests/` | Sync, consent rules, result rules, de-identification, auth, media, withdrawal, per-device credentials, resumable uploads, migrations and the generated contract. |
 | `mypy.ini` | Strict type checking of `app`, `scripts`, `tests` and `migrations`: `python -m mypy`. |
-| `Dockerfile`, `docker-compose.yml` | The service, and the service with PostgreSQL. |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore` | The service, and the stack of PostgreSQL, a migration step and the service (not yet started: no Docker on the development machine). |
+| `LOAD_TEST.md`, `scripts/load_test.py` | The load test procedure for PostgreSQL, with an empty results table. |
 
 Regenerate the contract after changing the code: `python backend/scripts/export_contract.py` (writes `openapi.json`, `docs/API_Spec.yaml`, `schema.sql` and `docs/DB_Schema.sql`; `--check` only reports whether they are out of date, and a test fails when they are).
 
@@ -47,7 +48,7 @@ Authenticate with `X-API-Key`. A key has one scope: `device` (the app), `export`
 | `GET /v1/athletes/{uid}` | admin | Identity, consent history and media of one athlete. |
 | `DELETE /v1/athletes/{uid}` | admin | Withdrawal of consent: erases the identified record, consent, attempts, media files and the de-identified subject. |
 | `POST /v1/admin/purge-expired` | admin | Deletes videos and photos past their retention date. |
-| `GET /healthz`, `GET /v1/config` | none | Liveness, and the limits the app should respect. |
+| `GET /healthz`, `GET /v1/config` | none | `/healthz` is a **readiness** check: 200 when the database answers and has its schema, 503 (`alembic upgrade head` not run, or the database down) otherwise; it checks that the `devices` table exists, not the schema version. For **liveness** use `/v1/config`, which does not touch the database. The Dockerfile's `HEALTHCHECK` uses `/healthz` (it marks the container unhealthy, it does not restart it). `/v1/config` also gives the limits the app should respect. |
 
 The best result per test follows the handbook: the highest value for jumps, throws and sit-ups, the lowest time for the
 30 m run, shuttle and endurance, and the latest valid reading for height. It is computed on the server from the attempts.
@@ -69,8 +70,15 @@ With PostgreSQL:
 cd backend
 export BFA_DEVICE_KEY=$(openssl rand -hex 24) BFA_EXPORT_KEY=$(openssl rand -hex 24) BFA_ADMIN_KEY=$(openssl rand -hex 24)
 export BFA_PSEUDONYM_SECRET=$(openssl rand -hex 32)
-docker compose up --build
+export POSTGRES_PASSWORD=$(openssl rand -hex 16)
+docker compose up --build        # db -> migrate (alembic upgrade head, exits) -> api; none of the five variables has a default
 ```
+
+**The compose stack has not been started** on the development machine (no Docker there). `tests/test_deploy_files.py` checks the files statically (pinned
+image tags, non-root user, health checks, no secret in the image or in a default, the migration step before the service, volumes for the database and the media).
+The first start, and the load test on it, are described in [`LOAD_TEST.md`](LOAD_TEST.md).
+
+**The image tags are unconfirmed.** `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20` were written from memory of published tags and could not be pulled here; both are old patch releases and no digest is recorded. On the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and record the digests (KI-019 in `docs/Known_Issues.md`). `POSTGRES_PASSWORD` goes into the database URL, so it must be URL-safe (`openssl rand -hex 16` is). The API is published on `127.0.0.1:8000` only; put a TLS proxy in front before exposing it.
 
 Keep those four values somewhere safe. Put the service behind HTTPS (a reverse proxy or load balancer): the phone app
 refuses to send to a plain `http://` server from an `https://` page.
@@ -88,9 +96,10 @@ refuses to send to a plain `http://` server from an `https://` page.
 
 ## Database migrations
 
-The service creates missing tables itself on start-up (`Base.metadata.create_all`), which is what the tests and
-development use. **Production creates and changes the schema with Alembic**, so a schema change is a reviewed, versioned
-step and never a side effect of a deployment:
+On SQLite (tests and development) the service creates missing tables itself on start-up (`Base.metadata.create_all`).
+**On PostgreSQL it does not: the schema is created and changed only by Alembic**, so a schema change is a reviewed, versioned
+step and never a side effect of a deployment (and the service cannot create tables that the migration then fails to create).
+The compose stack runs the `migrate` service (`alembic upgrade head`) to completion before the `api` service starts:
 
 ```bash
 cd backend
@@ -131,7 +140,8 @@ The service is stateless, so it scales by running more replicas behind a load ba
 media store. A sync is one idempotent batch per phone, so a retry after a dropped connection is harmless, and two requests
 from one phone that collide on a first insert are retried by the server.
 
-`scripts/load_test.py` sends many phones' batches (each athlete with all ten tests and two attempts). On a laptop with
+`scripts/load_test.py` (procedure and an empty results table: [`LOAD_TEST.md`](LOAD_TEST.md)) reports p50, p95, p99 and max latency per endpoint and
+exits non-zero when the sync p95 is over `--budget-ms` (500) or more than 0.1 percent of requests fail. It sends many phones' batches (each athlete with all ten tests and two attempts). On a laptop with
 **SQLite**, which allows one writer at a time, it stored 15,000 athletes (300,000 attempts) with no failures at about 60 to
 70 athletes per second. A second run on 17 Nov (10,000 athletes, 200,000 attempts, 200 phones, 16 at a time, one
 server process) took 146 s, 68 athletes per second, with a median batch latency of 3 s and a 95th percentile of 47 s.
