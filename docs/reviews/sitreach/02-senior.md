@@ -115,3 +115,32 @@ See "Questions asked" below. The behaviour matches the owner's rule (AMBER when 
 6. Re-run `npm run verify`.
 
 CHANGES REQUIRED
+
+---
+
+# Round 2 (final)
+
+Reviewed `git diff 6b9e249..HEAD` (fix commit 3b6e345): scorer, reasons text, the `#chkSrSetup` hunks in `index.html` (comment, label, `finishRecording`), the e2e spec, the tests, Known Issues, TUNABLES, matrix. I did not re-run verify, simulations or Playwright (orchestrator: verify exit 0, 62 files, 1001 tests; mutants `share >= 0`, `MIN_CHECK_FRAMES = 0` and dropping the wrist half of M1 all die). No video or photo was opened.
+
+**M1 closed.** `sitReach.js:342-343`: `SITREACH_HANDS_UNVERIFIED` fires when `!wrists.enough || !tips.enough`, with `seen = min(wrists.share, tips.share)`. Both halves are covered by tests (wrists in 30% of the hold at 9 cm: amber, not green; wrists never read: amber), and the orchestrator's mutant dropping the wrist half fails 4 tests.
+
+**M2 closed.** `readings()` is exported and tested directly (2 of 2 not enough, 3 of 3 enough, 4 of 10 not, 5 of 10 enough). Six checks are tested at 30% (amber with the code, a bad reading does not reject) and at 70% (verified; rejected if bad). I accept the developer's note that the 3-frame minimum cannot be reached through a 2 s hold (frames at most 400 ms apart, so at least 6 frames, and the 50% share already fails below 3); testing it on `readings()` is the honest place. Mutants die.
+
+**m1 closed.** "or palm up" is gone from the English and Hindi reject text and the comments; KI-013 records palm up versus palm down. `PALM_TILT_REJECT_AT = Infinity`: its only uses are the comparison `palms.median >= PALM_TILT_REJECT_AT` (never true) and the `limit` param of the `SITREACH_PALMS_NOT_DOWN` reject, which is therefore never built. It is not in any amber params or audit entry (those use `PALM_TILT_OK_MAX`). So no `Infinity` reaches JSON, storage or the audit. A NaN median cannot reach it either (`readings()` keeps finite numbers only). The unreachable reject code stays classified as a foul: fine.
+
+**m2 closed** (items 2 to 5 listed in 01-developer.md Round 2). **Nits closed:** floor in "at least" and "only"; `MOTION_MIN_FPS` imported from `MIN_FPS_FOR_GREEN.sit_and_reach`; TUNABLES status; `+ 0` for `-0` (`-0 + 0` is `0`, correct); K-3.11 and K-3.19 wording; KI-014 written. The wrists reject without a tape reference is kept and noted by the developer: accepted.
+
+**Tick box `#chkSrSetup`.**
+- It is rendered only for `sit_and_reach`, with no `checked` attribute, so it starts unticked each time the screen is drawn. `finishRecording` is the single caller of `computeAttemptResult` and is guarded by `finishedOnce`, so the timer, the Stop button and the auto-stop all go through the same read.
+- It is read at `index.html:5140`, before `stopCamera()` and before any navigation, as `test.key === "sit_and_reach" && !!getElementById(...)?.checked`. A missing element or a non-Sit-and-Reach test gives `false`: fails closed.
+- Unticked: `setupConfirmed` is false, so `SITREACH_V_HEEL_GAP_UNVERIFIED` stays (amber). Ticked: that reason is dropped and `AUDIT_SITREACH_SETUP_CONFIRMED` is added (tested at the scorer and page level in round 1 and again with `setupConfirmed: true` in the new scorer fixtures).
+- Both languages present (Hindi marked not native-read, KI-005). The text says the camera cannot see this; it covers the V position, the heel gap, shoes off and feet against the box by attestation only, and KI-014 says so. It does not relax any check: a clearly wide heel gap is still rejected, and the other eight ambers are untouched by it.
+- No new silent pass found: the tick box only removes one amber that was unverifiable by design, and only on the assessor's explicit action.
+
+**Remaining findings (none blocks).**
+- NIT, `e2e/tests/sitreach-setup.spec.mjs`: it proves the box is shown, unticked and bilingual, but not the full path "tick, record, result has `AUDIT_SITREACH_SETUP_CONFIRMED`". The scorer and page tests cover the other end, and the read at `finishRecording` is one line; acceptable, add an end-to-end tick test when the fake-camera flow for Sit and Reach exists.
+- Carried to merge (m3, not a defect of this branch): add the six `SITREACH_*` reject codes to `REJECTION_CLASS` as `athlete_foul`, resolve the listed conflicts, regenerate the matrix, rerun `npm run verify` after the merge.
+
+No BLOCKER, no MAJOR.
+
+APPROVED
