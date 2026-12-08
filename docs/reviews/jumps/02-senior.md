@@ -53,3 +53,34 @@ Fix: (a) add a generator option that lifts `footY` by the same amount as the hee
 ## Verdict
 
 CHANGES REQUIRED
+
+---
+
+# Round 2 (final)
+
+Read: the round 2 section of the developer report, `git diff 1d23852..HEAD` (`standingReachBefore`, `raisedOrUnverified`, the call site, the `BJ_TOE_OVER_LINE` log line, `ankleLiftsWithHeels` in `tests/helpers/gen.js`, the new tests, matrix and TUNABLES edits). Per the orchestrator: `npm run verify` exit 0 (983 tests), plus two mutants (identity `raisedOrUnverified`: 1 fails; second try removed: 3 fail). I re-ran nothing. No video or photo was opened; synthetic data only.
+
+## M1: closed
+
+- The new generator option lifts `footY` with the heels during the hold and lowers it in the dip, which is what a real tip-toe does. The test goes through `L.computeAttemptResult` (the real page scorer), so it is the input the round 1 finding said was not covered. Developer confirmed the old code gave the foul `VJ_NO_STANDING_REACH` on it; now it is valid, AMBER, `["VJ_HEELS_RAISED"]`, params `{cm: 10, maxCm: 4}`. A real tip-toe is amber, not a foul.
+- The second try (`standingReachBefore(sIdx, preFloor, true)`) runs only when the first (ankles on the floor) finds nothing, so every case that was found before is unchanged.
+- It cannot give a green by itself. `ankleUpAtReach` forces the heel result through `raisedOrUnverified`: `raised` stays amber `VJ_HEELS_RAISED`, `down` becomes `unverified` (amber `VJ_HEELS_NOT_SEEN`), `unverified` stays. `index.html:2884-2885` turns each of those into a `whyAmber` reason. The window (6 s before take-off), the hold time (`STANDING_REACH_HOLD_MS`) and the drift limit still apply to the second try, and the loops still stop at `takeIdx`. The widest case is a pairing with set-up frames in which the ankles are off the floor and the arm is up and still for the hold time; the result is amber, never green. Tests: tip-toe, ankles up with heels not seen, ankles 8 cm up with a heel reading of 1 cm: all amber.
+- No new silent pass found. What changed is that a gross heel raise, and a phone or floor shift that moves the ankle off `floorY` while the arm is held, give amber instead of the foul `VJ_NO_STANDING_REACH`. The phone-moved check is separate and unchanged.
+- Log call (`index.html` ~5281): `logEvent("info", "BJ_TOE_OVER_LINE", {toeOverLineCm, cmPerPx, tape})`, numbers and one boolean, no names, no ids, no media. `logEvent` is imported (line 487). Closes round 1 m1. It has no test (acceptable, MINOR below).
+- Owner decision (amber instead of the foul for a gross heel raise) is listed, with its reason and the handbook text, in the developer report round 2 section. It is not added to the numbered "Owner decisions needed" list (1 to 7); see N2.
+
+## Findings (none blocks)
+
+**MINOR n1. `tests/vertical_jump_heels.test.js` (new tip-toe test), value claim.** "Same value as flat" holds because the generator keeps `tipY` fixed while the ankle rises. A real tip-toe raises the fingertip by about the heel lift, so the real jump height is understated by about that much (conservative, and amber says why). Say so in the K-4.3 evidence ("value is low by about the heel lift"), and add the heel-raised value to the field validation list. No code change.
+
+**MINOR n2. Owner decision numbering.** Add the new decision to the numbered list in `01-developer.md` (item 8) so the orchestrator's owner summary does not miss it.
+
+**MINOR n3. Field risk, not testable here.** With the ankles up during the hold, `preFloor` (the floor reference before take-off) may be taken from the lifted ankle on a real athlete. The synthetic test has the ankle back on the floor before the dip, so it does not show this. Check on the first real tip-toe attempts that `VJ_HEELS_RAISED` still gives a plausible height, and put it in the field validation list.
+
+**MINOR n4.** The `BJ_TOE_OVER_LINE` log line has no test; one source-pattern or a stub-`logEvent` test would pin it. Not required for approval.
+
+Round 1 merge actions (m4 cache version, m5 `REJECTION_CLASS`, matrix line re-pointing) still stand for the merge; the developer's round 2 report accepts them.
+
+No BLOCKER or MAJOR finding remains.
+
+APPROVED
