@@ -46,6 +46,20 @@ How to read the last column: *what to look at* is the measurement that tells you
 | `STANDING_REACH_HOLD_MS` | same | 1000 ms | Matches the on-screen instruction ("hold 1 second"). | n/a | fixed to the instruction |
 | `STANDING_REACH_MAX_DRIFT_CM`, `STANDING_REACH_MAX_BEFORE_JUMP_MS` | same | 3 cm; 6 s | How still the reach must be, and how recent. | Real jump clips. | tune from pilot |
 
+## Jumps: take-off line and heels (job jumps, KHOJ Tests 4 and 5)
+
+The handbook gives no number for any of these. Each is invented and marked `tune from validation`; the field validation of 12 to 15 Dec should report, for each, how often it fired on correct attempts (numbers only).
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `BJ_TOE_OVER_LINE_REJECT_CM` | `src/measure/broadJump.js` | 3 cm | A lead toe over the take-off line by more than this at take-off is the foul `BJ_TOE_OVER_LINE`; between 0 and this the result is amber `BJ_TOE_NEAR_LINE`. The allowance is for the pose model's own error at the toe (the toe landmark's jitter) so that a toe on the line is not rejected on a reading error. | Toe-over-line readings on correct attempts (should be at or under 0), and on a deliberate toe-over attempt. | tune from validation Field validation must list false fouls on correct jumps (the numbers are in the log entry BJ_TOE_OVER_LINE). A foul costs the attempt. |
+| `BJ_LINE_MAX_OFFSET_CM` | same | 60 cm | A tapped line further than this from the athlete's lead toe (either side) is not taken as this athlete's take-off line (a wrong tap, or a phone that moved by more than the picture comparison saw): amber `TAKEOFF_LINE_UNVERIFIED`, measured from the toe, never a foul. | How far behind the line athletes stand in practice. | tune from validation |
+| `BJ_MIN_FOOT_SEEN_SHARE` | same | 0.5 of the frames | The toes must have been read (not replaced by the ankle) in at least this share of the 12 frames before take-off, and the heels in this share of the 12 frames after landing, or `BJ_TOE_NOT_SEEN` / `BJ_HEEL_NOT_SEEN` (amber). | How often the toe and heel landmarks are seen at 0.35 visibility on the test phone. | tune from validation |
+| `VJ_HEEL_RAISE_MAX_CM` | `src/measure/verticalJump.js` | 4 cm | During the standing reach the heel landmark may be at most this far above the toe landmark (median over the frames of the hold) and count as "heels down". A flat foot reads about 1 to 2 cm (the two landmarks are not at one height); standing on the toes reads several. Over it: amber `VJ_HEELS_RAISED`. | Heel-over-toe readings on flat-footed standing reaches and on deliberate tip-toe reaches. | tune from validation |
+| `VJ_MIN_STANDING_SEEN_SHARE` | same | 0.5 of the frames | The heels (and the elbow of the raised arm) must have been read in at least this share of the standing-reach frames, or `VJ_HEELS_NOT_SEEN` / `VJ_ARM_NOT_VERIFIED` (amber). | As above. | tune from validation |
+| (rule) heels and elbow checks never reject | `computeAttemptResult` | amber only | Owner brief of 8 Dec: heels not down is "AMBER with a reason". | n/a | owner decision |
+| (existing, noted) 4 cm knee dip before a vertical jump | `computeAttemptResult` | 4 cm (`dipCm < 4.0`, `VJ_NO_TAKEOFF`) | Not in the handbook text ("forceful extension of knees"); left as it is, see `docs/HANDBOOK_AUDIT.md` D4. | Not changed in this job. | tune from validation |
+
 ## Storage, integrity and sync (block C)
 
 | Name | File | Value | Why | What to look at / how to change | Status |
@@ -125,10 +139,30 @@ Validation requirement for Height (owner decision of 8 Dec 2026): the validation
 | Name | File | Value | Why | What to look at / how to change | Status |
 |---|---|---|---|---|---|
 | `KHOJ_ATTEMPTS` | `src/protocol/profiles.js` | 3 (Sit and Reach, Vertical Jump, Broad Jump, Medicine Ball), 2 (30 m), 1 (Shuttle, Sit-ups, 800 m), no limit with the latest value standing (Height, Weight) | Handbook Tests 3 to 10, one sentence each (docs/reviews/attempts/01-developer.md has the table). Height and Weight: the handbook gives no number; owner decision 8 Dec (Concept Note 5.1 re-measurement, 5.2 fewer entry errors). Medicine Ball: owner decision 8 Dec: stays 3, the organiser question (docs/ORGANISER_QUESTIONS.md (f)) is open. | Not ours to tune. | fixed (owner decision 8 Dec) |
-| `REJECTION_CLASS` | `src/protocol/rejections.js` | 12 athlete fouls, 64 technical codes; an unclassified code uses an attempt | Owner decision 8 Dec: technical rejections use no attempt, athlete fouls do, by reason code. The grouping of the individual codes is mine; the list is in docs/reviews/attempts/01-developer.md. | Which attempts assessors set aside by hand in the pilot (CSV `retake_reason`) shows codes that should be moved. | owner review pending |
+| `REJECTION_CLASS` | `src/protocol/rejections.js` | 19 athlete fouls, 64 technical codes; an unclassified code uses an attempt | Owner decision 8 Dec: technical rejections use no attempt, athlete fouls do, by reason code. The grouping of the individual codes is mine; the list is in docs/reviews/attempts/01-developer.md. | Which attempts assessors set aside by hand in the pilot (CSV `retake_reason`) shows codes that should be moved. | owner review pending |
 | `RETAKE_REASON_CODES` | `src/protocol/retake.js` | six reasons: interrupted, equipment, recording problem, start signal, reading misread or mistyped, other | Ruling C23 and Tests 6 and 9 give only "not a fair opportunity" and "valid reasons such as faults or interruptions". The six are the app's own grouping so the audit says why. | The reasons the assessors actually pick in the pilot; add or merge in that one file (and the catalogue). | invented, tune from validation |
 | (rule) no cap on retakes per test | `src/measure/attempts.js` | none | Owner decision 8 Dec (C23 gives the assessor the decision). Every retake is in the audit, on the report card and in the CSV (`attempt_status`, `retake_reason`). | Count `retaken` rows per assessor in the pilot CSV. | fixed (owner decision 8 Dec) |
 | `SYNC_MAX_ATTEMPTS` | `src/sync/attemptRows.js` | 12 | The server accepts at most 12 attempts per test (`ResultIn.attempts`, docs/API_Spec.yaml). | Change together with the API. | fixed |
+
+## Sit and Reach (job sitreach, KHOJ Test 3)
+
+The numbers that come from the handbook are in `src/protocol/sitReach.js` (profile `KHOJ_2026`) and are **not** tunable: the 0 to 53 cm scale, the 23 cm heel line, the 2 s hold, the heel gap of about 30 cm. Everything below is in `src/measure/sitReach.js`, is **invented**, and is marked **tune from validation** (field validation 12 to 15 Dec): a first guess that was never measured on a real athlete. "Existing" means the number was an inline literal in `index.html` and is now named, unchanged.
+
+| Name | Value | Rule it serves | Why this value | Status |
+|---|---|---|---|---|
+| `SITREACH_REACH_MIN_LEG_RATIO`, `SITREACH_REACH_MAX_TRUNK_DEG`, `SITREACH_REACH_MIN_CM`, `SITREACH_MIN_REACH_FRAMES` | 0.68, 78 degrees, -18 cm, 5 frames | what counts as a reaching frame | existing (inline in the page before) | tune from validation |
+| `SITREACH_HOLD_SPREAD_CM`, `SITREACH_HOLD_MAX_GAP_MS`, `SITREACH_LIVE_HOLD_SPREAD_CM` | 3.5 cm, 400 ms, 4.5 cm | steadiness of the 2 s hold | existing; the live auto-stop is 1 cm looser because live values are not smoothed | tune from validation |
+| `SITREACH_KNEE_STRAIGHT_DEG`, `SITREACH_KNEE_REACH_MIN_DEG`, `SITREACH_KNEE_FOUL_SHARE` | 165, 162 degrees, 15 % | knees straight | existing | tune from validation |
+| `SITREACH_WRIST_MAX_CM` | 5 cm | two hands together (wrists) | existing | tune from validation |
+| `SITREACH_MIN_CHECK_FRAMES`, `SITREACH_MIN_CHECK_SHARE` | 3 frames, 50 % of the hold | a check is "verified" only if this many frames carry a reading | the old two-hand check used 3 readings; 50 % is a guess | tune from validation |
+| `SITREACH_LM_MIN_VIS` | 0.5 | visibility of a landmark used by the new checks | the page uses 0.35 to 0.55 for its other landmarks | tune from validation |
+| `TOES_UP_MIN_DEG`, `TOES_NOT_UP_BELOW_DEG` | 55, 35 degrees above the floor | toes pointing upwards | 90 is a foot standing upright, a relaxed foot falls back to about 60 to 70. At or above 55 is read as up; below 35 (nearly flat) is rejected; between them is amber, not a foul. | tune from validation |
+| `HEEL_GAP_TOLERANCE_RATIO` | 0.5 (reject above 45 cm) | heels about 30 cm apart | "approximately 30 cm" has no tolerance in the handbook. A side view can only under-read the gap (the gap is across the picture), so only a gap beyond 45 cm in the picture is a clear violation; anything smaller proves nothing and stays amber. | tune from validation |
+| `SITREACH_FINGERTIP_MAX_CM` | 5 cm | fingertips aligned | same as the old wrist rule | tune from validation |
+| `PALM_TILT_OK_MAX`, `PALM_TILT_REJECT_AT` | 0.15, off (infinity) | palms facing downwards | thumb-to-little-finger height over hand length: about 0 for a flat hand seen from the side (palm down and palm up alike), about 0.4 for a hand on its edge. The pose model's thumb and little-finger points are noisy, so a tilt above 0.15 is amber (SITREACH_PALMS_UNVERIFIED) and never rejected until validation numbers exist (owner decision 8 Dec). | tune from validation |
+| `BOUNCE_MIN_AMPLITUDE_CM`, `BOUNCE_MAX_CYCLE_MS`, `BOUNCE_MIN_CYCLES` | 3 cm, 1000 ms, 2 swings | no bouncing | landmark noise is about 1 cm; a bounce takes well under a second; one hesitation is allowed | tune from validation |
+| `SUDDEN_MAX_SPEED_CM_S`, `SUDDEN_WINDOW_MS` | 75 cm/s over 250 ms | no sudden forward movement | a slow reach of 27 cm in 3 s is 9 cm/s; 75 is more than eight times that | tune from validation |
+| `MOTION_MIN_FPS` | 8 fps | bounce and jerk can be seen | the Sit and Reach row of `MIN_FPS_FOR_GREEN` (`src/measure/confidence.js`; imported, not copied) | tune from validation |
 
 ## Migration of stored results
 
@@ -142,6 +176,6 @@ These thresholds are in the code from before the standards were set and are not 
 
 - the motion analysers' start and noise thresholds in `src/measure/motionTiming.js` (5 × the median absolute deviation, a floor of 0.0004, the shake limit of 8, the 3-frame start rule, the 8 s lap-departure window, the 1.8× lap-time spread);
 - the Height rules in `computeAttemptResultCore`: the plateau window of 55 % of the frames and at least 6 (the spread and roll limits are named in `src/measure/bands.js`, see "Result bands");
-- the sit-and-reach hold rules, the broad-jump rules and the ball tracker's blob sizes.
+- the broad-jump rules and the ball tracker's blob sizes (the Sit and Reach numbers are now named: see "Sit and Reach").
 
 Sit-up thresholds have their own section above ("Sit-ups"); each constant cites its handbook clause or the STEP2 brief, and they are tuned from recorded traces like the rest.

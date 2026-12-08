@@ -23,11 +23,18 @@ const TABLE = {
   SITREACH_HOLD_NOT_HELD: "athlete_foul",   // Test 3: hold the farthest reach steady for 2 s
   SITREACH_KNEES: "athlete_foul",           // Test 3: knees flat
   SITREACH_UNEVEN_REACH: "athlete_foul",    // Test 3: hands one over the other or side by side
+  SITREACH_FINGERTIPS_NOT_ALIGNED: "athlete_foul", // Test 3 step 4: fingertips aligned
+  SITREACH_PALMS_NOT_DOWN: "athlete_foul",  // Test 3 step 4: palms down (not raised while palms are amber-only, KI-013)
+  SITREACH_TOES_NOT_UP: "athlete_foul",     // Test 3 step 3: toes pointing upwards
+  SITREACH_HEELS_TOO_WIDE: "athlete_foul",  // Test 3 step 1: heels about 30 cm apart
+  SITREACH_BOUNCING: "athlete_foul",        // Test 3 step 6: no bouncing
+  SITREACH_JERKY: "athlete_foul",           // Test 3 step 6: no sudden forward movement
   VJ_RUNUP: "athlete_foul",                 // Test 4: from the spot, no approach steps
   VJ_NO_STANDING_REACH: "athlete_foul",     // Test 4: the standing reach is recorded first
   BJ_WALKUP: "athlete_foul",                // Test 5: from behind the line, no run-up
   BJ_TWO_FOOT: "athlete_foul",              // Test 5: two-foot take-off and landing
   BJ_STEPPED_BACK: "athlete_foul",          // Test 5: no falling or stepping backward
+  BJ_TOE_OVER_LINE: "athlete_foul",         // Test 5: the lead toe over the take-off line by more than 3 cm (invented tolerance, TUNABLES)
   VJ_MOVED_TOWARD_CAMERA: "athlete_foul",   // Test 4: from the spot: the athlete walked toward or away from the camera instead (senior review, MINOR 1)
   SITUP_NEVER_FLAT: "athlete_foul",         // Test 9, rule 2c
   SITUP_ALL_FOULED: "athlete_foul",

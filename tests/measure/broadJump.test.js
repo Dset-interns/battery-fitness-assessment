@@ -1,0 +1,125 @@
+// The Standing Broad Jump take-off line, from the KHOJ handbook (Test 5): "The athlete stands behind a line marked on the ground",
+// "The measurement is taken from take- off line to the nearest point of contact on the landing (back of the heels)".
+// Pure functions on synthetic numbers. No camera, no footage.
+import { describe, it, expect } from "vitest";
+import fc from "fast-check";
+import {
+  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine,
+} from "@src/measure/broadJump.js";
+import { CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
+
+const CM = 0.25;                                   // cm per pixel
+const codes = (/** @type {{reasons: Array<{code: string}>}} */ a) => a.reasons.map(r => r.code);
+/** A line at x = 400 px, an athlete jumping to the right (dir +1), toe `toeBehind` cm behind the line, heel landing at 1000 px. */
+const base = (/** @type {Record<string, unknown>} */ o = {}) => assessTakeOffLine({
+  line: { status: "ok", xPx: 400 }, dir: 1, startToeX: 400 - 8 / CM, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true, ...o,
+});
+
+describe('KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)"', () => {
+  it("the distance is the line to the rear heel: (1000 - 400) px at 0.25 cm per px is 150 cm", () => {
+    const a = base();
+    expect([a.measuredFrom, a.distanceCm, a.foul, codes(a)]).toEqual(["line", 150, null, []]);
+  });
+  it("not from the athlete's toe: the toe 8 cm behind the line and the toe 1 cm behind it give the same distance", () => {
+    expect(base({ startToeX: 400 - 8 / CM }).distanceCm).toBe(base({ startToeX: 400 - 1 / CM }).distanceCm);
+  });
+  it("jumping to the left is the same measurement, mirrored", () => {
+    const a = assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX: 600 + 8 / CM, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect([a.measuredFrom, a.distanceCm, a.foul]).toEqual(["line", 150, null]);
+  });
+  it("mirroring the whole scene gives the same answer, and so does sliding it along the picture (property)", () => {
+    fc.assert(fc.property(
+      fc.double({ min: 100, max: 600, noNaN: true }), fc.double({ min: 40, max: 160, noNaN: true }), fc.double({ min: -300, max: 300, noNaN: true }),
+      (lineX, behindPx, slide) => {
+        const heel = lineX + 500, toe = lineX - behindPx;
+        const a = assessTakeOffLine({ line: { status: "ok", xPx: lineX }, dir: 1, startToeX: toe, landHeelX: heel, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+        const m = assessTakeOffLine({ line: { status: "ok", xPx: -lineX }, dir: -1, startToeX: -toe, landHeelX: -heel, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+        const s = assessTakeOffLine({ line: { status: "ok", xPx: lineX + slide }, dir: 1, startToeX: toe + slide, landHeelX: heel + slide, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+        return Math.abs(a.distanceCm - m.distanceCm) < 1e-6 && Math.abs(a.distanceCm - s.distanceCm) < 1e-6 && a.measuredFrom === "line";
+      }), { numRuns: 200 });
+  });
+});
+
+describe('KHOJ Test 5: "The athlete stands behind a line marked on the ground": a toe over the line at take-off is rejected', () => {
+  it("a lead toe clearly over the line is a foul with the distance it was over", () => {
+    const a = base({ startToeX: 400 + 10 / CM });
+    expect(a.foul).toEqual({ code: "BJ_TOE_OVER_LINE", params: { cm: 10 } });
+  });
+  it("a toe exactly at the line is not over it", () => { expect(base({ startToeX: 400 }).foul).toBeNull(); });
+  it("a toe over the line by no more than the pose error allowed is not rejected: amber with the reason and the distance, since a foul cannot be told from an error", () => {
+    const a = base({ startToeX: 400 + BJ_TOE_OVER_LINE_REJECT_CM / CM });
+    expect([a.foul, codes(a), a.reasons[0].params, a.measuredFrom]).toEqual([null, ["BJ_TOE_NEAR_LINE"], { cm: BJ_TOE_OVER_LINE_REJECT_CM, tolCm: BJ_TOE_OVER_LINE_REJECT_CM }, "line"]);
+  });
+  it("just past that allowance it is a foul", () => { expect(base({ startToeX: 400 + (BJ_TOE_OVER_LINE_REJECT_CM + 0.5) / CM }).foul?.code).toBe("BJ_TOE_OVER_LINE"); });
+  it("works to the left as well (the lead toe is the leftmost)", () => {
+    const a = assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX: 600 - 10 / CM, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect(a.foul?.code).toBe("BJ_TOE_OVER_LINE");
+  });
+  it("a line that is far from the athlete (over the allowed offset either way) is not a take-off line for this athlete: amber, measured from the toe, never a foul", () => {
+    for (const startToeX of [400 + (BJ_LINE_MAX_OFFSET_CM + 5) / CM, 400 - (BJ_LINE_MAX_OFFSET_CM + 5) / CM]) {
+      const a = base({ startToeX });
+      expect([a.foul, a.measuredFrom, codes(a)]).toEqual([null, "toe", ["TAKEOFF_LINE_UNVERIFIED"]]);
+    }
+  });
+});
+
+describe("can't verify, so amber with a reason: the line not set, not trusted, or the toes and heels not seen", () => {
+  it("line not set: measured from the toe, amber with TAKEOFF_LINE_NOT_SET", () => {
+    const a = base({ line: { status: "not_set", xPx: null } });
+    expect([a.measuredFrom, a.foul, codes(a)]).toEqual(["toe", null, ["TAKEOFF_LINE_NOT_SET"]]);
+    expect(a.distanceCm).toBeCloseTo((1000 - (400 - 8 / CM)) * CM, 6);
+  });
+  it("line set but the picture moved or could not be compared: measured from the toe, amber with TAKEOFF_LINE_UNVERIFIED", () => {
+    const a = base({ line: { status: "unverified", xPx: null } });
+    expect([a.measuredFrom, a.foul, codes(a)]).toEqual(["toe", null, ["TAKEOFF_LINE_UNVERIFIED"]]);
+  });
+  it("toes not seen before take-off: the foul check cannot be done, so amber with BJ_TOE_NOT_SEEN, and never a foul even when the stand-in point is over the line", () => {
+    const a = base({ toesSeen: false, startToeX: 400 + 50 / CM });
+    expect([a.foul, codes(a), a.measuredFrom, a.distanceCm]).toEqual([null, ["BJ_TOE_NOT_SEEN"], "line", 150]);
+  });
+  it("toes not seen and no line: the ankle stands in for the toe, and both reasons are given", () => {
+    expect(codes(base({ toesSeen: false, line: { status: "not_set", xPx: null } }))).toEqual(["TAKEOFF_LINE_NOT_SET", "BJ_TOE_NOT_SEEN"]);
+  });
+  it("heels not seen at landing: the ankle stood in for the heel, amber with BJ_HEEL_NOT_SEEN", () => {
+    expect(codes(base({ heelsSeen: false }))).toEqual(["BJ_HEEL_NOT_SEEN"]);
+  });
+  it("every reason that carries a number carries it", () => {
+    const a = base({ startToeX: 400 + 2 / CM });
+    expect(a.reasons[0].params).toEqual({ cm: 2, tolCm: BJ_TOE_OVER_LINE_REJECT_CM });
+  });
+});
+
+describe("resolving the tapped line on the picture of the first recorded frame", () => {
+  const W = 1280;
+  it("no tapped line: not set", () => { expect(resolveTakeOffLine({ xFrac: null, shift: { x: 0, y: 0, okx: true, oky: true }, w: 256, h: 144, frameW: W })).toEqual({ status: "not_set", xPx: null }); });
+  it("a line with no way to compare the picture (no saved picture, or too little texture to measure a shift) is unverified", () => {
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: null, w: 256, h: 144, frameW: W }).status).toBe("unverified");
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: { x: 0, y: 0, okx: false, oky: true }, w: 256, h: 144, frameW: W }).status).toBe("unverified");
+  });
+  it("a picture that has moved by more than the camera-moved limit is unverified: the line is no longer where it was tapped", () => {
+    const px = Math.ceil(CAMERA_MOVE_MAX_FRACTION * 256) + 1;
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: { x: px, y: 0, okx: true, oky: true }, w: 256, h: 144, frameW: W }).status).toBe("unverified");
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: { x: 0, y: px, okx: true, oky: true }, w: 256, h: 144, frameW: W }).status).toBe("unverified");
+  });
+  it("a small shift moves the line with the picture: 0.4 of 1280 px plus a shift of 2 of 256 analysis pixels is 512 + 10 px", () => {
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: { x: 2, y: 0, okx: true, oky: true }, w: 256, h: 144, frameW: W })).toEqual({ status: "ok", xPx: 522 });
+  });
+  it("a vertical shift that could not be measured does not matter for a vertical line", () => {
+    expect(resolveTakeOffLine({ xFrac: 0.4, shift: { x: 0, y: 0, okx: true, oky: false }, w: 256, h: 144, frameW: W })).toEqual({ status: "ok", xPx: 512 });
+  });
+});
+
+describe("how much of the take-off and landing the feet were seen", () => {
+  it("is the share of frames that carry the flag true; null with no frames", () => {
+    expect(seenShare([{ hasToes: true }, { hasToes: true }, { hasToes: false }, {}], "hasToes")).toBe(0.5);
+    expect(seenShare([], "hasToes")).toBeNull();
+  });
+  it("the share needed is half the frames, own design value to tune", () => { expect(BJ_MIN_FOOT_SEEN_SHARE).toBe(0.5); });
+});
+
+describe("a profile that measures from the toe (no take-off line): the line is not looked for", () => {
+  it("no line given and the toes not seen: no foul is possible; the line-not-set reason is dropped by the page for this profile, the toe-not-seen reason stays", () => {
+    const a = assessTakeOffLine({ line: null, dir: 1, startToeX: 100, landHeelX: 400, cmPerPx: 0.25, toesSeen: false, heelsSeen: true });
+    expect([a.foul, a.measuredFrom, a.reasons.map(r => r.code)]).toEqual([null, "toe", ["TAKEOFF_LINE_NOT_SET", "BJ_TOE_NOT_SEEN"]]);
+  });
+});
