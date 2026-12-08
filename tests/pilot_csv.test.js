@@ -39,7 +39,7 @@ const ATHS = [{ id: 1733050000123, age: 16, gender: "M", name: "Never Exported",
 /** @param {number|string} id @param {string} k */
 const keyOf = (id, k) => `${id}|${k}`;
 const input = {
-  athletes: ATHS, cellKey: keyOf, testKeys: ["height", "sit_ups", "sprint_30m"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "0.2.0 · 2026-11-30",
+  athletes: ATHS, cellKey: keyOf, permitted: () => 99, testKeys: ["height", "sit_ups", "sprint_30m"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "0.2.0 · 2026-11-30",
   results: {
     [keyOf(ATHS[0].id, "sit_ups")]: { valid: true, value: 22, attemptsHistory: [
       { valid: false, value: null, unit: "reps", confidence: "RED", method: null, reasons: [{ code: "SITUP_ALL_FOULED", params: { reps: 3 } }], meta: { fps: 30, frames: 900, usableFrames: 880, build: "0.2.0 · 2026-11-30" } },
@@ -158,9 +158,10 @@ describe("the results file and the attempt limit (KHOJ: best of the permitted at
   it("names the retake reason and the attempt a new one replaces", () => {
     expect([rows[1].retake_reason, rows[2].replaces_attempt, rows[0].retake_reason, rows[0].replaces_attempt]).toEqual(["RETAKE_CAPTURE", 2, "", ""]);
   });
-  it("without a permitted count every attempt that was not set aside counts", () => {
-    const r = resultRows({ ...input, testKeys: ["vertical_jump"], results: { [k]: { valid: true, value: 36, attemptsHistory: hist } } });
-    expect(r.map(x => x.attempt_status)).toEqual(["counted", "retaken", "counted", "counted", "counted"]);
+  it("without a permitted count it refuses (fail closed): the status of an attempt cannot be told", () => {
+    const noPermitted = /** @type {any} */ ({ ...input, permitted: undefined });
+    expect(() => resultRows({ ...noPermitted, testKeys: ["vertical_jump"], results: { [k]: { valid: true, value: 36, attemptsHistory: hist } } })).toThrow(/permitted/);
+    expect(() => referenceRows(noPermitted, {})).toThrow(/permitted/);
   });
   it("has the three new columns", () => { for (const c of ["attempt_status", "retake_reason", "replaces_attempt"]) expect(RESULT_COLUMNS).toContain(c); });
   it("says which readings were technical rejections (no attempt used) and which Height readings were superseded by a later one", () => {

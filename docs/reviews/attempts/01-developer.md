@@ -208,3 +208,49 @@ Still open from round 1 and unchanged: the medicine ball (3 attempts, organiser 
 
 - `npm run verify`: green (see the last run below). e2e on this branch with `E2E_PORT=47481` and a server started under another command line (a local, uncommitted config; no `pkill`): `attempts.spec.mjs` 8/8, `attempts-camera.spec.mjs` 1/1, `main-path.spec.mjs`, `coach-order.spec.mjs`, `save-failed.spec.mjs` 2/2, `camera-sprint.spec.mjs` 2/2, `pose-jump.spec.mjs` 5/5, `pose-situps.spec.mjs` 3/3. In the first pass `camera-sprint` (hi) and `pose-situps` (hi) failed (a 30 m finish "not crossed" and a missing "stop" cue) while another job's runs loaded the machine; both pass alone on the same code (same kind of load flake as in round 1).
 - Commit: one commit "Attempts round 2", no attribution lines. Nothing pushed or merged.
+
+---
+
+# Round 3 (senior review round 1, `02-senior.md`: CHANGES REQUIRED)
+
+Tests were written first and seen failing: before the code changes **19 vitest tests failed and 1 pytest test failed** (retake then technical re-recording; sync with more than 12 attempts; `VJ_MOVED_TOWARD_CAMERA` class; "All n attempts rejected"; required `permitted`; the photo helper; `RETAKE_TECHNICAL`; the log of recounts; the backend Weight rule). After: 63 files, 1045 tests, backend 110.
+
+## MAJOR 1: a retake followed by a technical re-recording
+
+Fixed in `measure/attempts.js`: only an attempt that uses an attempt (`attemptUsesSlot`) takes `replaces` and the `AUDIT_REPLACES` line in `appendAttempt`, and `attemptsView` makes only a non-technical entry the `replacedBy` of a set-aside attempt (a `replaces` link written by an earlier build on a technical entry is ignored). `awaiting` stays on the set-aside attempt until a counted replacement exists. Tests: retake, technical, valid gives `[retaken replacedBy 3], [technical], [counted replaces 1]` with the audit line on attempt 3 and `awaiting` 1 then null; the old-build case; two set-aside attempts with technical recordings between.
+
+## MAJOR 2: the sync cut of more than 12 attempts
+
+`sync/attemptRows.js` `syncAttempts(..., log)`: with more than `SYNC_MAX_ATTEMPTS` (12) entries the cut keeps the counted attempt(s) first, then every other non-technical entry (set aside, superseded, beyond N: the server may hold one as valid from an earlier sync, so its not-valid row must go again), newest first, then the newest technical rejections; rows keep their true numbers and order. A cut is logged once as `SYNC_ATTEMPTS_TRUNCATED {total, sent, dropped, droppedNumbers}` (the page logs it as a warning); `log` is a required argument. Tests: 14 entries with the counted one first (sent valid, dropped numbers 2 and 3); an early set-aside attempt in a long history still sent as not valid; 16 Height readings (counted kept, newest superseded kept, cut logged); 12 entries logs nothing; the earlier 14-jump test now says the three counted attempts are all there. The earlier slice(-12) behaviour is gone.
+
+## MINORS
+
+1. **`VJ_MOVED_TOWARD_CAMERA` is an athlete foul** (reviewer's recommendation): `foul: true` in the catalogue and `athlete_foul` in `REJECTION_CLASS` (so 11 fouls, 64 technical). The catalogue test that lists the foul codes, `HANDBOOK_COMPLIANCE.md`, `TUNABLES.md` and the page comment are updated.
+2. **"All n attempts rejected"** no longer counts technical attempts (`!x.tech` in `adaptResult`). The older test of this text used `VJ_NO_JUMP`, which is technical; it now uses the foul `VJ_RUNUP` (same intent: two rejected attempts, both languages), plus a new test with fouls and technical attempts mixed.
+3. **Stale comment and `rejectKind`.** The comment above `rejected()` and the two others are corrected: `rejectKind` is "informational only". I did **not** remove the field: about 25 existing tests of the scorers, the migration and the page pin it (`result_reasons_page`, `core_migrate`, `vertical_jump`, `situpCounter`), and `situpCounter.js` and `migrate.js` are in the situps branch's area. Nothing reads it for counting (`attempts.js` writes `"nothing"` on its own synthetic `RETAKE_PENDING` result for shape only). Removing it is a clean-up for after the merge.
+4. **`permitted` is required** in `resultRows`, `referenceRows` (`ExportInput.permitted`) and `planUpload`: each throws `…needs permitted…` without it (fail closed). The tests that relied on the default now pass it and a new test per function pins the throw.
+5. **`best.js` and the backend.** New `best.test.js` case: Weight takes the latest valid reading, not the highest; I checked it kills the mutant (`LATEST_WINS` reduced to `["height"]` fails exactly that test). Backend: `deid.LATEST_VALID` now has `"weight"` too, with `backend/tests/test_deid_best.py` (4 tests, cheap). It was already correct as long as the phone sends earlier Weight readings as not valid, which it does; the change makes the server right even for a stale row. No API or schema change.
+6. **Weight photo.** New pure `photoForReading(prevPhoto, prevValue, newValue)` in `measure/attempts.js`: a new reading keeps the earlier photo only when the number is the same. `saveManual` uses it (the earlier reading keeps its own photo under its per-attempt key). Tests: the helper, and the page wiring.
+
+## NITs
+
+1. `markRetake` refuses a technical rejection (`RETAKE_TECHNICAL`): it used no attempt, there is nothing to give back. A beyond-N attempt (old results only) is not refused (markRetake has no permitted count); the UI offers the button on counted attempts only.
+2. `ATTEMPTS_RECOUNTED` is logged only for cells that changed, so a recounted cell is not logged again at the next start.
+3. `RETAKE_PENDING` in the table: the comment says it is not an attempt's code and is listed so every rejecting code of the catalogue is in the table.
+4. `docs/PILOT.md` says the agreement tool pairs every row whatever its `attempt_status` and the report should say which it used; also to count the `technical` rows per test (MINOR 1's field measure).
+5. `RETAKE_CAPTURE` / `RETAKE_ENTRY`: left for the owner (below).
+
+## Owner decisions needed (additions and restated)
+
+1. **The "app cannot tell" codes, as built (technical, i.e. a free re-recording without limit or reason).** Listed explicitly, with the consequence on one-attempt tests (Shuttle, Sit-ups, 800 m: "Only one trial/attempt"): `BJ_NO_HORIZONTAL` (a jump under 25 cm), `SITREACH_NO_REACH`, `SITREACH_SITTING_STILL` (the athlete did not reach), `VJ_NO_JUMP`, `VJ_NO_TAKEOFF`, `VJ_REACH_NOT_ABOVE`, `SITUP_NO_CYCLE` (no sit-up curl), `SHUTTLE_TURNS` (fewer than 4 lengths seen), `NO_FINISH` (finish line not crossed; for the 800 m a did-not-finish). Consequence: for the three-attempt tests an athlete who simply jumps, reaches or throws badly does not lose an attempt when the app reads that as "nothing happened"; for the one-attempt tests (**Shuttle `SHUTTLE_TURNS`, Sit-ups `SITUP_NO_CYCLE`, 800 m / 30 m `NO_FINISH`**) the single attempt can be re-run without limit or reason whenever the app misses the start, the finish or the cycle, which Test 9 ("Only one trial") and Tests 8 and 10 do not give. The reviewer recommends making these athlete fouls except where a camera or tracking cause is likely (`NO_START`, `BALL_NOT_SEEN`, `BALL_NO_LANDING`, `VJ_TIP_NOT_VISIBLE`, `TIME_NOT_REALISTIC*`, `RUN_LAPS_SEEN`, `BALL_DISTANCE_NOT_REALISTIC`, which stay technical). It is one word per code in `REJECTION_CLASS`; each such re-recording has its video and a CSV row (`technical`), and the pilot should count them per test. Owner to decide.
+2. **`SITUP_ALL_INCOMPLETE` (new reject code in `job/situps`, no foul flag).** The situps branch is NOT merged here, so I have not classified it. Pending the owner, the safe answer is `athlete_foul` (fail closed, like `SITUP_ALL_FOULED`): elbows not reaching the knees is the athlete's performance, and "technical" would let a one-trial test be re-run without limit, against Test 9. **Exact merge steps** (from the senior review):
+   1. Merge `job/situps`. `tests/protocol/rejections.test.js` "classifies EVERY rejecting code of the catalogue" will fail with `unclassified rejecting codes: SITUP_ALL_INCOMPLETE`, as designed; until it is classified the code already falls to fail-closed (it uses the trial).
+   2. Add `SITUP_ALL_INCOMPLETE: "athlete_foul"` to `REJECTION_CLASS` in `src/protocol/rejections.js`.
+   3. Make the agreement test pass: either set `foul: true` on the catalogue entry `SITUP_ALL_INCOMPLETE` in `core/reasons.js` (then also the list in the test "lists the rule fouls the handbook names" in `tests/core_reasons.test.js`), or relax the "every rule foul … and nothing else" test in `rejections.test.js` to one direction (a catalogue foul is an athlete foul).
+   4. In `situpCounter.js` the rejection stamps `rejectKind: rejectKindOf(code)`: with `foul: true` it says "foul" (informational); correct the situps report wording ("a free retake") to match.
+   5. Resolve the textual conflicts likely in `ios/iphone-pwa/sw.js`, `docs/matrix/requirements.json` and the rendered matrix (K-9.x rows), `docs/Known_Issues.md`; then `npm run verify`.
+3. Still open from round 2: fail closed for unclassified codes (done), the grouping of the posture gates, no cap on technical retries, `RETAKE_ENTRY` / `RETAKE_CAPTURE`, the time of old Height/Weight readings, all new Hindi, the medicine ball (organiser question (f)).
+
+## Round 3 results
+
+- `npm run verify`: exit 0 (63 files, 1045 tests, lint, tsc, hygiene, matrix check, backend 110 passed). e2e on `E2E_PORT=47481` (no `pkill`): `attempts.spec.mjs` (8), `main-path.spec.mjs` (all variants), `save-failed.spec.mjs` (2) and `attempts-camera.spec.mjs` (1): 17 of 17 passed.

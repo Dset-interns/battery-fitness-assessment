@@ -19,7 +19,7 @@ export const UNKNOWN_REJECTION_CLASS = /** @type {RejectionClass} */ ("athlete_f
 
 /** @type {Record<string, RejectionClass>} */
 const TABLE = {
-  // ---- Athlete fouls: the athlete broke a rule of the handbook. These are the codes marked `foul` in core/reasons.js (a test keeps the two in step). ----
+  // ---- Athlete fouls (11): the athlete broke a rule of the handbook. These are the codes marked `foul` in core/reasons.js (a test keeps the two in step). ----
   SITREACH_HOLD_NOT_HELD: "athlete_foul",   // Test 3: hold the farthest reach steady for 2 s
   SITREACH_KNEES: "athlete_foul",           // Test 3: knees flat
   SITREACH_UNEVEN_REACH: "athlete_foul",    // Test 3: hands one over the other or side by side
@@ -28,11 +28,12 @@ const TABLE = {
   BJ_WALKUP: "athlete_foul",                // Test 5: from behind the line, no run-up
   BJ_TWO_FOOT: "athlete_foul",              // Test 5: two-foot take-off and landing
   BJ_STEPPED_BACK: "athlete_foul",          // Test 5: no falling or stepping backward
+  VJ_MOVED_TOWARD_CAMERA: "athlete_foul",   // Test 4: from the spot: the athlete walked toward or away from the camera instead (senior review, MINOR 1)
   SITUP_NEVER_FLAT: "athlete_foul",         // Test 9, rule 2c
   SITUP_ALL_FOULED: "athlete_foul",         // Test 9, rule 2: every sit-up broke a rule
 
-  // ---- Technical: the phone, the camera set-up, the lines, the lighting, the recording, the model. No attempt is used. ----
-  RETAKE_PENDING: "technical",              // not an attempt: the cell's top-level mark that every attempt was set aside by the assessor
+  // ---- Technical (64): the phone, the camera set-up, the lines, the lighting, the recording, the model. No attempt is used. ----
+  RETAKE_PENDING: "technical",              // not the code of an attempt: the cell's own mark that every attempt was set aside. Listed only so that every rejecting code of the catalogue is in the table
   // framing and the athlete's place in the picture (athlete not in frame, others in frame)
   TOO_CLOSE: "technical", TOO_FAR: "technical", POSTURE_NOT_DETECTED: "technical",
   GATE_STEP_INTO_VIEW_MARK: "technical", GATE_STEP_INTO_VIEW_BODY: "technical", GATE_HEAD_CUT_OFF: "technical", GATE_FEET_BLOCKED: "technical",
@@ -54,7 +55,7 @@ const TABLE = {
   // not take an attempt from the athlete. Owner decision pending (docs/reviews/attempts/01-developer.md): the alternative is "athlete_foul".
   NO_START: "technical", NO_FINISH: "technical", SHUTTLE_TURNS: "technical", RUN_LAPS_SEEN: "technical",
   TIME_NOT_REALISTIC: "technical", TIME_NOT_REALISTIC_RUN: "technical", BALL_NOT_SEEN: "technical", BALL_NO_LANDING: "technical", BALL_DISTANCE_NOT_REALISTIC: "technical",
-  VJ_MOVED_TOWARD_CAMERA: "technical", VJ_NO_TAKEOFF: "technical", VJ_TIP_NOT_VISIBLE: "technical", VJ_REACH_NOT_ABOVE: "technical", VJ_NO_JUMP: "technical",
+  VJ_NO_TAKEOFF: "technical", VJ_TIP_NOT_VISIBLE: "technical", VJ_REACH_NOT_ABOVE: "technical", VJ_NO_JUMP: "technical",
   BJ_NO_HORIZONTAL: "technical", SITREACH_NO_REACH: "technical", SITREACH_SITTING_STILL: "technical", SITUP_NO_CYCLE: "technical",
 };
 

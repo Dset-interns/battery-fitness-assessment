@@ -30,13 +30,14 @@ export const MAX_PHOTOS = 1;
  * (a rejected attempt's clip stays on the phone). If the best attempt has no stored clip (storage was full), the test is listed in `missing`
  * so the assessor can be told; nothing is substituted.
  * @param {Record<string, {attemptsHistory?: AttemptRecord[]} & AttemptRecord>} results  by test key, as the app stores them
- * @param {{weightPhotoKey?: string|null, permitted?: (testKey: string) => number}} [extra]  `permitted`: the attempts the rules in force allow per test (the best is taken among the first N attempts that were not set aside); without it every attempt that was not set aside counts
+ * @param {{weightPhotoKey?: string|null, permitted: (testKey: string) => number}} extra  `permitted` is REQUIRED: the attempts the rules in force allow per test (the best is taken among the first N attempts that count). Without it the plan cannot tell which attempt counts, so it throws (fail closed)
  * @returns {{items: PlanItem[], missing: Array<{testKey: string, reason: "no_valid_attempt"|"no_stored_video"}>}}
  */
-export function planUpload(results, extra = {}) {
+export function planUpload(results, extra) {
+  if (!extra || typeof extra.permitted !== "function") throw new Error("planUpload needs `permitted` (the attempts the rules in force allow per test): it cannot tell which attempt counts");
   /** @type {PlanItem[]} */
   const items = [];
-  const permittedOf = extra.permitted || (() => Number.MAX_SAFE_INTEGER);
+  const permittedOf = extra.permitted;
   /** @type {Array<{testKey: string, reason: "no_valid_attempt"|"no_stored_video"}>} */
   const missing = [];
   for (const testKey of CAMERA_TESTS) {

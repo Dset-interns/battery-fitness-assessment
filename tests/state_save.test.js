@@ -282,7 +282,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
   it("M-R4-1: the unsaved result is not in what the CSV, the report and the sync read (state.results)", async () => {
     const s = new FakeStorage(); s.failAll = true;
     await load(s, { VDB: journalStore() });
-    const rows = () => resultRows({ athletes: ctx.state.athletes, results: ctx.state.results, cellKey: (/** @type {any} */ a, /** @type {any} */ k) => `${a}:${k}`, testKeys: ["height", "sit_ups"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b" });
+    const rows = () => resultRows({ permitted: () => 99, athletes: ctx.state.athletes, results: ctx.state.results, cellKey: (/** @type {any} */ a, /** @type {any} */ k) => `${a}:${k}`, testKeys: ["height", "sit_ups"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b" });
     const before = rows().length;
     await expect(L.saveCountedResult("rec1", "1:sit_ups", { valid: true, value: 22.5, unit: "reps", confidence: "GREEN", reasons: [], method: null, audit: [] })).rejects.toBeTruthy();
     expect(rows()).toHaveLength(before);

@@ -16,9 +16,14 @@ export const SYNC_MAX_ATTEMPTS = 12;
  * @param {string} testKey
  * @param {any[]} history  attemptsHistory as stored
  * @param {number} permitted  from the rules in force
- * @returns {Array<Record<string, any>>} at most the last SYNC_MAX_ATTEMPTS attempts, numbered by their place in the whole history
+ * @param {(event: {code: "SYNC_ATTEMPTS_TRUNCATED", total: number, sent: number, dropped: number, droppedNumbers: number[]}) => void} log
+ *   called once when more than SYNC_MAX_ATTEMPTS attempts had to be cut (never silent)
+ * @returns {Array<Record<string, any>>} at most SYNC_MAX_ATTEMPTS attempts, numbered by their place in the whole history, in order. A cell can hold more
+ *   (no cap on retakes or on technical re-recordings), so the cut keeps first every attempt that is not a technical rejection (the counted one, set-aside,
+ *   superseded and beyond-N attempts matter to the server: it may hold one as valid from an earlier sync), then the newest technical rejections; if the
+ *   others alone are too many, the counted ones and then the newest others. Technical rejections are never valid, so dropping the oldest is safe.
  */
-export function syncAttempts(athleteId, testKey, history, permitted) {
+export function syncAttempts(athleteId, testKey, history, permitted, log) {
   const view = attemptsView(history, permitted);
   const rows = view.entries.map(e => {
     const h = e.attempt, text = syncAttemptText(h), counts = e.status === "counted";
@@ -41,5 +46,12 @@ export function syncAttempts(athleteId, testKey, history, permitted) {
       video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null,
     };
   });
-  return rows.slice(-SYNC_MAX_ATTEMPTS);
+  if (rows.length <= SYNC_MAX_ATTEMPTS) return rows;
+  // rank: lower is kept first. counted 0, other non-technical 1 (newest first within the group), technical 2 (newest first)
+  const rank = (/** @type {number} */ i) => (view.entries[i].status === "counted" ? 0 : view.entries[i].status === "technical" ? 2 : 1);
+  const order = rows.map((_, i) => i).sort((x, y) => rank(x) - rank(y) || y - x);
+  const keep = new Set(order.slice(0, SYNC_MAX_ATTEMPTS));
+  const droppedNumbers = rows.filter((_, i) => !keep.has(i)).map(r => r.attempt_no);
+  log({ code: "SYNC_ATTEMPTS_TRUNCATED", total: rows.length, sent: SYNC_MAX_ATTEMPTS, dropped: droppedNumbers.length, droppedNumbers });
+  return rows.filter((_, i) => keep.has(i));
 }

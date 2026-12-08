@@ -62,7 +62,8 @@ export function attemptsView(history, permitted) {
     const last = valid[valid.length - 1];
     for (const e of valid) if (e !== last) { e.status = "superseded"; e.replacedBy = last.no; }
   }
-  for (const e of entries) if (e.replaces !== null) { const target = entries[e.replaces - 1]; if (target && target.status === "retaken" && target.replacedBy === null) target.replacedBy = e.no; }
+  // only an attempt that uses an attempt (not a technical recording) can be the replacement of a set-aside attempt
+  for (const e of entries) if (e.replaces !== null && e.status !== "technical") { const target = entries[e.replaces - 1]; if (target && target.status === "retaken" && target.replacedBy === null) target.replacedBy = e.no; }
   const counted = entries.filter(e => e.status === "counted").map(e => e.attempt);
   const awaiting = entries.find(e => e.status === "retaken" && e.replacedBy === null);
   return {
@@ -95,7 +96,7 @@ export function appendAttempt(history, attempt, permitted) {
   if (!view.canRecord) return { ok: false, code: "ATTEMPTS_FULL" };
   const no = view.entries.length + 1;
   let next = attempt;
-  if (view.awaiting !== null) {
+  if (view.awaiting !== null && attemptUsesSlot(attempt)) {      // a technical recording does not replace the set-aside attempt: the next real one does
     const why = view.entries[view.awaiting - 1].attempt.retake?.code;
     next = { ...attempt, replaces: view.awaiting, audit: [...(attempt.audit || []), { code: "AUDIT_REPLACES", params: { n: no, replaces: view.awaiting, why }, valid: null }] };
   }
@@ -109,7 +110,7 @@ export function appendAttempt(history, attempt, permitted) {
  * @param {number} no  the attempt's number, from 1
  * @param {string} code  one of RETAKE_REASON_CODES
  * @param {{atMs: number, by: string}} who  when, and the assessor's name as the page holds it
- * @returns {{ok: true, history: Attempt[]} | {ok: false, code: "RETAKE_BAD_REASON"|"RETAKE_NO_ATTEMPT"|"RETAKE_ALREADY"}}
+ * @returns {{ok: true, history: Attempt[]} | {ok: false, code: "RETAKE_BAD_REASON"|"RETAKE_NO_ATTEMPT"|"RETAKE_ALREADY"|"RETAKE_TECHNICAL"}}
  */
 export function markRetake(history, no, code, who) {
   if (!isRetakeReason(code)) return { ok: false, code: "RETAKE_BAD_REASON" };
@@ -117,6 +118,7 @@ export function markRetake(history, no, code, who) {
   const target = Number.isInteger(no) && no >= 1 ? list[no - 1] : undefined;
   if (!target) return { ok: false, code: "RETAKE_NO_ATTEMPT" };
   if (target.retake) return { ok: false, code: "RETAKE_ALREADY" };
+  if (!attemptUsesSlot(target)) return { ok: false, code: "RETAKE_TECHNICAL" };      // a technical rejection used no attempt: there is nothing to give back
   const set = {
     ...target, retake: { code, atMs: who.atMs, by: who.by },
     audit: [...(target.audit || []), { code: "AUDIT_RETAKE", params: { n: no, why: code, value: target.valid && typeof target.value === "number" ? target.value : null, unit: target.unit || "" }, valid: false }],
@@ -181,4 +183,17 @@ export function recountResults(results, permittedOf) {
     out[key] = /** @type {any} */ (marked.valid && marked.confidence === "GREEN" ? { ...marked, confidence: "AMBER" } : marked);
   }
   return { results: out, changes };
+}
+
+/**
+ * The photo of the scale display a new Weight reading may keep from the earlier one: only when the number is the same. A photo shows one number;
+ * a reading with another number must not inherit it (the earlier reading keeps its own photo).
+ * @template {object} P
+ * @param {P|undefined|null} prevPhoto  the photo stored with the earlier reading
+ * @param {number|null|undefined} prevValue  the earlier reading
+ * @param {number} newValue
+ * @returns {P|undefined}
+ */
+export function photoForReading(prevPhoto, prevValue, newValue) {
+  return prevPhoto && typeof prevValue === "number" && prevValue === newValue ? prevPhoto : undefined;
 }

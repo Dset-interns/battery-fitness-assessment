@@ -84,3 +84,20 @@ describe("owner decision 8 Dec: every retake and every replaced reading shows on
     expect(page).toMatch(/atMs: Date\.now\(\)/);
   });
 });
+
+describe("senior review round 1", () => {
+  it("logs ATTEMPTS_RECOUNTED once per change, not for every unchanged cell on every start (NIT 2)", () => {
+    expect(page).toMatch(/for \(const c of recounted\.changes\) if \(c\.changed\) logEvent\("warn", "ATTEMPTS_RECOUNTED"/);
+  });
+  it("the sync batch logs a truncation (no silent drop of attempts)", () => {
+    expect(page).toMatch(/syncAttempts\(a\.id, te\.key, hist, permittedAttempts\(rules\(a\), te\.key\)\.count, e => logEvent\("warn", e\.code, e\)\)/);
+  });
+  it("a new Weight reading inherits the earlier photo only when the number is the same (MINOR 6)", () => {
+    expect(page).toMatch(/photoForReading\(prevPhoto, prevValue, val\)/);
+    expect(page).not.toMatch(/else if \(prevPhoto\) entry\.photo = prevPhoto;/);
+  });
+  it("the comment above rejected() no longer says a technical rejection uses an attempt, and rejectKind is said to be informational (MINOR 3)", () => {
+    expect(page).not.toMatch(/both use up an attempt until the assessor sets it aside/);
+    expect(page).toMatch(/informational only/);
+  });
+});

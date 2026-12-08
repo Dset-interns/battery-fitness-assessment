@@ -1,7 +1,7 @@
 // Which attempts count (KHOJ: "best of the permitted attempts"; ruling C23: the assessor may retake an attempt). Names quote the clause.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, recountResults } from "@src/measure/attempts.js";
+import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "@src/measure/attempts.js";
 import { bestAttempt } from "@src/measure/best.js";
 import { present } from "../helpers/narrow.js";
 
@@ -283,5 +283,49 @@ describe("what is left of the recount of old results (owner decision 8 Dec)", ()
   it("a cell with more valid or fouled attempts than permitted is still recounted from the first N (the rule still applies to counted attempts)", () => {
     const r = { ...a(55), attemptsHistory: [a(30), a(41), a(38), a(55)] };
     expect(recountResults({ "1:vertical_jump": r }, () => 3).changes).toHaveLength(1);
+  });
+});
+
+describe("a retake followed by a technical re-recording (senior review, MAJOR 1)", () => {
+  const tech = () => a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }] });
+  it("only an attempt that uses an attempt replaces the set-aside one: the technical recording does not take the link", () => {
+    let h = H(markRetake([a(30)], 1, "RETAKE_INTERRUPTED", BY));
+    h = H(appendAttempt(h, tech(), 1));
+    expect(h[1].replaces).toBeUndefined();
+    expect(attemptsView(h, 1).awaiting).toBe(1);                              // still waiting for a counted replacement
+    h = H(appendAttempt(h, a(33), 1));
+    expect(h[2].replaces).toBe(1);
+    expect(h[2].audit).toContainEqual(expect.objectContaining({ code: "AUDIT_REPLACES", params: expect.objectContaining({ n: 3, replaces: 1, why: "RETAKE_INTERRUPTED" }) }));
+    const v = attemptsView(h, 1);
+    expect(v.entries.map(e => [e.status, e.replacedBy, e.replaces])).toEqual([["retaken", 3, null], ["technical", null, null], ["counted", null, 1]]);
+    expect(v.awaiting).toBeNull();
+  });
+  it("a technical attempt that carries a replaces link (made by an earlier build) never becomes the replacement", () => {
+    const h = [a(30, { retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }), a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }], replaces: 1 }), a(33, { replaces: 1 })];
+    expect(attemptsView(h, 1).entries[0].replacedBy).toBe(3);
+  });
+  it("two set-aside attempts and technical recordings between: each counted replacement names its own (property of the order)", () => {
+    let h = H(markRetake(hist([30, 31]), 1, "RETAKE_OTHER", BY));
+    h = H(markRetake(h, 2, "RETAKE_OTHER", BY));
+    h = H(appendAttempt(h, tech(), 2)); h = H(appendAttempt(h, a(40), 2)); h = H(appendAttempt(h, tech(), 2)); h = H(appendAttempt(h, a(41), 2));
+    expect(h.map(x => x.replaces)).toEqual([undefined, undefined, undefined, 1, undefined, 2]);
+  });
+});
+
+describe("markRetake only on an attempt that used an attempt (senior review, NIT 1)", () => {
+  it("refuses a technical rejection: it used no attempt, so there is nothing to give back", () => {
+    expect(markRetake([a(null, { reasons: [{ code: "PHONE_NOT_STEADY" }] })], 1, "RETAKE_OTHER", BY)).toEqual({ ok: false, code: "RETAKE_TECHNICAL" });
+  });
+});
+
+describe("the photo of a Weight reading (senior review, MINOR 6)", () => {
+  const photo = { key: "p:1:weight:1", sizeBytes: 5000 };
+  it("is carried to a new reading only when the number is the same", () => {
+    expect(photoForReading(photo, 52, 52)).toBe(photo);
+    expect(photoForReading(photo, 52, 51)).toBeUndefined();
+  });
+  it("there is nothing to carry without an earlier photo or value", () => {
+    expect(photoForReading(undefined, 52, 52)).toBeUndefined();
+    expect(photoForReading(photo, null, 52)).toBeUndefined();
   });
 });

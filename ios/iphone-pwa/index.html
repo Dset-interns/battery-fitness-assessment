@@ -499,7 +499,7 @@ body.cam .rotate{display:none!important}
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
-    import { attemptsView, appendAttempt, markRetake, cellResult, recountResults } from "./src/measure/attempts.js";
+    import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
@@ -632,7 +632,7 @@ body.cam .rotate{display:none!important}
       try { return permittedAttempts(rules(ath), cellK.slice(sep + 1)).count; } catch (e) { logEvent("warn", "ATTEMPTS_UNKNOWN_TEST", { key: cellK, message: errText(e) }); return null; }
     });
     state.results = recounted.results;
-    for (const c of recounted.changes) logEvent("warn", "ATTEMPTS_RECOUNTED", c);
+    for (const c of recounted.changes) if (c.changed) logEvent("warn", "ATTEMPTS_RECOUNTED", c);      // once per change: a recounted cell has was = now at the next start and is not logged again
     const recountChanged = recounted.changes.filter(c => c.changed).length;
 
     // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more.
@@ -2363,14 +2363,15 @@ body.cam .rotate{display:none!important}
       return best;
     }
 
-    // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers), and whether it was a rule foul (counts as an attempt)
-    // or a capture failure / "nothing happened" (both use up an attempt until the assessor sets it aside as a retake, C23). Nothing here is display text: the words are made when the result is shown.
+    // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers). `rejectKind` ("foul" for a rule break, "nothing" for a technical failure)
+    // is informational only: whether the attempt uses up one of the permitted attempts is decided from the reason code (src/protocol/rejections.js), never from this
+    // field. Nothing here is display text: the words are made when the result is shown.
     function rejected(test, code, params) {
       const why = rsn(code, params);
       return { valid: false, value: null, unit: test.unit, confidence: "RED", rejectKind: rejectKindOf(code), reasons: [why], method: null, audit: [{ ...why, valid: false }] };
     }
 
-    // A rejection that carries no kind (the scorers set it on the paths above) is a capture failure ("nothing"), not a rule foul.
+    // A rejection that carries no kind (the scorers set it on the paths above) is marked "nothing" (informational only, see rejected()).
     function computeAttemptResult(test, athlete, recordedFrames, fps, calib, opts = {}) {
       const r = computeAttemptResultCore(test, athlete, recordedFrames, fps, calib, opts);
       if (r && !r.valid && !r.rejectKind) r.rejectKind = "nothing";
@@ -2857,7 +2858,7 @@ body.cam .rotate{display:none!important}
         }
 
         if (!candidates.length) {
-          // Not the athlete's fault, so these are not rule fouls (VJ_RUNUP and VJ_NO_STANDING_REACH are); the assessor may set them aside as a retake (C23)
+          // Not the athlete's fault, so VJ_PHONE_MOVED and VJ_NO_TAKEOFF are technical and use no attempt; VJ_MOVED_TOWARD_CAMERA, VJ_RUNUP and VJ_NO_STANDING_REACH are rule fouls and do (src/protocol/rejections.js)
           if (cameraMoved) return rejected(test, "VJ_PHONE_MOVED");
           if (scaleChanged) return rejected(test, "VJ_MOVED_TOWARD_CAMERA");
           if (noDip) return rejected(test, "VJ_NO_TAKEOFF");
@@ -3138,7 +3139,7 @@ body.cam .rotate{display:none!important}
       });
       if (r.retakePending) return { status: "notrec", reason: t("Retake pending: record a new attempt", "दोबारा लेना बाकी: नया प्रयास रिकॉर्ड करें"), method: "", attempts };
       if (!(r.valid && r.value !== null)) {
-        const why = shortWhy(r), used = attempts.filter(x => !x.set && !x.beyond && !x.superseded).length;
+        const why = shortWhy(r), used = attempts.filter(x => !x.set && !x.beyond && !x.superseded && !x.tech).length;      // technical attempts used no attempt
         return { status: "rejected", band: "R", reason: used > 1 ? `${t("All", "सभी")} ${used} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
       }
       const manual = isManualEntry(r);
@@ -3220,7 +3221,7 @@ body.cam .rotate{display:none!important}
           // Every attempt goes, but one that does not count (set aside by a retake, or beyond the permitted number) goes as not valid, with its reason,
           // so the server's best-of rule cannot pick it (src/sync/attemptRows.js).
           const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
-          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: syncAttempts(a.id, te.key, hist, permittedAttempts(rules(a), te.key).count) });
+          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: syncAttempts(a.id, te.key, hist, permittedAttempts(rules(a), te.key).count, e => logEvent("warn", e.code, e)) });
         }
       }
       return { device_id: state.deviceId, assessor: state.assessor || "", app_version: BUILD_INFO.version, sent_at: new Date().toISOString(), athletes, results };
@@ -3797,7 +3798,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     function saveManual() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], E = VW.entry;
       if (!canManual(te)) return toast(t("This test is measured by the camera only", "यह टेस्ट केवल कैमरे से मापा जाता है"));
-      const prevPhoto = state.results[cellKey(a.id, te.key)]?.photo;
+      const prevPhoto = state.results[cellKey(a.id, te.key)]?.photo, prevValue = state.results[cellKey(a.id, te.key)]?.value;
       // A typed result is an attempt like any other: it is refused when no attempt is left (KHOJ; a retake, ruling C23, frees one). Fails closed.
       const nAtt = permittedAttempts(rules(a.raw), te.key).count, prevHist = state.results[cellKey(a.id, te.key)]?.attemptsHistory || [];
       if (!attemptsView(prevHist, nAtt).canRecord) {
@@ -3816,7 +3817,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
           const blob = E.photoBlob;
           entry.photo = { key: pk, mime: "image/jpeg", sizeBytes: blob.size };
           photoToStore = { pk, blob };
-        } else if (prevPhoto) entry.photo = prevPhoto;
+        } else { const keep = photoForReading(prevPhoto, prevValue, val); if (keep) entry.photo = keep; }      // the earlier photo shows the earlier number: carried only when the number is the same
       }
       const ap = appendAttempt(prevHist, entry, nAtt);      // cannot fail here: the check above found a free attempt
       if (!ap.ok) return toast(t("This value could not be added as an attempt.", "यह मान प्रयास के रूप में जोड़ा नहीं जा सका।"));

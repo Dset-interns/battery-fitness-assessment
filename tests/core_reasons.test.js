@@ -29,7 +29,7 @@ describe("the catalogue", () => {
   it("marks only rejections as fouls", () => { for (const [code, e] of entries) if (e.foul) expect(e.kind, code).toBe("reject"); });
   it("lists the rule fouls the handbook names (sit-and-reach hold, knees, two hands; jump run-up, standing reach; broad-jump fouls; sit-up rules)", () => {
     const fouls = entries.filter(([, e]) => e.foul).map(([c]) => c).sort();
-    expect(fouls).toEqual(["BJ_STEPPED_BACK", "BJ_TWO_FOOT", "BJ_WALKUP", "SITREACH_HOLD_NOT_HELD", "SITREACH_KNEES", "SITREACH_UNEVEN_REACH", "SITUP_ALL_FOULED", "SITUP_NEVER_FLAT", "VJ_NO_STANDING_REACH", "VJ_RUNUP"]);
+    expect(fouls).toEqual(["BJ_STEPPED_BACK", "BJ_TWO_FOOT", "BJ_WALKUP", "SITREACH_HOLD_NOT_HELD", "SITREACH_KNEES", "SITREACH_UNEVEN_REACH", "SITUP_ALL_FOULED", "SITUP_NEVER_FLAT", "VJ_MOVED_TOWARD_CAMERA", "VJ_NO_STANDING_REACH", "VJ_RUNUP"]);
   });
   it("has the code behind every sub-phrase a template points at (the finish reasons and the sit-up fouls)", () => {
     for (const v of Object.values(FINISH_REASONS)) expect(CATALOGUE[finishWhyCode(v)], v).toBeDefined();

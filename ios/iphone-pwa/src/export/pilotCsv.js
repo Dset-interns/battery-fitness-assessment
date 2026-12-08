@@ -81,17 +81,18 @@ export const participantCode = id => "P" + String(id).replace(/\D/g, "").slice(-
  * @property {string} sessionDate  yyyy-mm-dd
  * @property {string} profileId    protocol profile in force (KHOJ_2026)
  * @property {string} build        build id
- * @property {(testKey: string, athlete: {id: number|string, age: number, gender: string}) => number} [permitted]  the attempts the rules in force allow for a test: an attempt beyond them is "not_counted";
- *   without it every attempt that was not set aside by a retake counts
+ * @property {(testKey: string, athlete: {id: number|string, age: number, gender: string}) => number} permitted  the attempts the rules in force allow for a test: an attempt beyond them is "not_counted";
+ *   REQUIRED: without it the status of an attempt cannot be told, so the export fails closed (throws) instead of counting every attempt
  */
 
 /** Every attempt of every athlete and test, oldest first, with whether it counted. @param {ExportInput} x */
 function* attempts(x) {
+  if (typeof x.permitted !== "function") throw new Error("the export needs `permitted` (the attempts the rules in force allow per test): it cannot tell which attempts counted");
   for (const a of x.athletes) for (const testKey of x.testKeys) {
     const r = x.results[x.cellKey(a.id, testKey)];
     if (!r) continue;
     const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
-    const view = attemptsView(hist, x.permitted ? x.permitted(testKey, a) : Number.MAX_SAFE_INTEGER);
+    const view = attemptsView(hist, x.permitted(testKey, a));
     for (const e of view.entries) yield { a, testKey, n: e.no, at: e.attempt, status: e.status, replaces: e.replaces };
   }
 }
