@@ -15,7 +15,7 @@ const run = (frames, windowSec = 45, goMs = null) => {
   let S = newSitUpCount({ windowSec, goMs });
   const events = [];
   for (const f of frames) { const r = stepSitUpCount(S, f); S = r.state; if (r.event) events.push(r.event); }
-  return { S, events, result: sitUpResult(S) };
+  return { S, events, result: sitUpResult(S, { scale: { cmPerPx: 0.2 } }) };         // the heel check needs a scale (tests/measure/situpRules.test.js covers it)
 };
 
 describe("counting a clean set", () => {
@@ -157,19 +157,16 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
     const { S } = run(fr);
     expect([S.valid, S.reps.filter(r => !r.valid).length]).toEqual([21, 1]);
   });
-  it("2b: a partial curl is a foul", () => {
-    const { S } = run(situpFrames({ seconds: 50, torsoLo: 27, torsoHi: 47, hipTop: 88 }));
-    expect([S.valid, S.reps.length]).toEqual([0, 22]);
-    expect(new Set(reasons(S))).toEqual(new Set(["2b-partial"]));
-  });
-  it("2b: elbows that never reach the knees are a foul", () => {
-    const { S } = run(situpFrames({ seconds: 50, elbowKneeTop: 0.9 }));
-    expect([S.valid, new Set(reasons(S)).has("2b-knees")]).toEqual([0, true]);
+  it("2b: a partial curl never counts (with the starting values the gates need a curl of 26 degrees, so it is not a rep at all)", () => {
+    // flat at 15 degrees, curling to only 40: it never reaches the top of the curl (46 degrees, hip 75), so no rep is made and no sit-up is counted
+    const { S, result } = run(situpFrames({ seconds: 50, torsoLo: 15, torsoHi: 40, hipTop: 88 }));
+    expect([S.valid, S.reps.length]).toEqual([0, 0]);
+    expect([result.valid, result.reasons.map(r => r.code)]).toEqual([false, ["SITUP_NO_CYCLE"]]);
   });
   it("2b: pushing off the floor with the elbow during the rise is a foul, and only for that rep", () => {
-    // slow reps (4 s): the torso is between 32 degrees and the top from 0.23 to 0.32 of each period, about 10 frames; in the rise of the third rep the elbow is driven back down
+    // slow reps (4 s): in the rise of the third rep the elbow stays planted on the floor line (600 px) while the torso rises
     const fr = situpFrames({ seconds: 50, period: 4 });
-    for (const f of fr) { const ph = (f.t / 1000 % 4) / 4, k = Math.floor(f.t / 4000); if (k === 2 && ph > 0.26 && ph < 0.31) f.elbowY += 140; }
+    for (const f of fr) { const ph = (f.t / 1000 % 4) / 4, k = Math.floor(f.t / 4000); if (k === 2 && ph > 0.10 && ph < 0.45) f.elbowY = 600; }
     const { S } = run(fr);
     const bad = S.reps.filter(r => !r.valid);
     expect(bad.map(r => r.fouls)).toEqual([["2b-pushoff"]]);
@@ -177,7 +174,7 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
   });
   it("2c: elbows still raised when the torso is flat again is a foul", () => {
     const fr = situpFrames({ seconds: 50 });
-    for (const f of fr) if (f.t >= 20000 && f.t < 22000) f.elbowY = 330;         // elbow stays up through the rep of 20 s to 22 s: 270 px above the floor, torso 300 px
+    for (const f of fr) if (f.t >= 20000 && f.t < 22000) f.elbowY = 330;         // elbow stays up through the rep of 20 s to 22 s: 270 px above the floor line (600), torso 300 px
     const { S } = run(fr);
     expect(S.reps.filter(r => !r.valid).map(r => r.fouls)).toContainEqual(["2c"]);
   });

@@ -78,12 +78,15 @@ export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
 
 /**
  * Sit-up frames as the live loop records them (the result of evalSitUps plus a time). One rep every `period` s:
- * flat on the back, curl up, back down. `fouls` switches a rule off for every rep.
+ * flat on the back, curl up, back down. A correct rep: the elbow leaves the floor with the torso (`elbowY` from `floorY` up to 250 px above it),
+ * comes forward of the shoulder (`elbowFwd` -0.2 to 0.6 of the torso length), the wrist stays at `wrist` (share of the torso length from the ear),
+ * the heel is `heelButtockPx` from the rear of the body (the buttocks, read from the body outline) on a leg of `legPx`. `wrist: null`, `floorY: null`, `heelButtockPx: null` (outline not found) and `heelSeen: false` give frames where that landmark is not seen.
  * @param {{ fps?: number, seconds?: number, period?: number, torsoLo?: number, torsoHi?: number, hipTop?: number, knee?: number, wrist?: number|null,
- *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null }} o
+ *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null, floorY?: number|null,
+ *   heelButtockPx?: number|null, heelSeen?: boolean, legPx?: number }} o
  */
 export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8, torsoHi = 62, hipTop = 70, knee = 80, wrist = 0.4,
-  elbowKneeTop = 0.4, noise = 0, seed = 11, startAt = 0, wOf = null }) {
+  elbowKneeTop = 0.4, noise = 0, seed = 11, startAt = 0, wOf = null, floorY = 600, heelButtockPx = 120, heelSeen = true, legPx = 400 }) {
   const r = rng(seed), out = [], dt = 1000 / fps, N = Math.round(seconds * fps);
   for (let i = 0; i < N; i++) {
     const tMs = i * dt, tSec = tMs / 1000;
@@ -94,6 +97,7 @@ export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8,
       kneeDeg: knee, kneeBentOk: knee <= 100, kneeApexRiseRatio: 0.3,
       isSupineFlat: w < 0.05, isCurledUp: w > 0.95,
       elbowKnee: 0.9 - (0.9 - elbowKneeTop) * w, elbowY: 600 - 250 * w, torsoPx: 300, wristEar: wrist,
+      floorY, elbowFwd: -0.2 + 0.8 * w, heelSeen, heelButtockPx: heelSeen ? heelButtockPx : null, legPx,
       shX: 100, shY: 500, hipX: 260, hipY: 520, knX: 320, knY: 420, anX: 380, anY: 540,
     });
   }

@@ -1,10 +1,11 @@
 // KI-006 and KI-007 through the page's scorer: every result that is not green says why, in codes of the catalogue with all their numbers,
 // and a stored result holds no display text. The paths are driven with the synthetic generators (tests/helpers/gen.js) and hand-made frames.
 // Nothing here uses footage of a person.
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { measuredHeightResult, SESSION_START } from "./helpers/situpSession.js";
 import { situpFrames, jumpFrames, motionFrames, sprintAt, shuttleAt, lapsAt, withPose, linearTorso, overrunAt } from "./helpers/gen.js";
 import { CATALOGUE, placeholders, renderReason, renderAudit, renderMethod } from "@src/core/reasons.js";
 import { isStructured, migrateResult } from "@src/core/migrate.js";
@@ -24,7 +25,7 @@ let L;
 /** @type {Record<string, any>} */
 let results = {};
 beforeAll(async () => {
-  const state = { lang: "en", athletes: [], results: new Proxy({}, { get: (_t, k) => results[/** @type {string} */ (k)] }), calib: {} };
+  const state = { lang: "en", athletes: [], results: new Proxy({}, { get: (_t, k) => results[/** @type {string} */ (k)] }), calib: {}, session: { startedAt: SESSION_START } };
   L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state });
 });
 /** @param {string} key @param {unknown[]} frames @param {any} [calib] @param {any} [athlete] @param {Record<string, unknown>} [opts] */
@@ -271,6 +272,14 @@ describe("standing broad jump", () => {
 });
 
 describe("sit-ups", () => {
+  // The athlete's MEASURED height (Test 1, this session) is the scale for the heel check; with none, that check is amber (the test below).
+  beforeEach(() => { results = { "1:height": measuredHeightResult(170) }; });
+  afterEach(() => { results = {}; });
+  it("without a measured height the heel distance cannot be checked: amber with one reason, the reps still counted", () => {
+    results = {};
+    const r = run("sit_ups", situpFrames({ seconds: 50 }));
+    expect([r.valid, r.value, r.confidence, explained(r, "no scale")]).toEqual([true, 22, "AMBER", ["SITUP_HEEL_GAP_UNVERIFIED"]]);
+  });
   it("green; amber with the knee angle; the rejections", () => {
     expect(explained(run("sit_ups", situpFrames({ seconds: 50 })), "situps green")).toEqual([]);
     expect(explained(run("sit_ups", situpFrames({ seconds: 50, knee: 150 })), "situps knee")).toEqual(["KNEE_OVER"]);

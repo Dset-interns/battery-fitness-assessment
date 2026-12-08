@@ -131,7 +131,11 @@ function e2eSitUpLandmarks(p, s, W, H, frameNo) {
   // elbow direction: along the floor toward the feet when flat, toward the knee at the top of the curl
   const k = Math.min(1, Math.max(0, (theta - p.flatDeg) / (66 - p.flatDeg)));
   const ex = 1 + (toKnee.x - 1) * k, ey = toKnee.y * k, en = Math.hypot(ex, ey);
-  const elbow = { x: sh.x + (upperArm * ex) / en, y: sh.y + (upperArm * ey) / en };
+  // The elbows lie on the floor when the figure is flat (rule 2c reads the elbow against the heel line) and leave it as soon as the curl starts (rule 2b: no push-off);
+  // at the top of the curl the elbow is where the rod puts it.
+  const ke = Math.min(1, 2 * k);
+  const rod = { x: sh.x + (upperArm * ex) / en, y: sh.y + (upperArm * ey) / en };
+  const elbow = { x: rod.x, y: (1 - ke) * (floorY - 12) + ke * rod.y };
   const wrist = { x: ear.x + (1 - hands) * 14 + hands * (sh.x + 330 * toKnee.x - ear.x), y: ear.y + (1 - hands) * 12 + hands * (sh.y + 330 * toKnee.y - ear.y) };
   /** @type {Record<number, Pt>} */
   const px = {

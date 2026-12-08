@@ -15,7 +15,10 @@
 // Pure: no DOM, no clock. Never changes its argument.
 import { reason, foulCode, rejectKindOf, CATALOGUE } from "./reasons.js";
 import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "../measure/bands.js";
-import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "../measure/situpCounter.js";
+import { KNEE_AMBER_DEG } from "../measure/situpCounter.js";
+// The sit-up limits that were in force when the OLD (schema 1) records were made. A record keeps the numbers it was scored with: moving the live thresholds
+// (job situps, STEP2: flat 28 to 20 degrees) must not rewrite what an old rejection said. Never follow the live constants here.
+const LEGACY_FLAT_TORSO_MAX_DEG = 28, LEGACY_FLAT_HIP_MIN_DEG = 104, LEGACY_TOP_TORSO_MIN_DEG = 46;
 
 /** The version of the stored result shape. 1: display text in `method` and `audit`. 2: codes and numbers. */
 export const RESULT_SCHEMA = 2;
@@ -240,8 +243,8 @@ function parseRejection(head, detail) {
     [/Stepped\/fell backward after landing \(-(\d+) cm\)|उतरने के बाद पीछे कदम/, m => reason("BJ_STEPPED_BACK", { cm: g(m, 1) })],
     [/^Age needed|^आयु चाहिए/, () => reason("SITUP_AGE_NEEDED")],
     [/^No usable frames after 'go'|^'शुरू' के बाद कोई मान्य फ्रेम नहीं/, () => reason("SITUP_NO_FRAMES")],
-    [/never lay flat on the back \(lowest torso (\d+)°|पीठ के बल सीधा नहीं लेटे \(न्यूनतम धड़ (\d+)°/, m => reason("SITUP_NEVER_FLAT", { minTorso: num(m[1] ?? m[2]), maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG })],
-    [/^No sit-up curl cycle \(torso (\d+)° range\)|^सिट-अप गति नहीं मिली/, m => reason("SITUP_NO_CYCLE", { range: g(m, 1), maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG })],
+    [/never lay flat on the back \(lowest torso (\d+)°|पीठ के बल सीधा नहीं लेटे \(न्यूनतम धड़ (\d+)°/, m => reason("SITUP_NEVER_FLAT", { minTorso: num(m[1] ?? m[2]), maxFlat: LEGACY_FLAT_TORSO_MAX_DEG, minHip: LEGACY_FLAT_HIP_MIN_DEG })],
+    [/^No sit-up curl cycle \(torso (\d+)° range\)|^सिट-अप गति नहीं मिली/, m => reason("SITUP_NO_CYCLE", { range: g(m, 1), maxFlat: LEGACY_FLAT_TORSO_MAX_DEG, minTop: LEGACY_TOP_TORSO_MIN_DEG })],
     [/^REJECTED — 0\/(\d+) valid reps|^अस्वीकृत — 0\/(\d+) मान्य सिट-अप/, m => reason("SITUP_ALL_FOULED", { reps: num(m[1]) })],
   ];
   for (const [re, build] of table) { const m = head.match(re); if (m) return build(m); }

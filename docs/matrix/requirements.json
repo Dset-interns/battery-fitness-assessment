@@ -657,20 +657,22 @@
   "text": "Each test's accuracy must be confirmed against offline data; sit-up counting accuracy is defined by proper posture and angle detection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:208",
    "ios/iphone-pwa/src/protocol/targets.js",
-   "docs/VALIDATION.md"
+   "docs/VALIDATION.md",
+   "tools/validation/situp_replay.mjs"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
-   "2b: a partial curl is a foul",
    "the count after each frame is the count the final score reaches, for any prefix",
-   "sit-up counts must agree with the expert count at least 95% of the time"
+   "sit-up counts must agree with the expert count at least 95% of the time",
+   "2b: a partial curl never counts",
+   "with WRIST_EAR_MAX_RATIO raised to 0.6 the same trace counts 22 reps"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
+  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Debug builds write a per-frame angle trace of every sit-up attempt and tools/validation/situp_replay.mjs scores a trace again with other thresholds (tested on synthetic traces only). Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
   "see": [
    "R-C16",
    "R-C53",
@@ -2747,16 +2749,17 @@
   "text": "The athlete lies on the back with the knees bent and the feet on the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:23"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:30"
   ],
   "tests": [
    "never lying flat: nothing counts and the reason names the angle",
-   "asks for a side view when the leg points are not visible"
+   "asks for a side view when the leg points are not visible",
+   "flat on the back is a torso of 20 degrees or less, the top of the curl a hip angle of 75 or less"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Lying flat on the back (torso 28 degrees or less) is required and tested; feet on the floor is not checked."
+  "evidence": "Lying flat on the back (torso 20 degrees or less, hip angle 104 or more; the 20 is the starting value of the STEP2 review, tune from validation) is required and tested; feet on the floor is not checked."
  },
  {
   "id": "K-9.3",
@@ -2765,12 +2768,28 @@
   "text": "The heels are not more than 30 cm (12 inches) from the buttocks.",
   "secondHand": false,
   "code": [
+   "ios/iphone-pwa/src/measure/situpCounter.js:356",
+   "ios/iphone-pwa/src/measure/situpCounter.js:71",
+   "ios/iphone-pwa/src/measure/situps.js:115",
+   "ios/iphone-pwa/src/measure/bodyOutline.js",
+   "ios/iphone-pwa/src/measure/measuredHeight.js",
    "ios/iphone-pwa/index.html:558"
   ],
-  "tests": [],
+  "tests": [
+   "exactly 30 cm is allowed; over it is AMBER with the distance, and every rep still counts",
+   "without a measured height the heel distance cannot be checked",
+   "no scale (no measured height) is AMBER with a reason",
+   "a heel that is not seen is AMBER with a reason, never a pass",
+   "the back of the body not found",
+   "evalSitUps: curled up, the buttocks are the rear of the outline",
+   "finds the end of the outline away from the feet",
+   "a TYPED height is not a scale",
+   "accepts a height measured by the camera in this session",
+   "does not accept a typed height"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "instruction text only; heel-to-buttock distance is not checked."
+  "evidence": "At the start the heel-to-BUTTOCKS distance along the floor is read in cm (owner decision of 8 Dec): the buttocks are the end of the body outline (the segmentation mask) away from the feet at the hip rows, read while the athlete is curled up, in the frames of the first 3 reps; the scale is the athlete's camera-measured height of this session (a typed height, another session's height and the age table do not count). Over 30 cm is amber with SITUP_HEEL_GAP and the distance; a heel not seen, no measured height, or no outline found is amber with SITUP_HEEL_GAP_UNVERIFIED and the reason; it never cancels a rep. No sourced hip-to-buttock offset exists, so none is used. Not Done: the outline-based buttocks have not been compared with a tape on real athletes (docs/validation/SITUP_TRACE_PLAN.md)."
  },
  {
   "id": "K-9.4",
@@ -2779,9 +2798,9 @@
   "text": "The angle at the knees is less than 90 degrees.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:24",
-   "ios/iphone-pwa/src/measure/situps.js:81",
-   "ios/iphone-pwa/src/measure/situpCounter.js:262"
+   "ios/iphone-pwa/src/measure/situpCounter.js:28",
+   "ios/iphone-pwa/src/measure/situps.js:96",
+   "ios/iphone-pwa/src/measure/situpCounter.js:352"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
@@ -2800,15 +2819,18 @@
   "text": "The athlete puts the hands on the back of the neck with the fingers clasped and the elbows squarely on the mat, floor or turf.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
-   "2a: hands off the neck on every rep counts nothing and says why"
+   "2a: hands off the neck on every rep counts nothing and says why",
+   "2a: uses the 80th percentile of wrist-to-ear, not the median",
+   "2a: fewer than 30% of a rep's frames showing the wrist is AMBER with SITUP_2A_UNVERIFIED",
+   "2b: a hidden elbow is never replaced by the shoulder"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A hand-near-ear proxy is tested; clasped fingers and elbows on the floor at the start are not seen.",
+  "evidence": "A hand-near-ear proxy (wrist to ear only, 80th percentile over the rep) is tested; clasped fingers and elbows on the floor at the start are not seen. A wrist not seen in at least 30% of a rep's frames makes the check amber with SITUP_2A_UNVERIFIED instead of a silent pass. Clasped fingers and held feet are not visible side-on (docs/Known_Issues.md KI-012): the wrist-near-head check stands as the 2a check.",
   "see": [
    "K-9.13"
   ]
@@ -2835,15 +2857,18 @@
   "text": "The athlete tightens the abdominal muscles and brings the head and elbows forward as he/she curls up, finally touching the elbows to the knees; this is one sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
-   "2b: a partial curl is a foul",
-   "2b: elbows that never reach the knees are a foul"
+   "2b: a partial curl never counts",
+   "2b: \"elbows not forward\" is its own foul",
+   "INCOMPLETE_REP: elbows that never reach the knees make an incomplete sit-up",
+   "INCOMPLETE_REP: one incomplete rep among good ones",
+   "INCOMPLETE_REP: no elbow-to-knee reading at all"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep needs a curl of at least 24 degrees from flat and the elbow within 0.68 thigh lengths of the knee; shown on synthetic sets."
+  "evidence": "A rep needs the top of the curl (torso 46 degrees or more and hip angle 75 or less) and the elbow within 0.68 thigh lengths of the knee; a rep whose elbows never get that close is an incomplete sit-up (INCOMPLETE_REP, owner decision of 8 Dec): not counted, listed in the audit as REP_INCOMPLETE, not a rule foul. A set in which every rep is incomplete is rejected as SITUP_ALL_INCOMPLETE, the athlete's own failure, which uses the attempt (rejectKind foul). At some point in the rise the elbow must also be ahead of the shoulder by 0.10 of the torso length (the foul 2b-forward, our own reading of \"bring the elbows forward\"). An elbow-to-knee reading not seen well enough is amber with SITUP_INCOMPLETE_UNVERIFIED, never a pass. A curl that stops short of the top is not a rep: it is not counted and shows no foul. Shown on synthetic sets."
  },
  {
   "id": "K-9.8",
@@ -2852,16 +2877,19 @@
   "text": "The athlete returns to the starting position with the elbows on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:30",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2c: elbows still raised when the torso is flat again is a foul",
-   "never lying flat: nothing counts and the reason names the angle"
+   "never lying flat: nothing counts and the reason names the angle",
+   "2c: the floor is the heel/ankle line, not the elbow's own height",
+   "2c: the elbow may be 0.25 of the torso length above the floor line",
+   "2c: no heel or ankle line (floor height missing) is AMBER with a reason"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep ends only when the torso is flat again (28 degrees or less, hip 104 or more); the elbow must also be back near its flat height (rule 2c), else the rep is fouled; a set that never lies flat counts nothing.",
+  "evidence": "A rep ends only when the torso is flat again (20 degrees or less, hip 104 or more); the elbow must also be back within 0.25 torso lengths of the floor line (the heel, else the ankle: not the elbow's own height) in the last 400 ms of the rep (rule 2c), else the rep is fouled; an elbow or floor line not seen is amber with SITUP_2C_UNVERIFIED; a set that never lies flat counts nothing.",
   "see": [
    "K-9.14"
   ]
@@ -2972,16 +3000,20 @@
   "text": "Rule 2a: no sit-up is counted if the fingers are not kept clasped behind the neck.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2a: hands off the neck on every rep counts nothing and says why",
-   "rejects hands off the neck on every rep (rule 2a)"
+   "rejects hands off the neck on every rep (rule 2a)",
+   "2a: uses the 80th percentile of wrist-to-ear, not the median",
+   "2a: the limit is 0.45 of the torso length",
+   "2a: fewer than 30% of a rep's frames showing the wrist is AMBER with SITUP_2A_UNVERIFIED",
+   "2a: a wrist that is never seen is AMBER"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Hands off the neck is flagged and tested; this uses wrist-to-ear distance, so unclasped fingers are not seen.",
+  "evidence": "Hands off the neck is flagged and tested: the 80th percentile of the wrist-to-ear distance in the rep, over 0.45 of the torso length, is a foul; the wrist-to-nose minimum was dropped. The wrist and ear must be seen in 30% of the rep's frames, else amber with SITUP_2A_UNVERIFIED. Unclasped fingers are not seen. Clasped fingers and held feet are not visible side-on (docs/Known_Issues.md KI-012): the wrist-near-head check stands as the 2a check.",
   "see": [
    "K-9.5"
   ]
@@ -2993,15 +3025,18 @@
   "text": "Rule 2c: no sit-up is counted if the athlete does not return to the starting position with the elbows flat on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2c: elbows still raised when the torso is flat again is a foul",
-   "never lying flat: nothing counts and the reason names the angle"
+   "never lying flat: nothing counts and the reason names the angle",
+   "2c: the floor is the heel/ankle line, not the elbow's own height",
+   "2c: the elbow may be 0.25 of the torso length above the floor line",
+   "2c: no heel or ankle line (floor height missing) is AMBER with a reason"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Rule 2c: a rep is fouled when the elbow is still more than 0.55 torso lengths above its flat height as the torso comes back flat; a set that never lies flat counts nothing.",
+  "evidence": "Rule 2c: a rep is fouled when the elbow is still more than 0.25 torso lengths above the floor line (the heel, else the ankle) in the last 400 ms of the rep; an elbow or floor line not seen is amber with SITUP_2C_UNVERIFIED; a set that never lies flat counts nothing.",
   "see": [
    "K-9.8"
   ]
@@ -3013,18 +3048,22 @@
   "text": "Rule 2b: no sit-up is counted if the athlete does not bring both elbows forward in starting to sit up without pushing off the floor with the elbow.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180",
-   "ios/iphone-pwa/src/measure/situpCounter.js:121"
+   "ios/iphone-pwa/src/measure/situpCounter.js:208",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2b: pushing off the floor with the elbow",
    "scores 1 valid rep and no foul",
    "the next good rep still counts",
-   "2b: a partial curl is a foul"
+   "2b: a partial curl never counts",
+   "2b: the baseline is the rep's own",
+   "2b: a hidden elbow (never seen) is AMBER with SITUP_2B_UNVERIFIED",
+   "2b: a push-off is the elbow staying within the floor tolerance of the heel line",
+   "2b: a rise of 14 degrees over the flat angle is not a push-off, 16 is"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Rule 2b: a foul for a push-off (the elbow driven back down toward the floor during the rise), for a partial curl and for elbows that do not reach the knees. The old false foul after an aborted rise is fixed (a regression test for both ways it could happen)."
+  "evidence": "Rule 2b: a foul for a push-off (owner reading of 8 Dec: the elbow staying within 0.25 torso lengths of the heel line for 3 frames in a row after the torso has risen 15 degrees above that rep's own flat angle) and for elbows not forward of the shoulder (2b-forward, our 0.10). Elbows that do not reach the knees are no longer a 2b foul: the rep is INCOMPLETE_REP (not counted, no foul; see K-9.7). Only the camera-side elbow is seen, so \"both elbows\" is not checked (KI-012). An elbow not seen is amber with SITUP_2B_UNVERIFIED. The old false foul after an aborted rise is fixed (a regression test for both ways it could happen). PUSHOFF_DROP_RATIO (0.35) from the review is not used: its meaning is to be confirmed by the teammate."
  },
  {
   "id": "K-9.16",
@@ -3033,13 +3072,13 @@
   "text": "A foul nullifies the count for that sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:244"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2a on one rep only: the other 21 count",
-   "2b: a partial curl is a foul",
-   "2b: elbows that never reach the knees are a foul",
-   "scores 22 valid reps for the clean 2.0 s set, rated green"
+   "scores 22 valid reps for the clean 2.0 s set, rated green",
+   "2b: a partial curl never counts",
+   "INCOMPLETE_REP: elbows that never reach the knees make an incomplete sit-up"
   ],
   "status": "Done",
   "tier": "scored",

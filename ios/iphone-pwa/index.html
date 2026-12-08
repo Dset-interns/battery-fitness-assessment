@@ -479,7 +479,8 @@ body.cam .rotate{display:none!important}
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
-    import { KNEE_AMBER_DEG, evalSitUps, newSitUpCount, stepSitUpCount, scoreSitUps, foulText } from "./src/measure/situps.js";
+    import { KNEE_AMBER_DEG, evalSitUps, newSitUpCount, stepSitUpCount, scoreSitUps, foulText, notCountedText } from "./src/measure/situps.js";
+    import { measuredHeightCm } from "./src/measure/measuredHeight.js";
     import { unlockAudio, playCue, READY_AT_MS, GO_AT_MS } from "./src/core/cues.js";
     import { rules, ACTIVE_PROFILE } from "./src/protocol/active.js";
     import { permittedAttempts } from "./src/protocol/profiles.js";
@@ -3027,7 +3028,11 @@ body.cam .rotate{display:none!important}
         if (windowSec == null) {     // only under the Concept Note profile, and only when the registration has no age
           return rejected(test, "SITUP_AGE_NEEDED");
         }
-        return scoreSitUps(ok, windowSec, opts.goMs ?? null);
+        // The heel check needs a scale: the height the CAMERA measured for this athlete in Test 1 in this session. A typed height, one from another session and the
+        // age table do not count (the check is then amber with a reason).
+        const hCm = measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt);
+        // All the frames, not only the usable ones: frames with no usable pose count toward the amber "too few usable frames" reason.
+        return scoreSitUps(recordedFrames, windowSec, opts.goMs ?? null, { scale: hCm === null ? null : { refHeightCm: hCm } });
       }
 
       return null;
@@ -3177,7 +3182,7 @@ body.cam .rotate{display:none!important}
       const out = { status: "rec", band, best: r.value, reason, whys, method: methodText(r), limit, retest, attempts, photo: r.photo || null, legs: te.id === "shuttle" && validLegs(r.legs) ? r.legs : null };
       if (te.id === "situps") {
         // The rep list comes from the structured audit: the rep number, the rule id and the foul codes, never from reading words.
-        out.fouls = (r.audit || []).filter(x => x.code === "REP_FOUL" || x.code === "REP_IN_PROGRESS").map(x => x.code === "REP_FOUL"
+        out.fouls = (r.audit || []).filter(x => x.code === "REP_FOUL" || x.code === "REP_INCOMPLETE" || x.code === "REP_IN_PROGRESS").map(x => x.code === "REP_FOUL"
           ? { rep: x.params.n, rule: x.rule || "", t: (x.params.fouls || []).map(c => renderReason({ code: c }, state.lang)).join(" · ") }
           : { rep: x.params.n, rule: "", t: renderAudit(x, state.lang) });
       }
@@ -4091,6 +4096,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let liveSit = null;         // Sit-ups: the counter state of this recording (the same machine scores the result), created at "go"
       let recStartedAt = 0;       // performance.now() when the recording began, for the length the limits are checked against
       let sitUi = null;           // Sit-ups: { phase: lead|ready|go, goPending, goMs, lastT, flash, flashAt, ctx, windowSec } for the screen and the cues
+      let sitTrace = null;        // Sit-ups, DEBUG BUILDS ONLY: { mod, rows } the angle trace of this attempt; stays null in a release build (the module is not shipped)
       let recorder = null;
       let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
       let positionAsked = null;      // the position request of this recording (only with the person's consent to location): a promise, read when the recording ends
@@ -5038,7 +5044,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const counting = !!liveSit;
         const left = !counting ? S.windowSec : Math.max(0, S.windowSec - (S.lastT - S.goMs) / 1000);
         const done = counting && liveSit.done;
-        const reps = counting ? liveSit.valid : 0, fouls = counting ? liveSit.reps.filter(r => !r.valid).length : 0;
+        const reps = counting ? liveSit.valid : 0, fouls = counting ? liveSit.reps.filter(r => r.fouls.length).length : 0;
         // The same count as text beside the canvas, for a screen reader (a polite live region) and for tests; written only when it changes, so a reader hears each rep once.
         const lrc = document.getElementById("liveRepCount"), lrcText = `${t("REPS", "सिट-अप")} ${reps} · ${t("FOULS", "फाउल")} ${fouls}`;
         if (lrc && lrc.textContent !== lrcText) lrc.textContent = lrcText;
@@ -5079,16 +5085,32 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Sit-ups: what the screen and the speaker do when the counter reports something.
       function onSitUpEvent(ev) {
         if (ev.type === "rep") {
-          sitUi.flash = ev.rep.valid ? { ok: true } : { ok: false, why: foulText(ev.rep.fouls) };
+          sitUi.flash = ev.rep.valid ? { ok: true } : { ok: false, why: notCountedText(ev.rep) };
           sitUi.flashAt = performance.now();
         } else if (ev.type === "time_up") {
           playCue("stop", { ctx: sitUi.ctx, lang: state.lang });
           sitTimers.push(setTimeout(() => finishRecording(), 700));      // a moment of video after the stop, then the score
         }
       }
+      // DEBUG BUILDS ONLY: the per-frame angle trace of a sit-up attempt (numbers only), saved as a CSV when the attempt ends, to be scored again with
+      // tools/validation/situp_replay.mjs. The module is in the debug assets only: in a release build the import fails, which is logged once and means "no trace".
+      function startSitTrace() {
+        sitTrace = null;
+        import("./debug/situpTrace.js").then(mod => { if (isRecording) sitTrace = { mod, rows: [] }; },
+          e => logOnce("info", "SITUP_TRACE_OFF", { detail: errText(e) }));
+      }
+      function writeSitTrace(attemptNo) {
+        const tr = sitTrace; sitTrace = null;
+        if (!tr || !tr.rows.length || !sitUi || sitUi.goMs === null) return;       // no trace without a "go": nothing was counted
+        try {       // a failed debug trace must never stop the attempt from being scored
+          const csv = tr.mod.traceCsv({ windowSec: sitUi.windowSec, goMs: sitUi.goMs, cmPerPx: tr.mod.scaleFromLegPx(tr.rows, measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt)) }, tr.rows);
+          saveTextFile(`situp_trace_attempt${attemptNo}_${Date.now().toString(36)}.csv`, "text/csv", csv);      // no name and no id in the file name
+        } catch (e) { logEvent("warn", "SITUP_TRACE_NOT_SAVED", { message: errText(e) }); }
+      }
       // Pressing Start begins the recording; the athlete gets a lead-in, then "ready", then "go". Only frames after "go" are counted.
       function startSitUpCues() {
         liveSit = null;
+        startSitTrace();
         sitUi = { phase: "lead", goPending: false, goMs: null, lastT: 0, flash: null, flashAt: 0, ctx: unlockAudio(), windowSec: rules(athlete).sitUpWindowSec ?? 45 };
         sitTimers.push(setTimeout(() => { sitUi.phase = "ready"; playCue("ready", { ctx: sitUi.ctx, lang: state.lang }); }, READY_AT_MS));
         sitTimers.push(setTimeout(() => { sitUi.phase = "go"; sitUi.goPending = true; playCue("go", { ctx: sitUi.ctx, lang: state.lang }); }, GO_AT_MS));
@@ -5213,10 +5235,17 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             try {
               let ev;
               const people = res.landmarks || [];
-              const mask = people.length ? maskReader(masks[0]) : null;
+              let mask = people.length ? maskReader(masks[0]) : null;
               const stickyNote = test.key === "height" ? detectWallStickyNote(videoEl, mask, W, H) : null;
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
-              if (people.length > 1) { const ai = pickAthlete(people, W, H, test.key); if (ai > 0) people.unshift(people.splice(ai, 1)[0]); }
+              if (people.length > 1) {
+                const ai = pickAthlete(people, W, H, test.key);
+                if (ai > 0) {
+                  people.unshift(people.splice(ai, 1)[0]);
+                  // Sit-ups read the athlete's body outline (the buttocks): the mask must be the athlete's, not the partner's who was first in the list.
+                  if (test.key === "sit_ups" && masks.length > ai) { masks.unshift(masks.splice(ai, 1)[0]); mask = maskReader(masks[0]); }
+                }
+              }
               const secondVisible = test.key !== "sit_ups" && test.key !== "sit_and_reach" && people.length > 1 &&
                 [0, 11, 12, 23, 24].reduce((s, i) => s + (people[1][i]?.visibility ?? 0), 0) / 5 > 0.55;
               if (!people.length) {
@@ -5254,8 +5283,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 recordedFrames.push(rec);
                 if (sitUi) {
                   sitUi.lastT = tFrame;
-                  if (sitUi.goPending) { sitUi.goPending = false; sitUi.goMs = tFrame; liveSit = newSitUpCount({ windowSec: sitUi.windowSec, goMs: tFrame }); }
-                  if (liveSit) { const r = stepSitUpCount(liveSit, rec); liveSit = r.state; if (r.event) onSitUpEvent(r.event); }
+                  let goNow = false, stepEvent = null;
+                  if (sitUi.goPending) { sitUi.goPending = false; goNow = true; sitUi.goMs = tFrame; liveSit = newSitUpCount({ windowSec: sitUi.windowSec, goMs: tFrame }); }
+                  if (liveSit) { const r = stepSitUpCount(liveSit, rec); liveSit = r.state; stepEvent = r.event; if (r.event) onSitUpEvent(r.event); }
+                  if (sitTrace) sitTrace.rows.push(sitTrace.mod.traceRow(rec, liveSit ? liveSit.phase : "PRE", goNow ? "go" : sitTrace.mod.eventLabel(stepEvent)));
                 }
               }
               if (sitUi) drawLiveReps(sitUi);
@@ -5351,6 +5382,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
         const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
+        writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);

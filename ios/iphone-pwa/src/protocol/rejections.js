@@ -30,7 +30,8 @@ const TABLE = {
   BJ_STEPPED_BACK: "athlete_foul",          // Test 5: no falling or stepping backward
   VJ_MOVED_TOWARD_CAMERA: "athlete_foul",   // Test 4: from the spot: the athlete walked toward or away from the camera instead (senior review, MINOR 1)
   SITUP_NEVER_FLAT: "athlete_foul",         // Test 9, rule 2c
-  SITUP_ALL_FOULED: "athlete_foul",         // Test 9, rule 2: every sit-up broke a rule
+  SITUP_ALL_FOULED: "athlete_foul",
+  SITUP_ALL_INCOMPLETE: "athlete_foul",         // Test 9, rule 2: every sit-up broke a rule
 
   // ---- Technical (64): the phone, the camera set-up, the lines, the lighting, the recording, the model. No attempt is used. ----
   RETAKE_PENDING: "technical",              // not the code of an attempt: the cell's own mark that every attempt was set aside. Listed only so that every rejecting code of the catalogue is in the table
