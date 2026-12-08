@@ -643,11 +643,12 @@
   ],
   "tests": [
    "Sit and Reach 2 s hold (sitReachBestHold)",
-   "the 23 cm mark moved by the assessor"
+   "the 23 cm mark moved by the assessor",
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Built: the 23 cm mark on the heel line is the default tape offset (boxZeroCm in index.html). Built, no test yet: the zero-point arithmetic is not tested (only the 2 s hold is), and the tape is not read from video. The 23 cm is now a protocol constant (src/protocol/sitReach.js); a different mark on the capture screen makes the result amber (SITREACH_ZERO_MARK_CHANGED).",
+  "evidence": "Built and tested: the 23 cm mark on the heel line is the protocol constant (src/protocol/sitReach.js, profile KHOJ_2026); the zero-point arithmetic is tested on synthetic frames (23 cm = fingertips on the heel line, no clamp at 0, cap at 53). The tape itself is not read from video: the assessor's tick box and the field check cover it (KI-014). A different mark in the capture-screen field makes the result amber (SITREACH_ZERO_MARK_CHANGED).",
   "see": [
    "R-C21"
   ]
@@ -2014,7 +2015,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused. The frames of the standing reach are found with the ankles within the floor tolerance; the heel-over-toe check on those frames is K-4.3."
+  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused. The frames of the standing reach are found first with the ankles within the floor tolerance; if there are none (an athlete standing on the toes), a second try without that filter finds them and the result is amber (VJ_HEELS_RAISED or VJ_HEELS_NOT_SEEN), not a foul. The heel-over-toe check on those frames is K-4.3."
  },
  {
   "id": "K-4.5",
@@ -2169,7 +2170,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). A lead toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); toes not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself."
+  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). A lead toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); toes not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
  },
  {
   "id": "K-5.3",

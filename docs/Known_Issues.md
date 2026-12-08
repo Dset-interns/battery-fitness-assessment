@@ -89,3 +89,14 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What is true:** KHOJ Test 3 step 3 (feet in a fixed position against the box) and the tape (straight, midway between the feet, 0 cm at 23 cm behind the heel line; flat floor) cannot be read from a side-view video. There is no amber and no reason for them; the instruction text says them and the assessor tick box (V position, heel gap about 30 cm, shoes off, feet against the box) covers them by attestation, stored in the audit as `AUDIT_SITREACH_SETUP_CONFIRMED`.
 - **To do:** nothing to verify from; field validation checks the setup by eye.
 
+## KI-015: Broad jump: a perspective error can give a false toe-over-the-line foul
+- **Status:** open, 8 Dec 2026 (CTO gate freeze2, gap 1, task T-F8). Owner decision pending.
+- **What is true:** the take-off line the assessor taps is a vertical line in the picture. A camera that is not square to the line, or a line off the centre of the frame, makes the far foot's toe read a few cm (the CTO estimates 3 to 6 cm) forward of the near foot's. The foul limit `BJ_TOE_OVER_LINE_REJECT_CM` is 3 cm (invented, tune from validation) and the app takes the more forward toe, so a correct jump can be called a foul (`BJ_TOE_OVER_LINE`), which uses an attempt.
+- **Options:** (a) use only the camera-side toe for the foul (recommended by the CTO and the developer); (b) amber only, as for the palms; (c) keep it and rely on the set-up (camera square to the line, line near the frame centre).
+- **Meanwhile:** the numbers are in the log (`BJ_TOE_OVER_LINE`) and in the pilot CSV (`toe_over_line_cm`); the field validation counts false and missed fouls (FIELD_TEST_BRIEF freeze2).
+
+## KI-016: Vertical jump: a raised-heel reach is amber and reads the jump low
+- **Status:** open by design, 8 Dec 2026 (job jumps, senior review n1 and n3).
+- **What is true:** an athlete who reaches on the toes touches the scale higher, so the standing reach is higher and the stored jump (jump reach minus standing reach) reads low by about the heel lift; the athlete gains nothing. The standing reach is found by a second try without the ankle-on-the-floor filter, and the result is amber `VJ_HEELS_RAISED` (or `VJ_HEELS_NOT_SEEN`), not the foul `VJ_NO_STANDING_REACH` (owner decision pending: keep amber or make it a foul).
+- **Not known:** the floor level used to judge the take-off (`preFloor`) may be wrong when the ankles are up on a real athlete. Field validation checks the tip-toe cases (FIELD_TEST_BRIEF freeze2).
+
