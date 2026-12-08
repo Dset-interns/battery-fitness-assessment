@@ -2674,8 +2674,9 @@ body.cam .rotate{display:none!important}
         const tipRaw = ok.map(f => (f.tipY == null ? NaN : f.tipY));
         const armUpA = ok.map(f => !!f.armUp);
         let missingStanding = false, missingTip = false, lowReach = false;
-        function standingReachBefore(takeIdx, floorY) {
-          const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1;
+        // anyAnkle: the ankle-on-the-floor filter is dropped (the second try, for an athlete standing on the toes: see the call below)
+        function standingReachBefore(takeIdx, floorY, anyAnkle = false) {
+          const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && (anyAnkle || Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1);
           let found = null;
           // The standing reach must come shortly before the jump: within 6 s (it used to be 240 frames, which is
           // 20 s at 12 fps, so an arm raised while setting up could be paired with any later movement)
@@ -2703,6 +2704,8 @@ body.cam .rotate{display:none!important}
         //  - dip: a real jump starts with a knee bend, so the hips drop before take-off; a camera shift or a step does not
         //  - scale: walking toward or away from the camera changes the body's size in the picture; a jump does not
         const oriAt = k => ok[k] && ok[k].ori;
+        // The ankles were up at the standing reach: a heel reading of "down" contradicts that, so it is not trusted (amber, not seen); "raised" stands.
+        const raisedOrUnverified = h => (h.status === "down" ? { ...h, status: "unverified" } : h);
         function phoneMovedAround(i0, i1) {
           let a = i0; while (a > 0 && ok[i0].t - ok[a - 1].t <= 1000) a--;
           let b = i1; while (b < n - 1 && ok[b + 1].t - ok[i1].t <= 500) b++;
@@ -2812,7 +2815,10 @@ body.cam .rotate{display:none!important}
                       horizontalRunupFoul = true;
                     } else {
                       const kinematicCm = Math.min(footClearanceCm * 1.08, coMRiseCm);
-                      const stand = standingReachBefore(sIdx, preFloor);
+                      // First the standing reach with the ankles on the floor. If there is none, a second try without that filter: an athlete standing on the toes has the
+                      // ankles up, and the heel check must see that (amber VJ_HEELS_RAISED), not turn it into "no standing reach" (a foul). KHOJ Test 4: "without raising heels".
+                      let stand = standingReachBefore(sIdx, preFloor), ankleUpAtReach = false;
+                      if (!stand) { stand = standingReachBefore(sIdx, preFloor, true); ankleUpAtReach = !!stand; }
                       const apexTips = [];
                       for (let k = Math.max(0, sIdx - 2); k <= Math.min(n - 1, eIdx + 2); k++) if (isFinite(tipRaw[k])) apexTips.push(tipRaw[k]);
                       if (!stand) {
@@ -2830,7 +2836,7 @@ body.cam .rotate{display:none!important}
                           // the attempt; what cannot be checked or is not as the handbook says caps the result at amber with a reason.
                           const reachFrames = ok.slice(stand.from, stand.to + 1);
                           candidates.push({
-                            heels: heelsDownAtStandingReach(reachFrames, cmPerPx),
+                            heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
                             arm: armVerifiedAtStandingReach(reachFrames),
                             jumpCm,
                             kinematicCm,
@@ -3008,7 +3014,7 @@ body.cam .rotate{display:none!important}
         const heelsSeen = (seenShare(postFrames, "hasHeels") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
         const byLine = jumpRules().broadJumpMeasuredFrom === "take_off_line";
         const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, landHeelX, cmPerPx, toesSeen, heelsSeen });
-        if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt
+        if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt (logged at the capture call site)
         const jumpCm = lineCheck.distanceCm;
         const jumpRounded = Number(jumpCm.toFixed(1));
         const fromLine = lineCheck.measuredFrom === "line";
@@ -5271,6 +5277,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
         const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        // A toe over the take-off line costs the attempt on an invented 3 cm: the numbers are logged so a false foul on a correct jump can be traced in field validation
+        if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);

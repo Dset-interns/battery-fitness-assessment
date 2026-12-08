@@ -1903,11 +1903,13 @@
    "heels raised at the standing reach: the score stands, amber, VJ_HEELS_RAISED with the height",
    "can't verify: the heel landmarks not seen at the standing reach is amber with VJ_HEELS_NOT_SEEN",
    "heels flat (1 cm above the toes, which is how a flat foot reads) are down",
-   "heels clearly up (10 cm above the toes) are raised, with the height"
+   "heels clearly up (10 cm above the toes) are raised, with the height",
+   "heels raised and the ankle lifted with them (a real tip-toe): amber VJ_HEELS_RAISED",
+   "ankles up at the standing reach and the heels not seen"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The heels are checked on the frames of the standing reach: the heel landmark more than 4 cm above the toe (median over the frames, VJ_HEEL_RAISE_MAX_CM, invented, tune from validation) caps the result at amber with VJ_HEELS_RAISED and the height; heel landmarks seen in under half of those frames cap it with VJ_HEELS_NOT_SEEN; neither rejects the attempt (job jumps). Not validated on real jumps. The pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels). One heel up with the other down is not flagged (the smaller of the two readings is used)."
+  "evidence": "The heels are checked on the frames of the standing reach: the heel landmark more than 4 cm above the toe (median over the frames, VJ_HEEL_RAISE_MAX_CM, invented, tune from validation) caps the result at amber with VJ_HEELS_RAISED and the height; heel landmarks seen in under half of those frames cap it with VJ_HEELS_NOT_SEEN; neither rejects the attempt (job jumps). Not validated on real jumps. The pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels). One heel up with the other down is not flagged (the smaller of the two readings is used). An athlete standing on the toes has the ankles up too: the standing reach is then found without the ankle-on-the-floor filter (second try), and the result is amber VJ_HEELS_RAISED (or VJ_HEELS_NOT_SEEN), not rejected as no standing reach; a heel reading of down with the ankles up is not trusted (amber)."
  },
  {
   "id": "K-4.4",

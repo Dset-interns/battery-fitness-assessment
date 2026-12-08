@@ -26,6 +26,18 @@ describe('KHOJ Test 4: "touch the marked scale on the wall with the tip of the m
     expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["VJ_HEELS_RAISED"], base]);
     expect(r.reasons[0].params).toEqual({ cm: 10, maxCm: 4 });
   });
+  it("heels raised and the ankle lifted with them (a real tip-toe): amber VJ_HEELS_RAISED, not rejected as 'no standing reach' (senior review M1)", () => {
+    const base = score().value, r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true });
+    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["VJ_HEELS_RAISED"], base]);
+  });
+  it("ankles up at the standing reach and the heels not seen: amber VJ_HEELS_NOT_SEEN, still not a foul", () => {
+    const r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true, heelsSeen: false });
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["VJ_HEELS_NOT_SEEN"]]);
+  });
+  it("ankles 8 cm up at the standing reach with a heel reading of 'down' is not trusted: amber, not green", () => {
+    const r = score({ heelRaiseCm: 1, ankleLiftsWithHeels: 8 });
+    expect([r.valid, r.confidence]).toEqual([true, "AMBER"]);
+  });
   it("the heels rising in the jump itself is not a raised heel (a jump lifts them)", () => { expect(codes(score({ heelRaiseCm: 1 }))).toEqual([]); });
   it("can't verify: the heel landmarks not seen at the standing reach is amber with VJ_HEELS_NOT_SEEN, never a silent pass", () => {
     const r = score({ heelsSeen: false });

@@ -116,3 +116,10 @@ describe("how much of the take-off and landing the feet were seen", () => {
   });
   it("the share needed is half the frames, own design value to tune", () => { expect(BJ_MIN_FOOT_SEEN_SHARE).toBe(0.5); });
 });
+
+describe("a profile that measures from the toe (no take-off line): the line is not looked for", () => {
+  it("no line given and the toes not seen: no foul is possible; the line-not-set reason is dropped by the page for this profile, the toe-not-seen reason stays", () => {
+    const a = assessTakeOffLine({ line: null, dir: 1, startToeX: 100, landHeelX: 400, cmPerPx: 0.25, toesSeen: false, heelsSeen: true });
+    expect([a.foul, a.measuredFrom, a.reasons.map(r => r.code)]).toEqual([null, "toe", ["TAKEOFF_LINE_NOT_SET", "BJ_TOE_NOT_SEEN"]]);
+  });
+});
