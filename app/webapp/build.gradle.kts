@@ -99,6 +99,7 @@ android {
 
     // The web app is copied in at build time, so there is one copy of it in the repository.
     sourceSets.getByName("main").assets.directories.add("build/generated/web")
+    sourceSets.getByName("debug").assets.directories.add("build/generated/webDebug")     // debug builds only: the sit-up angle trace
     androidResources { noCompress += listOf("task", "wasm", "mjs") }
 }
 
@@ -143,6 +144,14 @@ val copyWebApp = tasks.register<Copy>("copyWebApp") {
     }
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyWebApp) }
+
+// DEBUG BUILDS ONLY: the sit-up angle trace (ios/iphone-pwa/debug) is copied into its own folder that only the debug source set reads. The release assets
+// come from copyWebApp above, whose include list must never name the debug folder; tools/release/hygiene.mjs checks that, and checks the APK itself.
+val copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {
+    from(rootProject.file("../ios/iphone-pwa")) { include("debug/**") }
+    into(layout.buildDirectory.dir("generated/webDebug/www"))
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("DebugAssets") }.configureEach { dependsOn(copyDebugWebApp) }
 // Lint reads the assets directory too, so it must wait for the copy.
 tasks.configureEach { if (name.contains("lint", ignoreCase = true)) dependsOn(copyWebApp) }
 

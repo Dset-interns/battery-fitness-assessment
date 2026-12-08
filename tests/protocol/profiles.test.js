@@ -11,7 +11,7 @@ describe("KHOJ_2026: no rule depends on age", () => {
       const r = rulesFor("KHOJ_2026", A(age, "M"));
       expect(r.sitUpWindowSec).toBe(45);
       expect(r.enduranceMeters).toBe(800);
-      expect(r.attempts).toMatchObject({ sit_ups: 1, endurance_run: 1, medicine_ball_throw: 3, sprint_30m: 2, shuttle_run: 1, sit_and_reach: 3, vertical_jump: 3, broad_jump: 3, height: 1, weight: 1 });
+      expect(r.attempts).toMatchObject({ sit_ups: 1, endurance_run: 1, medicine_ball_throw: 3, sprint_30m: 2, shuttle_run: 1, sit_and_reach: 3, vertical_jump: 3, broad_jump: 3, height: Infinity, weight: Infinity });
     });
   }
   it("ball weight follows gender only: 2 kg male, 1 kg female", () => {

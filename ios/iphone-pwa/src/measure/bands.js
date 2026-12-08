@@ -9,8 +9,17 @@
 //
 // Pure: constants only.
 
-/** Green needs the readings of the steadiest window to spread no more than this many cm (Height). TUNABLES.md: HEIGHT_GREEN_SPREAD_CM. */
-export const HEIGHT_GREEN_SPREAD_CM = 3.5;
+/**
+ * Green needs the readings of the steadiest window to spread no more than this many cm (Height). Owner decision of 8 Dec 2026: 2.0 cm (was 3.5),
+ * proposed in docs/reviews/height/01-developer.md against the +-1 cm target (Concept Note 2). Green says repeatability only, not accuracy: the
+ * validation report must show whether green heights are within +-1 cm of the tape, and the green rate. TUNABLES.md: HEIGHT_GREEN_SPREAD_CM (tune from validation).
+ */
+export const HEIGHT_GREEN_SPREAD_CM = 2.0;
+/**
+ * The limit the builds before the owner decision of 8 Dec 2026 used (3.5 cm). Used ONLY by core/migrate.js to explain a record stored by those
+ * builds by the rule it was made under; the scorer never reads it. TUNABLES.md: HEIGHT_GREEN_SPREAD_CM_LEGACY.
+ */
+export const HEIGHT_GREEN_SPREAD_CM_LEGACY = 3.5;
 /** A height whose readings spread more than this many cm is rejected as not steady. TUNABLES.md: HEIGHT_VALID_SPREAD_CM. */
 export const HEIGHT_VALID_SPREAD_CM = 5.0;
 /** Green needs the median head tilt to be at most this many degrees (Height). TUNABLES.md: HEIGHT_GREEN_ROLL_DEG. */

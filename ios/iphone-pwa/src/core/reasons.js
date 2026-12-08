@@ -16,7 +16,7 @@ import { formatMinSec } from "./format.js";
 /** @typedef {"en"|"hi"} Lang */
 /**
  * kind: reject (a red result), reason (why a result is amber), method (how a valid result was measured), audit (a detail line), part (a phrase
- * inside another template). foul: a rejection that counts as an attempt (the athlete broke a rule), the others are free retakes.
+ * inside another template). foul: a rejection for a broken rule (the athlete's fault); the others are technical. Which of them use an attempt is decided by src/protocol/rejections.js (a foul does, a technical rejection does not); the assessor's own retake is src/measure/attempts.js (C23).
  * @typedef {{kind: "reject"|"reason"|"method"|"audit"|"part", en: string, hi: string, foul?: boolean, label?: string}} Entry
  */
 
@@ -54,6 +54,12 @@ def("HEIGHT_NO_REFERENCE", "reason", "No scale reference in the frame: the heigh
 def("HEIGHT_SPREAD", "reason", "The height readings varied by {spread:2} cm, over the {maxCm:1} cm allowed for a green result", "ऊँचाई की रीडिंग में {spread:2} cm का अंतर रहा, हरे नतीजे के लिए अनुमत {maxCm:1} cm से अधिक"); // NEW-HI
 def("HEIGHT_HEAD_ROLL", "reason", "The head was tilted by {roll:2} degrees, over the {maxDeg} degrees allowed for a green result", "सिर {roll:2} डिग्री झुका था, हरे नतीजे के लिए अनुमत {maxDeg} डिग्री से अधिक"); // NEW-HI
 def("HEIGHT_POSTURE_UNVERIFIED", "reason", "The legs were not in view, so the standing posture could not be checked", "पैर फ़्रेम में नहीं थे, इसलिए सीधे खड़े होने की जाँच नहीं हो सकी"); // NEW-HI
+// Height: the head top and the head checks (Step 2, J-B). KHOJ Test 1: the ruler "touches the vertex of the head".
+def("HEIGHT_VERTEX_ESTIMATED", "reason", "The top of the head was estimated from body proportions, not measured on the person outline, so the result is amber", "सिर का ऊपरी बिंदु व्यक्ति की रूपरेखा से मापा नहीं गया, शरीर के अनुपात से अनुमानित है, इसलिए नतीजा पीला है"); // NEW-HI
+def("HEIGHT_VERTEX_DISAGREE", "reason", "The top of the head on the person outline differs by {diffCm:1} cm from the body-proportion estimate, over the {maxCm:1} cm allowed for a green result (hair, a hat or a bad outline?)", "व्यक्ति की रूपरेखा पर सिर का ऊपरी बिंदु शरीर-अनुपात के अनुमान से {diffCm:1} cm अलग है, हरे नतीजे के लिए अनुमत {maxCm:1} cm से अधिक (बाल, टोपी या खराब रूपरेखा?)"); // NEW-HI
+def("HEIGHT_SCALE_FROM_ATHLETE", "reason", "The scale was set from the athlete's own typed height, not from a wall mark, tape or marker, so the reading is not an independent measurement and the result is amber", "स्केल एथलीट की स्वयं दर्ज ऊँचाई से तय किया गया, दीवार के निशान, टेप या मार्कर से नहीं, इसलिए यह स्वतंत्र माप नहीं है और नतीजा पीला है"); // NEW-HI
+def("HEIGHT_HEAD_ROLL_UNVERIFIED", "reason", "The ears were not in view, so the head tilt could not be checked", "कान फ़्रेम में नहीं थे, इसलिए सिर के झुकाव की जाँच नहीं हो सकी"); // NEW-HI
+def("HEIGHT_EYES_NOT_SEEN", "reason", "The eyes were not in view, so the nose was used to place the head and the top of the head is less certain", "आँखें फ़्रेम में नहीं थीं, इसलिए सिर की स्थिति नाक से ली गई और सिर का ऊपरी बिंदु कम निश्चित है"); // NEW-HI
 def("SITREACH_NO_REFERENCE", "reason", "No scale reference in the frame, so the reach is read against an assumed scale and the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं, इसलिए पहुँच मानी हुई स्केल से पढ़ी गई और नतीजा पीला है"); // NEW-HI
 def("KNEE_OVER", "reason", "Knees at {kneeDeg:0}° (over {limit}°), flagged; the reps still counted", "घुटने {kneeDeg:0}° ({limit}° से अधिक, चिह्नित; सिट-अप गिने गए)");
 def("MANUAL_OVERRIDE", "reason", "Typed in by hand for a test the camera measures, so the result is amber", "कैमरे से मापे जाने वाले टेस्ट का मान हाथ से दर्ज किया गया, इसलिए नतीजा पीला है"); // NEW-HI
@@ -69,6 +75,7 @@ def("FINISH_WHY_UNKNOWN", "part", "the pose AI could not be read", "पोज़
 def("FOUL_2A", "part", "hands unclasped from neck/head", "हाथ गर्दन/सिर से हटे"); // NEW-HI
 def("FOUL_2B_PUSHOFF", "part", "pushed off the floor with the elbow during the rise", "उठते समय कोहनी से ज़मीन को धक्का दिया"); // NEW-HI
 def("FOUL_2B_PARTIAL", "part", "partial curl", "अधूरा कर्ल"); // NEW-HI
+// (Old stored results carry FOUL_2B_KNEES; from the owner decision of 8 Dec the same check is INCOMPLETE_REP, not a rule foul.)
 def("FOUL_2B_KNEES", "part", "elbows did not reach the knees", "कोहनी घुटनों तक नहीं पहुँची"); // NEW-HI
 def("FOUL_2C", "part", "elbows did not return flat to the floor", "कोहनी ज़मीन पर सीधी वापस नहीं आई"); // NEW-HI
 
@@ -104,6 +111,22 @@ def("AUDIT_LANDING", "audit", "{m:2} m · {airPoints} tracked points in flight",
 def("AUDIT_JUMP", "audit", "Jump #{n}: {jumpCm:1} cm (Ankles +{ankleCm:1} cm · Hips +{hipCm:1} cm · Shoulders +{shCm:1} cm · Airborne {flightMs:0} ms)", "जंप #{n}: {jumpCm:1} cm (टखने +{ankleCm:1} cm · कूल्हे +{hipCm:1} cm · कंधे +{shCm:1} cm · हवा में {flightMs:0} ms)"); // NEW-HI
 def("AUDIT_BJUMP", "audit", "Valid two-foot jump: {jumpCm:1} cm (Toe to heel {toeHeelCm:1} cm · Body travel {travelCm:1} cm · Lift +{liftCm:1} cm · Landing spread {spreadCm:1} cm)", "मान्य दो-पैर की कूद: {jumpCm:1} cm (पंजे से एड़ी {toeHeelCm:1} cm · शरीर की चाल {travelCm:1} cm · उठाव +{liftCm:1} cm · उतरते समय पैरों का फैलाव {spreadCm:1} cm)"); // NEW-HI
 def("AUDIT_MANUAL", "audit", "The assessor entered {value} {unit}", "मूल्यांकनकर्ता ने {value} {unit} दर्ज किया"); // NEW-HI
+
+// ---- Attempts and the assessor's retake (ruling C23; KHOJ: best of the permitted attempts). The reasons an assessor may give are listed in src/protocol/retake.js ----
+def("RETAKE_INTERRUPTED", "part", "Interrupted: someone or something got in the way", "बाधा: किसी व्यक्ति या वस्तु के कारण रुकावट आई"); // NEW-HI
+def("RETAKE_EQUIPMENT", "part", "Equipment or marking fault (tape, line, scale, ball, stopwatch or mat)", "उपकरण या निशान में गड़बड़ी (टेप, रेखा, स्केल, गेंद, स्टॉपवॉच या मैट)"); // NEW-HI
+def("RETAKE_CAPTURE", "part", "Recording problem: the athlete was not in view or the phone moved", "रिकॉर्डिंग की समस्या: एथलीट फ्रेम में नहीं था या फ़ोन हिल गया"); // NEW-HI
+def("RETAKE_SIGNAL", "part", "The athlete did not hear or understand the start signal or the instruction", "एथलीट ने शुरू का संकेत या निर्देश सुना या समझा नहीं"); // NEW-HI
+def("RETAKE_ENTRY", "part", "A reading was misread or mistyped", "रीडिंग ग़लत पढ़ी या ग़लत दर्ज हुई"); // NEW-HI
+def("RETAKE_OTHER", "part", "Another reason, in the assessor's judgement", "अन्य कारण, मूल्यांकनकर्ता के निर्णय से"); // NEW-HI
+def("AUDIT_RETAKE", "audit", "Attempt {n} set aside by the assessor: retake, not a fair opportunity ({why:code})", "प्रयास {n} मूल्यांकनकर्ता ने अलग रखा: दोबारा लें, निष्पक्ष अवसर नहीं मिला ({why:code})"); // NEW-HI
+def("AUDIT_REPLACES", "audit", "Attempt {n} replaces attempt {replaces} (retake: {why:code})", "प्रयास {n} प्रयास {replaces} की जगह लेता है (दोबारा लिया: {why:code})"); // NEW-HI
+def("ATTEMPT_RETAKEN", "reason", "Set aside: retake, not a fair opportunity ({why:code})", "अलग रखा गया: दोबारा लें, निष्पक्ष अवसर नहीं मिला ({why:code})"); // NEW-HI
+def("AUDIT_SUPERSEDED", "audit", "Reading {n} ({value} {unit}, {at}) was replaced by the later reading {by}", "रीडिंग {n} ({value} {unit}, {at}) की जगह बाद की रीडिंग {by} ने ली"); // NEW-HI
+def("ATTEMPT_SUPERSEDED", "reason", "Replaced by a later reading: the latest valid reading stands", "बाद की रीडिंग ने जगह ली: नवीनतम मान्य रीडिंग ही मान्य है"); // NEW-HI
+def("ATTEMPT_NOT_COUNTED", "reason", "Not counted: only the first {permitted} attempts count", "गिना नहीं गया: केवल पहले {permitted} प्रयास गिने जाते हैं"); // NEW-HI
+def("RETAKE_PENDING", "reject", "Attempt {n} was set aside as a retake and no new attempt has been recorded yet", "प्रयास {n} दोबारा लेने के लिए अलग रखा गया और नया प्रयास अभी दर्ज नहीं हुआ"); // NEW-HI
+def("ATTEMPTS_LEGACY_RECOUNT", "reason", "Recounted from the first {permitted} of {recorded} recorded attempts (best was {was}, now {now}); an older version let more attempts count", "दर्ज {recorded} प्रयासों में से पहले {permitted} से दोबारा गिना गया (पहले {was}, अब {now}); पुराने संस्करण में अधिक प्रयास गिने जाते थे"); // NEW-HI
 def("REP_VALID", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°)"); // NEW-HI
 def("REP_VALID_KNEE_OVER", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°, over {limit}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°, {limit}° से अधिक)"); // NEW-HI
 def("REP_FOUL", "audit", "Rep #{n}: foul (rule {rule}): {fouls:code: · }", "रेप #{n}: फाउल (नियम {rule}): {fouls:code: · }"); // NEW-HI
@@ -170,7 +193,7 @@ def("BALL_NO_LANDING", "reject", "Landing not seen: the ball was followed in the
 def("BALL_DISTANCE_NOT_REALISTIC", "reject", "Distance not realistic: the distance read was {m:2} m. Check the marker distance and that both taps are on the ground along the lane.", "दूरी यथार्थ नहीं: पढ़ी गई दूरी {m:2} m थी। मार्कर की दूरी जाँचें और कि दोनों टैप लेन में ज़मीन पर हैं।"); // NEW-HI
 def("RUN_LAPS_SEEN", "reject", "{seen} of {laps} laps seen: the athlete was seen crossing the line {seen} time(s) after the start, {laps} are needed for 800 m. Keep the line in view and record until the athlete finishes (the recording stops itself at 17 minutes).", "{laps} में से {seen} चक्कर दिखे: एथलीट शुरुआत के बाद रेखा {seen} बार पार करता दिखा, 800 मीटर के लिए {laps} चाहिए। रेखा फ्रेम में रखें और एथलीट के पूरा करने तक रिकॉर्ड करें (17 मिनट पर रिकॉर्डिंग अपने आप रुकती है)।");
 def("VJ_PHONE_MOVED", "reject", "The phone moved: the whole picture moved because the phone was tilted or touched during the recording, which looks like a jump. Keep the phone fixed on a stand and do not touch it after pressing Start.", "फ़ोन हिला: रिकॉर्डिंग के दौरान फ़ोन झुका या छुआ गया, इसलिए पूरी तस्वीर हिली जो कूद जैसी दिखती है। फ़ोन को स्टैंड पर स्थिर रखें और Start के बाद उसे न छुएँ।"); // NEW-HI
-def("VJ_MOVED_TOWARD_CAMERA", "reject", "Moved toward or away from the camera: your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.", "कैमरे की ओर या दूर गए: हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।");
+def("VJ_MOVED_TOWARD_CAMERA", "reject", "Moved toward or away from the camera: your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.", "कैमरे की ओर या दूर गए: हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।", { foul: true });
 def("VJ_NO_TAKEOFF", "reject", "No jump take-off seen: a jump starts by bending the knees (the hips go down) just before leaving the ground. That was not seen, so this was not counted as a jump. Bend your knees, then jump straight up.", "कूदने की शुरुआत नहीं दिखी: कूद ज़मीन छोड़ने से ठीक पहले घुटने मोड़ने (कूल्हे नीचे जाने) से शुरू होती है। यह नहीं दिखा, इसलिए इसे कूद नहीं माना गया। घुटने मोड़ें, फिर सीधा ऊपर कूदें।");
 def("VJ_RUNUP", "reject", "SAI Rule Foul: Standing Vertical Jump must be performed straight up from a stationary two-foot stance (no horizontal run-up or broad jump).", "SAI नियम उल्लंघन: एक स्थान पर स्थिर खड़े होकर सीधा ऊपर कूदें (आगे की ओर कूदना अमान्य है)।", { foul: true });
 def("VJ_NO_STANDING_REACH", "reject", "Standing reach not recorded: before jumping, stand side-on to the wall, raise the dominant arm fully and hold it still for 1 second with both heels down. That is the standing reach. Then lower the arm and jump.", "स्टैंडिंग रीच दर्ज नहीं हुई: कूदने से पहले दीवार के बगल में खड़े होकर प्रमुख हाथ पूरा ऊपर उठाएँ और दोनों एड़ियाँ ज़मीन पर रखकर 1 सेकंड स्थिर रहें। यही स्टैंडिंग रीच है। फिर हाथ नीचे करके कूदें।", { foul: true });
@@ -187,14 +210,36 @@ def("SITUP_NEVER_FLAT", "reject", "Rule 2c: never lay flat on the back (lowest t
 def("SITUP_NO_CYCLE", "reject", "No sit-up curl cycle (torso {range:0}° range): complete a full flat ({maxFlat}° or less) → curl up to the knees ({minTop}° or more) → flat cycle.", "सिट-अप गति नहीं मिली (धड़ की गति {range:0}°): पूरा चक्र करें: सीधा लेटना ({maxFlat}° या कम) → घुटनों तक उठना ({minTop}° या अधिक) → फिर सीधा लेटना।"); // NEW-HI
 def("SITUP_ALL_FOULED", "reject", "0/{reps} valid reps: every rep broke a rule (see the rep list).", "0/{reps} मान्य सिट-अप: हर सिट-अप में नियम टूटा (रेप सूची देखें)।", { foul: true }); // NEW-HI
 
+// ---- Sit-ups: a rule check that could not be done is amber with one of these (STEP2 job situps; Hindi not yet read by a native speaker) ----
+def("SITUP_2A_UNVERIFIED", "reason", "Rule 2a (hands clasped behind the neck) could not be checked on {reps} counted sit-ups: the wrist and ear were seen in under {minShare:pct}% of their frames, so the result is amber", "नियम 2a (हाथ गर्दन के पीछे) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: उनके {minShare:pct}% से कम फ़्रेम में कलाई और कान दिखे, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_2B_UNVERIFIED", "reason", "Rule 2b (elbows forward, no push-off) could not be checked on {reps} counted sit-ups: the elbow or the floor line was not seen well enough, so the result is amber", "नियम 2b (कोहनी आगे, ज़मीन से धक्का नहीं) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: कोहनी या ज़मीन की रेखा ठीक से नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_2C_UNVERIFIED", "reason", "Rule 2c (elbows back flat on the floor) could not be checked on {reps} counted sit-ups: the elbow or the floor line was not seen at the end of the sit-up, so the result is amber", "नियम 2c (कोहनी ज़मीन पर सीधी वापस) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: सिट-अप के अंत में कोहनी या ज़मीन की रेखा नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_HEEL_GAP", "reason", "Heels {gapCm:1} cm from the buttocks at the start (over {limit} cm), flagged; the sit-ups still counted", "शुरुआत में एड़ियाँ नितंब से {gapCm:1} cm दूर ({limit} cm से अधिक), चिह्नित; सिट-अप फिर भी गिने गए"); // NEW-HI
+def("SITUP_HEEL_GAP_UNVERIFIED", "reason", "The distance of the heels from the buttocks at the start could not be checked: {why:code}, so the result is amber", "शुरुआत में एड़ियों की नितंब से दूरी जाँची नहीं जा सकी: {why:code}, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_FRAMES_MISSING", "reason", "Only {share:pct}% of the frames after 'go' had a usable pose (at least {minShare:pct}% are needed), so some sit-ups or fouls may have been missed; the result is amber", "'शुरू' के बाद केवल {share:pct}% फ़्रेम में उपयोगी पोज़ था (कम से कम {minShare:pct}% चाहिए), इसलिए कुछ सिट-अप या फाउल छूट सकते हैं; नतीजा पीला है"); // NEW-HI
+def("SITUP_WHY_HEEL_HIDDEN", "part", "the heel was not seen", "एड़ी नहीं दिखी"); // NEW-HI
+def("SITUP_WHY_NO_SCALE", "part", "there is no measured height for this athlete from this session (measure Height with the camera first; a typed height does not count)", "इस सत्र में इस एथलीट की कैमरे से मापी गई ऊँचाई नहीं है (पहले कैमरे से ऊँचाई मापें; हाथ से दर्ज ऊँचाई नहीं गिनी जाती)"); // NEW-HI
+def("SITUP_WHY_NO_BUTTOCK", "part", "the back of the body (the buttocks) could not be found in the body outline", "शरीर की रूपरेखा में शरीर का पिछला भाग (नितंब) नहीं मिला"); // NEW-HI
+def("INCOMPLETE_REP", "part", "incomplete sit-up: the elbows did not reach the knees (not counted; not a rule foul)", "अधूरा सिट-अप: कोहनी घुटनों तक नहीं पहुँची (गिना नहीं गया; नियम का फाउल नहीं)"); // NEW-HI
+def("REP_INCOMPLETE", "audit", "Rep #{n}: not counted, incomplete (the elbows did not reach the knees)", "रेप #{n}: गिना नहीं गया, अधूरा (कोहनी घुटनों तक नहीं पहुँची)"); // NEW-HI
+def("SITUP_INCOMPLETE_UNVERIFIED", "reason", "Whether the elbows reached the knees could not be checked on {reps} counted sit-ups: the elbow was not seen well enough, so the result is amber", "{reps} गिने गए सिट-अप पर यह नहीं जाँचा जा सका कि कोहनी घुटनों तक पहुँची या नहीं: कोहनी ठीक से नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_ALL_INCOMPLETE", "reject", "0/{reps} counted: no sit-up was complete (the elbows did not reach the knees; see the rep list)", "0/{reps} गिने गए: कोई सिट-अप पूरा नहीं हुआ (कोहनी घुटनों तक नहीं पहुँची; रेप सूची देखें)", { foul: true }); // NEW-HI (the athlete's own failure: it uses the attempt, like SITUP_ALL_FOULED)
+
+def("FOUL_2B_FORWARD", "part", "elbows did not come forward past the shoulder", "कोहनी कंधे से आगे नहीं आई"); // NEW-HI
+def("REP_VALID_UNVERIFIED", "audit", "Rep #{n}: counted · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°) · could not be checked: {rules:code: ; }", "रेप #{n}: गिना गया · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°) · जाँचा नहीं जा सका: {rules:code: ; }"); // NEW-HI
+def("SITUP_CHECK_2A", "part", "rule 2a (hands behind the neck)", "नियम 2a (हाथ गर्दन के पीछे)"); // NEW-HI
+def("SITUP_CHECK_2B", "part", "rule 2b (elbows forward, no push-off)", "नियम 2b (कोहनी आगे, ज़मीन से धक्का नहीं)"); // NEW-HI
+def("SITUP_CHECK_2C", "part", "rule 2c (elbows back flat)", "नियम 2c (कोहनी ज़मीन पर सीधी वापस)"); // NEW-HI
+def("SITUP_CHECK_INCOMPLETE", "part", "whether the elbows reached the knees", "कोहनी घुटनों तक पहुँची या नहीं"); // NEW-HI
+
 /** The catalogue, read-only. @type {Readonly<Record<string, Readonly<Entry>>>} */
 export const CATALOGUE = Object.freeze(C);
 
 /** Short English names for the codes that are better named by hand (used by exports and the sync, never shown to the athlete). */
 const LABELS = Object.freeze({
-  REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
+  REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_VALID_UNVERIFIED: "Rep #{n}", REP_INCOMPLETE: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
   AUDIT_TIMING_SPRINT: "Timing", AUDIT_TIMING_SHUTTLE: "Timing", AUDIT_TIMING_RUN: "Timing", FINISH_FROM_POSE: "Finish", FINISH_FROM_MOTION_CENTRE: "Finish",
-  AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual",
+  AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual", AUDIT_RETAKE: "Retake", AUDIT_REPLACES: "Replaces", AUDIT_SUPERSEDED: "Superseded",
   SHORT_CLIP: "Short clip", FRAME_RATE_LOW: "Phone limits", POSE_ON_CPU: "Phone limits", VIDEO_BELOW_REQUIRED: "Video quality",
 });
 

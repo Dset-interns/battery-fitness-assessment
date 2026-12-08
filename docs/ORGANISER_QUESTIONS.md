@@ -1,11 +1,11 @@
 # Questions for the organisers (draft, not sent)
 
 To: executive6.msh@govcontractor.nic.in  (ruling C46: queries go to this address)
-Subject: MEIT-929652 (AthleteIQ, DSeT Consulting): four clarifications before the final evaluation
+Subject: MEIT-929652 (AthleteIQ, DSeT Consulting): six clarifications before the final evaluation
 
 Hello,
 
-We are preparing the final submission and need five clarifications. Until you answer, the app follows the revised KHOJ handbook
+We are preparing the final submission and need six clarifications. Until you answer, the app follows the revised KHOJ handbook
 (Oct 2026), as SAI's guidance of 4 Nov directs. Every rule that differs from the Concept Note sits behind a single configuration
 switch, so we can change to the other document in minutes.
 
@@ -28,6 +28,10 @@ maximum of 15 minutes (900 s). We use 17 minutes for the endurance run only. Is 
 **(e) What happens to a recording shorter than the minimum duration?** Concept Note 6.3.1 says such a clip is rejected; ruling C27 says it is evaluated.
 We follow C27: the clip is analysed, the assessor is warned, and the result is capped at amber with the reason. Is that right, and may we cap
 at amber, or must the result be reported as it is?
+
+**(f) How many medicine-ball attempts?** KHOJ Test 6 says "Each athlete will be given three attempts to perform the throws. A third attempt will be granted in cases of valid
+reasons such as faults or interruptions." Is that three attempts in all (what the app does), or two attempts plus a third only when there is a valid reason? (The Concept
+Note 5.6 says best of two.) The app allows three; one number in the protocol profile changes it.
 
 Thank you,
 DSeT Consulting (AthleteIQ)
