@@ -5,8 +5,8 @@ import fc from "fast-check";
 import fs from "node:fs";
 import path from "node:path";
 import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/core/migrate.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/measure/bands.js";
-import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "@src/measure/situpCounter.js";
+import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/measure/bands.js";
+import { KNEE_AMBER_DEG } from "@src/measure/situpCounter.js";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/core/reasons.js";
 import { syncAttemptText, englishMethodLine } from "@src/export/syncText.js";
 
@@ -431,15 +431,16 @@ describe("the limits of the bands are named once", () => {
     expect(sprint.reasons.map((/** @type {any} */ x) => x.params)).toEqual([{ frameMs: 52, maxMs: GREEN_FRAME_MS }, { gaps: 9, maxGaps: GREEN_MAX_GAPS }, { ratio: 1.2, minRatio: GREEN_MIN_START_RATIO }]);
     const height = migrateResult({ valid: true, value: 170, unit: "cm", confidence: "AMBER", method: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · 120 frames median",
       audit: [{ label: "Standing Height", detail: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · Body 630 px × 0.2700 cm/px · vertex: m · spread 4.1 cm · build x", valid: true }] });
-    expect(height.reasons[0].params.maxCm).toBe(HEIGHT_GREEN_SPREAD_CM);
+    expect(height.reasons[0].params.maxCm).toBe(HEIGHT_GREEN_SPREAD_CM_LEGACY);
+    expect(HEIGHT_GREEN_SPREAD_CM_LEGACY).toBe(3.5);      // the limit the old build used: an old record is explained by the rule it was made under
     const unsteady = migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · 120 frames median",
       audit: [{ label: "Standing Height", detail: "Height: 170.0 cm (tape/person reference, unvalidated) · Dist 2.50 m · Body 630 px × 0.2700 cm/px · vertex: m · spread 7.5 cm · build x", valid: false }] });
     expect(unsteady.reasons[0].params.maxCm).toBe(HEIGHT_VALID_SPREAD_CM);
     expect(migrateResult({ valid: false, value: null, unit: "cm", confidence: "RED", method: "REJECTED — sitting still (<5.0 cm forward reach)", audit: [{ label: "Rejected", detail: "x", valid: false }] }).reasons[0].params).toEqual({ minCm: SITREACH_MIN_EXCURSION_CM });
     const never = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "FOUL (Rule 2c) — never lay flat on the back (lowest torso 40° > 28°)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
-    expect(never.reasons[0].params).toEqual({ minTorso: 40, maxFlat: FLAT_TORSO_MAX_DEG, minHip: FLAT_HIP_MIN_DEG });
+    expect(never.reasons[0].params).toEqual({ minTorso: 40, maxFlat: 28, minHip: 104 });
     const cycle = migrateResult({ valid: false, value: null, unit: "reps", confidence: "RED", method: "No sit-up curl cycle (torso 12° range)", audit: [{ label: "No valid reps", detail: "x", valid: false }] });
-    expect(cycle.reasons[0].params).toMatchObject({ maxFlat: FLAT_TORSO_MAX_DEG, minTop: TOP_TORSO_MIN_DEG });
+    expect(cycle.reasons[0].params).toMatchObject({ maxFlat: 28, minTop: 46 });
     const knee = migrateResult({ valid: true, value: 22, unit: "reps", confidence: "AMBER", method: "AI State Machine (45s window) · 22/22 valid reps · Knees 150° (over 90°)", audit: [] });
     expect(knee.reasons[0].params).toEqual({ kneeDeg: 150, limit: KNEE_AMBER_DEG });
   });

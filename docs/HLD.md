@@ -98,7 +98,7 @@ started**: there is no Docker on the development machine.
 | Rules that differ between the handbook and the Concept Note sit behind one profile switch | the sources conflict and the organisers may choose either; changing one line changes the rules | section 1 |
 | Measurement rules are pure modules and the page only wires them (most of them: the four pose evaluators, the ball analyser and the scorer are still inside `index.html`, to be moved) | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
 | The video is stored and read back before a result is counted | no video, no result: a result with no evidence is not shown as a result | [LLD.md](LLD.md) section D |
-| Structured results, translated only when shown: **planned** (job structured-results, not merged); the page today still stores the result text in the language of the screen | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/reviews/structured-results` |
+| Structured results, translated only when shown: **built** (job structured-results, merged 3 Dec; `resultSchema` 2: reasons, method and audit as codes with parameters, text made when shown, older results migrated at start, KI-007 and KI-009) | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/reviews/structured-results` |
 | A signed declaration binds each video to its metadata | one signature covers the video's hash and the confirmations, so changing either breaks it | section 6 |
 | Two data zones joined only by a keyed pseudonym | analysts need results, not identities; one person on two phones must still be one subject | section 5 |
 | A stateless service over PostgreSQL, with schema changes only through migrations | scale by adding replicas; a schema change is a reviewed step, never a side effect of a deployment | section 7, [LLD.md](LLD.md) section H |
@@ -163,8 +163,8 @@ because a hand touching the line cannot be seen from video. The bands are engine
 **On the phone.** Today the records (athletes, consents, results, session, settings) are one JSON string in `localStorage`, and the media are
 one record each in IndexedDB. Each recording is a journal, one-second pieces while recording, then the whole video, written and **read back before
 the result is counted**; a crash loses at most the last second, and `recover` puts every unfinished recording right at the next start. Results
-are today stored with their text in the language of the screen they were made on (KI-007); **planned** (job structured-results, not merged): structured data
-(value, unit, band, reason codes, rule ids) translated to English or Hindi only when shown (see `docs/reviews/structured-results`). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
+are stored as structured data (job structured-results, merged 3 Dec; `resultSchema` 2): value, unit, band, reason codes and parameters, translated to English or Hindi
+only when shown (see `docs/reviews/structured-results`, KI-007 fixed, KI-009 for the migration). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
 athlete, atomic writes, tombstones for withdrawn athletes, so that at least 500 athletes fit and a crash can neither lose nor resurrect one) is
 built and tested but not yet used by the page. A single `localStorage` string holds about 5 million characters, which does not reach 500 athletes
 with their attempts.
@@ -274,8 +274,7 @@ Taken from [Known_Issues.md](Known_Issues.md) and the requirements matrix.
   no brightness check: a dark or over-exposed video is caught only indirectly (no person found, no start found).
 - **The shuttle result is always amber**: a hand touching the line cannot be seen from video. Leg times can be off by up to 0.13 s when the legs
   are very unequal (KI-001).
-- **Hindi text is not checked by a native speaker** (KI-005). The stored method text is in the language of the screen it was made on (KI-007), one
-  reason for the structured-results rework.
+- **Hindi text is not checked by a native speaker** (KI-005). Stored results no longer hold text in one language (KI-007 is fixed by the structured-results rework); results made before it are migrated at start (KI-009).
 - **Integrity gaps until the wiring is done.** The signed declaration is made on the phone but not yet sent or registered; nothing is encrypted on
   the phone; the Keystore code has not run on a phone; the legacy media upload does not check a declaration or the token's device binding. These
   are in [LLD.md](LLD.md) sections E and J.

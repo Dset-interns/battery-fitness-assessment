@@ -2,6 +2,16 @@
 
 For the 5-volunteer pilot on **Sat 5 Dec 2026**, build tag `pilot-2026-12-05` (made on 4 Dec). The Hindi version is below the English one; both say the same. (The Hindi needs a native-speaker check before it is printed.)
 
+## Pilot-only notes (English)
+
+- **Age limit.** The app accepts ages 5 to 25 only. The pilot volunteers are 18 to 25. If someone older has to take part, register them as **25**, write the real age on the reference sheet with the note "app age capped at 25", and leave those rows out of any age-based analysis.
+- **Export both CSV files (Results and Reference sheet) before any reinstall or build switch on a phone.**
+
+## केवल पायलट के लिए नोट (हिंदी)
+
+- **आयु सीमा।** ऐप केवल 5 से 25 वर्ष की आयु स्वीकार करता है। पायलट के स्वयंसेवक 18 से 25 वर्ष के होंगे। यदि 25 से अधिक आयु के किसी व्यक्ति को भाग लेना हो, तो उसे **25** वर्ष दर्ज करें, संदर्भ शीट पर उसकी असली आयु के साथ टिप्पणी "ऐप में आयु 25 पर सीमित" लिखें, और उन पंक्तियों को आयु पर आधारित किसी भी विश्लेषण से बाहर रखें।
+- **किसी फ़ोन पर दोबारा इंस्टॉल करने या बिल्ड बदलने से पहले दोनों CSV फ़ाइलें (परिणाम और संदर्भ शीट) एक्सपोर्ट करें।**
+
 ## Checklist (English)
 
 **Friday 4 Dec, before 6 PM**
@@ -83,7 +93,7 @@ duplicate, a unit that differs). The command exits with a non-zero code when it 
 
 ## What the files contain
 Participant code (P plus six digits of the phone's athlete number), age, gender, test, attempt, the app's value and unit, valid yes or no,
-confidence, the reasons (`reason_codes`: the codes of why a result is amber or why an attempt was rejected, joined with `;`, for example `SHORT_CLIP;FRAME_RATE_LOW`; and `reason_labels`: the same as short English names, joined with `; `), frame rate, frame counts, the build, the protocol profile and the session date. The codes are stable and the same in English and Hindi sessions; the words on the app's screens are made from them in the language of the screen. The columns of the results file are, in order: `participant_code`, `age_years`, `gender`, `test_key`, `attempt_no`, `app_value`, `unit`, `valid`, `confidence`, `reason_codes`, `reason_labels`, `fps`, `fps_effective`, `camera_w`, `camera_h`, `camera_fps`, `tier`, `pose_ms`, `frames`, `usable_frames`, `clip_seconds`, `go_ms`, `legs_s`, `build`, `protocol_profile`, `session_date`. A file made by an earlier version has `reject_reason` (the text of the rejection) in place of the two reason columns; `agreement.mjs` reads either. **No name, school, ID number
+confidence, the reasons (`reason_codes`: the codes of why a result is amber or why an attempt was rejected, joined with `;`, for example `SHORT_CLIP;FRAME_RATE_LOW`; and `reason_labels`: the same as short English names, joined with `; `), `attempt_status` (`counted`; `retaken`: set aside by the assessor; `technical`: a technical rejection, no attempt used; `superseded`: an earlier Height or Weight reading replaced by a later one; `not_counted`: beyond the permitted number, only in results made before the limit), `attempt_at` (when it was recorded, UTC; empty for old results), `retake_reason` and `replaces_attempt`, for the jumps and Sit and Reach the numbers behind the checks (`toe_over_line_cm` negative = behind the take-off line, `vj_heel_raise_cm`, `sr_foot_deg`, `sr_heel_gap_cm`, `sr_fingertip_cm`, `sr_palm_tilt`, `sr_bounce_cycles`, `sr_peak_speed`, and `sr_setup_confirmed` yes or no for the assessor's set-up tick box; an empty cell means the number was not read), frame rate, frame counts, the build, the protocol profile and the session date. Compare the app with the reference on the `counted` rows only. `tools/validation/agreement.mjs` pairs every row of the two files whatever its `attempt_status`, so set-aside (`retaken`), `superseded` and `technical` readings enter its statistics as measurements; say in the validation report which you used, or delete the other rows from both files first. Also count the `technical` rows per test: it is the field measure of how often the app misses an attempt. The codes are stable and the same in English and Hindi sessions; the words on the app's screens are made from them in the language of the screen. The columns of the results file are, in order: `participant_code`, `age_years`, `gender`, `test_key`, `attempt_no`, `app_value`, `unit`, `valid`, `confidence`, `reason_codes`, `reason_labels`, `fps`, `fps_effective`, `camera_w`, `camera_h`, `camera_fps`, `tier`, `pose_ms`, `frames`, `usable_frames`, `clip_seconds`, `go_ms`, `legs_s`, `build`, `protocol_profile`, `session_date`. A file made by an earlier version has `reject_reason` (the text of the rejection) in place of the two reason columns; `agreement.mjs` reads either. **No name, school, ID number
 or video reference.** Keep the pairing between a code and a person (if you need one) outside these files, under the consent terms.
 
 ## Checking the 30 m and shuttle finish on real clips (numbers only)

@@ -63,10 +63,14 @@ describe("500 athletes", () => {
     const plain = new Map();                         // no copying: this measures the splitting, joining and comparing, not the store emulation
     const kv = { map: plain, put: async (/** @type {string} */ k, /** @type {any} */ v) => { plain.set(k, v); }, get: async (/** @type {string} */ k) => plain.get(k), del: async (/** @type {string} */ k) => { plain.delete(k); }, keys: async (/** @type {string} */ p) => [...plain.keys()].filter(k => k.startsWith(p)) };
     const s = new StateStore(kv); await s.flush(state);
-    let t = performance.now(); const back = await new StateStore(kv).load(); const load = performance.now() - t;
-    const next = structuredClone(/** @type {any} */ (back)); next.results["9:sit_ups"].value = 31;
-    const s2 = new StateStore(kv); await s2.load();
-    t = performance.now(); await s2.flush(next); const write = performance.now() - t;
+    // The smallest of three runs: a busy machine (other test runs in parallel) slows one run, never all three equally, while a real slowdown of the logic slows every run.
+    let load = Infinity, write = Infinity;
+    for (let run = 0; run < 3; run++) {
+      let t = performance.now(); const back = await new StateStore(kv).load(); load = Math.min(load, performance.now() - t);
+      const next = structuredClone(/** @type {any} */ (back)); next.results["9:sit_ups"].value = 31 + run;
+      const s2 = new StateStore(kv); await s2.load();
+      t = performance.now(); await s2.flush(next); write = Math.min(write, performance.now() - t);
+    }
     expect(load).toBeLessThan(300); expect(write).toBeLessThan(300);
   });
 });

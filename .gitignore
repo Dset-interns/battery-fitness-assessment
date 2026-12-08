@@ -97,3 +97,7 @@ playwright-report/
 
 .coverage
 htmlcov/
+
+# Sit-up validation work (docs/validation/SITUP_TRACE_PLAN.md): angle traces and replay outputs are body measurements of consenting adults; never commit them
+validation_work/
+situp_trace_*.csv

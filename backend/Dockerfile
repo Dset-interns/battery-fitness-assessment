@@ -5,8 +5,9 @@ FROM python:3.11.9-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# The exact versions (requirements.lock), not the readable list (requirements.txt): the same dependencies on every build. See BUILD.md.
+COPY requirements.lock .
+RUN pip install --no-cache-dir -r requirements.lock
 
 COPY app ./app
 # Migrations ship in the image; the schema is created by `alembic upgrade head` as its own step (the "migrate" service in

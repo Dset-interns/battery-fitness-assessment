@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "paths": { "@src/*": ["./ios/iphone-pwa/src/*"] }
   },
-  "include": ["ios/iphone-pwa/src/**/*.js", "tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js", "eslint.config.js"],
+  "include": ["ios/iphone-pwa/src/**/*.js", "ios/iphone-pwa/debug/**/*.js", "tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js", "eslint.config.js"],
   "exclude": ["node_modules", "coverage", "tools/**/harness/**"]
 }

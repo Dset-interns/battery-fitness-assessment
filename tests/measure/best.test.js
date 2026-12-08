@@ -14,6 +14,7 @@ describe("the best attempt is the score", () => {
     for (const k of ["sprint_30m", "shuttle_run", "endurance_run"]) expect(present(bestAttempt(k, [a(5.4), a(5.1), a(5.9)])).value).toBe(5.1);
   });
   it("height: the latest valid reading, not the highest", () => { expect(present(bestAttempt("height", [a(171.2), a(170.4)])).value).toBe(170.4); });
+  it("weight: the latest valid reading, not the highest (owner decision 8 Dec: the latest value stands)", () => { expect(present(bestAttempt("weight", [a(52), a(50)])).value).toBe(50); });
   it("an invalid attempt never wins, even with a better number", () => { expect(present(bestAttempt("broad_jump", [a(200, false), a(180)])).value).toBe(180); });
   it("an attempt with no number is skipped", () => { expect(present(bestAttempt("broad_jump", [a(null), a(undefined), a(NaN), a(150)])).value).toBe(150); });
   it("no valid attempt gives null", () => { expect([bestAttempt("sit_ups", []), bestAttempt("sit_ups", [a(10, false)])]).toEqual([null, null]); });

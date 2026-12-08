@@ -47,10 +47,20 @@ describe("a stored result is shown in the language of the screen", () => {
     expect(hi.reason).toMatch(/^कोई वर्टिकल जंप/);
     expect(hi.attempts[0].why).toBe(hi.reason);
   });
-  it("several attempts that were all rejected say so, with the reason, in the language of the moment", () => {
-    const two = { ...rejected, attemptsHistory: [rejected, rejected] };
-    expect(adapt("en", "vertical_jump", two, "vjump").reason).toMatch(/^All 2 attempts rejected: No vertical jump/);
-    expect(adapt("hi", "vertical_jump", two, "vjump").reason).toMatch(/^सभी 2 प्रयास अस्वीकृत: कोई वर्टिकल जंप/);
+  it("several attempts that were all rejected (rule fouls, which use an attempt) say so, with the reason, in the language of the moment", () => {
+    const foul = { ...rejected, reasons: [{ code: "VJ_RUNUP" }], audit: [{ code: "VJ_RUNUP", valid: false }] };
+    const two = { ...foul, attemptsHistory: [foul, foul] };
+    expect(adapt("en", "vertical_jump", two, "vjump").reason).toMatch(/^All 2 attempts rejected: SAI Rule Foul/);
+    expect(adapt("hi", "vertical_jump", two, "vjump").reason).toMatch(/^सभी 2 प्रयास अस्वीकृत: SAI नियम उल्लंघन/);
+  });
+  it("'All n attempts rejected' does not count technical attempts, which used no attempt (senior review MINOR 2)", () => {
+    const foul = { ...rejected, reasons: [{ code: "VJ_RUNUP" }], audit: [{ code: "VJ_RUNUP", valid: false }] };
+    const tech = { ...rejected, reasons: [{ code: "VJ_PHONE_MOVED" }], audit: [{ code: "VJ_PHONE_MOVED", valid: false }] };
+    const three = { ...foul, attemptsHistory: [foul, tech, foul, tech] };
+    expect(adapt("en", "vertical_jump", three, "vjump").reason).toMatch(/^All 2 attempts rejected: /);
+    expect(adapt("hi", "vertical_jump", three, "vjump").reason).toMatch(/^सभी 2 प्रयास अस्वीकृत: /);
+    const one = { ...foul, attemptsHistory: [foul, tech, tech] };
+    expect(adapt("en", "vertical_jump", one, "vjump").reason).not.toMatch(/^All /);
   });
   it("the sit-up foul list uses the rep numbers and rule ids of the audit, and its words follow the language", () => {
     const en = adapt("en", "sit_ups", situps, "situps"), hi = adapt("hi", "sit_ups", situps, "situps");

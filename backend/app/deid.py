@@ -23,9 +23,10 @@ from typing import Any
 
 from .schemas import AthleteIn, ConsentItems
 
-# Results where the lowest value is the best (times), and where the latest valid attempt counts (height).
+# Results where the lowest value is the best (times), and where the latest valid attempt counts (height and weight: owner decision of 8 Dec 2026, the
+# latest value stands; the phone also sends an earlier reading as not valid, so a stale row cannot win either).
 LOWER_IS_BETTER = {"sprint_30m", "shuttle_run", "endurance_run"}
-LATEST_VALID = {"height"}
+LATEST_VALID = {"height", "weight"}
 
 
 def _norm(v: str) -> str:

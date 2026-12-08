@@ -7,17 +7,42 @@
 // Pure: no DOM and no clock; the page gives it the data and saves the text it returns.
 import { legsCell } from "./legs.js";
 import { englishLabel } from "../core/reasons.js";
+import { storedHeightView } from "../measure/heightVertex.js";
+import { attemptsView } from "../measure/attempts.js";
 
 /** Columns of the results file, in order. */
 export const RESULT_COLUMNS = Object.freeze([
-  "participant_code", "age_years", "gender", "test_key", "attempt_no", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
+  "participant_code", "age_years", "gender", "test_key", "attempt_no", "attempt_status", "attempt_at", "retake_reason", "replaces_attempt", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
   "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
+  // The numbers behind the checks of the jumps and Sit and Reach (CTO gate freeze2, T-F9): field validation computes false-foul and amber rates from them.
+  "toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
   "participant_code", "test_key", "attempt_no", "unit", "reference_value", "reference_value_b", "reference_instrument", "observer",
   "device_model", "lighting", "notes",
 ]);
+
+/**
+ * One number from the audit entry `code` of an attempt, or "" when there is none (a test without that entry, or a number that was not read).
+ * @param {{audit?: Array<{code: string, params?: Record<string, unknown>}>}} at @param {string} code @param {string} key @returns {unknown}
+ */
+function auditNumber(at, code, key) {
+  const e = (Array.isArray(at.audit) ? at.audit : []).find(x => x && x.code === code);
+  const v = e && e.params ? e.params[key] : undefined;
+  return typeof v === "number" && Number.isFinite(v) ? v : "";
+}
+/** The height of a raised heel from the reason VJ_HEELS_RAISED (cm), or "". @param {{reasons?: Array<{code: string, params?: Record<string, unknown>}>}} at @returns {unknown} */
+function heelRaiseCm(at) {
+  const r = (Array.isArray(at.reasons) ? at.reasons : []).find(x => x && x.code === "VJ_HEELS_RAISED");
+  const v = r && r.params ? r.params.cm : undefined;
+  return typeof v === "number" && Number.isFinite(v) ? v : "";
+}
+/** "yes" when the assessor confirmed the Sit and Reach set-up for this attempt, "no" for a Sit and Reach attempt without it, "" for other tests. @param {{audit?: Array<{code: string}>}} at @param {string} testKey @returns {string} */
+function setupConfirmed(at, testKey) {
+  if (testKey !== "sit_and_reach") return "";
+  return (Array.isArray(at.audit) ? at.audit : []).some(x => x && x.code === "AUDIT_SITREACH_SETUP_CONFIRMED") ? "yes" : "no";
+}
 
 /** The codes of an attempt's reasons (why it is amber, or why it was rejected), joined with ";". @param {{reasons?: Array<{code: string}>}} at @returns {string} */
 const reasonCodes = at => (Array.isArray(at.reasons) ? at.reasons : []).map(r => r.code).join(";");
@@ -80,15 +105,21 @@ export const participantCode = id => "P" + String(id).replace(/\D/g, "").slice(-
  * @property {string} sessionDate  yyyy-mm-dd
  * @property {string} profileId    protocol profile in force (KHOJ_2026)
  * @property {string} build        build id
+ * @property {(testKey: string, athlete: {id: number|string, age: number, gender: string}) => number} permitted  the attempts the rules in force allow for a test: an attempt beyond them is "not_counted";
+ *   REQUIRED: without it the status of an attempt cannot be told, so the export fails closed (throws) instead of counting every attempt
  */
 
-/** Every attempt of every athlete and test, oldest first. @param {ExportInput} x */
+/** Every attempt of every athlete and test, oldest first, with whether it counted. @param {ExportInput} x */
 function* attempts(x) {
+  if (typeof x.permitted !== "function") throw new Error("the export needs `permitted` (the attempts the rules in force allow per test): it cannot tell which attempts counted");
   for (const a of x.athletes) for (const testKey of x.testKeys) {
     const r = x.results[x.cellKey(a.id, testKey)];
     if (!r) continue;
     const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
-    for (let i = 0; i < hist.length; i++) yield { a, testKey, n: i + 1, at: hist[i] };
+    // An old height stored as GREEN without a mask-measured head top is exported as AMBER, like the screen shows it (the stored copy is not changed)
+    const histView = testKey === "height" ? hist.map((/** @type {any} */ h) => storedHeightView(h)) : hist;
+    const view = attemptsView(histView, x.permitted(testKey, a));
+    for (const e of view.entries) yield { a, testKey, n: e.no, at: e.attempt, status: e.status, replaces: e.replaces };
   }
 }
 
@@ -99,15 +130,21 @@ function* attempts(x) {
  */
 export function resultRows(x) {
   const out = [];
-  for (const { a, testKey, n, at } of attempts(x)) {
+  for (const { a, testKey, n, at, status, replaces } of attempts(x)) {
     const ok = !!(at.valid && at.value !== null && at.value !== undefined);
     const meta = at.meta || {};
     out.push({
       participant_code: participantCode(a.id), age_years: a.age, gender: a.gender, test_key: testKey, attempt_no: n,
+      attempt_status: status, attempt_at: typeof at.atMs === "number" ? new Date(at.atMs).toISOString() : "", retake_reason: at.retake ? at.retake.code : "", replaces_attempt: replaces ?? "",
       app_value: ok ? at.value : "", unit: at.unit || "", valid: ok ? "yes" : "no", confidence: at.confidence || "",
       reason_codes: reasonCodes(at), reason_labels: reasonLabels(at),
       fps: meta.fps ?? "", fps_effective: meta.fpsEffective ?? "", camera_w: meta.camW ?? "", camera_h: meta.camH ?? "", camera_fps: meta.camFps ?? "", tier: meta.tier ?? "", pose_ms: meta.poseMs ?? "", frames: meta.frames ?? "", usable_frames: meta.usableFrames ?? "", clip_seconds: meta.clipSec ?? "", go_ms: meta.goMs ?? "",
       legs_s: legsCell(at.legs), build: meta.build || x.build, protocol_profile: x.profileId, session_date: x.sessionDate,
+      toe_over_line_cm: auditNumber(at, "AUDIT_BJUMP_LINE", "toeOverLineCm"), vj_heel_raise_cm: heelRaiseCm(at),
+      sr_foot_deg: auditNumber(at, "AUDIT_SITREACH_CHECKS", "footDeg"), sr_heel_gap_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "heelGapCm"),
+      sr_fingertip_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "fingertipCm"), sr_palm_tilt: auditNumber(at, "AUDIT_SITREACH_CHECKS", "palmTilt"),
+      sr_bounce_cycles: auditNumber(at, "AUDIT_SITREACH_CHECKS", "bounceCycles"), sr_peak_speed: auditNumber(at, "AUDIT_SITREACH_CHECKS", "peakSpeed"),
+      sr_setup_confirmed: setupConfirmed(at, testKey),
     });
   }
   return out;

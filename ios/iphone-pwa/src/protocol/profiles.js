@@ -30,10 +30,21 @@ const AGE_12_PLUS = 12;
 const KHOJ = "KHOJ Oct 2026";
 const CN = "Concept Note v3.0 (Jul 2026)";
 
-// Attempts per test under KHOJ: Sit and Reach 3, Vertical Jump 3, Broad Jump 3, Ball 3, 30 m 2, Shuttle 1, Sit-ups 1, 800 m 1.
-// KHOJ states no number for Height and Weight; 1 is the app's choice and is listed as unverified.
+// Attempts per test under KHOJ, each from the handbook sentence (the table is in docs/reviews/attempts/01-developer.md):
+//   Test 3 Sit and Reach   3  "The athlete is allowed three attempts"
+//   Test 4 Vertical Jump   3  "The athlete is permitted three attempts"
+//   Test 5 Broad Jump      3  "Three attempts are allowed"
+//   Test 6 Medicine Ball   3  "Each athlete will be given three attempts" (and "A third attempt will be granted in cases of valid reasons
+//                              such as faults or interruptions": read here as three, see the owner decision in the review file)
+//   Test 7 30 m Run        2  "Two trials are allowed"
+//   Test 8 Shuttle         1  "One attempt will be given" (and ruling C22)
+//   Test 9 Sit-ups         1  "Only one trial shall be allowed unless the tester believes the athlete has not had a fair opportunity"
+//   Test 10 800 m          1  "Only one attempt is allowed for each athlete"
+// KHOJ states no number for Height and Weight. Owner decision of 8 Dec 2026 (Concept Note 5.1 re-measurement, 5.2 fewer entry errors): no limit, the
+// LATEST valid value stands and every earlier value stays in the audit with its time (Infinity here; permittedAttempts says `latest`). Listed as unverified.
+// An attempt beyond these is allowed only after the assessor sets an earlier one aside as a retake (ruling C23): src/protocol/retake.js.
 const KHOJ_ATTEMPTS = Object.freeze({
-  height: 1, weight: 1, sit_and_reach: 3, vertical_jump: 3, broad_jump: 3, medicine_ball_throw: 3,
+  height: Infinity, weight: Infinity, sit_and_reach: 3, vertical_jump: 3, broad_jump: 3, medicine_ball_throw: 3,
   sprint_30m: 2, shuttle_run: 1, sit_ups: 1, endurance_run: 1,
 });
 
@@ -59,12 +70,12 @@ function isTwelvePlus(a) {
 const PROFILES = {
   KHOJ_2026: {
     label: "KHOJ (SAI revised handbook, Oct 2026)",
-    unverified: ["attempts: height, weight (KHOJ gives no number; the app uses 1)"],
+    unverified: ["attempts: height, weight (KHOJ gives no number; owner decision 8 Dec: no limit, the latest value stands)"],
     sources: {
       sitUpWindowSec: `${KHOJ}, Test 9 (45 s for everyone)`,
       enduranceMeters: `${KHOJ}, Test 10 (800 m for everyone)`,
       ballKg: `${KHOJ}, Test 6 (male 2 kg, female 1 kg)`,
-      attempts: `${KHOJ}, Tests 3 to 10`,
+      attempts: `${KHOJ}, Tests 3 to 10 (3, 3, 3, 3, 2, 1, 1, 1); retake: ruling C23`,
     },
     attempts: () => KHOJ_ATTEMPTS,
     sitUpWindowSec: () => 45,
@@ -129,10 +140,11 @@ export function compareProfiles(athlete) {
  * with no number (Concept Note, Sit and Reach, Vertical Jump, Broad Jump) allows DEFAULT_MULTIPLE_ATTEMPTS and is marked inexact.
  * @param {{attempts: Readonly<Record<string, number|null>>}} r  the result of rulesFor
  * @param {string} testKey
- * @returns {{count: number, exact: boolean}}
+ * @returns {{count: number, exact: boolean, latest?: true}} `latest`: no limit, the latest valid value stands (Height, Weight); count is then Infinity
  */
 export function permittedAttempts(r, testKey) {
   const n = /** @type {number} */ (r.attempts[testKey]);   // null where the document gives no number; undefined for an unknown test (both handled below)
+  if (n === Infinity) return { count: Infinity, exact: true, latest: true };      // Height and Weight: no limit, the latest value stands
   if (Number.isInteger(n) && n > 0) return { count: n, exact: true };
   if (n === null) return { count: DEFAULT_MULTIPLE_ATTEMPTS, exact: false };
   throw new Error(`Unknown test "${testKey}"`);

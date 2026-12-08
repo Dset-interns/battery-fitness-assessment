@@ -51,7 +51,9 @@ PROPS
 ```bash
 cd app && ./gradlew :webapp:assembleRelease
 # app/webapp/build/outputs/apk/release/DSeT_BatteryTest_v0.2.apk
+node ../tools/release/hygiene.mjs --require-apk       # fails if the release APK holds a test hook or the debug-only sit-up trace (ios/iphone-pwa/debug), or if there is no APK
 ```
+Run the hygiene command on every release APK before it is handed over: it is the proof that the debug trace is not in the release build.
 
 ### Only the approved key may use the official name
 
