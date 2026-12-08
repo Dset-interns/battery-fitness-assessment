@@ -55,3 +55,10 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **When `src/storage/stateStore.js` is wired into the page** (it is not today, so there are no withdrawal tombstones on this path): `removeAthlete` must write the tombstone and drop this copy before it deletes the athlete's record, and the fail-closed tests of `tests/state_save.test.js` must be repeated for that path.
 - **A record that cannot be read** does not stop the app: it is kept as it was, with its old words under `legacy` (`legacy.error: true`) and the reason `LEGACY_TEXT` when it is not green, and the log has `MIGRATE_RESULT_FAILED` with the key (no personal data).
 - **To do:** nothing reads the copy; it is for a person to recover from if a migrated record turns out wrong. Remove the key at start-up in the first release after the pilot data is confirmed as migrated correctly (task T6).
+
+## KI-010: A signature image can stay on the phone when its consent could not be saved and the cleanup also failed
+- **Status:** accepted for the pilot (job consent-save, 7 Dec 2026, senior review MINOR 5).
+- **What is true:** when a consent cannot be saved (storage full) the app removes the signature image it had just stored (`discardUnsavedSignature`). If that delete also fails, the image stays in the media store with no consent record that refers to it, and `CONSENT_SIGNATURE_CLEANUP_FAILED` is logged (no personal data). The image is the signer's signature, which is personal data.
+- **What the assessor sees:** nothing beyond the "consent could not be saved" message.
+- **What removes it:** removing the athlete (`removeAthlete`, which calls `VDB.removeFor(athleteId)`) deletes every stored item of that athlete, the orphan included. Nothing else removes it today. A re-signature that succeeds also leaves the earlier consent's image behind (older, unchanged behaviour).
+- **Not covered:** the log has no viewer (task T3), so the owner learns of it only from an exported log.
