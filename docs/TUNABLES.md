@@ -75,6 +75,26 @@ One constant is used by the band, by the reason that says why the result is ambe
 
 Values moved here from the page without change (job structured-results, round 2).
 
+## Sit and Reach (job sitreach, KHOJ Test 3)
+
+The numbers that come from the handbook are in `src/protocol/sitReach.js` (profile `KHOJ_2026`) and are **not** tunable: the 0 to 53 cm scale, the 23 cm heel line, the 2 s hold, the heel gap of about 30 cm. Everything below is in `src/measure/sitReach.js`, is **invented**, and is marked **tune from validation** (field validation 12 to 15 Dec): a first guess that was never measured on a real athlete. "Existing" means the number was an inline literal in `index.html` and is now named, unchanged.
+
+| Name | Value | Rule it serves | Why this value | Status |
+|---|---|---|---|---|
+| `SITREACH_REACH_MIN_LEG_RATIO`, `SITREACH_REACH_MAX_TRUNK_DEG`, `SITREACH_REACH_MIN_CM`, `SITREACH_MIN_REACH_FRAMES` | 0.68, 78 degrees, -18 cm, 5 frames | what counts as a reaching frame | existing (inline in the page before) | tune from validation |
+| `SITREACH_HOLD_SPREAD_CM`, `SITREACH_HOLD_MAX_GAP_MS`, `SITREACH_LIVE_HOLD_SPREAD_CM` | 3.5 cm, 400 ms, 4.5 cm | steadiness of the 2 s hold | existing; the live auto-stop is 1 cm looser because live values are not smoothed | tune from validation |
+| `SITREACH_KNEE_STRAIGHT_DEG`, `SITREACH_KNEE_REACH_MIN_DEG`, `SITREACH_KNEE_FOUL_SHARE` | 165, 162 degrees, 15 % | knees straight | existing | tune from validation |
+| `SITREACH_WRIST_MAX_CM` | 5 cm | two hands together (wrists) | existing | tune from validation |
+| `SITREACH_MIN_CHECK_FRAMES`, `SITREACH_MIN_CHECK_SHARE` | 3 frames, 50 % of the hold | a check is "verified" only if this many frames carry a reading | the old two-hand check used 3 readings; 50 % is a guess | tune from validation |
+| `SITREACH_LM_MIN_VIS` | 0.5 | visibility of a landmark used by the new checks | the page uses 0.35 to 0.55 for its other landmarks | tune from validation |
+| `TOES_UP_MIN_DEG`, `TOES_NOT_UP_BELOW_DEG` | 55, 35 degrees above the floor | toes pointing upwards | 90 is a foot standing upright, a relaxed foot falls back to about 60 to 70. At or above 55 is read as up; below 35 (nearly flat) is rejected; between them is amber, not a foul. | tune from validation |
+| `HEEL_GAP_TOLERANCE_RATIO` | 0.5 (reject above 45 cm) | heels about 30 cm apart | "approximately 30 cm" has no tolerance in the handbook. A side view can only under-read the gap (the gap is across the picture), so only a gap beyond 45 cm in the picture is a clear violation; anything smaller proves nothing and stays amber. | tune from validation |
+| `SITREACH_FINGERTIP_MAX_CM` | 5 cm | fingertips aligned | same as the old wrist rule | tune from validation |
+| `PALM_TILT_OK_MAX`, `PALM_TILT_REJECT_AT` | 0.15, 0.30 of the hand length | palms facing downwards | thumb-to-little-finger height over hand length: about 0 for a flat hand seen from the side, about 0.4 for a hand on its edge. The pose model's thumb and little-finger points are noisy, so the reject limit is kept well under the edge-on value and over the flat value. | tune from validation |
+| `BOUNCE_MIN_AMPLITUDE_CM`, `BOUNCE_MAX_CYCLE_MS`, `BOUNCE_MIN_CYCLES` | 3 cm, 1000 ms, 2 swings | no bouncing | landmark noise is about 1 cm; a bounce takes well under a second; one hesitation is allowed | tune from validation |
+| `SUDDEN_MAX_SPEED_CM_S`, `SUDDEN_WINDOW_MS` | 75 cm/s over 250 ms | no sudden forward movement | a slow reach of 27 cm in 3 s is 9 cm/s; 75 is more than eight times that | tune from validation |
+| `MOTION_MIN_FPS` | 8 fps | bounce and jerk can be seen | the Sit and Reach row of `MIN_FPS_FOR_GREEN` (`src/measure/confidence.js`) | tune from pilot |
+
 ## Migration of stored results
 
 | Name | File | Value | Why | What to look at / how to change | Status |
@@ -87,6 +107,6 @@ These thresholds are in the code from before the standards were set and are not 
 
 - the motion analysers' start and noise thresholds in `src/measure/motionTiming.js` (5 × the median absolute deviation, a floor of 0.0004, the shake limit of 8, the 3-frame start rule, the 8 s lap-departure window, the 1.8× lap-time spread);
 - the Height rules in `computeAttemptResultCore`: the plateau window of 55 % of the frames and at least 6 (the spread and roll limits are named in `src/measure/bands.js`, see "Result bands");
-- the sit-and-reach hold rules, the broad-jump rules and the ball tracker's blob sizes.
+- the broad-jump rules and the ball tracker's blob sizes (the Sit and Reach numbers are now named: see "Sit and Reach").
 
 Sit-up angles (`FLAT_TORSO_MAX_DEG` and the others in `src/measure/situpCounter.js`) come from the handbook's wording with margins for pose noise; each constant cites its handbook clause. They are tuned from the pilot footage like the rest.
