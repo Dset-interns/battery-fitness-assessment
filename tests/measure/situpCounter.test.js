@@ -163,10 +163,6 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
     expect([S.valid, S.reps.length]).toEqual([0, 0]);
     expect([result.valid, result.reasons.map(r => r.code)]).toEqual([false, ["SITUP_NO_CYCLE"]]);
   });
-  it("2b: elbows that never reach the knees are a foul", () => {
-    const { S } = run(situpFrames({ seconds: 50, elbowKneeTop: 0.9 }));
-    expect([S.valid, new Set(reasons(S)).has("2b-knees")]).toEqual([0, true]);
-  });
   it("2b: pushing off the floor with the elbow during the rise is a foul, and only for that rep", () => {
     // slow reps (4 s): in the rise of the third rep the elbow stays planted on the floor line (600 px) while the torso rises
     const fr = situpFrames({ seconds: 50, period: 4 });

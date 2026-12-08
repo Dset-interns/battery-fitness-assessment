@@ -47,7 +47,7 @@ describe("the trace file", () => {
       expect(cells.length).toBe(TRACE_COLUMNS.length);
       cells.forEach((c, i) => {
         if (i === phase) expect(c).toMatch(/^(PRE|WAIT|DOWN|UP)$/);
-        else if (i === event) expect(c).toMatch(/^(|go|time_up|rep_ok|rep_foul:[0-9a-z-]+(\+[0-9a-z-]+)*)$/);
+        else if (i === event) expect(c).toMatch(/^(|go|time_up|rep_ok|rep_incomplete|rep_foul:[0-9a-z-]+(\+[0-9a-z-]+)*)$/);
         else expect(c).toMatch(/^(-?\d+(\.\d+)?(e-?\d+)?)?$/);
       });
     }
@@ -58,10 +58,22 @@ describe("the trace file", () => {
     expect(row[TRACE_COLUMNS.indexOf("wrist_ear")]).toBe("");
     expect(row[TRACE_COLUMNS.indexOf("wrist_seen")]).toBe("0");
     expect(row[TRACE_COLUMNS.indexOf("elbow_seen")]).toBe("1");
+    expect(row[TRACE_COLUMNS.indexOf("heel_seen")]).toBe("1");
+    expect(row[TRACE_COLUMNS.indexOf("buttock_seen")]).toBe("1");
+    const hidden = traceRow(gen({ seconds: 1, heelSeen: false })[5], "WAIT", "");
+    expect([hidden[TRACE_COLUMNS.indexOf("heel_seen")], hidden[TRACE_COLUMNS.indexOf("buttock_seen")], hidden[TRACE_COLUMNS.indexOf("heel_buttock_px")]]).toEqual(["0", "0", ""]);
+  });
+  it("names the columns the replay and the validation plan use", () => {
+    for (const c of ["t_ms", "torso_deg", "hip_deg", "elbow_knee", "wrist_ear", "elbow_y", "floor_y", "elbow_fwd", "heel_buttock_px", "leg_px", "heel_seen", "buttock_seen"]) expect(TRACE_COLUMNS, c).toContain(c);
   });
   it("records the rep events: 22 finished reps, each with its verdict", () => {
     const { csv: full } = trace(gen({ seconds: 50 }));
     expect(full.split("\n").filter(l => l.endsWith(",rep_ok")).length).toBe(22);
+  });
+  it("an incomplete rep is named incomplete in the event, not by a rule", () => {
+    const { csv: inc } = trace(gen({ seconds: 6, elbowKneeTop: 0.9 }));
+    expect(inc).toMatch(/,rep_incomplete\n/);
+    expect(inc).not.toMatch(/rep_foul:2b/);
   });
   it("a fouled rep is named by its rule in the event", () => {
     const { csv: foul } = trace(gen({ seconds: 6, wrist: 1.3 }));
@@ -86,9 +98,9 @@ describe("parsing a trace gives the frames back", () => {
     });
   });
   it("keeps a landmark that was not seen as null, not as zero", () => {
-    const { csv } = trace(gen({ seconds: 2, wrist: null, heelHipPx: null }));
+    const { csv } = trace(gen({ seconds: 2, wrist: null, heelButtockPx: null }));
     const g = parseTraceCsv(csv).frames[3];
-    expect([g.wristEar, g.heelHipPx]).toEqual([null, null]);
+    expect([g.wristEar, g.heelButtockPx]).toEqual([null, null]);
   });
   it("refuses a file that is not a sit-up trace (fail closed)", () => {
     expect(() => parseTraceCsv("a,b\n1,2\n")).toThrow(/trace/i);
@@ -108,7 +120,7 @@ describe("the replay tool re-scores a trace with other thresholds", () => {
   });
   it("lists every rep with its foul codes, so two threshold sets can be compared", () => {
     const r = replay(csv, {});
-    expect(r.reps[0]).toEqual({ n: 1, valid: false, fouls: ["2a"], unverified: [] });
+    expect(r.reps[0]).toEqual({ n: 1, valid: false, fouls: ["2a"], incomplete: false, unverified: [] });
     expect(replay(csv, { WRIST_EAR_MAX_RATIO: 0.6 }).reps[0].valid).toBe(true);
   });
   it("takes the window and the scale from the trace, and lets the command line change them", () => {

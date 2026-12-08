@@ -11,8 +11,8 @@ export const TRACE_MAGIC = "SITUP_TRACE_V1";
 
 /** The columns, in order. */
 export const TRACE_COLUMNS = Object.freeze([
-  "t_ms", "post_ok", "torso_deg", "hip_deg", "knee_deg", "elbow_knee", "wrist_ear", "elbow_y", "floor_y", "torso_px", "elbow_fwd", "heel_hip_px", "leg_px",
-  "wrist_seen", "elbow_seen", "heel_seen", "phase", "event",
+  "t_ms", "post_ok", "torso_deg", "hip_deg", "knee_deg", "elbow_knee", "wrist_ear", "elbow_y", "floor_y", "torso_px", "elbow_fwd", "heel_buttock_px", "leg_px",
+  "wrist_seen", "elbow_seen", "heel_seen", "buttock_seen", "phase", "event",
 ]);
 
 /** @typedef {import("../src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
@@ -24,13 +24,13 @@ const num = v => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.
 const flag = v => (typeof v === "number" && Number.isFinite(v) ? "1" : "0");
 
 /**
- * The words for a rep event in the trace: "" (none), "go", "time_up", "rep_ok" or "rep_foul:<rule>[+<rule>]".
- * @param {null | {type: "rep", rep: {valid: boolean, fouls: string[]}} | {type: "time_up"} | {type: "go"}} event
+ * The words for a rep event in the trace: "" (none), "go", "time_up", "rep_ok", "rep_incomplete" or "rep_foul:<rule>[+<rule>]".
+ * @param {null | {type: "rep", rep: {valid: boolean, fouls: string[], incomplete?: boolean}} | {type: "time_up"} | {type: "go"}} event
  * @returns {string}
  */
 export function eventLabel(event) {
   if (!event) return "";
-  if (event.type === "rep") return event.rep.valid ? "rep_ok" : "rep_foul:" + event.rep.fouls.join("+");
+  if (event.type === "rep") return event.rep.valid ? "rep_ok" : event.rep.fouls.length ? "rep_foul:" + event.rep.fouls.join("+") : "rep_incomplete";
   return event.type;
 }
 
@@ -45,8 +45,8 @@ export function traceRow(f, phase, event) {
   const ok = f.postureOk !== false && Number.isFinite(f.torsoDeg) && Number.isFinite(f.hipDeg);
   const n = (/** @type {unknown} */ v) => (ok ? num(v) : "");
   return [
-    num(f.t), ok ? "1" : "0", n(f.torsoDeg), n(f.hipDeg), n(f.kneeDeg), n(f.elbowKnee), n(f.wristEar), n(f.elbowY), n(f.floorY), n(f.torsoPx), n(f.elbowFwd), n(f.heelHipPx), n(f.legPx),
-    ok ? flag(f.wristEar) : "0", ok ? flag(f.elbowY) : "0", ok ? flag(f.heelHipPx) : "0", phase, event,
+    num(f.t), ok ? "1" : "0", n(f.torsoDeg), n(f.hipDeg), n(f.kneeDeg), n(f.elbowKnee), n(f.wristEar), n(f.elbowY), n(f.floorY), n(f.torsoPx), n(f.elbowFwd), n(f.heelButtockPx), n(f.legPx),
+    ok ? flag(f.wristEar) : "0", ok ? flag(f.elbowY) : "0", ok && f.heelSeen === true ? "1" : "0", ok ? flag(f.heelButtockPx) : "0", phase, event,
   ];
 }
 
@@ -95,7 +95,7 @@ export function parseTraceCsv(text) {
     if (!Number.isFinite(t)) throw new Error(`trace: row ${i + 1} has no time`);
     frames.push(ok
       ? { postureOk: true, t, torsoDeg: Number(v("torso_deg")), hipDeg: Number(v("hip_deg")), kneeDeg: /** @type {number} */ (v("knee_deg")), elbowKnee: v("elbow_knee"), wristEar: v("wrist_ear"),
-        elbowY: v("elbow_y"), floorY: v("floor_y"), torsoPx: /** @type {number} */ (v("torso_px")), elbowFwd: v("elbow_fwd"), heelHipPx: v("heel_hip_px"), legPx: v("leg_px") }
+        elbowY: v("elbow_y"), floorY: v("floor_y"), torsoPx: /** @type {number} */ (v("torso_px")), elbowFwd: v("elbow_fwd"), heelSeen: at(c, "heel_seen") === "1", heelButtockPx: v("heel_buttock_px"), legPx: v("leg_px") }
       : { postureOk: false, t, torsoDeg: NaN, hipDeg: NaN });
     phases.push(at(c, "phase")); events.push(at(c, "event"));
   });

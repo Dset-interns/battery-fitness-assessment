@@ -48,8 +48,8 @@ export function replay(text, thresholds, o = {}) {
   const result = sitUpResult(S, { scale: { cmPerPx: meta.cmPerPx, refHeightCm: meta.refHeightCm } });
   return {
     windowSec, goMs: meta.goMs, thresholds, frames: frames.length,
-    counted: result.value ?? 0, fouled: result.fouls, confidence: result.confidence, valid: result.valid, reasons: result.reasons.map(r => r.code),
-    reps: S.reps.map(r => ({ n: r.n, valid: r.valid, fouls: r.fouls, unverified: r.unverified })),
+    counted: result.value ?? 0, fouled: result.fouls, incomplete: result.incomplete, confidence: result.confidence, valid: result.valid, reasons: result.reasons.map(r => r.code),
+    reps: S.reps.map(r => ({ n: r.n, valid: r.valid, fouls: r.fouls, incomplete: r.incomplete, unverified: r.unverified })),
   };
 }
 

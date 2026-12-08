@@ -6,7 +6,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import fs from "node:fs";
-import { seedState, loadState, storedVideoSize, heightResult } from "../helpers/seed.mjs";
+import { seedState, loadState, storedVideoSize, measuredHeightResult } from "../helpers/seed.mjs";
 import { installFakePose, sitUpScenario, readInjectionLog } from "../helpers/fakePose.mjs";
 
 const { idle } = ensureFakeCameras();
@@ -31,8 +31,8 @@ async function playSet(page, lang, scenario) {
   const traces = [];
   page.on("download", d => traces.push(d));
   await installFakePose(page, scenario, { repsLabel: WORDS[lang].reps });
-  // The athlete's measured height (Test 1) is the scale for the heel check of the sit-ups; without it that check is amber.
-  await loadState(page, seedState({ lang, testKey: "sit_ups", results: heightResult(170) }));
+  // The athlete's camera-measured height (Test 1, this session) is the scale for the heel check of the sit-ups; without it that check is amber.
+  await loadState(page, seedState({ lang, testKey: "sit_ups", results: measuredHeightResult(170) }));
   await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
   await expect(page.locator("#btnRecToggle")).toBeVisible();
   await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
@@ -79,12 +79,10 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(r.valid, "attempt accepted").toBe(true);
     expect(r.value, "stored value = the number of clean reps").toBe(N);
     expect(r.unit).toBe("reps");
-    // The figure's knees are at 75 degrees (under 90), 30 fps, a 49 s clip: nothing caps it but the heel check. Its heel is about 46 cm from the hip on the app's scale
-    // (leg = 47.5% of the 170 cm height), over the 30 cm of the handbook, so the set is amber with that distance and every rep still counts.
+    // The figure's knees are at 75 degrees (under 90), 30 fps, a 49 s clip: nothing caps it but the heel check. The fake pose has no body outline (no segmentation mask), so the
+    // buttocks cannot be found: the heel distance cannot be verified, the set is amber with that reason and every rep still counts.
     expect(r.confidence).toBe("AMBER");
-    expect(r.reasons.map((/** @type {any} */ x) => x.code)).toEqual(["SITUP_HEEL_GAP"]);
-    expect(r.reasons[0].params.limit).toBe(30);
-    expect(r.reasons[0].params.gapCm).toBeGreaterThan(30);
+    expect(r.reasons).toEqual([{ code: "SITUP_HEEL_GAP_UNVERIFIED", params: { why: "SITUP_WHY_NO_BUTTOCK" } }]);
     // stored as codes and numbers, in no language (KI-007)
     expect(r.method.code).toBe("METHOD_SITUPS");
     expect(r.method.params).toMatchObject({ windowSec: 45, counted: N, reps: N });
@@ -129,8 +127,8 @@ test("sit-ups: reps with the hands off the neck are not counted, the clean ones 
   const r = await storedSitUps(page);
   expect(r.valid).toBe(true);
   expect(r.value, "10 reps done, 2 with the hands off the neck: 8 count").toBe(8);
-  expect(r.confidence, "amber only for the heel distance of the figure (see the first test)").toBe("AMBER");
-  expect(r.reasons.map((/** @type {any} */ x) => x.code)).toEqual(["SITUP_HEEL_GAP"]);
+  expect(r.confidence, "amber only because the figure has no body outline for the buttocks (see the first test)").toBe("AMBER");
+  expect(r.reasons.map((/** @type {any} */ x) => x.code)).toEqual(["SITUP_HEEL_GAP_UNVERIFIED"]);
   expect(r.method.params).toMatchObject({ counted: 8, reps: 10 });
   const fouled = r.audit.filter((/** @type {any} */ a) => !a.valid);
   expect(fouled.map((/** @type {any} */ a) => [a.code, a.params.n, a.rule, a.params.fouls])).toEqual([["REP_FOUL", 3, "2a", ["FOUL_2A"]], ["REP_FOUL", 7, "2a", ["FOUL_2A"]]]);

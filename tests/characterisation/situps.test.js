@@ -2,12 +2,13 @@ import { present } from "../helpers/narrow.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { evalSitUps, scoreSitUps } from "@src/measure/situps.js";
+import { stateWith, measuredHeightResult, typedHeightResult, SESSION_START } from "../helpers/situpSession.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP, STANDING, SITTING_LEGS_OUT, LYING_LEGS_STRAIGHT, LYING_PICTURE_ROTATED } from "../helpers/gen.js";
 
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-// The athlete's measured height (Test 1) is the scale for the heel check of the sit-ups; without it that check is amber.
-beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: { "1:height": { valid: true, value: 170 } }, calib: {} } }); });
+// The athlete's MEASURED height (Test 1, this session) is the scale for the heel check of the sit-ups; without it that check is amber.
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: stateWith({ "1:height": measuredHeightResult(170) }) }); });
 const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" };
 const ATH = { id: 1, age: 16, gender: "M" };
 /** @param {unknown} frames */
@@ -58,9 +59,18 @@ describe("final sit-up scoring (computeAttemptResult)", () => {
     expect(score(situpFrames({ seconds: 60 })).value).toBe(22);
   });
   it("without a measured height the heel distance cannot be checked: the reps still count, the set is amber with SITUP_HEEL_GAP_UNVERIFIED (no scale)", async () => {
-    const g = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } });     // no height result saved: only the age table is known
+    const g = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: stateWith({}) });     // no height result saved: only the age table is known
     const r = g.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null);
     expect([r.valid, r.value, r.confidence, r.reasons]).toEqual([true, 22, "AMBER", [{ code: "SITUP_HEEL_GAP_UNVERIFIED", params: { why: "SITUP_WHY_NO_SCALE" } }]]);
+  });
+  it("a TYPED height is not a scale: amber with the same reason", async () => {
+    const g = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: stateWith({ "1:height": typedHeightResult(170) }) });
+    expect(g.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null).reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["SITUP_HEEL_GAP_UNVERIFIED"]);
+  });
+  it("a height measured in another session is not a scale", async () => {
+    const old = { ...measuredHeightResult(170), video: { decl: { at: SESSION_START - 86_400_000 } } };
+    const g = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: stateWith({ "1:height": old }) });
+    expect(g.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null).reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["SITUP_HEEL_GAP_UNVERIFIED"]);
   });
   it("a recording whose frames mostly had no usable pose is amber with SITUP_FRAMES_MISSING", () => {
     const fr = situpFrames({ seconds: 50 });

@@ -69,6 +69,7 @@ def("FINISH_WHY_UNKNOWN", "part", "the pose AI could not be read", "पोज़
 def("FOUL_2A", "part", "hands unclasped from neck/head", "हाथ गर्दन/सिर से हटे"); // NEW-HI
 def("FOUL_2B_PUSHOFF", "part", "pushed off the floor with the elbow during the rise", "उठते समय कोहनी से ज़मीन को धक्का दिया"); // NEW-HI
 def("FOUL_2B_PARTIAL", "part", "partial curl", "अधूरा कर्ल"); // NEW-HI
+// (Old stored results carry FOUL_2B_KNEES; from the owner decision of 8 Dec the same check is INCOMPLETE_REP, not a rule foul.)
 def("FOUL_2B_KNEES", "part", "elbows did not reach the knees", "कोहनी घुटनों तक नहीं पहुँची"); // NEW-HI
 def("FOUL_2C", "part", "elbows did not return flat to the floor", "कोहनी ज़मीन पर सीधी वापस नहीं आई"); // NEW-HI
 
@@ -195,7 +196,13 @@ def("SITUP_HEEL_GAP", "reason", "Heels {gapCm:0} cm from the hip at the start (o
 def("SITUP_HEEL_GAP_UNVERIFIED", "reason", "The distance of the heels from the buttocks at the start could not be checked: {why:code}, so the result is amber", "शुरुआत में एड़ियों की नितंब से दूरी जाँची नहीं जा सकी: {why:code}, इसलिए नतीजा पीला है"); // NEW-HI
 def("SITUP_FRAMES_MISSING", "reason", "Only {share:pct}% of the frames after 'go' had a usable pose (at least {minShare:pct}% are needed), so some sit-ups or fouls may have been missed; the result is amber", "'शुरू' के बाद केवल {share:pct}% फ़्रेम में उपयोगी पोज़ था (कम से कम {minShare:pct}% चाहिए), इसलिए कुछ सिट-अप या फाउल छूट सकते हैं; नतीजा पीला है"); // NEW-HI
 def("SITUP_WHY_HEEL_HIDDEN", "part", "the heel was not seen", "एड़ी नहीं दिखी"); // NEW-HI
-def("SITUP_WHY_NO_SCALE", "part", "there is no scale (measure the athlete's height first)", "कोई स्केल नहीं है (पहले एथलीट की ऊँचाई मापें)"); // NEW-HI
+def("SITUP_WHY_NO_SCALE", "part", "there is no measured height for this athlete from this session (measure Height with the camera first; a typed height does not count)", "इस सत्र में इस एथलीट की कैमरे से मापी गई ऊँचाई नहीं है (पहले कैमरे से ऊँचाई मापें; हाथ से दर्ज ऊँचाई नहीं गिनी जाती)"); // NEW-HI
+def("SITUP_WHY_NO_BUTTOCK", "part", "the back of the body (the buttocks) could not be found in the body outline", "शरीर की रूपरेखा में शरीर का पिछला भाग (नितंब) नहीं मिला"); // NEW-HI
+def("INCOMPLETE_REP", "part", "incomplete sit-up: the elbows did not reach the knees (not counted; not a rule foul)", "अधूरा सिट-अप: कोहनी घुटनों तक नहीं पहुँची (गिना नहीं गया; नियम का फाउल नहीं)"); // NEW-HI
+def("REP_INCOMPLETE", "audit", "Rep #{n}: not counted, incomplete (the elbows did not reach the knees)", "रेप #{n}: गिना नहीं गया, अधूरा (कोहनी घुटनों तक नहीं पहुँची)"); // NEW-HI
+def("SITUP_INCOMPLETE_UNVERIFIED", "reason", "Whether the elbows reached the knees could not be checked on {reps} counted sit-ups: the elbow was not seen well enough, so the result is amber", "{reps} गिने गए सिट-अप पर यह नहीं जाँचा जा सका कि कोहनी घुटनों तक पहुँची या नहीं: कोहनी ठीक से नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
+def("SITUP_ALL_INCOMPLETE", "reject", "0/{reps} counted: no sit-up was complete (the elbows did not reach the knees; see the rep list)", "0/{reps} गिने गए: कोई सिट-अप पूरा नहीं हुआ (कोहनी घुटनों तक नहीं पहुँची; रेप सूची देखें)"); // NEW-HI
+
 def("FOUL_2B_FORWARD", "part", "elbows did not come forward past the shoulder", "कोहनी कंधे से आगे नहीं आई"); // NEW-HI
 def("REP_VALID_UNVERIFIED", "audit", "Rep #{n}: counted · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°) · rule {rules} could not be checked", "रेप #{n}: गिना गया · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°) · नियम {rules} जाँचा नहीं जा सका"); // NEW-HI
 
@@ -204,7 +211,7 @@ export const CATALOGUE = Object.freeze(C);
 
 /** Short English names for the codes that are better named by hand (used by exports and the sync, never shown to the athlete). */
 const LABELS = Object.freeze({
-  REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_VALID_UNVERIFIED: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
+  REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_VALID_UNVERIFIED: "Rep #{n}", REP_INCOMPLETE: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
   AUDIT_TIMING_SPRINT: "Timing", AUDIT_TIMING_SHUTTLE: "Timing", AUDIT_TIMING_RUN: "Timing", FINISH_FROM_POSE: "Finish", FINISH_FROM_MOTION_CENTRE: "Finish",
   AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual",
   SHORT_CLIP: "Short clip", FRAME_RATE_LOW: "Phone limits", POSE_ON_CPU: "Phone limits", VIDEO_BELOW_REQUIRED: "Video quality",

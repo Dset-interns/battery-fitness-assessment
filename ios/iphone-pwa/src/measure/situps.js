@@ -3,6 +3,7 @@
 import { P, vis, dist2D, angleDeg, sideChain } from "../core/geometry.js";
 import { fail } from "../core/result.js";
 import { t } from "../core/i18n.js";
+import { rearOfBodyX } from "./bodyOutline.js";
 import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG, TOP_HIP_MAX_DEG, scoreSitUpFrames } from "./situpCounter.js";
 
 /** Least visibility of the four landmarks the posture gate needs (shoulder, hip, knee, ankle). Moved here unchanged from the first version; tune from validation. */
@@ -11,8 +12,10 @@ const CORE_MIN_VISIBILITY = 0.38;
 const RULE_MIN_VISIBILITY = 0.35;
 /** The foot is "ahead" of the hip only when it is at least this share of the torso length away along the floor; under it the direction toward the knees is not known and the elbow-forward reading is null. Own design; tune from validation. */
 const MIN_DIRECTION_RATIO = 0.05;
+/** Half the height of the band of rows, as a share of the torso length, around the hip row where the rear of the body outline (the buttocks) is read. Own design; tune from validation. */
+const BUTTOCK_BAND_RATIO = 0.15;
 
-export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, SITUP_THRESHOLDS } from "./situpCounter.js";
+export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, notCountedText, SITUP_THRESHOLDS } from "./situpCounter.js";
 
 // TEST 9 — SIT-UPS (Scale-free isotropic joint angles + revised KHOJ handbook, Rule 2a, 2b, 2c)
 // Enforces:
@@ -38,7 +41,8 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, S
  * @property {number|null} elbowFwd    how far the elbow is ahead of the shoulder toward the knees, as a share of the torso length; null when not known
  * @property {number} floorY           the floor line in pixels: the heel when seen, otherwise the ankle
  * @property {boolean} heelSeen
- * @property {number|null} heelHipPx   distance of the heel from the hip along the floor in pixels; null when the heel is not seen
+ * @property {boolean} buttockSeen    the rear of the body outline (the buttocks) was found
+ * @property {number|null} heelButtockPx  distance of the heel from the buttocks along the floor in pixels; null when the heel or the buttocks are not found
  * @property {number} legPx            thigh plus shin length in pixels
  * @property {number} torsoPx
  * @property {number|null} wristEar    wrist-to-ear distance as a share of the torso length; null when the wrist or the ear is not seen
@@ -57,7 +61,7 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, S
 /**
  * The posture gate for one frame.
  * @param {import("../core/types.js").Landmark[]} lm  the 33 pose landmarks, normalised
- * @param {unknown} mask  the segmentation mask; not used here
+ * @param {unknown} mask  the segmentation mask ({data, w, h, thr} as the page reads it) or null; used for the rear of the body outline
  * @param {number} W  frame width in pixels
  * @param {number} H  frame height in pixels
  * @returns {SitUpPosture | import("../core/types.js").PostureFail}
@@ -105,9 +109,13 @@ export function evalSitUps(lm, mask, W, H) {
   const heelSeen = vis(lm, s.heel, RULE_MIN_VISIBILITY);
   const heelPt = heelSeen ? p(s.heel) : null;
   const floorY = heelPt ? heelPt.y : an.y;
-  const heelHipPx = heelPt ? Math.abs(heelPt.x - hip.x) : null;
-  // 2b "elbows forward": the elbow's distance ahead of the shoulder along the floor, toward the feet.
+  // The heel to the BUTTOCKS (KHOJ Test 9), not the hip joint: the buttocks are the end of the body outline (the segmentation mask) away from the feet, read at the rows
+  // of the hip. Only once the athlete is curled up: lying flat the outline at that row runs on along the back to the head. No outline, or a hip outside it: null, never the hip.
   const toFeet = an.x - hip.x;
+  const rearX = heelPt && torsoDeg >= TOP_TORSO_MIN_DEG && Math.abs(toFeet) >= MIN_DIRECTION_RATIO * torso
+    ? rearOfBodyX(/** @type {import("./bodyOutline.js").Mask|null} */ (mask), W, H, hip, toFeet > 0 ? -1 : 1, BUTTOCK_BAND_RATIO * torso) : null;
+  const heelButtockPx = heelPt && rearX !== null ? Math.abs(heelPt.x - rearX) : null;
+  // 2b "elbows forward": the elbow's distance ahead of the shoulder along the floor, toward the feet.
   const elbowFwd = elPt && Math.abs(toFeet) >= MIN_DIRECTION_RATIO * torso ? (elPt.x - sh.x) * Math.sign(toFeet) / torso : null;
 
   const isSupineFlat = torsoDeg <= FLAT_TORSO_MAX_DEG && hipDeg >= FLAT_HIP_MIN_DEG;
@@ -139,7 +147,8 @@ export function evalSitUps(lm, mask, W, H) {
     elbowFwd,
     floorY,
     heelSeen,
-    heelHipPx,
+    buttockSeen: rearX !== null,
+    heelButtockPx,
     legPx: femur + tibia,
     torsoPx: torso,
     wristEar,
