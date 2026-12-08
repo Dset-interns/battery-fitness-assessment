@@ -508,6 +508,9 @@ body.cam .rotate{display:none!important}
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
+    import { applyAthleteEdit } from "./src/core/athleteEdit.js";
+    import { guideBullets } from "./src/core/guideBullets.js";
+    import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
@@ -3594,8 +3597,8 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     }
     const regOK = () => { const R = VW.reg, n = parseInt(R.age, 10); return R.name.trim() && n >= 5 && n <= 25 && R.g; };
     SCR.register = () => {
-      const R = VW.reg;
-      return `<div class="scr">${barH(t("Register athlete", "एथलीट पंजीकरण"), t("New athlete", "नया एथलीट"))}
+      const R = VW.reg, editing = VW.editId != null && state.athletes.some(x => x.id === VW.editId), edited = editing ? (state.athletes.find(x => x.id === VW.editId).edits || []) : [];
+      return `<div class="scr">${editing ? barH(t("Edit athlete", "एथलीट बदलें"), t("Details only; results are not changed", "केवल विवरण; परिणाम नहीं बदलते")) : barH(t("Register athlete", "एथलीट पंजीकरण"), t("New athlete", "नया एथलीट"))}
 <main class="main">
  <div class="field"><label for="f-name">${t("Full name", "पूरा नाम")}</label><input id="f-name" data-f="name" value="${esc(R.name)}" autocomplete="name" placeholder="${t("As on school records", "स्कूल रिकॉर्ड के अनुसार")}"></div>
  <div class="row" style="gap:12px;align-items:flex-start"><div class="field" style="width:120px"><label for="f-age">${t("Age", "आयु")}</label><input id="f-age" data-f="age" value="${esc(R.age)}" inputmode="numeric" pattern="[0-9]*" placeholder="${t("Years (5–25)", "वर्ष (5–25)")}"></div>
@@ -3603,14 +3606,15 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  <div id="agerule">${ageRule(R.age)}</div>
  <div class="field"><span class="lab">${t("Gender", "लिंग")}</span><div class="seg">${[["Female", t("Female", "महिला")], ["Male", t("Male", "पुरुष")], ["Other", t("Other", "अन्य")]].map(([g, l]) => `<button aria-pressed="${R.g === g}" data-act="reg" data-k="g" data-v="${g}">${l}</button>`).join("")}</div></div>
 
- <div class="field"><span class="lab">${t("Parental height (optional)", "माता-पिता की ऊँचाई (वैकल्पिक)")}</span>
+ ${editing ? "" : ` <div class="field"><span class="lab">${t("Parental height (optional)", "माता-पिता की ऊँचाई (वैकल्पिक)")}</span>
   ${[["mother", t("Mother", "माँ")], ["father", t("Father", "पिता")]].map(([k, l]) => `<div class="row" style="gap:10px;align-items:flex-end;margin-top:6px"><div class="field" style="width:120px"><label for="f-${k}">${l} (cm)</label><input id="f-${k}" data-f="${k}Cm" value="${esc(R[k + "Cm"])}" inputmode="numeric" pattern="[0-9]*" placeholder="cm"></div><div class="seg grow">${[["measured", t("Measured", "मापी")], ["self", t("Self-reported", "स्वयं बताई")]].map(([v, lb]) => `<button aria-pressed="${R[k + "Src"] === v}" data-act="reg" data-k="${k}Src" data-v="${v}">${lb}</button>`).join("")}</div></div>`).join("")}
-  <span class="hint">${t("Collected with consent, in cm, mother and father separately. Used only as an indicative input for estimating adult height, never as a measurement of current height or a selection criterion.", "सहमति से, cm में, माँ और पिता अलग-अलग। केवल वयस्क ऊँचाई के अनुमान के लिए संकेतात्मक इनपुट, वर्तमान ऊँचाई का माप या चयन मानदंड नहीं।")}</span></div>
+  <span class="hint">${t("Collected with consent, in cm, mother and father separately. Used only as an indicative input for estimating adult height, never as a measurement of current height or a selection criterion.", "सहमति से, cm में, माँ और पिता अलग-अलग। केवल वयस्क ऊँचाई के अनुमान के लिए संकेतात्मक इनपुट, वर्तमान ऊँचाई का माप या चयन मानदंड नहीं।")}</span></div>`}
  <div class="field"><label for="f-sch">${t("School or club", "स्कूल या क्लब")}</label><input id="f-sch" data-f="school" value="${esc(R.school)}"></div>
  <div class="field"><span class="lab">${t("Programme ID", "कार्यक्रम ID")}</span><div class="seg">${["APAAR", "Aadhaar", "NSRS", "none"].map(g => `<button aria-pressed="${R.idType === g}" data-act="reg" data-k="idType" data-v="${g}">${g === "none" ? t("None", "कोई नहीं") : g}</button>`).join("")}</div>
   ${R.idType === "none" ? `<span class="hint">${t('The report will show "ID not provided".', 'रिपोर्ट में "ID उपलब्ध नहीं" दिखेगा।')}</span>` : `<input aria-label="${t("ID number", "ID संख्या")}" placeholder="${R.idType} ${t("number", "संख्या")}" data-f="idNo" value="${esc(R.idNo)}" inputmode="numeric" style="width:100%;min-height:54px;border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);border-radius:12px;padding:0 14px;font-size:1.0625rem;background:var(--surface);color:var(--ink)">${R.idType === "Aadhaar" ? `<span class="hint">${t("Only the last 4 digits are saved and printed.", "केवल अंतिम 4 अंक सहेजे और छापे जाते हैं।")}</span>` : ""}`}</div>
+${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with the time and the assessor's name. Recorded results and the consent are not changed.", "हर बदलाव समय और मूल्यांकनकर्ता के नाम के साथ रखा जाता है। दर्ज परिणाम और सहमति नहीं बदलते।")}</span></div>${edited.length ? `<div class="hint">${t("Earlier changes", "पहले के बदलाव")}: ${edited.slice(-5).map(e => `${esc(String(e.field))} ${esc(String(e.from ?? "—"))} → ${esc(String(e.to ?? "—"))} (${esc(String(e.by || "—"))}, ${new Date(e.at).toISOString().slice(0, 16).replace("T", " ")})`).join("; ")}</div>` : ""}` : ""}
 </main>
-<div class="bb"><button class="btn p" id="btnSaveAth" data-act="saveath" ${regOK() ? "" : "disabled"}>${t("Save and continue", "सहेजें और आगे बढ़ें")}</button></div></div>`;
+<div class="bb"><button class="btn p" id="btnSaveAth" data-act="saveath" ${regOK() ? "" : "disabled"}>${editing ? t("Save changes", "बदलाव सहेजें") : t("Save and continue", "सहेजें और आगे बढ़ें")}</button></div></div>`;
     };
 
     // Who may be put in a session: picked AND with a saved consent. The setup count and the ids startsession stores both come from here, so an athlete
@@ -3643,7 +3647,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
  ${VW.mode === "coach" ? `<div class="stack" style="gap:8px"><span class="eyebrow">${t("Run the session", "सत्र का क्रम")}</span><div class="seg"><button aria-pressed="${order === "test"}" data-act="order" data-v="TEST_WISE">${t("By test", "टेस्ट के अनुसार")}<small>${t("One station, everyone", "एक स्टेशन, सब एथलीट")}</small></button><button aria-pressed="${order === "ath"}" data-act="order" data-v="ATHLETE_WISE">${t("By athlete", "एथलीट के अनुसार")}<small>${t("One athlete, all tests", "एक एथलीट, सभी टेस्ट")}</small></button></div></div>` : ""}
  <div class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("Roster", "सूची")}</span><span class="small num">${n} ${t("selected", "चुने गए")}</span></div>
- <div class="list">${state.athletes.map(a => `<div class="lirow"><button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button><button class="ib" data-act="rmath" data-a="${a.id}" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}">${IC.trash}</button></div>`).join("")}
+ <div class="list">${state.athletes.map(a => `<div class="lirow"><button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button><button class="ib" data-act="editath" data-a="${a.id}" aria-label="${t("Edit", "बदलें")} ${esc(a.name)}" style="font-size:.78rem;font-weight:700;color:var(--primary)">${t("Edit", "बदलें")}</button><button class="ib" data-act="rmath" data-a="${a.id}" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}">${IC.trash}</button></div>`).join("")}
  <button class="li" data-act="addath" style="color:var(--primary);font-weight:600">${IC.plus}<span>${t("Add athlete", "एथलीट जोड़ें")}</span></button></div></div>
  ${state.athletes.some(a => !a.consent) ? `<div class="note am">${IC.info}<span>${t("An athlete can be assessed only after the athlete (or a parent or guardian for under-18s) has signed the consent form. Tap a name marked “Consent needed”.", "एथलीट का मूल्यांकन तभी हो सकता है जब एथलीट (18 से कम हो तो माता-पिता या अभिभावक) सहमति फ़ॉर्म पर हस्ताक्षर कर दे। “सहमति चाहिए” वाले नाम पर दबाएँ।")}</span></div>` : ""}
  <div class="note">${IC.info}<span>${TESTS.filter(x => x.m !== "planned").length} ${t("of 10 tests are ready. 30 m Sprint and Shuttle Run are planned and will show “Not available yet” on reports.", "/10 टेस्ट तैयार हैं। 30 मी स्प्रिंट और शटल रन प्रस्तावित हैं और रिपोर्ट में “अभी उपलब्ध नहीं” दिखेंगे।")}</span></div>
@@ -3762,7 +3766,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
- <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
+ <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><div class="sub">${guideHtml(state.lang === "hi" ? bt.guideHi : bt.guideEn)}</div>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
  ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. A rejected attempt still uses up an attempt; if the athlete did not get a fair opportunity, mark it as a retake.", "यह टेस्ट केवल कैमरे से मापा जाता है। अस्वीकृत प्रयास भी एक प्रयास गिना जाता है; यदि एथलीट को निष्पक्ष अवसर नहीं मिला, तो उसे “दोबारा लें” चिह्नित करें।")}</span></div>`}
 </main>
@@ -3808,6 +3812,11 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     // Registers an athlete from the form: the athlete goes into the state and is saved. When the save fails (storage full) the athlete is taken out
     // again and the selection is put back, so nothing half-stored is left, nothing is shown as registered and the form stays as it
     // was for another try. Returns the athlete, or null when it was not saved. (Job consent-save, CTO re-gate R1.)
+    // The test instructions as bullets; the later ones are behind "More detail" (src/core/guideBullets.js). The words are the protocol text, split into sentences.
+    function guideHtml(text) {
+      const g = guideBullets(text), li = x => `<li>${esc(x)}</li>`;
+      return `<ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.lead.map(li).join("")}</ul>${g.more.length ? `<details class="small" style="margin-top:4px"><summary style="font-weight:700;color:var(--primary)">${t("More detail", "और विवरण")}</summary><ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.more.map(li).join("")}</ul></details>` : ""}`;
+    }
     function registerAthlete(R) {
       const id = Date.now(), prevSelected = state.selectedAthleteId;
       const athlete = { id, name: R.name.trim(), age: parseInt(R.age, 10), gender: R.g === "Female" ? "F" : R.g === "Male" ? "M" : "O", school: R.school.trim(), motherCm: parseInt(R.motherCm, 10) || null, motherSrc: R.motherCm ? (R.motherSrc || "self") : "", fatherCm: parseInt(R.fatherCm, 10) || null, fatherSrc: R.fatherCm ? (R.fatherSrc || "self") : "", idType: R.idType === "none" ? "LOCAL" : R.idType, externalId: R.idType === "none" ? "" : R.idType === "Aadhaar" ? "XXXX XXXX " + R.idNo.replace(/\D/g, "").slice(-4) : R.idNo.trim(), date: R.date || todayISO() };
@@ -3819,6 +3828,23 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       logEvent("error", "ATHLETE_NOT_SAVED", { message: "the state could not be saved" });      // no name, age or school in the log
       toast(t("The athlete could not be saved on this phone (storage is full). Nothing was registered; free some space and press Save again.", "एथलीट इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ भी दर्ज नहीं हुआ; जगह खाली करें और फिर सहेजें दबाएँ।"));
       return null;
+    }
+    // Edits the details of a registered athlete (src/core/athleteEdit.js) and saves them with the audit trail (who, when, old to new). Recorded results and the
+    // consent are not touched. When the save fails the athlete is put back as it was and the assessor is told. Returns true when saved or when nothing changed.
+    function editAthleteSave(a, R) {
+      const id = R.idType === "none" ? "LOCAL" : R.idType;
+      let ext = R.idType === "none" ? "" : R.idType === "Aadhaar" ? "XXXX XXXX " + R.idNo.replace(/\D/g, "").slice(-4) : R.idNo.trim();
+      if (R.idType === "Aadhaar" && R.idNo.replace(/\D/g, "").length < 4 && a.idType === "Aadhaar") ext = a.externalId;      // the stored number is masked: an empty box keeps it
+      const next = applyAthleteEdit(a, { name: R.name.trim(), age: parseInt(R.age, 10), gender: R.g === "Female" ? "F" : R.g === "Male" ? "M" : "O", school: R.school.trim(), idType: id, externalId: ext, date: R.date || a.date }, Date.now(), state.assessor);
+      if (!next) return true;
+      const before = { ...a };
+      Object.assign(a, next);
+      if (persist()) return true;
+      for (const k of Object.keys(a)) if (!(k in before)) delete a[k];
+      Object.assign(a, before);
+      logEvent("error", "ATHLETE_EDIT_NOT_SAVED", { message: "the state could not be saved" });      // no name or details in the log
+      toast(t("The change could not be saved on this phone (storage is full). Nothing was changed; free some space and press Save again.", "बदलाव इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ नहीं बदला; जगह खाली करें और फिर सहेजें दबाएँ।"));
+      return false;
     }
     // Records a consent on the athlete and saves it. When the save fails the athlete is put back as it was (the earlier consent, or none, and the
     // parents' heights that "no parent height" would have cleared), so recording stays blocked: eligibleAthletes (setup count and startsession), pickNeedsConsent and athletesToSync all read a.consent, and consentBlocks stops the cell, manual and capture screens.
@@ -4234,7 +4260,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
-        ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>` : ""}
+        ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>
+        <details class="small" id="liveNumbers"><summary>${t("Numbers", "संख्याएँ")}</summary><div id="liveNumbersBody" class="num">—</div></details>` : ""}
         <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
         <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
@@ -4918,11 +4945,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           ctx.fillText(`REACH (${ev.scoreCm.toFixed(1)} cm)`, ev.tipX + 10, ev.tipY - 10);
         }
         if (test.key === "sit_ups" && ev.postureOk) {
-          const over = ev.kneeOver === true;      // flagged amber with the angle; the reps still count
+          // A short plain cue on the picture ("Curl up", "Keep knees bent"); the angles are in the collapsible numbers panel (owner decision 8 Dec 2026)
+          const cueCode = situpLiveCue(ev), over = ev.kneeOver === true;
           ctx.fillStyle = over ? "#FFB020" : (ev.isSupineFlat ? "#00E6A8" : (ev.isCurledUp ? "#FFD166" : "#00E5FF"));
-          ctx.fillText(over ? `Knee ${ev.kneeDeg.toFixed(0)}° ⚠ >${KNEE_AMBER_DEG}°` : `Knee ${ev.kneeDeg.toFixed(0)}° ✓`, (ev.knX || 40) + 10, Math.max(28, (ev.knY || 80) - 10));
-          ctx.fillStyle = ev.isSupineFlat ? "#00E6A8" : (ev.isCurledUp ? "#FFD166" : "#00E5FF");
-          ctx.fillText(`Torso ${ev.torsoDeg.toFixed(0)}°`, (ev.shX || 40) + 10, Math.max(28, (ev.shY || 80) - 10));
+          if (cueCode) ctx.fillText(SITUP_CUES[cueCode][state.lang === "hi" ? "hi" : "en"], (ev.knX || 40) + 10, Math.max(28, (ev.knY || 80) - 10));
+          const nb = document.getElementById("liveNumbersBody"); if (nb) nb.textContent = situpNumbersText(ev, KNEE_AMBER_DEG);
         }
         if (test.key === "broad_jump") {
           if (!ev.postureOk) {
@@ -5821,7 +5848,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <div class="field"><label for="cn-name">${minor ? t("Name of parent or guardian", "माता-पिता या अभिभावक का नाम") : t("Name", "नाम")}</label><input id="cn-name" value="${esc(C.signer)}" autocomplete="name"></div>
  ${minor ? `<div class="field"><span class="lab">${t("Relationship to the athlete", "एथलीट से संबंध")}</span><div class="seg">${rels.map(r => `<button data-rel="${r}" aria-pressed="${C.rel === r}">${relLabel(r)}</button>`).join("")}</div></div>` : ""}
  <div class="field"><span class="lab">${t("Signature", "हस्ताक्षर")}</span><canvas id="sigpad" class="sigpad" aria-label="${t("Signature area", "हस्ताक्षर क्षेत्र")}"></canvas>
-  <div class="row" style="justify-content:space-between"><span class="hint">${t("Sign with a finger", "उँगली से हस्ताक्षर करें")}</span><button class="btn q" id="sigClear" style="flex:0 0 auto;width:auto;min-height:40px">${t("Clear", "मिटाएँ")}</button></div></div>
+  <div class="row" style="justify-content:space-between"><span class="hint">${t("Sign with a finger", "उँगली से हस्ताक्षर करें")}</span><button class="btn q" id="sigClear" aria-label="${t("Clear the signature and sign again", "हस्ताक्षर मिटाकर फिर से करें")}" style="flex:0 0 auto;width:auto;min-height:40px">${t("Clear and sign again", "मिटाकर फिर से करें")}</button></div></div>
  <span class="small" id="consHint" style="color:var(--amber)"></span>
 </main>
 <div class="bb"><button class="btn p" id="btnConsent" data-act="consentsave" disabled>${t("Agree and sign", "सहमत हूँ और हस्ताक्षर करता/करती हूँ")}</button></div></div>`;
@@ -5929,22 +5956,35 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       retakeConfirm: applyRetake,
       retakelast: el => nav("cell", { retake: Number(el.dataset.n) }, true),
       recountok: () => { VW.recount = 0; render(); },
-      go: el => nav(el.dataset.s, el.dataset.a ? { aid: el.dataset.a } : {}),
+      go: el => { if (el.dataset.s === "register" && VW.editId != null) { VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" }; } nav(el.dataset.s, el.dataset.a ? { aid: el.dataset.a } : {}); },
       lang: () => { state.lang = state.lang === "en" ? "hi" : "en"; render(); },
       theme: () => { state.theme = { auto: "light", light: "dark", dark: "auto" }[state.theme] || "auto"; render(); },
       reg: el => { VW.reg[el.dataset.k] = el.dataset.v; render(); },
       rmath: el => { VW.rm = Number(el.dataset.a); render(); },
       rmcancel: () => { VW.rm = null; render(); },
       rmconfirm: async () => { const id = VW.rm; VW.rm = null; await removeAthlete(id); render(); },
+      editath: el => {
+        const a = state.athletes.find(x => x.id === Number(el.dataset.a)); if (!a) return;
+        VW.editId = a.id;
+        VW.reg = { name: a.name, age: String(a.age), g: a.gender === "F" ? "Female" : a.gender === "M" ? "Male" : "Other", school: a.school || "", idType: a.idType === "LOCAL" || !a.idType ? "none" : a.idType, idNo: a.idType === "Aadhaar" ? "" : (a.externalId || ""), date: a.date || todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
+        nav("register");
+      },
       saveath: () => {
         const R = VW.reg; if (!regOK()) return;
+        if (VW.editId != null) {      // editing a registered athlete: the details only, with the audit trail
+          const a = state.athletes.find(x => x.id === VW.editId);
+          if (a && !editAthleteSave(a, R)) return;      // not saved: the form stays with what was typed
+          VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
+          toast(t("Changes saved.", "बदलाव सहेजे गए।"));
+          return nav("setup");
+        }
         const athlete = registerAthlete(R);
         if (!athlete) return;      // not saved: the athlete is not registered, the form keeps what was typed and the assessor was told
         VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
         VW.consentReturn = "setup"; VW.consent = null;
         nav("consent");
       },
-      addath: () => nav("register"),
+      addath: () => { VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" }; nav("register"); },
       mode: el => { VW.mode = el.dataset.v; if (VW.mode === "indiv") { const P = pickedMap(); const f = state.athletes.find(a => P[a.id]); VW.picked = {}; if (f) VW.picked[f.id] = true; state.sequencing = "ATHLETE_WISE"; } render(); },
       order: el => { state.sequencing = el.dataset.v; VW.list = state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations"; render(); },
       pick: el => { const P = pickedMap(), id = Number(el.dataset.a); if (pickNeedsConsent(state.athletes, id)) { VW.consentReturn = "setup"; VW.consent = null; return nav("consent", { aid: id }); } if (VW.mode === "indiv") { VW.picked = {}; VW.picked[id] = true; } else P[id] = !P[id]; render(); },

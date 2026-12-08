@@ -204,7 +204,8 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const h = handler("saveath", "addath");
     expect(h).toContain("registerAthlete(R)");
     expect(h).toMatch(/if \(!athlete\) return;/);
-    expect(h.indexOf("if (!athlete) return;")).toBeLessThan(h.indexOf("VW.reg = {"));
+    // the form is reset only after registerAthlete returned an athlete (the edit branch of saveath, which has its own reset, comes before it and is tested in e2e/tests/athlete-edit.spec.mjs)
+    expect(h.indexOf("if (!athlete) return;")).toBeLessThan(h.indexOf("VW.reg = {", h.indexOf("registerAthlete(R)")));
     expect(h.indexOf("if (!athlete) return;")).toBeLessThan(h.indexOf('nav("consent")'));
     expect(h).not.toMatch(/state\.athletes\.push/);
   });
