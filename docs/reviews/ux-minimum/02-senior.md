@@ -48,3 +48,38 @@ Fix: clear `VW.editId` and reset `VW.reg` in one helper called from `goBack` whe
 
 ## Verdict
 CHANGES REQUIRED
+
+---
+
+# Round 2 (final), fix commit 904b4d6
+
+Read: the Round 2 section of 01-developer.md and `git diff 583c011..904b4d6` (athleteEdit.js, liveCues.js, the editAthleteSave, saveath and situps-numbers hunks of index.html, the unit and e2e tests, the matrix rows). Verify, hygiene and matrix check (1450 tests) and the Playwright runs were done by the orchestrator and not repeated. No mutant run. No video or photo opened.
+
+## Round 1 findings, status
+
+- MAJOR 1 (age across 18): CLOSED. `ageChangeNeedsNewConsent(a, newAge)` compares `!!consent.minor` with `newAge < 18`. `consent.minor` is always written by the consent save (`minor` at index.html:6015, `age < 18`), so the comparison is on the right basis. The check runs in `editAthleteSave` before `applyAthleteEdit`, `Object.assign` and `persist()`, so on refusal nothing is changed, no `edits` entry exists (no first-edit residue) and the function returns false. `saveath` then returns without resetting `VW.reg` or `VW.editId`, so the form keeps what was typed. The message is bilingual and tells the assessor what to do. Boundaries tested at 17, 18, 5 and for no consent; the e2e covers 22 to 16 refused (message, form value kept, age 22, `edits` undefined) and 22 to 19 saved. Fails closed. The owner question (refuse, or clear the consent and re-sign) stays an owner decision and is raised in 01-developer.md.
+- MAJOR 2 (no cue mid-rep): CLOSED. `situpLiveCue` returns null for the in-between posture; `LIE_FLAT` and its Hindi string are removed from the typedef, `SITUP_CUES` and the test (now `toBeNull()`). A grep for `LIE_FLAT`, "Lie flat" and the Hindi text finds only index.html:5101, which is the separate READY/GO banner "Lie flat, hands behind the neck" (a start instruction, not the live cue), so no dead cue code or text remains. The page skips drawing when the code is null.
+- MINOR 1 (stale `editId`): CLOSED for the false success. `saveath` now clears `VW.editId` when the athlete no longer exists and falls through to `registerAthlete(R)`, so the stale path registers a new athlete (or tells the assessor if the save fails) instead of toasting "Changes saved". The form's title also follows the existing-athlete test (`editing` at :3600), so it shows a new registration.
+- MINOR 2 (untested): CLOSED for the Aadhaar and ID-type logic (see equivalence below), the 18 boundary and the age e2e. Gender change is covered by the existing `applyAthleteEdit` field tests. The stale-editId path has no test (see NIT 1).
+- MINOR 3 (numbers panel in Hindi): CLOSED, `situpNumbersText(ev, deg, lang)` with the Hindi branch tested, and the page passes `state.lang`.
+- MINOR 4 (matrix): CLOSED for FSR-4.2.5, status stays "Partly" and the evidence now says edits are kept on the phone and not yet sent or exported; matrix JSON and generated markdown agree. (Rows for the cues and bullets were asked for in round 1 and not added; this is a NIT, not blocking.)
+- MINOR 5 (sync and export of edits): stays an owner decision, stated in the matrix evidence; not a code defect in this job.
+
+## `externalIdFromForm` against the old inline code
+
+Old: `none` gives ""; `Aadhaar` gives "XXXX XXXX " plus the last 4 digits, and when fewer than 4 digits were typed and the athlete's stored `idType` is Aadhaar the stored `externalId` is kept; any other type gives `idNo.trim()`. New: the same three branches in the same order with the same conditions. Differences: (a) the keep case returns `previous.externalId || ""` where the old code could produce `undefined`, a safe change; (b) a non-string `idNo` no longer throws, `String(... || "")`. Worked examples: Aadhaar "1234 5678 4321" gives "XXXX XXXX 4321" (both); Aadhaar "" for an Aadhaar athlete keeps "XXXX XXXX 9999" (both); Aadhaar "" for an APAAR athlete gives "XXXX XXXX " (both, the tests pin it); APAAR "  A1B2  " gives "A1B2" (both). Equivalent for every input the old code handled.
+
+## No new silent path
+
+The refusal toasts and returns false; the storage failure keeps its existing toast and `logEvent("error", ...)`; the stale-edit branch is not silent (it registers and the normal registration messages apply). No empty catch, no network call, no debug log.
+
+## New findings
+
+- NIT 1, `tests` (no file): the stale-editId path (Edit, Back, remove, register through the form) has no test. Add one e2e or a source-pattern test when the next UX job touches the flow. Not blocking.
+- NIT 2, `ios/iphone-pwa/index.html:5962-5981`: in the stale case the register form is still prefilled with the removed athlete's details (`VW.reg` is not reset by Back, only the `editId` is dropped on save). The assessor sees the data on screen and saves what they see, so no wrong data is stored, but resetting `VW.reg` in the same helper that clears `editId` would be cleaner. Pre-existing pattern, not blocking.
+- NIT 3, `src/core/athleteEdit.js:externalIdFromForm`: an Aadhaar entry with fewer than 4 digits for a new Aadhaar athlete stores "XXXX XXXX " with no digits. This is the old behaviour, now pinned by a test; consider requiring 4 digits in `regOK` later.
+- NIT 4 (carried): rows for edit, live cues and bullets in the matrix; the round 1 NITs (field label and UTC in the audit list, tap target of the Edit button, trim of `state.assessor`, cache version note, foul rules behind "More detail") are unchanged and still open for the owner.
+
+No BLOCKER and no MAJOR remains.
+
+APPROVED
