@@ -8,10 +8,11 @@
 import { legsCell } from "./legs.js";
 import { englishLabel } from "../core/reasons.js";
 import { storedHeightView } from "../measure/heightVertex.js";
+import { attemptsView } from "../measure/attempts.js";
 
 /** Columns of the results file, in order. */
 export const RESULT_COLUMNS = Object.freeze([
-  "participant_code", "age_years", "gender", "test_key", "attempt_no", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
+  "participant_code", "age_years", "gender", "test_key", "attempt_no", "attempt_status", "attempt_at", "retake_reason", "replaces_attempt", "app_value", "unit", "valid", "confidence", "reason_codes", "reason_labels",
   "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
@@ -81,16 +82,21 @@ export const participantCode = id => "P" + String(id).replace(/\D/g, "").slice(-
  * @property {string} sessionDate  yyyy-mm-dd
  * @property {string} profileId    protocol profile in force (KHOJ_2026)
  * @property {string} build        build id
+ * @property {(testKey: string, athlete: {id: number|string, age: number, gender: string}) => number} permitted  the attempts the rules in force allow for a test: an attempt beyond them is "not_counted";
+ *   REQUIRED: without it the status of an attempt cannot be told, so the export fails closed (throws) instead of counting every attempt
  */
 
-/** Every attempt of every athlete and test, oldest first. @param {ExportInput} x */
+/** Every attempt of every athlete and test, oldest first, with whether it counted. @param {ExportInput} x */
 function* attempts(x) {
+  if (typeof x.permitted !== "function") throw new Error("the export needs `permitted` (the attempts the rules in force allow per test): it cannot tell which attempts counted");
   for (const a of x.athletes) for (const testKey of x.testKeys) {
     const r = x.results[x.cellKey(a.id, testKey)];
     if (!r) continue;
     const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
     // An old height stored as GREEN without a mask-measured head top is exported as AMBER, like the screen shows it (the stored copy is not changed)
-    for (let i = 0; i < hist.length; i++) yield { a, testKey, n: i + 1, at: testKey === "height" ? storedHeightView(hist[i]) : hist[i] };
+    const histView = testKey === "height" ? hist.map((/** @type {any} */ h) => storedHeightView(h)) : hist;
+    const view = attemptsView(histView, x.permitted(testKey, a));
+    for (const e of view.entries) yield { a, testKey, n: e.no, at: e.attempt, status: e.status, replaces: e.replaces };
   }
 }
 
@@ -101,11 +107,12 @@ function* attempts(x) {
  */
 export function resultRows(x) {
   const out = [];
-  for (const { a, testKey, n, at } of attempts(x)) {
+  for (const { a, testKey, n, at, status, replaces } of attempts(x)) {
     const ok = !!(at.valid && at.value !== null && at.value !== undefined);
     const meta = at.meta || {};
     out.push({
       participant_code: participantCode(a.id), age_years: a.age, gender: a.gender, test_key: testKey, attempt_no: n,
+      attempt_status: status, attempt_at: typeof at.atMs === "number" ? new Date(at.atMs).toISOString() : "", retake_reason: at.retake ? at.retake.code : "", replaces_attempt: replaces ?? "",
       app_value: ok ? at.value : "", unit: at.unit || "", valid: ok ? "yes" : "no", confidence: at.confidence || "",
       reason_codes: reasonCodes(at), reason_labels: reasonLabels(at),
       fps: meta.fps ?? "", fps_effective: meta.fpsEffective ?? "", camera_w: meta.camW ?? "", camera_h: meta.camH ?? "", camera_fps: meta.camFps ?? "", tier: meta.tier ?? "", pose_ms: meta.poseMs ?? "", frames: meta.frames ?? "", usable_frames: meta.usableFrames ?? "", clip_seconds: meta.clipSec ?? "", go_ms: meta.goMs ?? "",

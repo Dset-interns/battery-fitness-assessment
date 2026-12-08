@@ -488,7 +488,6 @@ body.cam .rotate{display:none!important}
     import { reason as rsn, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
     import { migrateState, legacyBackupDecision, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS, RESULT_SCHEMA } from "./src/core/migrate.js";
     import { dropLegacyBackup, saveState, createSaveWatch } from "./src/storage/stateSave.js";
-    import { syncAttemptText } from "./src/export/syncText.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
@@ -500,7 +499,9 @@ body.cam .rotate{display:none!important}
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
-    import { bestAttempt } from "./src/measure/best.js";
+    import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
+    import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
+    import { syncAttempts } from "./src/sync/attemptRows.js";
     import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -517,7 +518,7 @@ body.cam .rotate{display:none!important}
       {
         number: 1, key: "height",
         nameEn: "Height", nameHi: "ऊँचाई (Height)",
-        attempts: 1, unit: "cm", mode: "AI", isPhoto: false,
+        unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "SAI wall stadiometer method: hold the phone steady about 2.5 m from the wall at waist height, level. The teacher locks the wall once (floor line + 150 cm mark + lens height). The athlete is barefoot and stands straight with heels, buttocks and upper back touching the wall, feet together, arms by the sides with palms facing the thighs. Tell the athlete to stretch up without raising the heels and to hold a full breath. Full body, head to heels, in frame.",
         guideHi: "SAI दीवार स्टेडियोमीटर: फ़ोन को दीवार से लगभग 2.5 m पर कमर की ऊँचाई पर स्थिर और समतल पकड़ें। शिक्षक एक बार दीवार लॉक करें (फ़र्श की रेखा + 150 cm निशान + कैमरे की ऊँचाई)। एथलीट नंगे पैर सीधा खड़ा हो; एड़ियाँ, नितंब और ऊपरी पीठ दीवार से सटी हों, पैर साथ-साथ, बाँहें बगल में, हथेलियाँ जाँघों की ओर। एथलीट को बिना एड़ियाँ उठाए ऊपर तनने और पूरी साँस रोकने को कहें। सिर से एड़ी तक पूरा शरीर फ्रेम में हो।"
       },
@@ -525,63 +526,63 @@ body.cam .rotate{display:none!important}
         number: 2, key: "weight",
         nameEn: "Weight", nameHi: "वज़न (Weight)",
         minSec: 0, maxSec: 0, minMB: 0.1, maxMB: 1,
-        attempts: 1, unit: "kg", mode: "Manual", isPhoto: true,
+        unit: "kg", mode: "Manual", isPhoto: true,
         guideEn: "Athlete stands barefoot at the centre of the scale in minimal clothing, still, arms by the sides. Record the weight from the display, rounded to the nearest kg.",
         guideHi: "एथलीट कम कपड़ों में नंगे पैर मशीन के बीच में स्थिर खड़ा हो, हाथ बगल में। डिस्प्ले से वज़न नज़दीकी किलोग्राम तक दर्ज करें।"
       },
       {
         number: 3, key: "sit_and_reach",
         nameEn: "Sit and Reach", nameHi: "सिट एंड रीच (Sit & Reach)",
-        attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
+        unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Side view; hold the phone steady. Floor tape 0–53 cm placed midway between the legs with the 23 cm mark exactly on the heel line. Sit with legs straight in a V, heels about 30 cm apart, knees flat, toes up. The tester or an assistant may help keep the knees straight. Reach slowly with one hand over the other or both side by side, palms down, fingertips aligned, and hold the farthest point for 2 seconds. No bouncing. The score is the tape reading, with nothing added or subtracted. Three attempts from the same position, best counts.",
         guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। दोनों पैरों के बीच फ़र्श पर 0–53 cm टेप, 23 cm का निशान एड़ी की रेखा पर। पैर सीधे V आकार में, एड़ियाँ लगभग 30 cm दूर, घुटने ज़मीन पर, पंजे ऊपर। घुटने सीधे रखने में परीक्षक या सहायक मदद कर सकता है। एक हाथ दूसरे के ऊपर या दोनों साथ-साथ, हथेलियाँ नीचे, उँगलियों के सिरे बराबर रखकर धीरे आगे बढ़ें और सबसे दूर बिंदु पर 2 सेकंड रुकें। झटका नहीं। स्कोर टेप की रीडिंग है, कुछ जोड़ना या घटाना नहीं। एक ही स्थिति से तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
       },
       {
         number: 4, key: "vertical_jump",
         nameEn: "Standing Vertical Jump", nameHi: "स्टैंडिंग वर्टिकल जंप",
-        attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
+        unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Stand side-on to the wall scale. 1) Raise the dominant arm fully overhead, heels down, and hold 1 second with the middle fingertip at the wall. That is the standing reach. 2) Lower the arm, then jump straight up from the spot, with no shuffling or approach steps, and reach as high as you can. Score = jump reach minus standing reach. Three attempts, best counts.",
         guideHi: "दीवार के स्केल के बगल में खड़े हों। 1) प्रमुख हाथ को सिर के ऊपर पूरा उठाएँ, एड़ियाँ ज़मीन पर, बीच की उँगली दीवार पर 1 सेकंड रोकें। यही स्टैंडिंग रीच है। 2) हाथ नीचे करें, फिर बिना पैर खिसकाए या आगे बढ़े, उसी जगह से सीधा कूदकर जितना ऊँचा हो सके पहुँचें। स्कोर = जंप रीच − स्टैंडिंग रीच। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा।"
       },
       {
         number: 5, key: "broad_jump",
         nameEn: "Standing Broad Jump", nameHi: "स्टैंडिंग ब्रॉड जंप",
-        attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
+        unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Side profile view; hold the phone steady. Stand behind the take-off line with the feet slightly apart. Take off with both feet, swinging the arms and bending the knees, and land on both feet without falling backward. The distance is measured from the take-off line to the back of the heels (the nearest point of contact). Three attempts, one after the other; the greatest distance counts.",
         guideHi: "बगल से कैमरा रखें; फ़ोन स्थिर पकड़ें। टेक-ऑफ रेखा के पीछे पैर थोड़े खुले रखकर खड़े हों। बाँहें झुलाते और घुटने मोड़ते हुए दोनों पैरों से कूदें और पीछे गिरे बिना दोनों पैरों पर उतरें। दूरी टेक-ऑफ रेखा से एड़ियों के पिछले हिस्से (सबसे नज़दीकी संपर्क बिंदु) तक नापी जाती है। तीन प्रयास, एक के बाद एक; सबसे अधिक दूरी गिनी जाएगी।"
       },
       {
         number: 6, key: "medicine_ball_throw",
         nameEn: "Backward Overhead Medicine Ball Throw", nameHi: "बैकवर्ड ओवरहेड मेडिसिन बॉल थ्रो",
-        attempts: 3, unit: "cm", mode: "AI", isPhoto: false,
+        unit: "cm", mode: "AI", isPhoto: false,
         guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
         guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
       },
       {
         number: 7, key: "sprint_30m",
         nameEn: "30 m Run", nameHi: "30 मीटर दौड़",
-        attempts: 2, unit: "s", mode: "AI", isPhoto: false,
+        unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) at the side of the track, in landscape and far enough back that the start line and the finish line are both in view. Tap the start line and the finish line on the screen; the lines must be 30 m apart. The athlete stands still behind the start line. Start recording, then give “ready” and “go”. Timing starts at the first visible movement and stops when the torso reaches the finish line. One athlete at a time, two trials, best time counts, in seconds to two decimals.",
         guideHi: "फ़ोन को ट्रैक के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि शुरुआती और फ़िनिश दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती और फ़िनिश रेखा पर टैप करें; दोनों रेखाएँ 30 मीटर दूर होनी चाहिए। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। रिकॉर्डिंग शुरू करें, फिर “रेडी” और “गो” कहें। पहली दिखने वाली हरकत पर समय शुरू और धड़ के फ़िनिश रेखा पर पहुँचने पर रुकेगा। एक समय में एक एथलीट, दो प्रयास, सर्वश्रेष्ठ समय, सेकंड में दो दशमलव तक।"
       },
       {
         number: 8, key: "shuttle_run",
         nameEn: "4 × 10 m Shuttle Run", nameHi: "4 × 10 मीटर शटल रन",
-        attempts: 1, unit: "s", mode: "AI", isPhoto: false,
+        unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) at the side of the course, in landscape, so both lines 10 m apart are in view. Tap the start line and the far line on the screen. One athlete runs at a time. The athlete stands still behind the start line. On “GO” run to the far line, touch it with one hand, turn, return and touch the start line, repeat for three runs, and on the fourth run cross the start line as fast as possible (40 m in total). One attempt, in seconds to two decimals. Touching the lines cannot be verified from video, so this result is marked amber.",
         guideHi: "फ़ोन को कोर्स के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में ताकि 10 मीटर दूर दोनों रेखाएँ दिखें। स्क्रीन पर शुरुआती रेखा और दूर वाली रेखा पर टैप करें। एक समय में एक एथलीट दौड़े। एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। “गो” पर दूर की रेखा तक दौड़ें, एक हाथ से छुएँ, मुड़ें, लौटकर शुरुआती रेखा छुएँ, तीन बार दोहराएँ और चौथी बार शुरुआती रेखा पार करें (कुल 40 मीटर)। एक प्रयास, सेकंड में दो दशमलव तक। रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए यह परिणाम पीला चिह्नित है।"
       },
       {
         number: 9, key: "sit_ups",
         nameEn: "Sit-Ups", nameHi: "सिट-अप्स (Sit-Ups)",
-        attempts: 1, unit: "reps", mode: "AI", isPhoto: false,
+        unit: "reps", mode: "AI", isPhoto: false,
         guideEn: "Side view; hold the phone steady. Lie on your back, knees bent below 90°, heels within 30 cm of the buttocks, fingers clasped behind the neck, elbows on the floor, feet held by a partner. Curl up until the elbows touch the knees, then return with the elbows flat before the next sit-up. 45 seconds, one trial. A sit-up does not count if the fingers come unclasped (2a), an elbow pushes off the floor (2b), or the elbows do not return flat (2c).",
         guideHi: "साइड व्यू; फ़ोन स्थिर पकड़ें। पीठ के बल लेटें, घुटने 90° से कम मुड़े, एड़ियाँ नितंब से 30 cm के भीतर, उँगलियाँ गर्दन के पीछे जुड़ी, कोहनियाँ ज़मीन पर, पैर साथी ने पकड़े हों। कोहनियाँ घुटनों से छूने तक उठें, फिर अगले सिट-अप से पहले कोहनियाँ ज़मीन पर सपाट लाएँ। 45 सेकंड, एक प्रयास। उँगलियाँ खुलें (2a), कोहनी से ज़मीन को धक्का दें (2b), या कोहनियाँ सपाट न लौटें (2c) तो सिट-अप नहीं गिना जाएगा।"
       },
       {
         number: 10, key: "endurance_run",
         nameEn: "800 m Endurance Run", nameHi: "800 मीटर एंड्योरेंस रन",
-        attempts: 1, unit: "s", mode: "AI", isPhoto: false,
+        unit: "s", mode: "AI", isPhoto: false,
         guideEn: "Hold the phone steady (or rest it on a stand) beside the start and finish line, in landscape, with the line in view, and tap the line on the screen. Choose the lap length: 400 m (2 laps) or 200 m (4 laps); with no track, mark a 400 m or 200 m loop and check it with a measuring wheel. One athlete runs at a time. The athlete stands still behind the line. On “ready” and the starting signal, run 800 m as fast as possible. Timing starts at the first movement and stops when the torso crosses the line after the last lap. One attempt (the assessor may allow a retake). Recording stops by itself 17 minutes after it starts. The time is recorded in minutes and seconds.",
         guideHi: "फ़ोन को शुरुआती/फ़िनिश रेखा के पास स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, रेखा फ्रेम में हो, और स्क्रीन पर रेखा पर टैप करें। चक्कर की लंबाई चुनें: 400 मीटर (2 चक्कर) या 200 मीटर (4 चक्कर); ट्रैक न हो तो 400 या 200 मीटर का लूप चिह्नित करें और मेज़रिंग व्हील से जाँचें। एक समय में एक एथलीट दौड़े। एथलीट रेखा के पीछे स्थिर खड़ा हो। “रेडी” और शुरुआती संकेत पर 800 मीटर पूरी गति से दौड़ें। पहली हरकत पर समय शुरू, अंतिम चक्कर के बाद धड़ के रेखा पार करने पर रुकेगा। एक प्रयास (मूल्यांकनकर्ता दोबारा की अनुमति दे सकता है)। रिकॉर्डिंग शुरू होने के 17 मिनट बाद अपने आप रुक जाती है। समय मिनट और सेकंड में दर्ज होता है।"
       }
@@ -623,6 +624,18 @@ body.cam .rotate{display:none!important}
     if (state.boxZeroCm === undefined || state.boxZeroCm === null) state.boxZeroCm = 23.0;
     if (!state.calib) state.calib = {};
 
+    // Results made before the attempt limit existed (KHOJ: best of the permitted attempts) may hold more attempts than are permitted, with the score
+    // taken from one beyond them. They are recounted here, loudly and never silently: the result gets the reason ATTEMPTS_LEGACY_RECOUNT with the old and
+    // the new value, the history is kept whole, every change is logged, and the assessor is shown a notice until it is dismissed (src/measure/attempts.js).
+    const recounted = recountResults(state.results || {}, cellK => {
+      const sep = cellK.indexOf(":"), ath = state.athletes.find(x => String(x.id) === cellK.slice(0, sep));
+      if (!ath) return null;
+      try { return permittedAttempts(rules(ath), cellK.slice(sep + 1)).count; } catch (e) { logEvent("warn", "ATTEMPTS_UNKNOWN_TEST", { key: cellK, message: errText(e) }); return null; }
+    });
+    state.results = recounted.results;
+    for (const c of recounted.changes) if (c.changed) logEvent("warn", "ATTEMPTS_RECOUNTED", c);      // once per change: a recounted cell has was = now at the next start and is not logged again
+    const recountChanged = recounted.changes.filter(c => c.changed).length;
+
     // Saving never throws into the screen: when the storage is full the copy of the old state (KI-009) is dropped and the save tried once more.
     // persist() returns whether the state was really saved; callers that must not claim success without it (saveCountedResult, storeManualEntry, removeAthlete)
     // check it. VW.saveFailed is true while saves fail and false from the first good save; render() draws a banner for it (saveBanner), not on the
@@ -634,6 +647,10 @@ body.cam .rotate{display:none!important}
       if (saveWatch.note(r.ok).log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: json.length });
       VW.saveFailed = !r.ok;
       return r.ok;
+    }
+    // Shown until dismissed when results made before the attempt limit were recounted at load (see recountResults above).
+    function recountBanner() {
+      return VW.recount ? `<div class="note am" role="status" id="recountNote" style="position:fixed;left:8px;right:8px;bottom:calc(76px + var(--sb, 0px));z-index:41;margin:0">${IC.info}<span><b>${t(`${VW.recount} result(s) were recounted from the permitted attempts.`, `${VW.recount} नतीजे अनुमत प्रयासों से दोबारा गिने गए।`)}</b> ${t("An older version let more attempts count. Each such result is marked amber with the old and the new value; no attempt or video was deleted.", "पुराने संस्करण में अधिक प्रयास गिने जाते थे। ऐसा हर नतीजा पुराने और नए मान के साथ एम्बर चिह्नित है; कोई प्रयास या वीडियो हटाया नहीं गया।")}</span><button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="recountok">${t("OK", "ठीक है")}</button></div>` : "";
     }
     function saveBanner() {
       return VW.saveFailed ? `<div class="note am" role="status" style="position:fixed;left:8px;right:8px;top:calc(8px + var(--st));z-index:41;margin:0;pointer-events:none">${IC.info}<span><b>${t("Could not save on this phone: storage is full.", "इस फ़ोन पर सहेजा नहीं जा सका: स्टोरेज भरा है।")}</b> ${t("Free some space; nothing more is saved until then.", "जगह खाली करें; तब तक कुछ और सहेजा नहीं जाएगा।")}</span></div>` : "";
@@ -2334,14 +2351,15 @@ body.cam .rotate{display:none!important}
       return best;
     }
 
-    // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers), and whether it was a rule foul (counts as an attempt)
-    // or a capture failure / "nothing happened" (a free retake). Nothing here is display text: the words are made when the result is shown.
+    // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers). `rejectKind` ("foul" for a rule break, "nothing" for a technical failure)
+    // is informational only: whether the attempt uses up one of the permitted attempts is decided from the reason code (src/protocol/rejections.js), never from this
+    // field. Nothing here is display text: the words are made when the result is shown.
     function rejected(test, code, params) {
       const why = rsn(code, params);
       return { valid: false, value: null, unit: test.unit, confidence: "RED", rejectKind: rejectKindOf(code), reasons: [why], method: null, audit: [{ ...why, valid: false }] };
     }
 
-    // A rejection that carries no kind (the scorers set it on the paths above) is a free retake.
+    // A rejection that carries no kind (the scorers set it on the paths above) is marked "nothing" (informational only, see rejected()).
     function computeAttemptResult(test, athlete, recordedFrames, fps, calib, opts = {}) {
       const r = computeAttemptResultCore(test, athlete, recordedFrames, fps, calib, opts);
       if (r && !r.valid && !r.rejectKind) r.rejectKind = "nothing";
@@ -2846,7 +2864,7 @@ body.cam .rotate{display:none!important}
         }
 
         if (!candidates.length) {
-          // Not the athlete's fault, so these are free retakes (VJ_RUNUP and VJ_NO_STANDING_REACH are the rule fouls and do use up an attempt)
+          // Not the athlete's fault, so VJ_PHONE_MOVED and VJ_NO_TAKEOFF are technical and use no attempt; VJ_MOVED_TOWARD_CAMERA, VJ_RUNUP and VJ_NO_STANDING_REACH are rule fouls and do (src/protocol/rejections.js)
           if (cameraMoved) return rejected(test, "VJ_PHONE_MOVED");
           if (scaleChanged) return rejected(test, "VJ_MOVED_TOWARD_CAMERA");
           if (noDip) return rejected(test, "VJ_NO_TAKEOFF");
@@ -3052,7 +3070,7 @@ body.cam .rotate{display:none!important}
       sheet: null, modal: null, toast: null, genstep: 0, list: state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations",
       mode: state.session?.mode === "INDIVIDUAL" ? "indiv" : "coach", picked: null,
       reg: { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" },
-      entry: { m: "", s: "", val: "" }, manualFrom: "session", capFail: null
+      entry: { m: "", s: "", val: "" }, manualFrom: "session", capFail: null, retake: null, recount: recountChanged
     };
 
     const TKEY = { height: "height", weight: "weight", sit_and_reach: "sitreach", vertical_jump: "vjump", broad_jump: "bjump", medicine_ball_throw: "mball", sprint_30m: "sprint", shuttle_run: "shuttle", sit_ups: "situps", endurance_run: "run" };
@@ -3117,10 +3135,20 @@ body.cam .rotate{display:none!important}
       // A height stored as GREEN from an estimated or unknown head top is shown as AMBER (render time only; the stored copy is not changed)
       const r = te.key === "height" ? storedHeightView(stored) : stored;
       const hist = r.attemptsHistory?.length ? r.attemptsHistory : [r];
-      const attempts = hist.map(x => (x.valid && x.value !== null) ? { v: x.value, ok: 1, video: x.video || null } : { ok: 0, why: shortWhy(x), video: x.video || null });
+      // Only the attempts that count make the score: the first N permitted, not those the assessor set aside (KHOJ; ruling C23). The others are listed, marked, with the audit line naming the replaced attempt.
+      const view = attemptsView(hist, permittedAttempts(rules(a.raw), te.key).count);
+      const attempts = view.entries.map(e => {
+        const x = e.attempt, video = x.video || null, note = replacedLine(e, view);
+        if (e.status === "superseded") return { ok: 0, superseded: true, v: x.value, note, video };
+        if (e.status === "technical") return { ok: 0, why: shortWhy(x), tech: true, note, video };
+        if (e.status === "retaken") return { ok: 0, set: true, v: x.valid && x.value != null ? x.value : null, note, video };
+        if (e.status === "not_counted") return { ok: 0, beyond: true, note: t("Not counted: only the first attempts count", "गिना नहीं गया: केवल पहले प्रयास गिने जाते हैं"), video };
+        return (x.valid && x.value !== null) ? { v: x.value, ok: 1, note, video } : { ok: 0, why: shortWhy(x), note, video };
+      });
+      if (r.retakePending) return { status: "notrec", reason: t("Retake pending: record a new attempt", "दोबारा लेना बाकी: नया प्रयास रिकॉर्ड करें"), method: "", attempts };
       if (!(r.valid && r.value !== null)) {
-        const why = shortWhy(r);
-        return { status: "rejected", band: "R", reason: hist.length > 1 ? `${t("All", "सभी")} ${hist.length} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
+        const why = shortWhy(r), used = attempts.filter(x => !x.set && !x.beyond && !x.superseded && !x.tech).length;      // technical attempts used no attempt
+        return { status: "rejected", band: "R", reason: used > 1 ? `${t("All", "सभी")} ${used} ${t("attempts rejected", "प्रयास अस्वीकृत")}: ${why}` : why, method: "", attempts, retest: `${why}. ${t("Fix this, then re-test.", "इसे ठीक करके दोबारा टेस्ट करें।")}` };
       }
       const manual = isManualEntry(r);
       const band = (!manual && r.confidence === "GREEN") || (manual && te.m === "manual") ? "G" : "A";
@@ -3198,12 +3226,12 @@ body.cam .rotate{display:none!important}
         });
         for (const te of BATTERY_TESTS) {
           const r = state.results[cellKey(a.id, te.key)]; if (!r) continue;
-          const hist = (r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r]).slice(-12);
+          // Every attempt goes, but one that does not count (set aside by a retake, or beyond the permitted number) goes as not valid, with its reason,
+          // so the server's best-of rule cannot pick it (src/sync/attemptRows.js).
           // An old height stored as GREEN without a mask-measured head top is sent as AMBER (the stored copy is not changed)
-          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: hist.map((h0, i) => { const h = te.key === "height" ? storedHeightView(h0) : h0; return ({
-            attempt_id: h.video ? h.video.key : `${a.id}:${te.key}:${i + 1}`, attempt_no: i + 1, valid: !!(h.valid && h.value != null), value: h.valid && h.value != null ? +h.value : null,
-            unit: h.unit || "", confidence: ["GREEN", "AMBER", "RED"].includes(h.confidence) ? h.confidence : "RED", ...syncAttemptText(h),
-            video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null }); }) });
+          const hist0 = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
+          const hist = te.key === "height" ? hist0.map(h => storedHeightView(h)) : hist0;
+          results.push({ athlete_local_id: String(a.id), test_key: te.key, attempts: syncAttempts(a.id, te.key, hist, permittedAttempts(rules(a), te.key).count, e => logEvent("warn", e.code, e)) });
         }
       }
       return { device_id: state.deviceId, assessor: state.assessor || "", app_version: BUILD_INFO.version, sent_at: new Date().toISOString(), athletes, results };
@@ -3407,7 +3435,7 @@ body.cam .rotate{display:none!important}
       const url = URL.createObjectURL(new Blob([bytes], { type: mime })), a = document.createElement("a");
       a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
-    const csvInput = () => ({ athletes: state.athletes, results: state.results, cellKey, testKeys: TESTS.map(x => x.key), sessionDate: sessDate(), profileId: ACTIVE_PROFILE, build: BUILD_ID });
+    const csvInput = () => ({ athletes: state.athletes, results: state.results, cellKey, testKeys: TESTS.map(x => x.key), sessionDate: sessDate(), profileId: ACTIVE_PROFILE, build: BUILD_ID, permitted: (testKey, ath) => permittedAttempts(rules(ath), testKey).count });
     // Downscale a photo so the stored evidence stays small (about 150-300 KB).
     async function shrinkPhoto(file, maxEdge = 1280) {
       const bmp = await createImageBitmap(file);
@@ -3502,7 +3530,7 @@ body.cam .rotate{display:none!important}
     function nav(route, extra = {}, replace = false) {
       if (extra.aid != null) state.selectedAthleteId = Number(extra.aid);
       if (extra.key) state.selectedTestKey = extra.key;
-      state.route = route; VW.sheet = VW.modal = null; VW.rm = null; _replaceNext = replace;
+      state.route = route; VW.sheet = VW.modal = null; VW.rm = null; VW.retake = extra.retake ? { no: extra.retake, code: null } : null; _replaceNext = replace;
       render(); window.scrollTo(0, 0);
     }
     function overlay(k, v) { VW[k] = v; render(); }
@@ -3680,24 +3708,82 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
 <div class="bb">${done ? `<button class="btn p" data-act="viewreport">${IC.doc}${t("View report", "रिपोर्ट देखें")}</button>` : `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}">${nx.te.m === "manual" ? IC.stopwatch + t("Enter result", "परिणाम दर्ज करें") : IC.cam + t("Start capture", "कैप्चर शुरू करें")} · ${tname(nx.a, nx.te)}</button>`}</div></div>`;
     };
 
+    // ---- Attempts and the assessor's retake (KHOJ: best of the permitted attempts; ruling C23). The rules are in src/measure/attempts.js and src/protocol/. ----
+    // The line that names the attempt a retake set aside, or the one a new attempt replaced, made from the stored reason code in the language of the moment.
+    // The time an attempt was recorded, for the audit lines (the clock of the phone, in the page's local time).
+    function timeText(ms) { return typeof ms === "number" ? new Date(ms).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-GB", { dateStyle: "short", timeStyle: "short" }) : "–"; }
+    // "2 / 3" for a test with a limit, "new reading" for Height and Weight (no limit, the latest value stands).
+    function attemptLabel(view) { return view.latest ? t("new reading", "नई रीडिंग") : `${t("attempt", "प्रयास")} ${view.slotsUsed + 1} / ${view.permitted}`; }
+    function replacedLine(e, view) {
+      if (e.status === "retaken") {
+        const tail = e.replacedBy ? `${t("Replaced by attempt", "बदले में प्रयास")} ${e.replacedBy}` : t("No new attempt recorded yet", "नया प्रयास अभी दर्ज नहीं हुआ");
+        return `${renderAudit({ code: "AUDIT_RETAKE", params: { n: e.no, why: e.attempt.retake.code } }, state.lang)} · ${tail}`;
+      }
+      if (e.status === "superseded") return renderAudit({ code: "AUDIT_SUPERSEDED", params: { n: e.no, value: e.attempt.value, unit: e.attempt.unit || "", by: e.replacedBy, at: timeText(e.attempt.atMs) } }, state.lang);
+      if (e.status === "technical") return t("Technical problem: not counted as an attempt", "तकनीकी समस्या: प्रयास में नहीं गिना गया");
+      if (e.replaces) return renderAudit({ code: "AUDIT_REPLACES", params: { n: e.no, replaces: e.replaces, why: view.entries[e.replaces - 1]?.attempt?.retake?.code } }, state.lang);
+      return "";
+    }
+    // The attempts of one cell with the counter, a retake button on every attempt that counts, and the reasons when the assessor has pressed it.
+    function attemptsCardHtml(te, view) {
+      if (!view.entries.length) return "";
+      const pick = VW.retake;
+      const rows = view.entries.map(e => {
+        const x = e.attempt, note = replacedLine(e, view), asking = e.status === "counted" && !view.latest && pick && pick.no === e.no;
+        const body = e.status === "superseded" ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.value)}</span>`
+          : e.status === "retaken" ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.valid && x.value != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.value)}</span>` : ""}`
+          : e.status === "not_counted" ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>`
+          : (x.valid && x.value !== null) ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`;
+        const btn = e.status === "counted" && !view.latest && !asking ? `<div style="padding:0 0 8px"><button class="btn q" style="width:auto;min-height:40px;padding:4px 12px" data-act="retake" data-n="${e.no}">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button></div>` : "";
+        const picker = asking ? `<div class="stack" id="retakePicker" style="gap:8px;padding:8px 0 12px"><span class="eyebrow">${t("Why was it not a fair opportunity?", "निष्पक्ष अवसर क्यों नहीं मिला?")}</span>
+  ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"}" data-act="retakeReason" data-c="${c}" aria-pressed="${pick.code === c}">${esc(renderReason({ code: c }, state.lang))}</button>`).join("")}
+  <span class="small">${t("The attempt and its video are kept. It stops counting and a new attempt replaces it. The reason goes to the audit.", "प्रयास और उसका वीडियो रखा जाता है। वह गिना जाना बंद होता है और नया प्रयास उसकी जगह लेता है। कारण ऑडिट में जाता है।")}</span>
+  <button class="btn p" data-act="retakeConfirm" ${pick.code ? "" : "disabled"}>${t("Set this attempt aside", "इस प्रयास को अलग रखें")}</button><button class="btn q" data-act="retakeCancel">${t("Cancel", "रद्द करें")}</button></div>` : "";
+        return `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${e.no}</span>${body}</div>${note ? `<div class="small" style="padding:0 0 8px">${esc(note)}</div>` : ""}${btn}${picker}`;
+      }).join("");
+      const full = !view.canRecord ? `<div class="note am" id="attemptsFull">${IC.info}<span>${t(`All ${view.permitted} permitted attempt(s) are used. If the athlete did not get a fair opportunity, mark the attempt below as a retake, with the reason; then record again.`, `अनुमत सभी ${view.permitted} प्रयास हो चुके हैं। यदि एथलीट को निष्पक्ष अवसर नहीं मिला, तो नीचे प्रयास को कारण सहित “दोबारा लें” चिह्नित करें; फिर दोबारा रिकॉर्ड करें।`)}</span></div>` : "";
+      const waiting = view.awaiting !== null ? `<div class="note" id="attemptsAwaiting">${IC.info}<span>${t(`Attempt ${view.awaiting} was set aside. Record a new attempt to replace it.`, `प्रयास ${view.awaiting} अलग रखा गया। उसकी जगह नया प्रयास रिकॉर्ड करें।`)}</span></div>` : "";
+      const head = view.latest ? `${t("Readings so far", "अब तक की रीडिंग")} · ${view.entries.length}` : `${t("Attempts so far", "अब तक के प्रयास")} · ${view.slotsUsed}/${view.permitted}`;
+      const latestNote = view.latest ? `<div class="note" id="attemptsLatest">${IC.info}<span>${t("No limit: the latest valid reading counts. Earlier readings stay in the audit with their time.", "कोई सीमा नहीं: नवीनतम मान्य रीडिंग गिनी जाती है। पहले की रीडिंग समय सहित ऑडिट में रहती हैं।")}</span></div>` : "";
+      return `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${head}</span></div>${rows}${latestNote}${waiting}${full}</div>`;
+    }
+    // The assessor confirmed a retake: the attempt is set aside (nothing is deleted), the cell's result is made again from the attempts that count, and it is
+    // saved. If the save fails the state is put back as it was and the assessor is told.
+    function applyRetake() {
+      const rt = VW.retake; if (!rt || !rt.code) return;
+      const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
+      const had = Object.prototype.hasOwnProperty.call(state.results, key), before = state.results[key], nAtt = permittedAttempts(rules(a.raw), te.key).count;
+      const r = markRetake(before?.attemptsHistory || [], rt.no, rt.code, { atMs: Date.now(), by: (state.assessor || "").trim() });
+      if (!r.ok) { logEvent("warn", "RETAKE_REFUSED", { code: r.code, test: te.key, attempt: rt.no }); VW.retake = null; return toast(t("This attempt cannot be set aside (it is already set aside, or the reason is missing).", "यह प्रयास अलग नहीं रखा जा सकता (वह पहले से अलग है या कारण नहीं चुना गया)।")); }
+      state.results[key] = cellResult(te.key, r.history, nAtt);
+      if (!persist()) {
+        if (had) state.results[key] = before; else delete state.results[key];
+        logEvent("error", "RETAKE_NOT_SAVED", { test: te.key, attempt: rt.no });
+        return toast(t("The retake could not be saved on this phone (storage is full). Nothing was changed.", "दोबारा लेना इस फ़ोन पर सहेजा नहीं जा सका (स्टोरेज भरा है)। कुछ नहीं बदला।"));
+      }
+      logEvent("info", "RETAKE_SET_ASIDE", { test: te.key, attempt: rt.no, why: rt.code });
+      VW.retake = null; render();
+      toast(`${t("Attempt", "प्रयास")} ${rt.no} ${t("set aside. Record a new attempt.", "अलग रखा गया। नया प्रयास रिकॉर्ड करें।")}`);
+    }
+
     // Test prep (protocol, wall reference, attempts, manual fallback) before the live camera
     SCR.cell = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], bt = te.b;
       const key = cellKey(a.id, te.key), existing = state.results[key], hist = existing?.attemptsHistory || [];
-      const nAtt = permittedAttempts(rules(a.raw), te.key).count, used = hist.length, left = Math.max(nAtt - used, 0);
+      const nAtt = permittedAttempts(rules(a.raw), te.key).count, view = attemptsView(hist, nAtt), used = view.slotsUsed;
       const refCard = te.id === "height" ? `
  <div class="card" id="cellHeightRefCard" style="${state.calib?.height?.method === "sticky150" ? "box-shadow:inset 0 0 0 2px var(--green)" : ""}">
   ${state.calib?.height?.method === "sticky150" ? `<div style="display:flex;gap:10px;align-items:center;">${state.calib.height.thumbDataUrl ? `<img src="${state.calib.height.thumbDataUrl}" alt="" style="width:58px;height:102px;object-fit:cover;border-radius:6px;flex-shrink:0;">` : ""}<div style="flex:1;"><div style="font-weight:700;color:var(--green)">${shape("G", 14)} ${t("Saved reference photo active", "सहेजी गई संदर्भ फोटो सक्रिय")}: ${esc(state.calib.height.refLabel || ((state.calib.height.markCm || 150) + " cm"))}</div><div class="small" style="margin-top:3px">${t("Reused for every height attempt and athlete until you change it.", "बदलने तक हर प्रयास और एथलीट के लिए उपयोग होगी।")}</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="lang-btn" id="btnCellUploadRef">${t("Change reference photo", "संदर्भ फोटो बदलें")}</button><button class="lang-btn" id="btnCellClearRef" style="color:var(--red)">${t("Clear", "हटाएँ")}</button></div></div></div>`
     : `<div class="h2" style="margin-bottom:4px">${t("Wall reference photo", "दीवार संदर्भ फोटो")}</div><div class="small" style="margin-bottom:8px">${t("Upload a photo of your wall sticky note, A4 sheet or written wall mark (e.g. 150 cm) once. It stays saved for all measurements until you change it. Without it, height is an estimate.", "दीवार के स्टिकी नोट, A4 शीट या 150 cm जैसे निशान की फोटो एक बार अपलोड करें। इसके बिना ऊँचाई अनुमानित रहेगी।")}</div><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="btn s" id="btnCellUploadRef" style="min-height:var(--touch)">${t("Upload reference photo", "संदर्भ फोटो अपलोड करें")}</button>`}
   <div id="cellRefPhotoPanel" style="display:none;margin-top:10px;font-size:.875rem;"></div></div>` : "";
-      const histRows = hist.length ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempts so far", "अब तक के प्रयास")} · ${used}/${nAtt}</span></div>${hist.map((x, i) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${i + 1}</span>${x.valid && x.value !== null ? `<span class="v">${fmtS(te, x.value)}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`}</div>`).join("")}</div>` : "";
+      const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
- <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
+ <div class="card stack" style="gap:6px"><span class="eyebrow">${t("SAI protocol", "SAI प्रोटोकॉल")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><span class="sub">${state.lang === "hi" ? bt.guideHi : bt.guideEn}</span>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
- ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell">${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. If a recording is rejected, fix the reason shown and record another attempt.", "यह टेस्ट केवल कैमरे से मापा जाता है। रिकॉर्डिंग अस्वीकृत हो तो दिखाया गया कारण ठीक करके दूसरा प्रयास रिकॉर्ड करें।")}</span></div>`}
+ ${canManual(te) ? `<div class="list"><button class="li" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${icoH(IC.stopwatch)}<span class="grow"><span class="t">${te.m === "ai" ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Enter result", "परिणाम दर्ज करें")}</span><span class="d">${te.m === "ai" ? t("Rung 5 override · shown as an estimate", "रंग 5 ओवरराइड · अनुमान के रूप में") : t("Measured by the assessor", "मूल्यांकनकर्ता द्वारा मापा")}</span></span><span class="chev">${IC.chev}</span></button></div>` : `<div class="note">${IC.info}<span>${t("This test is measured by the camera only. A rejected attempt still uses up an attempt; if the athlete did not get a fair opportunity, mark it as a retake.", "यह टेस्ट केवल कैमरे से मापा जाता है। अस्वीकृत प्रयास भी एक प्रयास गिना जाता है; यदि एथलीट को निष्पक्ष अवसर नहीं मिला, तो उसे “दोबारा लें” चिह्नित करें।")}</span></div>`}
 </main>
-<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera">${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${used >= nAtt ? t("extra attempt", "अतिरिक्त प्रयास") : t("attempt", "प्रयास") + " " + (used + 1)}</button>` : `<button class="btn p" data-act="manualfromcell">${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
+<div class="bb">${te.m === "ai" ? `<button class="btn p" id="btnOpenCamera" ${view.canRecord ? "" : "disabled"}>${IC.cam}${t("Start capture", "कैप्चर शुरू करें")} · ${view.canRecord ? attemptLabel(view) : t("no attempt left", "कोई प्रयास शेष नहीं")}</button>` : `<button class="btn p" data-act="manualfromcell" ${view.canRecord ? "" : "disabled"}>${IC.stopwatch}${t("Enter result", "परिणाम दर्ज करें")}</button>`}</div></div>`;
     };
     function bindCell() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
@@ -3720,7 +3806,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
   <label class="btn s" for="inp-photo" style="cursor:pointer">${IC.cam}${E.photoUrl ? t("Retake photo", "फोटो दोबारा लें") : t("Take photo", "फोटो लें")}</label><input id="inp-photo" type="file" accept="image/*" capture="environment" hidden></div>` : "";
       return `<div class="scr">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
 <main class="main" style="gap:18px">
- <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${photoBlock}
+ <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${photoBlock}${attemptsCardHtml(te, attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count))}
  <div class="list"><div class="li" style="min-height:56px"><span class="grow small">${t("Method", "तरीका")}</span><span class="tag">${t("Manual", "मैन्युअल")}</span></div><div class="li" style="min-height:56px"><span class="grow small">${t("Shown on the report as", "रिपोर्ट में दिखेगा")}</span>${chipH(te.m === "manual" ? "G" : "A", te.m === "manual" ? null : t("Amber · estimate", "पीला · अनुमान"))}</div></div>
  <div class="note">${IC.info}<span>${t("Manual results are labelled as entered by the assessor. If the test was not done, leave it as Not recorded; nothing is written as zero.", "मैन्युअल परिणाम मूल्यांकनकर्ता द्वारा दर्ज के रूप में दिखते हैं। टेस्ट न हुआ हो तो “दर्ज नहीं” रहने दें; शून्य नहीं लिखा जाता।")}</span></div>
 </main>
@@ -3773,23 +3859,30 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     function saveManual() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], E = VW.entry;
       if (!canManual(te)) return toast(t("This test is measured by the camera only", "यह टेस्ट केवल कैमरे से मापा जाता है"));
-      const prevPhoto = state.results[cellKey(a.id, te.key)]?.photo;
+      const prevPhoto = state.results[cellKey(a.id, te.key)]?.photo, prevValue = state.results[cellKey(a.id, te.key)]?.value;
+      // A typed result is an attempt like any other: it is refused when no attempt is left (KHOJ; a retake, ruling C23, frees one). Fails closed.
+      const nAtt = permittedAttempts(rules(a.raw), te.key).count, prevHist = state.results[cellKey(a.id, te.key)]?.attemptsHistory || [];
+      if (!attemptsView(prevHist, nAtt).canRecord) {
+        logEvent("warn", "ATTEMPTS_FULL", { test: te.key, permitted: nAtt });
+        return toast(t(`All ${nAtt} permitted attempt(s) are used. To change this value, mark the attempt as a retake (not a fair opportunity) with a reason first.`, `अनुमत सभी ${nAtt} प्रयास हो चुके हैं। यह मान बदलने के लिए पहले प्रयास को कारण सहित “दोबारा लें” चिह्नित करें।`));
+      }
       let val;
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
       else { val = parseFloat(String(E.val).replace(",", ".")); if (te.id === "weight") val = Math.round(val); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
       const key = cellKey(a.id, te.key);
-      const entry = { valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
+      const entry = { atMs: Date.now(), valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
       let photoToStore = null;
       if (te.id === "weight") {
-        const pk = `p:${a.id}:weight`;
+        const pk = `p:${a.id}:weight:${prevHist.length + 1}`;      // one key per attempt, so a retake's photo never overwrites the photo of the attempt it replaces
         if (E.photoBlob) {
           const blob = E.photoBlob;
           entry.photo = { key: pk, mime: "image/jpeg", sizeBytes: blob.size };
           photoToStore = { pk, blob };
-        } else if (prevPhoto) entry.photo = prevPhoto;
+        } else { const keep = photoForReading(prevPhoto, prevValue, val); if (keep) entry.photo = keep; }      // the earlier photo shows the earlier number: carried only when the number is the same
       }
-      entry.attemptsHistory = [...(state.results[key]?.attemptsHistory || []), { ...entry }];
-      if (!storeManualEntry(key, entry)) return;      // not saved: the state is as it was and the assessor was told
+      const ap = appendAttempt(prevHist, entry, nAtt);      // cannot fail here: the check above found a free attempt
+      if (!ap.ok) return toast(t("This value could not be added as an attempt.", "यह मान प्रयास के रूप में जोड़ा नहीं जा सका।"));
+      if (!storeManualEntry(key, cellResult(te.key, ap.history, nAtt))) return;      // not saved: the state is as it was and the assessor was told
       // the photo goes to the store only once the entry that refers to it is saved (a failed save must not replace the earlier photo)
       if (photoToStore) VDB.put(photoToStore.pk, { blob: photoToStore.blob, mime: "image/jpeg", sizeBytes: photoToStore.blob.size, athleteId: a.id, testKey: te.key, savedAt: Date.now() }).catch(e => logEvent("error", "WEIGHT_PHOTO_STORE_FAILED", { message: errText(e) }));
       nav("session", {}, true);
@@ -3799,12 +3892,12 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     // Saved result sheet with "Next up" (replaces the old jump back to the test screen)
     SCR.saved = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], r = a.r[te.id], b = bandOf(a, te.id);
-      const nx = pendingList()[0], used = (state.results[cellKey(a.id, te.key)]?.attemptsHistory || []).length;
+      const nx = pendingList()[0], savedView = attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count);
       return `<div class="saved-wrap"><div class="scrim" style="background:rgba(0,0,0,.35)"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("Saved", "सहेजा")}"><div class="grab"></div><div class="sbody" style="padding-top:14px;gap:10px">
   <div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
   ${b === "R" ? `<div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Rejected", "अस्वीकृत")}</span></div>` : valH(a, te, "big").replace('class="val', 'style="justify-content:flex-start" class="val')}
   <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}</div>
-  <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${used < te.b.attempts ? `<button class="btn q" data-act="go" data-s="capture">${t("Re-take", "फिर से लें")}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}</div></div></div>`;
+  <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.canRecord ? `<button class="btn q" data-act="go" data-s="capture">${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest ? `<button class="btn q" data-act="retakelast" data-n="${savedView.entries.length}" id="btnRetakeLast">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button>` : ""}</div></div></div>`;
     };
 
 SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
@@ -3978,6 +4071,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
     async function renderCapture(root) {
       const athlete = state.athletes.find(a => a.id === state.selectedAthleteId) || state.athletes[0];
       const test = BATTERY_TESTS.find(x => x.key === state.selectedTestKey) || BATTERY_TESTS[0];
+      const permittedN = permittedAttempts(rules(athlete), test.key).count;      // the attempts the rules in force allow for this test (KHOJ; the page keeps no count)
       if (VW.capFail) {
         const d = VW.capFail === "denied";
         root.innerHTML = `<div class="scr">${barH(state.lang === "hi" ? test.nameHi : test.nameEn, esc(athlete.name))}
@@ -5265,6 +5359,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
+          attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
         }
@@ -5296,9 +5391,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         } catch (e) { logEvent("error", "DECLARATION_FAILED", { message: errText(e) }); declaration = { signed: false, reason: "SIGN_FAILED", detail: errText(e) }; }
         attemptOut.video = { ...videoMeta, decl: curDecl, oversize: videoMeta.sizeBytes > test.maxMB * 1048576 * 1.5 };
         attemptOut.declaration = declaration;
-        const newHistory = [...prevHistory, attemptOut];
-        const best = bestAttempt(test.key, newHistory);
-        const notSaved = await countAttempt(recKey, key, { ...(best || attemptOut), attemptsHistory: newHistory });
+        // The attempt joins the history only if one is allowed (KHOJ: the first N count; ruling C23: a retake frees one), and the stored result is made from
+        // the attempts that count. If none is allowed now (this should not happen: the camera refuses to start without one) the attempt is not counted and the assessor is told.
+        const ap = appendAttempt(prevHistory, attemptOut, permittedN);
+        if (!ap.ok) {
+          logEvent("error", "ATTEMPTS_FULL_AT_COUNT", { test: test.key, permitted: permittedN });
+          nav("cell", {}, true);
+          return toast(t("All permitted attempts were already used, so this attempt was not counted. The video is kept.", "अनुमत सभी प्रयास पहले ही हो चुके थे, इसलिए यह प्रयास गिना नहीं गया। वीडियो रखा गया है।"));
+        }
+        const notSaved = await countAttempt(recKey, key, cellResult(test.key, ap.history, permittedN));
         showCounted(notSaved, shortClip, test.key);
       }
 
@@ -5322,6 +5423,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           canvasEl.style.pointerEvents = "none";
           if (calPanel) calPanel.style.display = "none";
           if (!readyOk()) return syncDecl();
+          // No attempt left (the permitted number is used and none was set aside by a retake, ruling C23): nothing is recorded. Fails closed.
+          const gate = attemptsView(state.results[cellKey(athlete.id, test.key)]?.attemptsHistory || [], permittedN);
+          if (!gate.canRecord) {
+            logEvent("warn", "ATTEMPTS_FULL", { test: test.key, permitted: permittedN });
+            return capHint(t(`All ${permittedN} permitted attempt(s) are used, so nothing was recorded. Close the camera and, if the athlete did not get a fair opportunity, mark the attempt as a retake.`, `अनुमत सभी ${permittedN} प्रयास हो चुके हैं, इसलिए कुछ रिकॉर्ड नहीं हुआ। कैमरा बंद करें और यदि एथलीट को निष्पक्ष अवसर नहीं मिला तो प्रयास को “दोबारा लें” चिह्नित करें।`));
+          }
           curDecl = { v: 1, athlete: athlete.name, minor: athlete.age < 18, assessor: state.assessor.trim(), at: Date.now() };
           // No recorder, no recording: a result without its video is never counted (the video is stored before the result).
           if (!window.MediaRecorder || !mediaStream) { logEvent("error", "NO_RECORDER", {}); return capHint(t("This phone cannot record video here, so the test cannot be recorded.", "यह फ़ोन यहाँ वीडियो रिकॉर्ड नहीं कर सकता, इसलिए टेस्ट रिकॉर्ड नहीं हो सकता।")); }
@@ -5449,7 +5556,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function attH(te, r) {
       const W = 150, y = 17, dash = `<svg viewBox="0 0 ${W} 28" class="ac" aria-hidden="true"><line x1="4" y1="${y}" x2="${W - 4}" y2="${y}" stroke="var(--line-strong)" stroke-width="1.4" stroke-dasharray="3 3"/></svg>`;
       if (te.m === "planned" || !r.attempts || !r.attempts.length) return dash;
-      const at = r.attempts;
+      const at = r.attempts.filter(x => !(x.set || x.beyond || x.superseded));      // set aside, beyond the permitted number, or replaced: listed in the retakes box, not plotted as attempts
       if (te.id === "situps" && r.status === "rec") {
         const fo = (r.fouls || []).map(f => f.rep), d = Math.max(Math.round(r.best) + fo.length, 1), w = (W - 8) / d;
         const bars = Array.from({ length: d }, (_, k) => { const f = fo.includes(k + 1); return `<rect x="${(4 + k * w + .3).toFixed(2)}" y="${f ? 2 : 8}" width="${Math.max(w - .8, 1).toFixed(2)}" height="${f ? 24 : 18}" rx=".8" fill="${f ? "var(--red)" : "var(--green)"}"/>`; }).join("");
@@ -5481,6 +5588,13 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const li = l => `<li><span class="rp" style="color:var(--ink)">${t("Leg", "चरण")} ${l.n}</span>${l.time} s · ${l.out ? t("to the far line", "दूर की रेखा तक") : t("back to the start line", "वापस शुरुआती रेखा तक")}</li>`;
       return `<div class="rec-box"><h3>${t("4 × 10 m shuttle: the four legs", "4 × 10 मी शटल: चारों चरण")}</h3><ul>${v.legs.map(li).join("")}<li><b>${t("Total", "कुल")} ${v.total} s</b></li></ul></div>`;
     }
+    // Every retake the assessor made (with the reason and the attempt that replaced it) and every Height or Weight reading that a later one replaced (with its
+    // time), for the report card and the PDF (owner decision 8 Dec: every retake shows on the report with its reason).
+    function retakesBox(a) {
+      const items = [];
+      TESTS.forEach(te => (a.r[te.id].attempts || []).forEach((x, k) => { if ((x.set || x.superseded) && x.note) items.push(`<li><b>${tname(a, te)}</b> · ${t("attempt", "प्रयास")} ${k + 1}: ${esc(x.note)}</li>`); }));
+      return items.length ? `<div class="rec-box" id="retakesBox"><h3>${t("Retakes and replaced readings", "पुनः लिए गए और बदले गए रीडिंग")}</h3><ul>${items.join("")}</ul></div>` : "";
+    }
     function recordBody(a, live) {
       const sm = athSummary(a), bw = BW(), sit = a.r.situps;
       const leg = [["G", sm.g, `${bw.G} · ${t("measured", "मापे")}`], ["A", sm.am, `${bw.A} · ${t("estimate", "अनुमान")}`], ["R", sm.rj, bw.R], ["P", sm.nr, t("Not recorded or planned", "दर्ज नहीं या प्रस्तावित")]];
@@ -5500,6 +5614,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${GROUPS.map(g => `<div class="rec-g">${t(g.n[0], g.n[1])}</div>` + g.ids.map(id => recRow(a, dT(id), live)).join("")).join("")}
  </div>
  ${shuttleLegsBox(a)}
+ ${retakesBox(a)}
  <div class="rec-two">
   <div class="rec-box"><h3>${t("Sit-up rule audit", "सिट-अप नियम ऑडिट")}</h3><ul>${audit}</ul></div>
   <div class="rec-box"><h3>${t("Re-test suggested", "दोबारा टेस्ट सुझाया")}</h3><ul>${rt.length ? rt.join("") : `<li>${t("None", "कोई नहीं")}</li>`}</ul></div>
@@ -5545,7 +5660,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${r.whys && r.whys.length ? `<div class="note am"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}
   ${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}
   ${r.attempts.length ? `<div class="sec"><div class="sec-h" style="padding:0"><span class="eyebrow">${r.attempts.length === 1 ? t("1 attempt", "1 प्रयास") : r.attempts.length + " " + t("attempts", "प्रयास")}</span><span class="small">${valid > 1 ? `${t("Spread", "अंतर")} <b class="num" style="color:var(--ink)">${fmtS(te, sp)}</b>` : valid === 1 ? t("One valid attempt", "एक वैध प्रयास") : t("No valid attempt", "कोई वैध प्रयास नहीं")}</span></div>${te.id !== "situps" ? plot(te, r) : ""}
-   <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>`).join("")}</div></div>` : ""}
+   <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.superseded ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
   ${(() => {
       const rows = [];
       r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
@@ -5715,7 +5830,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
       const fn = SCR[state.route] || SCR.home;
-      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner();
+      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn your phone upright", "फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "consent") bindConsent();
@@ -5750,6 +5865,12 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { VW.toast = null; if (state.route !== "capture") render(); }, 2200); }
     const ACT = {
       back: goBack,
+      retake: el => { VW.retake = { no: Number(el.dataset.n), code: null }; render(); },
+      retakeReason: el => { if (VW.retake) { VW.retake.code = el.dataset.c; render(); } },
+      retakeCancel: () => { VW.retake = null; render(); },
+      retakeConfirm: applyRetake,
+      retakelast: el => nav("cell", { retake: Number(el.dataset.n) }, true),
+      recountok: () => { VW.recount = 0; render(); },
       go: el => nav(el.dataset.s, el.dataset.a ? { aid: el.dataset.a } : {}),
       lang: () => { state.lang = state.lang === "en" ? "hi" : "en"; render(); },
       theme: () => { state.theme = { auto: "light", light: "dark", dark: "auto" }[state.theme] || "auto"; render(); },

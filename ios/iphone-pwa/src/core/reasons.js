@@ -16,7 +16,7 @@ import { formatMinSec } from "./format.js";
 /** @typedef {"en"|"hi"} Lang */
 /**
  * kind: reject (a red result), reason (why a result is amber), method (how a valid result was measured), audit (a detail line), part (a phrase
- * inside another template). foul: a rejection that counts as an attempt (the athlete broke a rule), the others are free retakes.
+ * inside another template). foul: a rejection for a broken rule (the athlete's fault); the others are technical. Which of them use an attempt is decided by src/protocol/rejections.js (a foul does, a technical rejection does not); the assessor's own retake is src/measure/attempts.js (C23).
  * @typedef {{kind: "reject"|"reason"|"method"|"audit"|"part", en: string, hi: string, foul?: boolean, label?: string}} Entry
  */
 
@@ -110,6 +110,22 @@ def("AUDIT_LANDING", "audit", "{m:2} m · {airPoints} tracked points in flight",
 def("AUDIT_JUMP", "audit", "Jump #{n}: {jumpCm:1} cm (Ankles +{ankleCm:1} cm · Hips +{hipCm:1} cm · Shoulders +{shCm:1} cm · Airborne {flightMs:0} ms)", "जंप #{n}: {jumpCm:1} cm (टखने +{ankleCm:1} cm · कूल्हे +{hipCm:1} cm · कंधे +{shCm:1} cm · हवा में {flightMs:0} ms)"); // NEW-HI
 def("AUDIT_BJUMP", "audit", "Valid two-foot jump: {jumpCm:1} cm (Toe to heel {toeHeelCm:1} cm · Body travel {travelCm:1} cm · Lift +{liftCm:1} cm · Landing spread {spreadCm:1} cm)", "मान्य दो-पैर की कूद: {jumpCm:1} cm (पंजे से एड़ी {toeHeelCm:1} cm · शरीर की चाल {travelCm:1} cm · उठाव +{liftCm:1} cm · उतरते समय पैरों का फैलाव {spreadCm:1} cm)"); // NEW-HI
 def("AUDIT_MANUAL", "audit", "The assessor entered {value} {unit}", "मूल्यांकनकर्ता ने {value} {unit} दर्ज किया"); // NEW-HI
+
+// ---- Attempts and the assessor's retake (ruling C23; KHOJ: best of the permitted attempts). The reasons an assessor may give are listed in src/protocol/retake.js ----
+def("RETAKE_INTERRUPTED", "part", "Interrupted: someone or something got in the way", "बाधा: किसी व्यक्ति या वस्तु के कारण रुकावट आई"); // NEW-HI
+def("RETAKE_EQUIPMENT", "part", "Equipment or marking fault (tape, line, scale, ball, stopwatch or mat)", "उपकरण या निशान में गड़बड़ी (टेप, रेखा, स्केल, गेंद, स्टॉपवॉच या मैट)"); // NEW-HI
+def("RETAKE_CAPTURE", "part", "Recording problem: the athlete was not in view or the phone moved", "रिकॉर्डिंग की समस्या: एथलीट फ्रेम में नहीं था या फ़ोन हिल गया"); // NEW-HI
+def("RETAKE_SIGNAL", "part", "The athlete did not hear or understand the start signal or the instruction", "एथलीट ने शुरू का संकेत या निर्देश सुना या समझा नहीं"); // NEW-HI
+def("RETAKE_ENTRY", "part", "A reading was misread or mistyped", "रीडिंग ग़लत पढ़ी या ग़लत दर्ज हुई"); // NEW-HI
+def("RETAKE_OTHER", "part", "Another reason, in the assessor's judgement", "अन्य कारण, मूल्यांकनकर्ता के निर्णय से"); // NEW-HI
+def("AUDIT_RETAKE", "audit", "Attempt {n} set aside by the assessor: retake, not a fair opportunity ({why:code})", "प्रयास {n} मूल्यांकनकर्ता ने अलग रखा: दोबारा लें, निष्पक्ष अवसर नहीं मिला ({why:code})"); // NEW-HI
+def("AUDIT_REPLACES", "audit", "Attempt {n} replaces attempt {replaces} (retake: {why:code})", "प्रयास {n} प्रयास {replaces} की जगह लेता है (दोबारा लिया: {why:code})"); // NEW-HI
+def("ATTEMPT_RETAKEN", "reason", "Set aside: retake, not a fair opportunity ({why:code})", "अलग रखा गया: दोबारा लें, निष्पक्ष अवसर नहीं मिला ({why:code})"); // NEW-HI
+def("AUDIT_SUPERSEDED", "audit", "Reading {n} ({value} {unit}, {at}) was replaced by the later reading {by}", "रीडिंग {n} ({value} {unit}, {at}) की जगह बाद की रीडिंग {by} ने ली"); // NEW-HI
+def("ATTEMPT_SUPERSEDED", "reason", "Replaced by a later reading: the latest valid reading stands", "बाद की रीडिंग ने जगह ली: नवीनतम मान्य रीडिंग ही मान्य है"); // NEW-HI
+def("ATTEMPT_NOT_COUNTED", "reason", "Not counted: only the first {permitted} attempts count", "गिना नहीं गया: केवल पहले {permitted} प्रयास गिने जाते हैं"); // NEW-HI
+def("RETAKE_PENDING", "reject", "Attempt {n} was set aside as a retake and no new attempt has been recorded yet", "प्रयास {n} दोबारा लेने के लिए अलग रखा गया और नया प्रयास अभी दर्ज नहीं हुआ"); // NEW-HI
+def("ATTEMPTS_LEGACY_RECOUNT", "reason", "Recounted from the first {permitted} of {recorded} recorded attempts (best was {was}, now {now}); an older version let more attempts count", "दर्ज {recorded} प्रयासों में से पहले {permitted} से दोबारा गिना गया (पहले {was}, अब {now}); पुराने संस्करण में अधिक प्रयास गिने जाते थे"); // NEW-HI
 def("REP_VALID", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°)"); // NEW-HI
 def("REP_VALID_KNEE_OVER", "audit", "Rep #{n}: valid · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°, over {limit}°)", "रेप #{n}: मान्य · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°, {limit}° से अधिक)"); // NEW-HI
 def("REP_FOUL", "audit", "Rep #{n}: foul (rule {rule}): {fouls:code: · }", "रेप #{n}: फाउल (नियम {rule}): {fouls:code: · }"); // NEW-HI
@@ -176,7 +192,7 @@ def("BALL_NO_LANDING", "reject", "Landing not seen: the ball was followed in the
 def("BALL_DISTANCE_NOT_REALISTIC", "reject", "Distance not realistic: the distance read was {m:2} m. Check the marker distance and that both taps are on the ground along the lane.", "दूरी यथार्थ नहीं: पढ़ी गई दूरी {m:2} m थी। मार्कर की दूरी जाँचें और कि दोनों टैप लेन में ज़मीन पर हैं।"); // NEW-HI
 def("RUN_LAPS_SEEN", "reject", "{seen} of {laps} laps seen: the athlete was seen crossing the line {seen} time(s) after the start, {laps} are needed for 800 m. Keep the line in view and record until the athlete finishes (the recording stops itself at 17 minutes).", "{laps} में से {seen} चक्कर दिखे: एथलीट शुरुआत के बाद रेखा {seen} बार पार करता दिखा, 800 मीटर के लिए {laps} चाहिए। रेखा फ्रेम में रखें और एथलीट के पूरा करने तक रिकॉर्ड करें (17 मिनट पर रिकॉर्डिंग अपने आप रुकती है)।");
 def("VJ_PHONE_MOVED", "reject", "The phone moved: the whole picture moved because the phone was tilted or touched during the recording, which looks like a jump. Keep the phone fixed on a stand and do not touch it after pressing Start.", "फ़ोन हिला: रिकॉर्डिंग के दौरान फ़ोन झुका या छुआ गया, इसलिए पूरी तस्वीर हिली जो कूद जैसी दिखती है। फ़ोन को स्टैंड पर स्थिर रखें और Start के बाद उसे न छुएँ।"); // NEW-HI
-def("VJ_MOVED_TOWARD_CAMERA", "reject", "Moved toward or away from the camera: your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.", "कैमरे की ओर या दूर गए: हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।");
+def("VJ_MOVED_TOWARD_CAMERA", "reject", "Moved toward or away from the camera: your size in the picture changed between before and after the movement, so you walked toward or away from the camera rather than jumping on the spot. Stand still in place, then jump straight up.", "कैमरे की ओर या दूर गए: हरकत से पहले और बाद में तस्वीर में आपका आकार बदला, यानी आप एक जगह कूदने के बजाय कैमरे की ओर या दूर चले। एक जगह स्थिर खड़े हों, फिर सीधा ऊपर कूदें।", { foul: true });
 def("VJ_NO_TAKEOFF", "reject", "No jump take-off seen: a jump starts by bending the knees (the hips go down) just before leaving the ground. That was not seen, so this was not counted as a jump. Bend your knees, then jump straight up.", "कूदने की शुरुआत नहीं दिखी: कूद ज़मीन छोड़ने से ठीक पहले घुटने मोड़ने (कूल्हे नीचे जाने) से शुरू होती है। यह नहीं दिखा, इसलिए इसे कूद नहीं माना गया। घुटने मोड़ें, फिर सीधा ऊपर कूदें।");
 def("VJ_RUNUP", "reject", "SAI Rule Foul: Standing Vertical Jump must be performed straight up from a stationary two-foot stance (no horizontal run-up or broad jump).", "SAI नियम उल्लंघन: एक स्थान पर स्थिर खड़े होकर सीधा ऊपर कूदें (आगे की ओर कूदना अमान्य है)।", { foul: true });
 def("VJ_NO_STANDING_REACH", "reject", "Standing reach not recorded: before jumping, stand side-on to the wall, raise the dominant arm fully and hold it still for 1 second with both heels down. That is the standing reach. Then lower the arm and jump.", "स्टैंडिंग रीच दर्ज नहीं हुई: कूदने से पहले दीवार के बगल में खड़े होकर प्रमुख हाथ पूरा ऊपर उठाएँ और दोनों एड़ियाँ ज़मीन पर रखकर 1 सेकंड स्थिर रहें। यही स्टैंडिंग रीच है। फिर हाथ नीचे करके कूदें।", { foul: true });
@@ -200,7 +216,7 @@ export const CATALOGUE = Object.freeze(C);
 const LABELS = Object.freeze({
   REP_VALID: "Rep #{n}", REP_VALID_KNEE_OVER: "Rep #{n}", REP_FOUL: "Rep #{n}", REP_IN_PROGRESS: "Rep #{n}", AUDIT_JUMP: "Jump #{n}",
   AUDIT_TIMING_SPRINT: "Timing", AUDIT_TIMING_SHUTTLE: "Timing", AUDIT_TIMING_RUN: "Timing", FINISH_FROM_POSE: "Finish", FINISH_FROM_MOTION_CENTRE: "Finish",
-  AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual",
+  AUDIT_LANDING: "Landing", AUDIT_HEIGHT: "Standing Height", AUDIT_SITREACH: "Peak Held Reach", AUDIT_BJUMP: "Standing Broad Jump", AUDIT_MANUAL: "Manual", AUDIT_RETAKE: "Retake", AUDIT_REPLACES: "Replaces", AUDIT_SUPERSEDED: "Superseded",
   SHORT_CLIP: "Short clip", FRAME_RATE_LOW: "Phone limits", POSE_ON_CPU: "Phone limits", VIDEO_BELOW_REQUIRED: "Video quality",
 });
 

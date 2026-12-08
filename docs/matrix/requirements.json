@@ -430,15 +430,19 @@
   "text": "Shuttle run: allow one attempt only.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:546",
-   "ios/iphone-pwa/src/protocol/profiles.js:25"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
-   "45 s sit-ups, 800 m, same attempts"
+   "KHOJ Test 8 and ruling C22: \"One attempt will be given\" (4x10 m Shuttle)",
+   "only the first shuttle run counts, and no second recording is allowed",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Shuttle is set to one attempt in the page and in the protocol profile (profile tested), but the capture screen still offers an 'extra attempt' with no cap (SCR.cell in index.html, per C23), and the page does not read the profile's attempt counts.",
+  "evidence": "One shuttle attempt: the profile says 1, the cell screen and the camera allow one recording, and a second is possible only after the assessor sets the first aside as a retake with a reason (C23). Tested. A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js).",
   "see": [
    "R-C23"
   ]
@@ -452,12 +456,26 @@
   "code": [
    "ios/iphone-pwa/index.html:3891",
    "ios/iphone-pwa/index.html:5239",
-   "ios/iphone-pwa/index.html:5222"
+   "ios/iphone-pwa/index.html:5222",
+   "ios/iphone-pwa/src/protocol/retake.js",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3713",
+   "ios/iphone-pwa/index.html:5322",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording",
+   "each attempt that counts has a retake button, and the reasons offered are the protocol's list",
+   "a set-aside attempt (\"retake: not a fair opportunity\") goes as not valid with ATTEMPT_RETAKEN and the audit line naming the reason and the replacement",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do",
+   "owner decision 8 Dec: \"Technical rejections ... do NOT use an attempt\"",
+   "classifies EVERY rejecting code of the catalogue (a new rejecting code without a class fails this test)",
+   "owner decision 8 Dec: every retake and every replaced reading shows on the report, with its reason"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Built: the capture screen offers further attempts after the permitted count and every recording is stored as its own clip with a unique key (finishRecording in index.html). Built, no test yet.",
+  "evidence": "The assessor sets an attempt aside with 'Retake: not a fair opportunity' and one of six reasons (src/protocol/retake.js). The attempt, its numbers and its video stay (a separate video for each attempt); it stops counting and the next attempt replaces it. Both carry an audit line naming the other and the reason; every retake shows on the cell screen, the result sheet, the report card and PDF (box 'Retakes and replaced readings'), the sync and the CSV. No cap on retakes (owner decision 8 Dec, C23). Technical rejections (phone moved, athlete not in frame, lines not set, recording too short, no usable frames) use no attempt; athlete fouls do; the class is by reason code (src/protocol/rejections.js, tested complete).",
   "see": [
    "R-C42",
    "R-C22"
@@ -1789,15 +1807,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 3: \"The athlete is allowed three attempts\" (Sit and Reach)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for Sit and Reach come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-3.17",
@@ -1807,16 +1830,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-3.18",
@@ -2003,15 +2029,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 4: \"The athlete is permitted three attempts\" (Vertical Jump)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Vertical Jump come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-4.10",
@@ -2021,16 +2052,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-4.11",
@@ -2118,15 +2152,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 5: \"Three attempts are allowed\" (Standing Broad Jump)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Broad Jump come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-5.6",
@@ -2136,12 +2175,16 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:5256",
-   "ios/iphone-pwa/index.html:5262"
+   "ios/iphone-pwa/index.html:5262",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "attemptsHistory keeps every attempt and its video; built, no test yet."
+  "evidence": "attemptsHistory keeps every attempt and its video, including those set aside by a retake (nothing is deleted; tested)."
  },
  {
   "id": "K-5.7",
@@ -2167,16 +2210,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-6.1",
@@ -2269,15 +2315,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 6: \"Each athlete will be given three attempts\" (Medicine Ball)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Medicine Ball come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-6.8",
@@ -2286,12 +2337,16 @@
   "text": "A third attempt is granted in cases of valid reasons such as faults or interruptions.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3891"
+   "ios/iphone-pwa/index.html:3891",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3713"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor can add an 'extra attempt' after the permitted ones; the app does not decide whether the reason is valid; no test.",
+  "evidence": "The ball allows three attempts (owner decision 8 Dec: stays 3); a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons), and a technical rejection uses no attempt. Whether 'a third attempt will be granted' means three in all or two plus one stays an open question for the organisers (docs/ORGANISER_QUESTIONS.md (f)).",
   "see": [
    "K-6.7"
   ]
@@ -2304,16 +2359,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-6.10",
@@ -2435,15 +2493,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 7: \"Two trials are allowed\" (30 m Run)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 2 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "2 attempts for the 30 m Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-7.7",
@@ -2493,15 +2556,18 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "timed runs: the lowest time (30 m: best of two)",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a third, faster run does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The lowest valid time of the attempts is the score (tested); the page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-7.10",
@@ -2647,15 +2713,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 8 and ruling C22: \"One attempt will be given\" (4x10 m Shuttle)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 attempt for the Shuttle Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-9.1",
@@ -2876,15 +2947,23 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 9: \"Only one trial shall be allowed unless the tester believes the athlete has not had a fair opportunity\" (Sit-ups)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded",
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 trial for the Sit-ups come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested). A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js)."
  },
  {
   "id": "K-9.13",
@@ -3075,15 +3154,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3793"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 10: \"Only one attempt is allowed for each athlete\" (800 m)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 attempt for the 800 m Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-10.7",
@@ -3647,10 +3731,12 @@
    "ios/iphone-pwa/index.html:2368",
    "ios/iphone-pwa/index.html:5398"
   ],
-  "tests": [],
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code.",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
   "see": [
    "CN-2.ACC-HEIGHT"
   ]
@@ -3993,12 +4079,16 @@
   "text": "One video per test per athlete, retakes allowed",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5270"
+   "ios/iphone-pwa/index.html:5270",
+   "ios/iphone-pwa/src/measure/attempts.js"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: section 6.3 per the map and the project owner's note (C23). Every attempt is stored as a clip on the phone and a retake replaces the scored attempt; no test."
+  "evidence": "SECOND-HAND (document not available): second-hand: section 6.3 per the map and the project owner's note (C23). Every attempt is stored as a clip on the phone and a retake replaces the scored attempt; no test. Retakes: the assessor sets an attempt aside with a reason, a new video is recorded for the next attempt, and the earlier video is kept (C23)."
  },
  {
   "id": "CN-6.3.1-DUR-BALL",
@@ -6439,13 +6529,18 @@
   "text": "Height can be re-measured.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3079",
-   "ios/iphone-pwa/index.html:5247"
+   "ios/iphone-pwa/index.html:5247",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:3731"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays",
+   "Height: an earlier reading goes as not valid (ATTEMPT_SUPERSEDED) with an audit line holding its value and time, so the server sees only the latest"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "A new recording is appended to the attempt history and the latest valid height counts; a re-test hint is shown when the band is amber; built, no test yet."
+  "evidence": "Height has no limit on readings (owner decision 8 Dec): any number may be recorded, the latest valid reading stands, every earlier reading stays in the history and the audit with its time, marked Replaced; the same for Weight. Tested in unit and e2e."
  },
  {
   "id": "U-AI.9",
@@ -6543,16 +6638,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5200"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "U-AI.15",
@@ -9160,12 +9258,16 @@
   "text": "Retakes are allowed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5239"
+   "ios/iphone-pwa/index.html:5239",
+   "ios/iphone-pwa/src/measure/attempts.js"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): A new attempt is appended to attemptsHistory; the attempt limit per test is not enforced on the recorder; built, no test yet."
+  "evidence": "SECOND-HAND (document not available): A new attempt is appended to attemptsHistory; the attempt limit per test is not enforced on the recorder; built, no test yet. Retakes: the assessor sets an attempt aside with a reason, a new video is recorded for the next attempt, and the earlier video is kept (C23)."
  },
  {
   "id": "U-VID.3",
