@@ -195,3 +195,21 @@ Unavoidable without a pose model, and the regex pins the whole argument list, so
 Nothing blocking. R2-1 and R2-2 should be done or answered in one line in `01-developer.md`; the NITs are optional.
 
 APPROVED
+
+## Addendum 8 Dec: commits 16216c3 and 0e5f468
+
+Scope: `git show 16216c3 0e5f468`; the changed functions, their tests, the TUNABLES Height rows. Verify was run by the orchestrator (green, 1477 tests on head); not re-run here. No footage opened.
+
+Checks
+1. 2.0 cm is the only behaviour change for new results. In `bands.js` only `HEIGHT_GREEN_SPREAD_CM` 3.5 -> 2.0 moved; `HEIGHT_VALID_SPREAD_CM` (5.0), `HEIGHT_GREEN_ROLL_DEG` and the others are untouched (diff of src/measure and src/core shows no other number changed). The scorer (`index.html:2449`, `:2462`) reads `HEIGHT_GREEN_SPREAD_CM` for both band and reason, so band and reason cannot disagree. Rejection stays `spread <= HEIGHT_VALID_SPREAD_CM`.
+2. Legacy 3.5 (`HEIGHT_GREEN_SPREAD_CM_LEGACY`) is referenced only by `src/core/migrate.js:17,119` (and its test). grep over src, index.html and tools finds no other use; it cannot reach a new result. It only decides whether a *text* record from an old build gets a `HEIGHT_SPREAD` reason; it does not set a band.
+3. No silent re-rating. `migrate.js` does not change `confidence`; an old GREEN with spread 2.8 stays GREEN and an old AMBER at 2.1 cm gets no spread reason it never had (asserted at `core_migrate.test.js:273-280`, `codes(r)` is the posture reason only). Mutant (scratch copy, migrate compared with 2.0 instead of the legacy constant): killed by that test (1 failed, 40 passed). The only re-banding of old records is `storedHeightView` (16216c3), which concerns an estimated head top, not the spread, and is the previously approved rule.
+4. Tests: `result_reasons_page.test.js:72-75` asserts 2.0, 5.0, and spread 2.4 -> `HEIGHT_SPREAD`; the edge test asserts exactly 2.0 green, 2.0+0.005 amber, 2.001 amber with text "2.01 cm, over the 2.0 cm", exactly 5.0 valid amber and just over 5.0 rejected (existing assertions, now driven by the constants). `core_round_past` uses the constants. `core_migrate` asserts legacy = 3.5 and that old 4.1 / 7.5 records carry the legacy / 5.0 limit.
+5. 16216c3: pilot CSV and sync batch export an old GREEN height with a non-mask head top as AMBER (`storedHeightView`, stored copy untouched); the new `pilot_csv` tests cover estimated, unknown, missing and mask vertex, history, and a non-height test untouched. Comment fix and the script main guard are harmless; no threshold in it.
+
+Findings
+- MINOR: `docs/TUNABLES.md:110` carries "tune from validation" (and the Validation requirement paragraph at :135), but no test checks that wording for the Height row (only Test 9 rows have such a test, `tests/measure/situpRules.test.js:53`). Fix, optional: add a one-line test that the `HEIGHT_GREEN_SPREAD_CM` row matches `/tune from validation/`. Not blocking; the doc is correct.
+- NIT: `migrate.js:119` has a trailing comment after the line that makes it longer than its neighbours; wrap it. No action required.
+- No BLOCKER or MAJOR.
+
+APPROVED
