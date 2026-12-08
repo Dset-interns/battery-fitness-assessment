@@ -12,9 +12,22 @@
 
 ## Token hygiene
 - Run test suites directly with Bash, not through a subagent. Read only the summary and the failures.
-- Do not re-read `ios/iphone-pwa/index.html` whole. Use grep and read line ranges around the code you need.
-- Keep subagent prompts small: give the exact files, functions and acceptance tests, not the whole history.
-- In the daily report, add the tokens used per delegated job.
+- Never read `ios/iphone-pwa/index.html`, `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `src/core/reasons.js` whole. Use grep and
+  line ranges. Update matrix and audit rows with a small script that edits only the target rows.
+- **One agent at a time.** Never run two agents in parallel. Finish (or stop cleanly) before starting the next, so a usage cut-off never loses
+  half-done work.
+- **Main session first.** Developer work for small and medium tasks (UX minimum, merge chores, fix rounds under ~200 changed lines) is done in the
+  main session, which already has context. Subagents are for independent reviews (senior, CTO) and large developer jobs only.
+- **Reviews.** The orchestrator runs `npm run verify` once on the branch and passes the summary to the reviewer. Reviewers do not re-run verify or
+  simulations and do not run Playwright. Reviewers read the diff plus the tests for the changed functions only, and try at most 2 mutants. The full
+  Playwright set runs once per merge batch, on an idle machine, by the orchestrator.
+- **CTO.** One combined gate per merge batch (opus). It reads only the 01/02 review files, `git diff --stat`, and the changed functions it chooses to
+  open. Output: at most one page plus the field test brief.
+- **Chores** (KI renumbering, `sw.js` cache version, reason-code classification, citation fixes): main session or Haiku, done by script.
+- **Reports to the owner:** at most 10 lines per step (what changed, verify result, decisions needed). Full detail goes in the daily report file only.
+  Do not report timer or notification events.
+- Keep subagent briefs small: name the files, functions and acceptance tests; point to files instead of pasting text; no history.
+- In the daily report, log the tokens used per delegated job and flag any job over 150k.
 
 ## Hard rules (never break)
 - Never open, decode, preview, describe or upload any video or photo of a person, and never send one to any cloud or AI
