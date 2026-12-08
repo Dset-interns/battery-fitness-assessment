@@ -14,7 +14,7 @@
 //
 // Pure: no DOM, no clock. Never changes its argument.
 import { reason, foulCode, rejectKindOf, CATALOGUE } from "./reasons.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "../measure/bands.js";
+import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "../measure/bands.js";
 import { KNEE_AMBER_DEG, FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG } from "../measure/situpCounter.js";
 
 /** The version of the stored result shape. 1: display text in `method` and `audit`. 2: codes and numbers. */
@@ -113,7 +113,7 @@ function parseMethod(base, amber, audit) {
     if (code === "METHOD_HEIGHT_DISTANCE") reasons.push(reason("HEIGHT_NO_REFERENCE"));
     const d = audit.detail(/^Standing Height$/);
     const sp = d.match(/ spread ([\d.]+) cm/);
-    if (sp && num(sp[1]) !== null && /** @type {number} */ (num(sp[1])) > HEIGHT_GREEN_SPREAD_CM) reasons.push(reason("HEIGHT_SPREAD", { spread: num(sp[1]), maxCm: HEIGHT_GREEN_SPREAD_CM }));
+    if (sp && num(sp[1]) !== null && /** @type {number} */ (num(sp[1])) > HEIGHT_GREEN_SPREAD_CM_LEGACY) reasons.push(reason("HEIGHT_SPREAD", { spread: num(sp[1]), maxCm: HEIGHT_GREEN_SPREAD_CM_LEGACY }));      // the limit the old build used, not today's
     if (/posture not verified/.test(d)) reasons.push(reason("HEIGHT_POSTURE_UNVERIFIED"));
     return { method: reason(code, { h: num(m[1]), distM: num(m[3]), frames: num(m[4]) }), reasons };
   }

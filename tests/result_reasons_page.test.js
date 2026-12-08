@@ -63,11 +63,14 @@ function explained(r, where) {
 describe("height", () => {
   /** @param {{cm?: (i: number) => number, calibMethod?: string, roll?: number, verified?: boolean, n?: number}} o */
   const frames = ({ cm = () => 170, calibMethod = "tape", roll = 2, verified = true, n = 30 } = {}) => Array.from({ length: n }, (_, i) => ({
-    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", scaleSource: "marker", offWallCm: 4, postureVerified: verified,
+    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: verified,
   }));
   it("green with a reference, steady", () => { expect(explained(run("height", frames()), "height green")).toEqual([]); });
   it("amber on an assumed camera distance", () => { expect(explained(run("height", frames({ calibMethod: "distance" })), "height distance")).toEqual(["HEIGHT_NO_REFERENCE"]); });
-  it("amber when the readings vary by more than 3.5 cm", () => {
+  it("amber when the readings vary by more than 2.0 cm (owner decision of 8 Dec 2026; was 3.5)", () => {
+    expect(HEIGHT_GREEN_SPREAD_CM).toBe(2.0);
+    expect(HEIGHT_VALID_SPREAD_CM).toBe(5.0);
+    expect(explained(run("height", frames({ cm: i => 170 + (i % 2 ? 1.2 : -1.2) })), "height spread 2.4")).toEqual(["HEIGHT_SPREAD"]);
     expect(explained(run("height", frames({ cm: i => 170 + (i % 2 ? 2.2 : -2.2) })), "height spread")).toEqual(["HEIGHT_SPREAD"]);
   });
   it("amber on a tilted head", () => { expect(explained(run("height", frames({ roll: 15 })), "height roll")).toEqual(["HEIGHT_HEAD_ROLL"]); });
@@ -353,7 +356,7 @@ describe("the page cannot grow a result path without a code", () => {
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
     // Height sets its band in a variable first: the four conditions of that line, and a reason for each, are in the same place.
     expect(body.match(/const band = \(isRung12/g)).toHaveLength(1);
-    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY"]) expect(body).toContain(`"${code}"`);
+    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(body).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
     expect(body).not.toMatch(/\bmethod:\s*[`"]/);
@@ -439,19 +442,19 @@ describe("on the limit is green with no reason; just past it is amber with exact
     expect(explained(go(33, HANDHELD_PCT), "ball cam on")).toEqual([]);
     expect(explained(go(33, HANDHELD_PCT + 0.001), "ball cam past")).toEqual(["HAND_HELD"]);
   });
-  it("height: a spread of exactly 3.5 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
+  it("height: a spread of exactly 2.0 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
     const h = (/** @type {number} */ half, /** @type {number} */ roll) => ok(Array.from({ length: 30 }, (_, i) => ({
-      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "mask", scaleSource: "marker", offWallCm: 4, postureVerified: true })));
+      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })));
     const go = (/** @type {any[]} */ f) => E.computeAttemptResult(TEST("height"), ATH, f, 30, null, {});
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2, HEIGHT_GREEN_ROLL_DEG)), "height on")).toEqual([]);
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);
     expect(explained(go(h(1, HEIGHT_GREEN_ROLL_DEG + 0.01)), "height roll past")).toEqual(["HEIGHT_HEAD_ROLL"]);
     // the stored numbers read as past the limit once written with the decimals the text shows
-    // 3.501 cm: the BAND (not only the reason) must see the unrounded spread: a band decided on the spread rounded to 3.50 would be green
+    // 2.001 cm: the BAND (not only the reason) must see the unrounded spread: a band decided on the spread rounded to 2.00 would be green
     const past = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2));
-    expect([past.confidence, explained(past, "height 3.501")]).toEqual(["AMBER", ["HEIGHT_SPREAD"]]);
+    expect([past.confidence, explained(past, "height 2.001")]).toEqual(["AMBER", ["HEIGHT_SPREAD"]]);
     const spread = past.reasons[0];
-    expect(renderReason(spread, "en")).toBe("The height readings varied by 3.51 cm, over the 3.5 cm allowed for a green result");
+    expect(renderReason(spread, "en")).toBe("The height readings varied by 2.01 cm, over the 2.0 cm allowed for a green result");
     // the edge of "valid": exactly 5 cm is a result (amber), a hair over is not
     const edge = go(h(HEIGHT_VALID_SPREAD_CM / 2, 2));
     expect([edge.valid, explained(edge, "height 5")]).toEqual([true, ["HEIGHT_SPREAD"]]);

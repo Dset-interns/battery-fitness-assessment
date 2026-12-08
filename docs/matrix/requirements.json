@@ -1326,13 +1326,27 @@
   "text": "The app measures the perpendicular distance from the feet to the vertex (top of the head).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:1587",
-   "ios/iphone-pwa/index.html:2335"
+   "ios/iphone-pwa/src/measure/heightVertex.js",
+   "ios/iphone-pwa/index.html:1611",
+   "ios/iphone-pwa/index.html:2364",
+   "ios/iphone-pwa/index.html:3113",
+   "ios/iphone-pwa/src/export/pilotCsv.js"
   ],
-  "tests": [],
+  "tests": [
+   "a head top estimated from body proportions is never green",
+   "the mask is searched over a window of the named size above the eyes",
+   "a mask that sits more than VERTEX_DISAGREE_MAX_CM from the estimate is amber",
+   "the references that can be green are tape, wall, sticky150 and a4marker, nothing else",
+   "a stored GREEN height made from an estimated or unknown head top is shown as AMBER",
+   "maskTopInBand finds the top of the head on the person mask",
+   "the audit and the band follow the attempt's verdict over the steadiest window",
+   "an old GREEN height made from an estimated or unknown head top is not exported as GREEN",
+   "the sync batch does not send an old estimated-vertex height as GREEN",
+   "amber when the readings vary by more than 2.0 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "evalHeight estimates sole to vertex from pose landmarks and the segmentation mask, scaled by a wall mark, tape, known height or the 2.5 m floor zone; the vertex is estimated, not touched by a ruler; no test, nothing validated on real athletes."
+  "evidence": "evalHeight (page) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/measure/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs a tape, wall mark or A4 marker reference (a scale typed from the athlete's own height is shown but never green: HEIGHT_SCALE_FROM_ATHLETE) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/measure/heightVertex.test.js, tests/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
  },
  {
   "id": "K-1.2",
@@ -1426,13 +1440,16 @@
   "text": "The ruler is lowered until it touches the vertex of the head firmly but without extreme pressure.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:1650",
-   "ios/iphone-pwa/index.html:1667"
+   "ios/iphone-pwa/src/measure/heightVertex.js",
+   "ios/iphone-pwa/index.html:1665",
+   "ios/iphone-pwa/index.html:1690"
   ],
-  "tests": [],
+  "tests": [
+   "a head top estimated from body proportions is never green"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Assessor action with a stadiometer; the app finds the vertex from the head landmarks and mask instead (head cut-off is rejected); built, no test yet.",
+  "evidence": "Assessor action with a stadiometer; the app finds the vertex from the person mask (measured) or the head landmarks (estimated, never green) instead, and head cut-off is rejected; scoring rules tested on synthetic frames (tests/height_vertex_page.test.js); not validated on real athletes.",
   "see": [
    "K-1.1"
   ]

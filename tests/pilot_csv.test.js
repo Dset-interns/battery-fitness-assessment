@@ -146,3 +146,24 @@ describe("agreement between the app and the reference", () => {
     expect([h.bias, h.sd, h.loaLow]).toEqual([-1, null, null]);
   });
 });
+
+describe("round 3, R2-1: an old GREEN height made from an estimated or unknown head top is not exported as GREEN", () => {
+  const green = (/** @type {string|null} */ vertex) => ({ valid: true, value: 170.2, unit: "cm", confidence: "GREEN", method: { code: "METHOD_HEIGHT_TAPE", params: { h: 170.2, distM: 2.5, frames: 30 } }, reasons: [],
+    audit: vertex === null ? [] : [{ code: "AUDIT_HEIGHT", params: { h: 170.2, distM: 2.5, bodyPx: 630, cmPerPx: 0.27, vertex, spread: 1.2, build: "b" }, valid: true }] });
+  const rowsFor = (/** @type {any} */ r) => resultRows({ ...input, results: { [keyOf(ATHS[0].id, "height")]: r } });
+  it("estimated, unknown or missing vertex source: AMBER with HEIGHT_VERTEX_ESTIMATED in the file, the value kept", () => {
+    for (const v of ["joint_ratio_regression", "mask", null]) {
+      const [row] = rowsFor(green(v));
+      expect([row.confidence, row.reason_codes, row.app_value]).toEqual(["AMBER", "HEIGHT_VERTEX_ESTIMATED", 170.2]);
+    }
+  });
+  it("a mask-measured green stays GREEN, and every attempt of a history is judged on its own audit", () => {
+    expect(rowsFor(green("segmentation_mask"))[0].confidence).toBe("GREEN");
+    const hist = rowsFor({ ...green("segmentation_mask"), attemptsHistory: [green("joint_ratio_regression"), green("segmentation_mask")] });
+    expect(hist.map(r => r.confidence)).toEqual(["AMBER", "GREEN"]);
+  });
+  it("another test's GREEN is not touched (no audit line is normal for a sprint)", () => {
+    const [row] = resultRows(input).slice(-1);
+    expect([row.test_key, row.confidence]).toEqual(["sprint_30m", "GREEN"]);
+  });
+});

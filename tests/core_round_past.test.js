@@ -1,9 +1,10 @@
-// The number a reason shows is rounded away from the limit it is compared with (m5 of the review of structured-results): "3.504 cm over the 3.5 cm"
-// must never be written "3.50 cm over 3.50 cm". Only the stored copy is rounded; the band is decided on the unrounded number.
+// The number a reason shows is rounded away from the limit it is compared with (m5 of the review of structured-results): "2.004 cm over the 2.0 cm"
+// must never be written "2.00 cm over 2.00 cm". Only the stored copy is rounded; the band is decided on the unrounded number.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { ceilTo, floorTo } from "@src/core/numeric.js";
 import { renderReason } from "@src/core/reasons.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/measure/bands.js";
 
 describe("ceilTo and floorTo", () => {
   it("round up and down to the decimals asked for", () => {
@@ -32,14 +33,14 @@ describe("a reason never contradicts itself at its limit", () => {
   const nums = text => (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
   it("over a maximum: the shown number is above the limit shown, for any value over it (property)", () => {
     fc.assert(fc.property(fc.double({ min: 1e-6, max: 0.4, noNaN: true }), d => {
-      const spread = ceilTo(3.5 + d, 2), frameMs = ceilTo(40 + d, 2), roll = ceilTo(10 + d, 2), unsteady = ceilTo(5 + d, 2);
-      const [a, b] = nums(renderReason({ code: "HEIGHT_SPREAD", params: { spread, maxCm: 3.5 } }, "en"));
+      const spread = ceilTo(HEIGHT_GREEN_SPREAD_CM + d, 2), frameMs = ceilTo(40 + d, 2), roll = ceilTo(10 + d, 2), unsteady = ceilTo(HEIGHT_VALID_SPREAD_CM + d, 2);
+      const [a, b] = nums(renderReason({ code: "HEIGHT_SPREAD", params: { spread, maxCm: HEIGHT_GREEN_SPREAD_CM } }, "en"));
       expect(a).toBeGreaterThan(b);
       const f = nums(renderReason({ code: "FRAME_TIME_HIGH", params: { frameMs, maxMs: 40 } }, "en"));
       expect(f[0]).toBeGreaterThan(f[1]);
       const r = nums(renderReason({ code: "HEIGHT_HEAD_ROLL", params: { roll, maxDeg: 10 } }, "en"));
       expect(r[0]).toBeGreaterThan(r[1]);
-      const u = nums(renderReason({ code: "HEIGHT_UNSTEADY", params: { spread: unsteady, maxCm: 5 } }, "en"));
+      const u = nums(renderReason({ code: "HEIGHT_UNSTEADY", params: { spread: unsteady, maxCm: HEIGHT_VALID_SPREAD_CM } }, "en"));
       expect(u[0]).toBeGreaterThan(u[1]);
     }), { numRuns: 300 });
   });
@@ -52,8 +53,8 @@ describe("a reason never contradicts itself at its limit", () => {
       expect(c[0]).toBeLessThan(c[1]);
     }), { numRuns: 300 });
   });
-  it("the words at the edge: 3.504 cm is 3.51 cm over 3.5 cm; 9.996 s is 9.99 s under 10 s", () => {
-    expect(renderReason({ code: "HEIGHT_SPREAD", params: { spread: ceilTo(3.504, 2), maxCm: 3.5 } }, "en")).toBe("The height readings varied by 3.51 cm, over the 3.5 cm allowed for a green result");
+  it("the words at the edge: 2.004 cm is 2.01 cm over 2.0 cm; 9.996 s is 9.99 s under 10 s", () => {
+    expect(renderReason({ code: "HEIGHT_SPREAD", params: { spread: ceilTo(2.004, 2), maxCm: 2.0 } }, "en")).toBe("The height readings varied by 2.01 cm, over the 2.0 cm allowed for a green result");
     expect(renderReason({ code: "SHORT_CLIP", params: { seconds: floorTo(9.996, 2), minSec: 10 } }, "en")).toMatch(/9\.99 s recorded, under the 10 s minimum/);
     expect(renderReason({ code: "SHORT_CLIP", params: { seconds: floorTo(9.996, 2), minSec: 10 } }, "hi")).toMatch(/9\.99/);
   });

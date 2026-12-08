@@ -7,6 +7,7 @@
 // Pure: no DOM and no clock; the page gives it the data and saves the text it returns.
 import { legsCell } from "./legs.js";
 import { englishLabel } from "../core/reasons.js";
+import { storedHeightView } from "../measure/heightVertex.js";
 
 /** Columns of the results file, in order. */
 export const RESULT_COLUMNS = Object.freeze([
@@ -88,7 +89,8 @@ function* attempts(x) {
     const r = x.results[x.cellKey(a.id, testKey)];
     if (!r) continue;
     const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
-    for (let i = 0; i < hist.length; i++) yield { a, testKey, n: i + 1, at: hist[i] };
+    // An old height stored as GREEN without a mask-measured head top is exported as AMBER, like the screen shows it (the stored copy is not changed)
+    for (let i = 0; i < hist.length; i++) yield { a, testKey, n: i + 1, at: testKey === "height" ? storedHeightView(hist[i]) : hist[i] };
   }
 }
 
