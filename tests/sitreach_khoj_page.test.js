@@ -63,7 +63,19 @@ describe('KHOJ Test 3 step 4: "one hand over the other, or both hands side by si
   it("the fingertips 2 cm apart are aligned: green", () => { expect(codes(score(good({ tipOffset: 2 })))).toEqual([]); });
   it("the wrists 9 cm apart (a one-arm reach): rejected SITREACH_UNEVEN_REACH", () => { expectRejected(score(good({ asym: 9 })), "SITREACH_UNEVEN_REACH"); });
   it("a measured wrist offset of exactly 0 is a reading, not a missing one", () => { expect(codes(score(good({ asym: 0, tipOffset: 0 })))).toEqual([]); });
-  it("the palms facing sideways (the hand on its edge): rejected SITREACH_PALMS_NOT_DOWN", () => { expectRejected(score(good({ palm: 0.5 })), "SITREACH_PALMS_NOT_DOWN"); });
+  it("the palms facing sideways (the hand on its edge): amber SITREACH_PALMS_UNVERIFIED, not rejected (owner decision 8 Dec: palms amber-only until validation numbers exist)", () => {
+    const r = score(good({ palm: 0.5 }));
+    expect(codes(r)).toEqual(["SITREACH_PALMS_UNVERIFIED"]);
+    expect([r.valid, r.confidence]).toEqual([true, "AMBER"]);
+  });
+  it("one hand over the other: the two wrists read in only 30% of the hold, 9 cm apart, fingertips fine: amber SITREACH_HANDS_UNVERIFIED, not green", () => {
+    const f = good({ asym: null });
+    const late = f.filter(x => x.t >= 3000), keep = Math.round(late.length * 0.3);
+    late.forEach((x, i) => { if (i < keep) x.handAsymmetryCm = 9; });
+    const r = score(f);
+    expect(codes(r)).toEqual(["SITREACH_HANDS_UNVERIFIED"]);
+    expect(r.confidence).toBe("AMBER");
+  });
   it("the palm cannot be read: amber SITREACH_PALMS_UNVERIFIED", () => {
     const r = score(good({ palm: null }));
     expect([r.valid, r.confidence]).toEqual([true, "AMBER"]);

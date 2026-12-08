@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import {
-  footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, scoreSitReach,
+  footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, scoreSitReach, readings,
   TOES_UP_MIN_DEG, TOES_NOT_UP_BELOW_DEG, PALM_TILT_OK_MAX, PALM_TILT_REJECT_AT, BOUNCE_MIN_AMPLITUDE_CM, SUDDEN_MAX_SPEED_CM_S,
 } from "@src/measure/sitReach.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
@@ -122,5 +122,65 @@ describe('score: the tape runs "from 0 cm to 53 cm"', () => {
     if ("reject" in a) throw new Error("rejected");
     expect(a.confidence).toBe("AMBER");
     expect(a.reasons.length).toBeGreaterThan(0);
+  });
+});
+
+// "A check that cannot be done is amber" (rule of this job). Each check is read in a share of the frames of the hold; the verdict rests on
+// SITREACH_MIN_CHECK_SHARE (50% of the hold) and SITREACH_MIN_CHECK_FRAMES (3 readings).
+describe("a check that cannot be done is amber: the share and the count of readings that make a check verified", () => {
+  const rules = sitReachRules("KHOJ_2026");
+  const ctx = { hasReference: true, zeroMarkCm: 23, rules, setupConfirmed: true };
+  /** Frames where `key` is read (the value `val`) in the first `share` of the frames after the 3 s ramp, and null (not read) in the rest. */
+  const readIn = (/** @type {string} */ key, /** @type {unknown} */ val, /** @type {number} */ share, /** @type {unknown} */ unread = null) => {
+    const f = good();
+    const late = f.filter(x => x.t >= 3000), keep = Math.round(late.length * share);
+    late.forEach((x, i) => { /** @type {any} */ (x)[key] = i < keep ? val : unread; });
+    return f;
+  };
+  const outcome = (/** @type {any[]} */ frames) => {
+    const r = /** @type {any} */ (scoreSitReach(frames, ctx));
+    return "reject" in r ? ["REJECT", r.reject.code] : [r.confidence, r.reasons.map((/** @type {{code: string}} */ x) => x.code)];
+  };
+  const CHECKS = [
+    ["the wrists (one hand over the other)", "handAsymmetryCm", 1, "SITREACH_HANDS_UNVERIFIED", null],
+    ["the fingertips", "fingertipOffsetCm", 1, "SITREACH_HANDS_UNVERIFIED", null],
+    ["the palms", "palmTiltRatio", 0.05, "SITREACH_PALMS_UNVERIFIED", null],
+    ["the toes", "footElevationDeg", 80, "SITREACH_TOES_UNVERIFIED", null],
+    ["the far knee", "otherKneeSeen", true, "SITREACH_KNEE_UNVERIFIED", false],
+    ["the heel line", "heelLineSeen", true, "SITREACH_HEEL_LINE_UNVERIFIED", false],
+  ];
+  for (const [name, key, ok, code, unread] of CHECKS) {
+    it(`${name} read in 30% of the held frames is not verified: amber ${code}`, () => {
+      expect(outcome(readIn(String(key), ok, 0.3, unread))).toEqual(["AMBER", [code]]);
+    });
+    it(`${name} read in 70% of the held frames is verified: green when the reading is good`, () => {
+      expect(outcome(readIn(String(key), ok, 0.7, unread))).toEqual(["GREEN", []]);
+    });
+  }
+  it("a bad reading seen in only 30% of the hold does not reject (it is not verified): amber, never red", () => {
+    expect(outcome(readIn("handAsymmetryCm", 9, 0.3))).toEqual(["AMBER", ["SITREACH_HANDS_UNVERIFIED"]]);
+    expect(outcome(readIn("fingertipOffsetCm", 8, 0.3))).toEqual(["AMBER", ["SITREACH_HANDS_UNVERIFIED"]]);
+    expect(outcome(readIn("footElevationDeg", 20, 0.3))).toEqual(["AMBER", ["SITREACH_TOES_UNVERIFIED"]]);
+    expect(outcome(readIn("heelGapCm", 60, 0.3))[0]).not.toBe("REJECT");
+  });
+  it("the same bad reading seen in 70% of the hold is a verified violation: rejected", () => {
+    expect(outcome(readIn("handAsymmetryCm", 9, 0.7))).toEqual(["REJECT", "SITREACH_UNEVEN_REACH"]);
+    expect(outcome(readIn("fingertipOffsetCm", 8, 0.7))).toEqual(["REJECT", "SITREACH_FINGERTIPS_NOT_ALIGNED"]);
+    expect(outcome(readIn("footElevationDeg", 20, 0.7))).toEqual(["REJECT", "SITREACH_TOES_NOT_UP"]);
+    expect(outcome(readIn("heelGapCm", 60, 0.7))).toEqual(["REJECT", "SITREACH_HEELS_TOO_WIDE"]);
+  });
+  it("wrists not read at all in the hold: amber, not green (the old code passed this silently)", () => {
+    expect(outcome(readIn("handAsymmetryCm", 1, 0))).toEqual(["AMBER", ["SITREACH_HANDS_UNVERIFIED"]]);
+  });
+  /** @param {number} n frames of which the first `read` have a palm reading */
+  const palmFrames = (n, read = n) => good().slice(0, n).map((f, i) => ({ ...f, palmTiltRatio: i < read ? 0.05 : null }));
+  const palm = (/** @type {import("@src/measure/sitReach.js").SitReachFrame[]} */ fr) => readings(fr, f => f.palmTiltRatio).enough;
+  it("a check read in fewer than 3 frames is not verified even when every frame of the hold has it", () => {
+    expect(palm(palmFrames(2)), "2 of 2 frames").toBe(false);
+    expect(palm(palmFrames(3)), "3 of 3 frames").toBe(true);
+  });
+  it("a check read in under half of the frames is not verified even with 3 or more readings", () => {
+    expect(palm(palmFrames(10, 4)), "4 of 10").toBe(false);
+    expect(palm(palmFrames(10, 5)), "5 of 10").toBe(true);
   });
 });

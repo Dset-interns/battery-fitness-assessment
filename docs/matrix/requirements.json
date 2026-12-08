@@ -1712,13 +1712,15 @@
    "the two hands cannot be seen",
    "the fingertips of the two hands 9 cm apart",
    "the wrists 9 cm apart",
-   "the palms facing sideways",
+   "the palms facing sideways (the hand on its edge)",
    "the palm cannot be read",
-   "a measured wrist offset of exactly 0"
+   "a measured wrist offset of exactly 0",
+   "the two wrists read in only 30% of the hold",
+   "read in 30% of the held frames is not verified"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Two hands: the two index fingertips and the two wrists. Both not seen is amber (SITREACH_HANDS_UNVERIFIED), no longer a silent pass. Fingertips more than 5 cm apart on a tapped scale: rejected (SITREACH_FINGERTIPS_NOT_ALIGNED); wrists more than 5 cm apart: rejected (SITREACH_UNEVEN_REACH). Palms down is read from the height of the thumb over the little finger: a hand on its edge is rejected (SITREACH_PALMS_NOT_DOWN), an unclear or unseen palm is amber (SITREACH_PALMS_UNVERIFIED). The pose model's thumb and little-finger points are noisy; the limits are invented."
+  "evidence": "Two hands: the two index fingertips and the two wrists. Either check not read in enough of the hold (50% of the frames, at least 3) is amber (SITREACH_HANDS_UNVERIFIED), not a silent pass. Fingertips more than 5 cm apart on a tapped scale: rejected (SITREACH_FINGERTIPS_NOT_ALIGNED); wrists more than 5 cm apart: rejected (SITREACH_UNEVEN_REACH). Palms down is read from the height of the thumb over the little finger: a hand on its edge or an unclear or unseen palm is amber (SITREACH_PALMS_UNVERIFIED), never rejected until validation numbers exist; palm up cannot be told from palm down in a side view (KI-013). The pose model's thumb and little-finger points are noisy; the limits are invented."
  },
  {
   "id": "K-3.12",
@@ -1866,7 +1868,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Reach is measured from the heel, so the result is 23 cm at the heel line; tested on synthetic frames.",
+  "evidence": "Reach is measured from the toes plus the toe-to-heel offset, so the result is 23 cm when the fingertips reach the heel line (the same number as measuring from the heel); tested on synthetic frames.",
   "see": [
    "K-3.4"
   ]

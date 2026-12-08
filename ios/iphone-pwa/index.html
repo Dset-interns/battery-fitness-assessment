@@ -2447,7 +2447,7 @@ body.cam .rotate{display:none!important}
 
       // ---------------- TEST 3: SIT AND REACH ----------------
       // The scoring and every KHOJ Test 3 rule check are in src/measure/sitReach.js (pure); the page only hands over the frames. The assessor's
-      // confirmation of the V position and heel gap (opts.sitReachSetupConfirmed) is not offered by the page yet: owner decision, 01-developer.md.
+      // confirmation of the V position and heel gap (opts.sitReachSetupConfirmed) is the tick box #chkSrSetup on the capture screen, read per attempt.
       if (test.key === "sit_and_reach") {
         const scored = scoreSitReach(ok, {
           hasReference: !!calib && calib.method !== "distance",
@@ -4002,6 +4002,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </details>
         ` : ""}
 
+        ${test.key === "sit_and_reach" ? `
+          <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:12px;font-weight:700;">
+            <input type="checkbox" id="chkSrSetup" style="margin-top:2px;" />
+            <span>${t("I checked: the athlete sits in the V position, heels about 30 cm apart, shoes off, feet against the box. The camera cannot see this.", "मैंने जाँच लिया: खिलाड़ी V स्थिति में बैठा है, एड़ियाँ लगभग 30 cm दूर, जूते उतरे हुए, पैर बॉक्स से लगे हैं। कैमरा यह नहीं देख सकता।")}</span>
+          </label>` : ""}
         <div class="cam-wrap">
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
@@ -5132,9 +5137,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
         const attemptNo = prevHistory.length + 1;
+        const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
+        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup });
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);

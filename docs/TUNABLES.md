@@ -90,10 +90,10 @@ The numbers that come from the handbook are in `src/protocol/sitReach.js` (profi
 | `TOES_UP_MIN_DEG`, `TOES_NOT_UP_BELOW_DEG` | 55, 35 degrees above the floor | toes pointing upwards | 90 is a foot standing upright, a relaxed foot falls back to about 60 to 70. At or above 55 is read as up; below 35 (nearly flat) is rejected; between them is amber, not a foul. | tune from validation |
 | `HEEL_GAP_TOLERANCE_RATIO` | 0.5 (reject above 45 cm) | heels about 30 cm apart | "approximately 30 cm" has no tolerance in the handbook. A side view can only under-read the gap (the gap is across the picture), so only a gap beyond 45 cm in the picture is a clear violation; anything smaller proves nothing and stays amber. | tune from validation |
 | `SITREACH_FINGERTIP_MAX_CM` | 5 cm | fingertips aligned | same as the old wrist rule | tune from validation |
-| `PALM_TILT_OK_MAX`, `PALM_TILT_REJECT_AT` | 0.15, 0.30 of the hand length | palms facing downwards | thumb-to-little-finger height over hand length: about 0 for a flat hand seen from the side, about 0.4 for a hand on its edge. The pose model's thumb and little-finger points are noisy, so the reject limit is kept well under the edge-on value and over the flat value. | tune from validation |
+| `PALM_TILT_OK_MAX`, `PALM_TILT_REJECT_AT` | 0.15, off (infinity) | palms facing downwards | thumb-to-little-finger height over hand length: about 0 for a flat hand seen from the side (palm down and palm up alike), about 0.4 for a hand on its edge. The pose model's thumb and little-finger points are noisy, so a tilt above 0.15 is amber (SITREACH_PALMS_UNVERIFIED) and never rejected until validation numbers exist (owner decision 8 Dec). | tune from validation |
 | `BOUNCE_MIN_AMPLITUDE_CM`, `BOUNCE_MAX_CYCLE_MS`, `BOUNCE_MIN_CYCLES` | 3 cm, 1000 ms, 2 swings | no bouncing | landmark noise is about 1 cm; a bounce takes well under a second; one hesitation is allowed | tune from validation |
 | `SUDDEN_MAX_SPEED_CM_S`, `SUDDEN_WINDOW_MS` | 75 cm/s over 250 ms | no sudden forward movement | a slow reach of 27 cm in 3 s is 9 cm/s; 75 is more than eight times that | tune from validation |
-| `MOTION_MIN_FPS` | 8 fps | bounce and jerk can be seen | the Sit and Reach row of `MIN_FPS_FOR_GREEN` (`src/measure/confidence.js`) | tune from pilot |
+| `MOTION_MIN_FPS` | 8 fps | bounce and jerk can be seen | the Sit and Reach row of `MIN_FPS_FOR_GREEN` (`src/measure/confidence.js`; imported, not copied) | tune from validation |
 
 ## Migration of stored results
 

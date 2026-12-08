@@ -9,6 +9,7 @@ import { median, medianFilter, pct, ceilTo, floorTo } from "../core/numeric.js";
 import { reason } from "../core/reasons.js";
 import { sitReachRules } from "../protocol/sitReach.js";
 import { SITREACH_MIN_EXCURSION_CM } from "./bands.js";
+import { MIN_FPS_FOR_GREEN } from "./confidence.js";
 
 /**
  * One analysed frame, as evalSitReach in the page makes it. A reading that is `null` (or missing) could not be read in that frame: a landmark
@@ -72,8 +73,12 @@ export const HEEL_GAP_TOLERANCE_RATIO = 0.5;
 export const SITREACH_FINGERTIP_MAX_CM = 5.0;
 /** Palms: a thumb-to-little-finger height of up to this share of the hand length reads as "palms downwards". */
 export const PALM_TILT_OK_MAX = 0.15;
-/** Palms: from this share the hand is on its edge or palm up: rejected. Between the two limits the reading is not clear: amber. */
-export const PALM_TILT_REJECT_AT = 0.30;
+/**
+ * Palms: from this share a hand on its edge would be rejected. Off (never reached) until validation numbers exist: the thumb and little-finger points
+ * are noisy and a false reject costs the athlete an attempt (owner decision 8 Dec, senior review m1). Above the OK limit the reading is amber, never red.
+ * A flat hand palm down and palm up both read about 0 from the side, so palm up is not separable (docs/Known_Issues.md KI-013). Tune from validation.
+ */
+export const PALM_TILT_REJECT_AT = Infinity;
 /** Bounce: a swing back and forward of at least this many cm counts (smaller is noise of the landmarks). */
 export const BOUNCE_MIN_AMPLITUDE_CM = 3.0;
 /** Bounce: one swing (top to top) is a bounce when it takes at most this many ms. */
@@ -84,8 +89,8 @@ export const BOUNCE_MIN_CYCLES = 2;
 export const SUDDEN_MAX_SPEED_CM_S = 75;
 /** Sudden movement: the speed is measured over at least this many ms. */
 export const SUDDEN_WINDOW_MS = 250;
-/** Bounce and jerk can only be told apart at this frame rate or above. Same as MIN_FPS_FOR_GREEN for Sit and Reach (src/measure/confidence.js). */
-export const MOTION_MIN_FPS = 8;
+/** Bounce and jerk can only be told apart at this frame rate or above. Taken from MIN_FPS_FOR_GREEN for Sit and Reach (src/measure/confidence.js) so the two cannot drift. */
+export const MOTION_MIN_FPS = MIN_FPS_FOR_GREEN.sit_and_reach;
 
 // ---- Geometry of one frame (px, y down; u = unit vector of the leg from the hip to the ankle) ----
 
@@ -114,7 +119,7 @@ export function fingertipOffsetCm(a, b, u, cmPerPx) { return Math.abs((a.x - b.x
 /**
  * The height of the thumb over the little finger (up the picture, across the leg) as a share of the hand length. A hand lying palm down seen from
  * the side has the thumb and the little finger at the same height (about 0); a hand on its edge has the thumb above (about the width of the hand
- * over its length). Null when there is no hand length to compare with.
+ * over its length). A hand palm up reads about 0 as well, so palm up cannot be told from palm down in a side view. Null when there is no hand length to compare with.
  * @param {Pt} thumb @param {Pt} pinky @param {Pt} wrist @param {Pt} indexTip @param {Pt} u
  * @returns {number|null}
  */
@@ -233,7 +238,7 @@ const num = x => typeof x === "number" && Number.isFinite(x);
  * @param {SitReachFrame[]} frames the frames of the hold @param {(f: SitReachFrame) => number|null|undefined} get
  * @returns {{values: number[], share: number, enough: boolean, median: number|null}}
  */
-function readings(frames, get) {
+export function readings(frames, get) {
   const values = frames.map(get).filter(num);
   const share = frames.length ? values.length / frames.length : 0;
   return { values, share, enough: values.length >= SITREACH_MIN_CHECK_FRAMES && share >= SITREACH_MIN_CHECK_SHARE, median: values.length ? median(values) : null };
@@ -293,13 +298,13 @@ export function scoreSitReach(ok, ctx) {
 
   // Toes up (step 3).
   const feet = readings(held, f => f.footElevationDeg);
-  if (feet.enough && /** @type {number} */ (feet.median) < TOES_NOT_UP_BELOW_DEG) return reject("SITREACH_TOES_NOT_UP", { deg: ceilTo(/** @type {number} */ (feet.median), 0), minDeg: TOES_NOT_UP_BELOW_DEG });
+  if (feet.enough && /** @type {number} */ (feet.median) < TOES_NOT_UP_BELOW_DEG) return reject("SITREACH_TOES_NOT_UP", { deg: floorTo(/** @type {number} */ (feet.median), 0), minDeg: TOES_NOT_UP_BELOW_DEG });
 
   // Heels about 30 cm apart (step 1). A side view sees at most a part of the gap, so a gap beyond the limit in the picture is a clear violation;
   // a smaller one proves nothing.
   const gaps = readings(held, f => f.heelGapCm);
   const gapLimit = rules.heelGapCm * (1 + HEEL_GAP_TOLERANCE_RATIO);
-  if (gaps.enough && hasReference && /** @type {number} */ (gaps.median) > gapLimit) return reject("SITREACH_HEELS_TOO_WIDE", { gapCm: ceilTo(/** @type {number} */ (gaps.median), 0), maxCm: gapLimit });
+  if (gaps.enough && hasReference && /** @type {number} */ (gaps.median) > gapLimit) return reject("SITREACH_HEELS_TOO_WIDE", { gapCm: floorTo(/** @type {number} */ (gaps.median), 1), maxCm: gapLimit });
 
   // Bouncing and sudden movement (steps 5 and 6), from the first reaching frame to the end of the hold.
   const seg = [];
@@ -333,13 +338,14 @@ export function scoreSitReach(ok, ctx) {
   if (!heelLine.enough) reasons.push(reason("SITREACH_HEEL_LINE_UNVERIFIED", { seen: heelLine.share, minShare: SITREACH_MIN_CHECK_SHARE }));
   const otherKnee = readings(held, f => (f.otherKneeSeen ? 1 : null));
   if (!otherKnee.enough) reasons.push(reason("SITREACH_KNEE_UNVERIFIED", { seen: otherKnee.share, minShare: SITREACH_MIN_CHECK_SHARE }));
-  if (!tips.enough) reasons.push(reason("SITREACH_HANDS_UNVERIFIED", { seen: tips.share, minShare: SITREACH_MIN_CHECK_SHARE }));
+  // both wrists (the "one hand over the other, or side by side" check) and the fingertips must be read: either one missing is amber
+  if (!wrists.enough || !tips.enough) reasons.push(reason("SITREACH_HANDS_UNVERIFIED", { seen: Math.min(wrists.share, tips.share), minShare: SITREACH_MIN_CHECK_SHARE }));
   if (!(palms.enough && /** @type {number} */ (palms.median) <= PALM_TILT_OK_MAX)) reasons.push(reason("SITREACH_PALMS_UNVERIFIED", { tilt: palms.median === null ? null : ceilTo(palms.median, 2), okMax: PALM_TILT_OK_MAX }));
   if (!(feet.enough && /** @type {number} */ (feet.median) >= TOES_UP_MIN_DEG)) reasons.push(reason("SITREACH_TOES_UNVERIFIED", { deg: feet.median === null ? null : floorTo(feet.median, 0), minDeg: TOES_UP_MIN_DEG }));
   if (!ctx.setupConfirmed) reasons.push(reason("SITREACH_V_HEEL_GAP_UNVERIFIED", { gapCm: gaps.median === null ? null : floorTo(gaps.median, 0), targetCm: rules.heelGapCm }));
   if (!motionReadable) reasons.push(reason("SITREACH_MOTION_UNVERIFIED", { fps: floorTo(fps, 1), minFps: MOTION_MIN_FPS }));
 
-  const rounded = Number(value.toFixed(1));
+  const rounded = Number(value.toFixed(1)) + 0; // + 0 turns a -0 into 0
   /** @type {SitReachScored["audit"]} */
   const audit = [
     { code: "AUDIT_SITREACH", params: { score: rounded, excursion, holdSec: hold.holdMs / 1000, kneeDeg: Math.min(minKneeAtPeak, minKneeDuringReach) }, valid: true },
