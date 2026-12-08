@@ -41,9 +41,9 @@ describe("forbiddenFiles", () => {
 
 describe("missingIgnores", () => {
   it("is empty when everything is listed, and names what is missing", () => {
-    const all = "*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\n";
+    const all = "*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\nvalidation_work/\nsitup_trace_*.csv\n";
     expect(missingIgnores(all)).toEqual([]);
-    expect(missingIgnores("*.mp4\n")).toHaveLength(5);
+    expect(missingIgnores("*.mp4\n")).toHaveLength(7);
   });
 });
 
@@ -151,6 +151,17 @@ describe('STEP2 J-E: "Debug builds only": the sit-up angle trace must not be in 
     expect(releaseCopyProblems(ok)).toEqual([]);
     expect(releaseCopyProblems(ok.replace('"src/**"', '"src/**", "debug/**"'))).toHaveLength(1);
     expect(releaseCopyProblems("nothing here")).toHaveLength(1);        // the copy task is not found: fail closed, do not pass
+  });
+  it("a wildcard in the release copy that would take the debug folder along is refused (include of ** or *, **/*.js, a bare folder name)", async () => {
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    const base = (/** @type {string} */ inc) => 'val copyWebApp = tasks.register<Copy>("copyWebApp") {\n  from(src) {\n    include(' + inc + ')\n  }\n}\nval copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {\n}\n';
+    for (const inc of ['"**"', '"*"', '"**/*"', '"**/*.js"', '"index.html", "**/*.js"', '"d*/**"', '"debug"', '"debug/situpTrace.js"', '"**/situpTrace.js"']) expect(releaseCopyProblems(base(inc)), inc).toHaveLength(1);
+    for (const inc of ['"index.html", "src/**", "models/**", "vendor/**"', '"*.html", "src/**"']) expect(releaseCopyProblems(base(inc)), inc).toEqual([]);
+  });
+  it("the repository ignores the validation work folder and trace files (derived body measurements of consenting adults must not be committed by accident)", async () => {
+    const { missingIgnores } = await import("../tools/release/hygiene.mjs");
+    expect(missingIgnores("*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\n").join("\n")).toMatch(/validation_work/);
+    expect(missingIgnores("*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\nvalidation_work/\nsitup_trace_*.csv\n")).toEqual([]);
   });
   it("the repository's real build file passes", async () => {
     const fs = await import("node:fs"), path = await import("node:path");

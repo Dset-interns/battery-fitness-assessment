@@ -4,7 +4,7 @@
 //
 // Numbers only: time, angles, ratios, pixel readings, flags for which landmarks were seen, the counter's phase and the rep events (fixed words).
 // No name, no id, no image, no landmark coordinates of the person. Pure: no DOM, no clock; the page gives it the frames.
-import { SITUP_THRESHOLDS } from "../src/measure/situpCounter.js";
+import { SITUP_THRESHOLDS, LEG_SEGMENT_SHARE } from "../src/measure/situpCounter.js";
 
 /** The marker that starts every trace file. It appears nowhere in shipped code: the hygiene check looks for it. */
 export const TRACE_MAGIC = "SITUP_TRACE_V1";
@@ -16,7 +16,7 @@ export const TRACE_COLUMNS = Object.freeze([
 ]);
 
 /** @typedef {import("../src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
-/** @typedef {{windowSec: number, goMs: number|null, cmPerPx: number|null, refHeightCm: number|null}} TraceMeta */
+/** @typedef {{windowSec: number, goMs: number|null, cmPerPx: number|null}} TraceMeta */
 
 /** @param {unknown} v @returns {string} a number written for the file, or "" when it is not a finite number */
 const num = v => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(9))) : "");
@@ -52,19 +52,34 @@ export function traceRow(f, phase, event) {
 
 /**
  * The CSV text of one attempt.
- * @param {TraceMeta} meta  the counting window, the time of "go" and the scale the page had (so a replay scores the same way)
+ * @param {TraceMeta} meta  the counting window, the time of "go" and the scale in cm per pixel the page had (so a replay scores the same way). The athlete's height is NOT written.
  * @param {string[][]} rows  from traceRow
  * @returns {string}
  */
 export function traceCsv(meta, rows) {
   return [
     "# " + TRACE_MAGIC,
-    `# window_sec=${num(meta.windowSec)} go_ms=${num(meta.goMs)} cm_per_px=${num(meta.cmPerPx)} ref_height_cm=${num(meta.refHeightCm)}`,
+    `# window_sec=${num(meta.windowSec)} go_ms=${num(meta.goMs)} cm_per_px=${num(meta.cmPerPx)}`,
     TRACE_COLUMNS.join(","),
     ...rows.map(r => r.join(",")),
   ].join("\n") + "\n";
 }
 
+/**
+ * The scale of the trace in cm per pixel, from the athlete's measured height and the median leg length (thigh plus shin, in pixels) of the rows: the same scale the heel
+ * check used. Written instead of the height, so the file does not carry the height as a stated attribute (the pixel columns still describe the body; keep the files private).
+ * @param {string[][]} rows  from traceRow
+ * @param {number|null} refHeightCm
+ * @returns {number|null} rounded to 4 significant digits; null when there is no height or no leg length
+ */
+export function scaleFromLegPx(rows, refHeightCm) {
+  if (typeof refHeightCm !== "number" || !Number.isFinite(refHeightCm) || refHeightCm <= 0) return null;
+  const i = TRACE_COLUMNS.indexOf("leg_px");
+  const legs = rows.map(r => r[i]).filter(c => c !== "").map(Number).filter(v => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
+  if (!legs.length) return null;
+  const m = legs.length >> 1, med = legs.length % 2 ? legs[m] : (legs[m - 1] + legs[m]) / 2;
+  return Number((LEG_SEGMENT_SHARE * refHeightCm / med).toPrecision(4));
+}
 /**
  * Read a trace back. A file that is not a trace, or has other columns, is an error (a replay must never score the wrong data).
  * @param {string} text
@@ -73,10 +88,10 @@ export function traceCsv(meta, rows) {
 export function parseTraceCsv(text) {
   const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(l => l.length);
   if (lines[0] !== "# " + TRACE_MAGIC) throw new Error("not a sit-up trace: the first line is not the trace marker");
-  const m = /^# window_sec=(\S+) go_ms=(\S*) cm_per_px=(\S*) ref_height_cm=(\S*)$/.exec(lines[1] || "");
-  if (!m) throw new Error("trace: the second line must give window_sec, go_ms, cm_per_px and ref_height_cm");
+  const m = /^# window_sec=(\S+) go_ms=(\S*) cm_per_px=(\S*)$/.exec(lines[1] || "");
+  if (!m) throw new Error("trace: the second line must give window_sec, go_ms and cm_per_px");
   const opt = (/** @type {string} */ s) => (s === "" ? null : Number(s));
-  const meta = { windowSec: Number(m[1]), goMs: opt(m[2]), cmPerPx: opt(m[3]), refHeightCm: opt(m[4]) };
+  const meta = { windowSec: Number(m[1]), goMs: opt(m[2]), cmPerPx: opt(m[3]) };
   if (!Number.isFinite(meta.windowSec) || meta.windowSec <= 0) throw new Error("trace: window_sec is not a positive number");
   if (lines[2] !== TRACE_COLUMNS.join(",")) throw new Error("trace: the column names are not the ones this version writes");
   /** @type {SitUpFrame[]} */

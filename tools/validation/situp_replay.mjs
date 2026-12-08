@@ -45,7 +45,7 @@ export function replay(text, thresholds, o = {}) {
   const windowSec = o.windowSec ?? meta.windowSec;
   let S = newSitUpCount({ windowSec, goMs: meta.goMs, thresholds });
   for (const f of frames) S = stepSitUpCount(S, f).state;
-  const result = sitUpResult(S, { scale: { cmPerPx: meta.cmPerPx, refHeightCm: meta.refHeightCm } });
+  const result = sitUpResult(S, { scale: { cmPerPx: meta.cmPerPx } });
   return {
     windowSec, goMs: meta.goMs, thresholds, frames: frames.length,
     counted: result.value ?? 0, fouled: result.fouls, incomplete: result.incomplete, confidence: result.confidence, valid: result.valid, reasons: result.reasons.map(r => r.code),

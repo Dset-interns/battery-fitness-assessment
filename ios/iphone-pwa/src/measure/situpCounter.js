@@ -74,11 +74,11 @@ export const END_ELBOW_WINDOW_MS = 400;
 export const MIN_LANDMARK_SHARE = 0.30;
 /** The buttocks must be read in at least this many frames of the first reps (the rear of the body outline is read only while the athlete is curled up): fewer is "not found", amber. Own design; tune from validation. */
 export const MIN_BUTTOCK_SAMPLES = 3;
-/** The heel-to-buttocks distance is read in the frames of the first this many reps (the heel and the buttocks do not move during a set). Own design; tune from validation. */
-const GAP_REPS = 3;
+/** The heel-to-buttocks distance is read in the frames of the first GAP_REPS reps (the heel and the buttocks do not move during a set). Own design; tune from validation. */
+export const GAP_REPS = 3;
 /** Share of the frames after "go" that must have a usable pose; under it the set is amber (reps or fouls may have been missed). Own design; tune from validation. */
 export const MIN_USABLE_FRAME_SHARE = 0.70;
-/** KHOJ Test 9 "heels not more than 30cms (12 inches) from the buttocks" (K-9.3). Measured to the hip landmark (see docs/reviews/situps/01-developer.md). */
+/** KHOJ Test 9 "heels not more than 30cms (12 inches) from the buttocks" (K-9.3). Measured to the buttocks: the rear of the body outline (see heelCheck and src/measure/bodyOutline.js). */
 export const HEEL_BUTTOCK_MAX_CM = 30;
 /** Hip-to-ankle (thigh plus shin) as a share of standing height, for a scale from the athlete's measured height: the value the broad jump already uses in index.html (Winter 2009, as cited there). */
 export const LEG_SEGMENT_SHARE = 0.475;
@@ -95,7 +95,7 @@ const MIN_IN_PROGRESS_FRAMES = 4;
  */
 export const SITUP_THRESHOLDS = Object.freeze({
   FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG, TOP_HIP_MAX_DEG, MIN_CURL_RANGE_DEG, ELBOW_KNEE_MAX_RATIO, WRIST_EAR_MAX_RATIO, WRIST_EAR_PERCENTILE,
-  PUSHOFF_TORSO_RISE_DEG, PUSHOFF_MIN_FRAMES, ELBOW_FLAT_TOLERANCE_RATIO, ELBOW_FORWARD_MIN_RATIO, END_ELBOW_WINDOW_MS, MIN_LANDMARK_SHARE, MIN_BUTTOCK_SAMPLES, MIN_USABLE_FRAME_SHARE,
+  PUSHOFF_TORSO_RISE_DEG, PUSHOFF_MIN_FRAMES, ELBOW_FLAT_TOLERANCE_RATIO, ELBOW_FORWARD_MIN_RATIO, END_ELBOW_WINDOW_MS, MIN_LANDMARK_SHARE, MIN_BUTTOCK_SAMPLES, GAP_REPS, MIN_USABLE_FRAME_SHARE,
   HEEL_BUTTOCK_MAX_CM, KNEE_AMBER_DEG,
 });
 /** @typedef {{ -readonly [K in keyof typeof SITUP_THRESHOLDS]: number }} SitUpThresholds */
@@ -152,7 +152,7 @@ export function resolveThresholds(overrides = {}) {
  * @property {number} tMs        time the athlete was flat again
  * @property {string[]} fouls    rule labels, empty when valid
  * @property {boolean} incomplete  the elbows did not reach the knees: not a sit-up (INCOMPLETE_REP), not counted, not a rule foul
- * @property {string[]} unverified  checks ("2a", "2b", "2c", "knees") that could not be done on this rep
+ * @property {string[]} unverified  checks ("2a", "2b", "2c", "incomplete") that could not be done on this rep
  * @property {number} kneeDeg    85th percentile of the smoothed knee angle during the rep
  * @property {number} flatDeg    lowest torso angle of the rep
  * @property {number} curlDeg    highest torso angle of the rep
@@ -240,7 +240,7 @@ export function stepSitUpCount(state, f) {
     ...base, frames: state.frames + 1, minTorso: Math.min(state.minTorso, torso), maxTorso: Math.max(state.maxTorso, torso),
     minHip: Math.min(state.minHip, hip), maxHip: Math.max(state.maxHip, hip), torsoPxRecent,
     // the heel-to-buttocks readings of the first reps (the heel and the buttocks do not move during a set)
-    start: state.reps.length < GAP_REPS && finite(f.heelButtockPx) ? { ...state.start, gaps: push(state.start.gaps, f.heelButtockPx, REF_SAMPLES) } : state.start,
+    start: state.reps.length < state.th.GAP_REPS && finite(f.heelButtockPx) ? { ...state.start, gaps: push(state.start.gaps, f.heelButtockPx, REF_SAMPLES) } : state.start,
   };
   const flat = isFlat(torso, hip, th);
   const heel = { seen: f.heelSeen === true, leg: finite(f.legPx) && f.legPx > 0 ? f.legPx : null };
@@ -265,7 +265,7 @@ export function stepSitUpCount(state, f) {
     if (rise >= th.PUSHOFF_TORSO_RISE_DEG && elbowH !== null) {
       pushRun = elbowH <= th.ELBOW_FLAT_TOLERANCE_RATIO ? pushRun + 1 : 0;
       if (pushRun >= th.PUSHOFF_MIN_FRAMES) pushoff = true;
-    }
+    } else if (rise < th.PUSHOFF_TORSO_RISE_DEG) pushRun = 0;        // the run must be in a row: a dip under the rise ends it
     const start = S.start.open ? { ...S.start, open: false } : S.start;
     if (torso >= th.TOP_TORSO_MIN_DEG && hip <= th.TOP_HIP_MAX_DEG) return { state: { ...S, phase: "UP", down: S.down.concat([g]), up: [g], pushRun, pushoff, start }, event: null };
     return { state: { ...S, down: S.down.concat([g]), pushRun, pushoff, start }, event: null };
@@ -311,7 +311,7 @@ function judgeRep(S, up, last) {
   if (unverified2b) unverified.push("2b");
   // Incomplete rep (owner decision of 8 Dec): the elbows never came within ELBOW_KNEE_MAX_RATIO of the knees. The definition of a sit-up, not a 2b foul: the rep is not counted.
   let incomplete = false;
-  if (covered(ek, up)) incomplete = Math.min(...ek) > th.ELBOW_KNEE_MAX_RATIO; else unverified.push("knees");
+  if (covered(ek, up)) incomplete = Math.min(...ek) > th.ELBOW_KNEE_MAX_RATIO; else unverified.push("incomplete");
   // 2c: the elbow's lowest height above the floor line in the last END_ELBOW_WINDOW_MS of the rep.
   const endH = frames.filter(x => x.t >= last.t - th.END_ELBOW_WINDOW_MS && x.elbowH !== null).map(x => /** @type {number} */ (x.elbowH));
   if (!endH.length) unverified.push("2c");
@@ -346,6 +346,10 @@ export function notCountedText(rep) {
  * @property {number|null} [refHeightCm]
  */
 
+/** The catalogue part that names a check in the report (the stored audit line holds codes, never the internal label). */
+/** @type {Readonly<Record<string, string>>} */
+const CHECK_CODE = Object.freeze({ "2a": "SITUP_CHECK_2A", "2b": "SITUP_CHECK_2B", "2c": "SITUP_CHECK_2C", incomplete: "SITUP_CHECK_INCOMPLETE" });
+
 /**
  * The heel check at the start: the distance of the heel from the buttocks (the rear of the body outline) along the floor, in cm. Amber, never a foul, never
  * a cancelled rep. Each thing that cannot be found or scaled is its own reason; the hip is never used in place of the buttocks.
@@ -379,7 +383,7 @@ export function sitUpResult(S, o = {}) {
   /** @type {import("../core/types.js").AuditLine[]} */
   const audit = S.reps.map(r => r.valid
     ? (r.unverified.length
-      ? { code: "REP_VALID_UNVERIFIED", params: { n: r.n, flatDeg: r.flatDeg, curlDeg: r.curlDeg, kneeDeg: r.kneeDeg, rules: r.unverified }, valid: true }
+      ? { code: "REP_VALID_UNVERIFIED", params: { n: r.n, flatDeg: r.flatDeg, curlDeg: r.curlDeg, kneeDeg: r.kneeDeg, rules: r.unverified.map(u => CHECK_CODE[u]) }, valid: true }
       : { code: r.kneeDeg > th.KNEE_AMBER_DEG ? "REP_VALID_KNEE_OVER" : "REP_VALID", params: { n: r.n, flatDeg: r.flatDeg, curlDeg: r.curlDeg, kneeDeg: r.kneeDeg, limit: th.KNEE_AMBER_DEG }, valid: true })
     : r.fouls.length
       ? { code: "REP_FOUL", params: { n: r.n, rule: ruleOf(r.fouls[0]), fouls: r.fouls.map(foulCode) }, valid: false, rule: ruleOf(r.fouls[0]) }
@@ -407,10 +411,10 @@ export function sitUpResult(S, o = {}) {
   if (kneeDeg !== null && kneeDeg > th.KNEE_AMBER_DEG) reasons.push(reason("KNEE_OVER", { kneeDeg, limit: th.KNEE_AMBER_DEG }));
   const heel = heelCheck(S, o.scale);
   if (heel.reason) reasons.push(heel.reason);
-  for (const rule of ["2a", "2b", "2c", "knees"]) {
+  for (const rule of ["2a", "2b", "2c", "incomplete"]) {
     const n = counted.filter(r => r.unverified.includes(rule)).length;
     if (!n) continue;
-    reasons.push(rule === "knees" ? reason("SITUP_INCOMPLETE_UNVERIFIED", { reps: n }) : reason("SITUP_" + rule.toUpperCase() + "_UNVERIFIED", { reps: n, minShare: th.MIN_LANDMARK_SHARE }));
+    reasons.push(rule === "incomplete" ? reason("SITUP_INCOMPLETE_UNVERIFIED", { reps: n }) : reason("SITUP_" + rule.toUpperCase() + "_UNVERIFIED", { reps: n, minShare: th.MIN_LANDMARK_SHARE }));
   }
   const total = S.frames + S.dropped;
   if (total > 0 && S.frames / total < th.MIN_USABLE_FRAME_SHARE) reasons.push(reason("SITUP_FRAMES_MISSING", { share: S.frames / total, minShare: th.MIN_USABLE_FRAME_SHARE }));

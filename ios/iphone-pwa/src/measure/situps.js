@@ -24,7 +24,7 @@ export { KNEE_AMBER_DEG, newSitUpCount, stepSitUpCount, sitUpResult, foulText, n
 //  - Rule 2a: Hands clasped behind neck/head (wrist to ear)
 //  - Rule 2b: Curl torso up until elbows come forward and reach the knees WITHOUT pushing off the floor with the elbow
 //  - Rule 2c: Return shoulder blades & elbows flat to floor (torso and hip flat, elbow at the floor line) before next rep counts
-// A landmark that is not seen gives null for its reading (elbowY, elbowFwd, wristEar, heelHipPx): it is never replaced by another landmark, and the counter
+// A landmark that is not seen gives null for its reading (elbowY, elbowFwd, wristEar, heelButtockPx): it is never replaced by another landmark, and the counter
 // turns "not seen" into an amber result with a reason (situpCounter.js).
 /**
  * @typedef {Object} SitUpPosture One frame the posture gate accepted: the angles and points the counter and the overlay read.

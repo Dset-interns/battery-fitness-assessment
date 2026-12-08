@@ -192,7 +192,7 @@ def("SITUP_ALL_FOULED", "reject", "0/{reps} valid reps: every rep broke a rule (
 def("SITUP_2A_UNVERIFIED", "reason", "Rule 2a (hands clasped behind the neck) could not be checked on {reps} counted sit-ups: the wrist and ear were seen in under {minShare:pct}% of their frames, so the result is amber", "नियम 2a (हाथ गर्दन के पीछे) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: उनके {minShare:pct}% से कम फ़्रेम में कलाई और कान दिखे, इसलिए नतीजा पीला है"); // NEW-HI
 def("SITUP_2B_UNVERIFIED", "reason", "Rule 2b (elbows forward, no push-off) could not be checked on {reps} counted sit-ups: the elbow or the floor line was not seen well enough, so the result is amber", "नियम 2b (कोहनी आगे, ज़मीन से धक्का नहीं) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: कोहनी या ज़मीन की रेखा ठीक से नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
 def("SITUP_2C_UNVERIFIED", "reason", "Rule 2c (elbows back flat on the floor) could not be checked on {reps} counted sit-ups: the elbow or the floor line was not seen at the end of the sit-up, so the result is amber", "नियम 2c (कोहनी ज़मीन पर सीधी वापस) {reps} गिने गए सिट-अप पर जाँचा नहीं जा सका: सिट-अप के अंत में कोहनी या ज़मीन की रेखा नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
-def("SITUP_HEEL_GAP", "reason", "Heels {gapCm:0} cm from the hip at the start (over {limit} cm), flagged; the sit-ups still counted", "शुरुआत में एड़ियाँ कूल्हे से {gapCm:0} cm दूर ({limit} cm से अधिक), चिह्नित; सिट-अप फिर भी गिने गए"); // NEW-HI
+def("SITUP_HEEL_GAP", "reason", "Heels {gapCm:1} cm from the buttocks at the start (over {limit} cm), flagged; the sit-ups still counted", "शुरुआत में एड़ियाँ नितंब से {gapCm:1} cm दूर ({limit} cm से अधिक), चिह्नित; सिट-अप फिर भी गिने गए"); // NEW-HI
 def("SITUP_HEEL_GAP_UNVERIFIED", "reason", "The distance of the heels from the buttocks at the start could not be checked: {why:code}, so the result is amber", "शुरुआत में एड़ियों की नितंब से दूरी जाँची नहीं जा सकी: {why:code}, इसलिए नतीजा पीला है"); // NEW-HI
 def("SITUP_FRAMES_MISSING", "reason", "Only {share:pct}% of the frames after 'go' had a usable pose (at least {minShare:pct}% are needed), so some sit-ups or fouls may have been missed; the result is amber", "'शुरू' के बाद केवल {share:pct}% फ़्रेम में उपयोगी पोज़ था (कम से कम {minShare:pct}% चाहिए), इसलिए कुछ सिट-अप या फाउल छूट सकते हैं; नतीजा पीला है"); // NEW-HI
 def("SITUP_WHY_HEEL_HIDDEN", "part", "the heel was not seen", "एड़ी नहीं दिखी"); // NEW-HI
@@ -201,10 +201,14 @@ def("SITUP_WHY_NO_BUTTOCK", "part", "the back of the body (the buttocks) could n
 def("INCOMPLETE_REP", "part", "incomplete sit-up: the elbows did not reach the knees (not counted; not a rule foul)", "अधूरा सिट-अप: कोहनी घुटनों तक नहीं पहुँची (गिना नहीं गया; नियम का फाउल नहीं)"); // NEW-HI
 def("REP_INCOMPLETE", "audit", "Rep #{n}: not counted, incomplete (the elbows did not reach the knees)", "रेप #{n}: गिना नहीं गया, अधूरा (कोहनी घुटनों तक नहीं पहुँची)"); // NEW-HI
 def("SITUP_INCOMPLETE_UNVERIFIED", "reason", "Whether the elbows reached the knees could not be checked on {reps} counted sit-ups: the elbow was not seen well enough, so the result is amber", "{reps} गिने गए सिट-अप पर यह नहीं जाँचा जा सका कि कोहनी घुटनों तक पहुँची या नहीं: कोहनी ठीक से नहीं दिखी, इसलिए नतीजा पीला है"); // NEW-HI
-def("SITUP_ALL_INCOMPLETE", "reject", "0/{reps} counted: no sit-up was complete (the elbows did not reach the knees; see the rep list)", "0/{reps} गिने गए: कोई सिट-अप पूरा नहीं हुआ (कोहनी घुटनों तक नहीं पहुँची; रेप सूची देखें)"); // NEW-HI
+def("SITUP_ALL_INCOMPLETE", "reject", "0/{reps} counted: no sit-up was complete (the elbows did not reach the knees; see the rep list)", "0/{reps} गिने गए: कोई सिट-अप पूरा नहीं हुआ (कोहनी घुटनों तक नहीं पहुँची; रेप सूची देखें)", { foul: true }); // NEW-HI (the athlete's own failure: it uses the attempt, like SITUP_ALL_FOULED)
 
 def("FOUL_2B_FORWARD", "part", "elbows did not come forward past the shoulder", "कोहनी कंधे से आगे नहीं आई"); // NEW-HI
-def("REP_VALID_UNVERIFIED", "audit", "Rep #{n}: counted · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°) · rule {rules} could not be checked", "रेप #{n}: गिना गया · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°) · नियम {rules} जाँचा नहीं जा सका"); // NEW-HI
+def("REP_VALID_UNVERIFIED", "audit", "Rep #{n}: counted · flat {flatDeg:0}° → curl {curlDeg:0}° (knee {kneeDeg:0}°) · could not be checked: {rules:code: ; }", "रेप #{n}: गिना गया · सीधा {flatDeg:0}° → कर्ल {curlDeg:0}° (घुटना {kneeDeg:0}°) · जाँचा नहीं जा सका: {rules:code: ; }"); // NEW-HI
+def("SITUP_CHECK_2A", "part", "rule 2a (hands behind the neck)", "नियम 2a (हाथ गर्दन के पीछे)"); // NEW-HI
+def("SITUP_CHECK_2B", "part", "rule 2b (elbows forward, no push-off)", "नियम 2b (कोहनी आगे, ज़मीन से धक्का नहीं)"); // NEW-HI
+def("SITUP_CHECK_2C", "part", "rule 2c (elbows back flat)", "नियम 2c (कोहनी ज़मीन पर सीधी वापस)"); // NEW-HI
+def("SITUP_CHECK_INCOMPLETE", "part", "whether the elbows reached the knees", "कोहनी घुटनों तक पहुँची या नहीं"); // NEW-HI
 
 /** The catalogue, read-only. @type {Readonly<Record<string, Readonly<Entry>>>} */
 export const CATALOGUE = Object.freeze(C);

@@ -12,7 +12,7 @@ export const MIN_HEIGHT_CM = 90, MAX_HEIGHT_CM = 220;
  * @returns {number|null} the height in cm, or null when there is no camera-measured height from this session
  */
 export function measuredHeightCm(result, sessionStartedAt) {
-  if (!result || result.valid === false) return null;
+  if (!result || result.valid !== true) return null;       // fails closed: a result that does not say valid: true is not used
   if (typeof sessionStartedAt !== "number" || !Number.isFinite(sessionStartedAt)) return null;
   const code = result.method && result.method.code;
   if (typeof code !== "string" || !code.startsWith("METHOD_HEIGHT_")) return null;           // a camera method; METHOD_MANUAL_* is typed

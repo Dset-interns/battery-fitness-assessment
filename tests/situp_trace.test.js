@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { newSitUpCount, stepSitUpCount, sitUpResult } from "@src/measure/situpCounter.js";
-import { TRACE_MAGIC, TRACE_COLUMNS, traceRow, traceCsv, parseTraceCsv, eventLabel } from "../ios/iphone-pwa/debug/situpTrace.js";
+import { TRACE_MAGIC, TRACE_COLUMNS, traceRow, traceCsv, parseTraceCsv, eventLabel, scaleFromLegPx } from "../ios/iphone-pwa/debug/situpTrace.js";
 import { replay, parseSets } from "../tools/validation/situp_replay.mjs";
 import { situpFrames } from "./helpers/gen.js";
 
@@ -26,7 +26,7 @@ function trace(frames, goMs = 0) {
     S = r.state;
     rows.push(traceRow(f, S.phase, eventLabel(r.event)));
   }
-  return { csv: traceCsv({ windowSec: 45, goMs, cmPerPx: SCALE.cmPerPx, refHeightCm: null }, rows), live: sitUpResult(S, { scale: SCALE }) };
+  return { csv: traceCsv({ windowSec: 45, goMs, cmPerPx: SCALE.cmPerPx }, rows), live: sitUpResult(S, { scale: SCALE }) };
 }
 /** @param {Parameters<typeof situpFrames>[0]} o @returns {SitUpFrame[]} */
 const gen = o => /** @type {SitUpFrame[]} */ (situpFrames(o));
@@ -36,7 +36,8 @@ describe("the trace file", () => {
   const lines = csv.trim().split("\n");
   it("starts with its marker, the window and the scale, then the column names", () => {
     expect(lines[0]).toBe("# " + TRACE_MAGIC);
-    expect(lines[1]).toMatch(/^# window_sec=45 go_ms=0 cm_per_px=0\.2 ref_height_cm=$/);
+    expect(lines[1]).toBe("# window_sec=45 go_ms=0 cm_per_px=0.2");
+    expect(csv, "the athlete's height is not in the file").not.toMatch(/height/i);
     expect(lines[2]).toBe(TRACE_COLUMNS.join(","));
   });
   it("has one row per frame (600 frames of a 20 s set at 30 fps)", () => { expect(lines.length - 3).toBe(600); });
@@ -81,12 +82,22 @@ describe("the trace file", () => {
   });
 });
 
+describe("the scale in the header is derived from the leg, not the height", () => {
+  it("scaleFromLegPx gives cm per pixel from the measured height and the median leg length in pixels (rounded), and null with no height", () => {
+    const rows = gen({ seconds: 1 }).map(f => traceRow(f, "WAIT", ""));
+    expect(scaleFromLegPx(rows, 170)).toBeCloseTo(0.475 * 170 / 400, 3);
+    expect(scaleFromLegPx(rows, null)).toBeNull();
+    expect(scaleFromLegPx([], 170)).toBeNull();
+    expect(String(scaleFromLegPx(rows, 170))).not.toContain("170");
+  });
+});
+
 describe("parsing a trace gives the frames back", () => {
   it("round-trips the numbers the counter reads", () => {
     const frames = gen({ seconds: 12, noise: 2 });
     const { csv } = trace(frames);
     const p = parseTraceCsv(csv);
-    expect(p.meta).toEqual({ windowSec: 45, goMs: 0, cmPerPx: 0.2, refHeightCm: null });
+    expect(p.meta).toEqual({ windowSec: 45, goMs: 0, cmPerPx: 0.2 });
     expect(p.frames.length).toBe(frames.length);
     p.frames.forEach((g, i) => {
       const f = frames[i];
@@ -104,7 +115,7 @@ describe("parsing a trace gives the frames back", () => {
   });
   it("refuses a file that is not a sit-up trace (fail closed)", () => {
     expect(() => parseTraceCsv("a,b\n1,2\n")).toThrow(/trace/i);
-    expect(() => parseTraceCsv("# " + TRACE_MAGIC + "\n# window_sec=45 go_ms=0 cm_per_px= ref_height_cm=\nwrong,columns\n1,2\n")).toThrow(/column/i);
+    expect(() => parseTraceCsv("# " + TRACE_MAGIC + "\n# window_sec=45 go_ms=0 cm_per_px=\nwrong,columns\n1,2\n")).toThrow(/column/i);
   });
 });
 
@@ -131,7 +142,7 @@ describe("the replay tool re-scores a trace with other thresholds", () => {
     expect(() => replay(csv, { NOT_A_THRESHOLD: 1 })).toThrow(/NOT_A_THRESHOLD/);
   });
   it("reads --set NAME=value pairs", () => {
-    expect(parseSets(["WRIST_EAR_MAX_RATIO=0.6", "PUSHOFF_DROP_RATIO=0.4"])).toEqual({ WRIST_EAR_MAX_RATIO: 0.6, PUSHOFF_DROP_RATIO: 0.4 });
+    expect(parseSets(["WRIST_EAR_MAX_RATIO=0.6", "PUSHOFF_TORSO_RISE_DEG=20"])).toEqual({ WRIST_EAR_MAX_RATIO: 0.6, PUSHOFF_TORSO_RISE_DEG: 20 });
     expect(() => parseSets(["nope"])).toThrow(/NAME=value/);
     expect(() => parseSets(["A=x"])).toThrow(/number/);
   });

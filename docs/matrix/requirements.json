@@ -2780,7 +2780,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep needs the top of the curl (torso 46 degrees or more and hip angle 75 or less) and the elbow within 0.68 thigh lengths of the knee; a rep whose elbows never get that close is an incomplete sit-up (INCOMPLETE_REP, owner decision of 8 Dec): not counted, listed in the audit as REP_INCOMPLETE, not a rule foul. At some point in the rise the elbow must also be ahead of the shoulder by 0.10 of the torso length (the foul 2b-forward, our own reading of \"bring the elbows forward\"). An elbow-to-knee reading not seen well enough is amber with SITUP_INCOMPLETE_UNVERIFIED, never a pass. A curl that stops short of the top is not a rep: it is not counted and shows no foul. Shown on synthetic sets."
+  "evidence": "A rep needs the top of the curl (torso 46 degrees or more and hip angle 75 or less) and the elbow within 0.68 thigh lengths of the knee; a rep whose elbows never get that close is an incomplete sit-up (INCOMPLETE_REP, owner decision of 8 Dec): not counted, listed in the audit as REP_INCOMPLETE, not a rule foul. A set in which every rep is incomplete is rejected as SITUP_ALL_INCOMPLETE, the athlete's own failure, which uses the attempt (rejectKind foul). At some point in the rise the elbow must also be ahead of the shoulder by 0.10 of the torso length (the foul 2b-forward, our own reading of \"bring the elbows forward\"). An elbow-to-knee reading not seen well enough is amber with SITUP_INCOMPLETE_UNVERIFIED, never a pass. A curl that stops short of the top is not a rep: it is not counted and shows no foul. Shown on synthetic sets."
  },
  {
   "id": "K-9.8",

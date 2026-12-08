@@ -64,7 +64,7 @@ export function forbiddenFiles(files) {
 /** @param {string} gitignore @returns {string[]} */
 export function missingIgnores(gitignore) {
   const lines = new Set(gitignore.split(/\r?\n/).map(l => l.trim()));
-  const need = ["*.mp4", "*.mov", "*.jks", "*.keystore", "keystore.properties", ".env"];
+  const need = ["*.mp4", "*.mov", "*.jks", "*.keystore", "keystore.properties", ".env", "validation_work/", "situp_trace_*.csv"];
   return need.filter(n => ![...lines].some(l => l === n || l === "**/" + n || l === "/" + n || l === "app/" + n || l.endsWith("/" + n))).map(n => `.gitignore does not list ${n}`);
 }
 
@@ -155,6 +155,15 @@ export function debugReferenceProblems(file, text) {
 }
 
 /**
+ * Does an Ant-style copy pattern (`*` within a folder, `**` across folders) match this path? Enough for the include lists of build.gradle.kts.
+ * @param {string} pattern @param {string} file @returns {boolean}
+ */
+export function globMatches(pattern, file) {
+  const re = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "\u0000").replace(/\*\*/g, "\u0001").replace(/\*/g, "[^/]*").replace(/\u0000/g, "(?:.*/)?").replace(/\u0001/g, ".*");
+  return new RegExp("^" + re + "$").test(file);
+}
+
+/**
  * The Gradle copy of the web app into a release build must not list the debug folder. `copyWebApp` is the task for every build type; the debug folder
  * has its own task (`copyDebugWebApp`) whose output goes into the debug assets only. A build file where the copy cannot be found fails (never passes unseen).
  * @param {string} gradle the text of app/webapp/build.gradle.kts @returns {string[]}
@@ -163,8 +172,11 @@ export function releaseCopyProblems(gradle) {
   const i = gradle.indexOf('register<Copy>("copyWebApp")');
   if (i < 0) return ["app/webapp/build.gradle.kts: the copyWebApp task was not found, so the release web assets cannot be checked"];
   const j = gradle.indexOf("register<Copy>(", i + 10), block = gradle.slice(i, j < 0 ? undefined : j);
-  const lists = [...block.matchAll(/\b(?:include|from)\(([^)]*)\)/g)].map(m => m[1]);        // what is copied: the include lists and the from() sources, not the comments around them
-  return lists.some(l => /debug/i.test(l)) ? ["app/webapp/build.gradle.kts: copyWebApp (the release web assets) lists the debug folder"] : [];
+  // What is copied: every quoted pattern of the include lists and from() sources (not the comments around them). A pattern is refused when it names the debug folder
+  // or, read as a Gradle/Ant glob, would match a file in it (`**`, `*`, `**/*.js`, `d*/**`, a bare `debug`).
+  const patterns = [...block.matchAll(/\b(?:include|from)\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/"([^"]*)"/g)].map(q => q[1]));
+  const bad = patterns.filter(p => /debug/i.test(p) || globMatches(p, "debug/situpTrace.js") || globMatches(p, "debug"));
+  return bad.length ? [`app/webapp/build.gradle.kts: copyWebApp (the release web assets) would copy the debug folder (pattern ${bad.map(p => JSON.stringify(p)).join(", ")})`] : [];
 }
 
 /** The entries of an APK and a reader for them, through the system `unzip`. @param {string} apk */

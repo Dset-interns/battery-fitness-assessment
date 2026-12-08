@@ -1,6 +1,6 @@
 # Sit-up trace plan: setting the sit-up thresholds from recorded traces (by 11 Dec)
 
-Why: every sit-up threshold is a first value ("tune from validation" in `docs/TUNABLES.md`, section "Sit-ups"). A **debug build** of the app writes, for every sit-up attempt, a CSV of numbers (no image, no name). `tools/validation/situp_replay.mjs` scores that CSV again with other thresholds, so the values can be chosen from real sets without recording again.
+Why: every sit-up threshold is a first value ("tune from validation" in `docs/TUNABLES.md`, section "Sit-ups"). A **debug build** of the app writes, for every sit-up attempt, a CSV of numbers (no image, no name, no id). The file is not anonymous in the full sense: it holds **body measurements** of a consenting adult (angles, pixel lengths of the leg and torso and a scale in cm per pixel, from which the height can be estimated). Keep the files private: **off any shared drive, not in the repository** (`validation_work/` and `situp_trace_*.csv` are in `.gitignore`), delete them when the values are set. `tools/validation/situp_replay.mjs` scores that CSV again with other thresholds, so the values can be chosen from real sets without recording again.
 
 **Never any video or photo.** The CSV holds angles, ratios, pixel readings and flags only. Nobody opens, previews, describes or uploads a recording of a person to set these values, and the replay tool refuses a video or photo file. The app's own recording of the attempt stays in the app as always; it is not part of this plan.
 
@@ -14,42 +14,46 @@ Why: every sit-up threshold is a first value ("tune from validation" in `docs/TU
 
 ## 2. Export (owner)
 
+All work files go under `validation_work/` (ignored by git), in the repository root:
 ```
-mkdir -p traces
+mkdir -p validation_work/traces validation_work/out
 adb shell ls /sdcard/Download | grep situp_trace
-adb pull /sdcard/Download/situp_trace_attempt1_<time>.csv traces/
+adb pull /sdcard/Download/situp_trace_attempt1_<time>.csv validation_work/traces/
 ```
-(or `for f in $(adb shell ls /sdcard/Download | grep situp_trace | tr -d '\r'); do adb pull /sdcard/Download/$f traces/; done`). Keep a sheet `traces/truth.csv` with one line per trace: `file,true_count,kind` where `kind` is one of `clean,hands_off,pushoff,incomplete,not_flat`. The trace holds the columns `t_ms, post_ok, torso_deg, hip_deg, knee_deg, elbow_knee, wrist_ear, elbow_y, floor_y, torso_px, elbow_fwd, heel_buttock_px, leg_px, wrist_seen, elbow_seen, heel_seen, buttock_seen, phase, event`.
+(or, for all of them: `for f in $(adb shell ls /sdcard/Download | grep situp_trace | tr -d '\r'); do adb pull /sdcard/Download/$f validation_work/traces/; done`). Keep the truth sheet at `validation_work/truth.csv` (not inside `traces/`): one line per trace, with this header line first: `file,true_count,kind`, where `file` is the trace's file name and `kind` is one of `clean,hands_off,pushoff,incomplete,not_flat`. The trace holds the columns `t_ms, post_ok, torso_deg, hip_deg, knee_deg, elbow_knee, wrist_ear, elbow_y, floor_y, torso_px, elbow_fwd, heel_buttock_px, leg_px, wrist_seen, elbow_seen, heel_seen, buttock_seen, phase, event`, and a header line with the window, the time of "go" and the scale in cm per pixel.
 
 ## 3. Replay (exact commands)
 
-At the values in the app now (the baseline):
+Run from the repository root. At the values in the app now (the baseline), one trace:
 ```
-node tools/validation/situp_replay.mjs traces/<file>.csv
+node tools/validation/situp_replay.mjs validation_work/traces/<file>.csv
 ```
 The flat limit at 20, 24 and 28 degrees (`FLAT_TORSO_MAX_DEG`; the app starts at 20), one trace at a time:
 ```
-node tools/validation/situp_replay.mjs traces/<file>.csv --set FLAT_TORSO_MAX_DEG=20
-node tools/validation/situp_replay.mjs traces/<file>.csv --set FLAT_TORSO_MAX_DEG=24
-node tools/validation/situp_replay.mjs traces/<file>.csv --set FLAT_TORSO_MAX_DEG=28
+node tools/validation/situp_replay.mjs validation_work/traces/<file>.csv --set FLAT_TORSO_MAX_DEG=20
+node tools/validation/situp_replay.mjs validation_work/traces/<file>.csv --set FLAT_TORSO_MAX_DEG=24
+node tools/validation/situp_replay.mjs validation_work/traces/<file>.csv --set FLAT_TORSO_MAX_DEG=28
 ```
-and for all traces at once:
+One shell function sweeps one threshold over a list of values and every trace (it works in bash and in zsh, the macOS default); paste it once, then call it once per threshold. It writes `validation_work/out/<NAME>_<value>_<trace>.json`, reads only `situp_trace_*.csv` (never the truth sheet) and prints `FAILED <file>` for a trace the tool refuses:
 ```
-for v in 20 24 28; do for f in traces/*.csv; do node tools/validation/situp_replay.mjs "$f" --set FLAT_TORSO_MAX_DEG=$v > "out_flat${v}_$(basename $f .csv).json"; done; done
+replay_sweep() { name=$1; shift; for v in "$@"; do for f in validation_work/traces/situp_trace_*.csv; do node tools/validation/situp_replay.mjs "$f" --set "$name=$v" > "validation_work/out/${name}_${v}_$(basename "$f" .csv).json" || echo "FAILED $f"; done; done; }
 ```
-The other start values, one at a time, the others left at their defaults (the same loop with another `--set`):
-- `WRIST_EAR_MAX_RATIO` (app 0.45): try 0.35, 0.45, 0.55, 0.65, 0.85
-- `PUSHOFF_TORSO_RISE_DEG` (app 15): try 10, 15, 20, 25
-- `ELBOW_FLAT_TOLERANCE_RATIO` (app 0.25): try 0.15, 0.25, 0.35, 0.55
-- `TOP_HIP_MAX_DEG` (app 75): try 75, 85, 90
-- `ELBOW_KNEE_MAX_RATIO` (app 0.68): try 0.5, 0.68, 0.85
-- `HEEL_BUTTOCK_MAX_CM` is the handbook's 30 and is not tuned; only whether the buttocks are found (`buttock_seen`) is looked at.
+The calls (the first value of each is the app's own value, the baseline):
+```
+replay_sweep FLAT_TORSO_MAX_DEG 20 24 28
+replay_sweep WRIST_EAR_MAX_RATIO 0.45 0.35 0.55 0.65 0.85
+replay_sweep PUSHOFF_TORSO_RISE_DEG 15 10 20 25
+replay_sweep ELBOW_FLAT_TOLERANCE_RATIO 0.25 0.15 0.35 0.55
+replay_sweep TOP_HIP_MAX_DEG 75 85 90
+replay_sweep ELBOW_KNEE_MAX_RATIO 0.68 0.5 0.85
+```
+`HEEL_BUTTOCK_MAX_CM` is the handbook's 30 and is not tuned; only whether the buttocks are found (`buttock_seen`) is looked at.
 
 Several at once: repeat `--set NAME=value` (for example `--set FLAT_TORSO_MAX_DEG=24 --set WRIST_EAR_MAX_RATIO=0.55`). An unknown name is an error. Each run prints one JSON object: `counted`, `fouled`, `incomplete`, `confidence`, `reasons` (codes), and per rep `valid`, `fouls`, `incomplete`, `unverified`.
 
-To tabulate the counts of one setting against the truth sheet:
+To tabulate one setting (here `FLAT_TORSO_MAX_DEG` at 24) against the truth sheet:
 ```
-node -e 'const fs=require("fs");for(const l of fs.readFileSync("traces/truth.csv","utf8").trim().split("\n").slice(1)){const [file,t,kind]=l.split(",");const r=JSON.parse(fs.readFileSync("out_flat24_"+file.replace(/\.csv$/,"")+".json","utf8"));console.log([file,kind,t,r.counted,r.counted-Number(t),r.confidence,r.reasons.join(";")].join(","))}'
+node -e 'const fs=require("fs");const N="FLAT_TORSO_MAX_DEG",V="24";for(const l of fs.readFileSync("validation_work/truth.csv","utf8").trim().split("\n").slice(1)){const [file,t,kind]=l.split(",");const r=JSON.parse(fs.readFileSync("validation_work/out/"+N+"_"+V+"_"+file.replace(/\.csv$/,"")+".json","utf8"));console.log([file,kind,t,r.counted,r.counted-Number(t),r.confidence,r.reasons.join(";")].join(","))}'
 ```
 
 ## 4. What to report (numbers only)

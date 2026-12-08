@@ -4949,7 +4949,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const tr = sitTrace; sitTrace = null;
         if (!tr || !tr.rows.length || !sitUi || sitUi.goMs === null) return;       // no trace without a "go": nothing was counted
         try {       // a failed debug trace must never stop the attempt from being scored
-          const csv = tr.mod.traceCsv({ windowSec: sitUi.windowSec, goMs: sitUi.goMs, cmPerPx: null, refHeightCm: measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt) }, tr.rows);
+          const csv = tr.mod.traceCsv({ windowSec: sitUi.windowSec, goMs: sitUi.goMs, cmPerPx: tr.mod.scaleFromLegPx(tr.rows, measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt)) }, tr.rows);
           saveTextFile(`situp_trace_attempt${attemptNo}_${Date.now().toString(36)}.csv`, "text/csv", csv);      // no name and no id in the file name
         } catch (e) { logEvent("warn", "SITUP_TRACE_NOT_SAVED", { message: errText(e) }); }
       }

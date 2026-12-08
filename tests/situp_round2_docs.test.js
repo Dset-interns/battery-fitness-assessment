@@ -50,6 +50,38 @@ describe("docs/validation/SITUP_TRACE_PLAN.md (owner records the traces, values 
   });
 });
 
+describe("senior review round 1: the plan can be followed exactly", () => {
+  const plan = () => read("docs/validation/SITUP_TRACE_PLAN.md");
+  it("keeps the files in a gitignored folder (traces, truth sheet and outputs), and .gitignore lists it", () => {
+    expect(plan()).toContain("validation_work/traces");
+    expect(plan()).toContain("validation_work/out");
+    expect(plan()).toContain("validation_work/truth.csv");
+    const ignore = read(".gitignore");
+    expect(ignore).toMatch(/^validation_work\/$/m);
+    expect(ignore).toMatch(/^situp_trace_\*\.csv$/m);
+  });
+  it("loops over the trace files only (not the truth sheet) and has one loop for every other threshold", () => {
+    expect(plan()).toContain("validation_work/traces/situp_trace_*.csv");
+    expect(plan()).not.toMatch(/traces\/\*\.csv/);
+    expect(plan()).toMatch(/replay_sweep\(\) \{/);
+    expect(plan()).toContain("replay_sweep PUSHOFF_TORSO_RISE_DEG 15 10 20 25");
+    expect(plan()).toContain('for v in "$@"');
+    expect(plan(), "no unquoted list variable: zsh does not split it").not.toMatch(/for v in \$VALUES/);
+  });
+  it("says plainly what the file holds: body measurements of a consenting adult, not anonymous", () => {
+    expect(plan()).toMatch(/body measurements/i);
+    expect(plan()).toMatch(/not (shared|on a shared drive)|off (shared drives|any shared)/i);
+    expect(plan()).not.toMatch(/ref_height_cm/);
+  });
+  it("app/BUILD.md makes the release APK hygiene check (--require-apk) part of the release steps", () => {
+    expect(read("app/BUILD.md")).toContain("hygiene.mjs --require-apk");
+  });
+  it("docs/VALIDATION.md shows a threshold the replay tool accepts", () => {
+    expect(read("docs/VALIDATION.md")).not.toContain("PUSHOFF_DROP_RATIO");
+    expect(read("docs/VALIDATION.md")).toContain("PUSHOFF_TORSO_RISE_DEG=20");
+  });
+});
+
 describe("the page applies the owner's reading", () => {
   const page = read("ios/iphone-pwa/index.html");
   it("scores with the measured height of this session as the only scale (measuredHeightCm), never the age table", () => {

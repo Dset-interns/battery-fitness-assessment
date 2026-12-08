@@ -32,6 +32,11 @@ describe("measuredHeightCm", () => {
     expect(measuredHeightCm(camera({ value: 90 }), SESSION)).toBe(90);
     expect(measuredHeightCm(camera({ value: 220 }), SESSION)).toBe(220);
   });
+  it("fails closed: a result that does not say valid: true is not used (a missing valid is not valid)", () => {
+    expect(measuredHeightCm(camera({ valid: undefined }), SESSION)).toBeNull();
+    expect(measuredHeightCm(camera({ valid: "yes" }), SESSION)).toBeNull();
+    expect(measuredHeightCm(camera({ valid: true }), SESSION)).toBe(171.5);
+  });
   it("gives null for no result at all", () => {
     expect(measuredHeightCm(undefined, SESSION)).toBeNull();
     expect(measuredHeightCm(null, SESSION)).toBeNull();

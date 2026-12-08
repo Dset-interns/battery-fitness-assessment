@@ -55,9 +55,9 @@ error rather than a pass or fail.
 
 ## Sit-up thresholds: the angle trace and the replay (debug builds)
 
-The sit-up thresholds are first values (docs/TUNABLES.md, section "Sit-ups", all "tune from validation"). To tune them without recording again, a **debug build** writes one CSV of numbers per sit-up attempt (`situp_trace_attemptN_<time>.csv`: time, angles, ratios, which landmarks were seen, the counter's phase and its rep events; no name, no id, no image). Run it on the validation recordings, then score each trace again with other values:
+The sit-up thresholds are first values (docs/TUNABLES.md, section "Sit-ups", all "tune from validation"). To tune them without recording again, a **debug build** writes one CSV of numbers per sit-up attempt (`situp_trace_attemptN_<time>.csv`: time, angles, ratios, which landmarks were seen, the counter's phase and its rep events; no name, no id, no image; it still holds body measurements of the person, in pixels and a scale in cm per pixel, so keep the files private: they are not committed, `validation_work/` is ignored by git). Run it on the validation recordings, then score each trace again with other values:
 
-    node tools/validation/situp_replay.mjs situp_trace_attempt1_xxxx.csv --set WRIST_EAR_MAX_RATIO=0.5 --set PUSHOFF_DROP_RATIO=0.4
+    node tools/validation/situp_replay.mjs situp_trace_attempt1_xxxx.csv --set WRIST_EAR_MAX_RATIO=0.5 --set PUSHOFF_TORSO_RISE_DEG=20
 
 It prints the count, the fouls, the confidence, the reason codes and, per rep, its fouls and the rules that could not be checked; compare with the two assessors' count of the same set. The tool reads a trace CSV only and refuses a video or a photo by file type. A release build does not contain the trace code (`npm run hygiene` proves it, and checks the APK when one is built).
 

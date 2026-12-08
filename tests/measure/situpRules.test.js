@@ -39,11 +39,20 @@ describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" 
   it("PUSHOFF_DROP_RATIO (0.35) stays defined but is not used by the counter until the teammate confirms what it meant", () => {
     expect(PUSHOFF_DROP_RATIO).toBe(0.35);
     expect(Object.keys(SITUP_THRESHOLDS)).not.toContain("PUSHOFF_DROP_RATIO");
+    // nothing reads it: outside comments the name appears once in the counter (its definition) and nowhere else the app runs
+    /** @param {string} f @returns {string} the file's code without comments */
+    const code = f => fs.readFileSync(path.resolve(import.meta.dirname, "../../", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+    expect(code("ios/iphone-pwa/src/measure/situpCounter.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
+    for (const f of ["ios/iphone-pwa/src/measure/situps.js", "ios/iphone-pwa/src/measure/bodyOutline.js", "ios/iphone-pwa/src/core/migrate.js", "ios/iphone-pwa/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
+      expect(code(f), f).not.toContain("PUSHOFF_DROP_RATIO");
+    }
+    const page = code("ios/iphone-pwa/index.html");
+    expect(page).not.toContain("PUSHOFF_DROP_RATIO");
     expect(Object.keys(SITUP_THRESHOLDS)).toContain("PUSHOFF_TORSO_RISE_DEG");
   });
   it("lists each in docs/TUNABLES.md with the status 'tune from validation'", () => {
     const text = fs.readFileSync(path.resolve(import.meta.dirname, "../../docs/TUNABLES.md"), "utf8");
-    for (const name of ["FLAT_TORSO_MAX_DEG", "TOP_HIP_MAX_DEG", "PUSHOFF_TORSO_RISE_DEG", "ELBOW_FLAT_TOLERANCE_RATIO", "WRIST_EAR_MAX_RATIO", "MIN_LANDMARK_SHARE", "MIN_USABLE_FRAME_SHARE", "BUTTOCK_BAND_RATIO", "MIN_BUTTOCK_SAMPLES"]) {
+    for (const name of ["FLAT_TORSO_MAX_DEG", "TOP_HIP_MAX_DEG", "PUSHOFF_TORSO_RISE_DEG", "ELBOW_FLAT_TOLERANCE_RATIO", "WRIST_EAR_MAX_RATIO", "MIN_LANDMARK_SHARE", "MIN_USABLE_FRAME_SHARE", "BUTTOCK_BAND_RATIO", "MIN_BUTTOCK_SAMPLES", "GAP_REPS"]) {
       const row = text.split("\n").find(l => l.startsWith("| `" + name + "`"));
       expect(row, name).toBeTruthy();
       expect(row, name).toMatch(/tune from validation/);
@@ -92,7 +101,7 @@ describe('KHOJ Test 9 Rule 2a: "Keep the fingers clasped behind the neck"', () =
     expect([S.valid, result.valid, result.confidence]).toEqual([22, true, "AMBER"]);
     expect(codes(result)).toEqual(["SITUP_2A_UNVERIFIED"]);
     expect(result.reasons[0].params).toMatchObject({ reps: 22, minShare: MIN_LANDMARK_SHARE });
-    expect(result.audit.some(a => a.code === "REP_VALID_UNVERIFIED" && Array.isArray(a.params?.rules) && a.params.rules.includes("2a"))).toBe(true);
+    expect(result.audit.some(a => a.code === "REP_VALID_UNVERIFIED" && Array.isArray(a.params?.rules) && a.params.rules.includes("SITUP_CHECK_2A"))).toBe(true);
   });
   it("2a: 40% of the frames showing the wrist is enough to check it (green, no reason)", () => {
     const fr = gen({ seconds: 50 });
@@ -187,7 +196,9 @@ describe('KHOJ Test 9 Rule 2b: "Bring both elbows forward in starting to sit up 
     const { S, result } = run(fr);
     expect([S.valid, S.reps.length, S.reps.every(r => r.incomplete && r.fouls.length === 0 && !r.valid)]).toEqual([0, 22, true]);
     expect(result.valid).toBe(false);
-    expect([codes(result), result.rejectKind]).toEqual([["SITUP_ALL_INCOMPLETE"], "nothing"]);
+    // The athlete's own failure uses the attempt (the owner's attempts rule: only technical rejections are free), like SITUP_ALL_FOULED.
+    expect([codes(result), result.rejectKind]).toEqual([["SITUP_ALL_INCOMPLETE"], "foul"]);
+    expect(CATALOGUE.SITUP_ALL_INCOMPLETE.foul).toBe(true);
     expect(result.fouls, "no foul is recorded").toBe(0);
     expect(result.audit.filter(a => a.code !== "REP_IN_PROGRESS").every(a => a.code === "REP_INCOMPLETE" && a.rule === undefined)).toBe(true);
   });
@@ -358,9 +369,78 @@ describe("the new reasons and fouls are in the catalogue in English and Hindi, a
     for (const c of NEW) { expect(CATALOGUE[c], c).toBeTruthy(); expect(CATALOGUE[c].en.length, c).toBeGreaterThan(5); expect(CATALOGUE[c].hi.length, c).toBeGreaterThan(5); }
   });
   it("renders the audit line of a counted rep whose rule could not be checked, naming the rules", () => {
-    const line = { code: "REP_VALID_UNVERIFIED", params: { n: 3, flatDeg: 8, curlDeg: 62, kneeDeg: 80, rules: ["2a", "2c"] } };
-    expect(renderAudit(line, "en")).toContain("2a, 2c");
-    expect(renderAudit(line, "hi")).toContain("2a, 2c");
+    const line = { code: "REP_VALID_UNVERIFIED", params: { n: 3, flatDeg: 8, curlDeg: 62, kneeDeg: 80, rules: ["SITUP_CHECK_2A", "SITUP_CHECK_2C"] } };
+    expect(renderAudit(line, "en")).toMatch(/rule 2a[^;]*; rule 2c/);
+    expect(renderAudit(line, "hi")).toMatch(/नियम 2a[^;]*; नियम 2c/);
+  });
+});
+
+describe("senior review round 1: the report text of an unchecked rule never shows a raw token", () => {
+  it("an incomplete-rep check that could not be done is named in words in both languages (not the token 'knees')", () => {
+    const fr = gen({ seconds: 50 });
+    for (const f of fr) f.elbowKnee = null;
+    const { result } = run(fr);
+    const line = result.audit.find(a => a.code === "REP_VALID_UNVERIFIED");
+    expect(line?.params?.rules).toEqual(["SITUP_CHECK_INCOMPLETE"]);
+    const en = renderAudit(/** @type {any} */ (line), "en"), hi = renderAudit(/** @type {any} */ (line), "hi");
+    expect(en).toMatch(/elbows reached the knees/);
+    expect(en).not.toMatch(/\bknees could not|, knees/);
+    expect(hi).not.toMatch(/[A-Za-z]{3,}/);
+    expect(hi).toMatch(/घुटन/);
+  });
+});
+
+describe("senior review round 1: the heel-gap reason names the buttocks and keeps the decimal", () => {
+  it("renders 30.4 cm as 30.4, with the buttocks (नितंब) and not the hip (कूल्हे), in English and Hindi", () => {
+    const r = { code: "SITUP_HEEL_GAP", params: { gapCm: 30.4, limit: 30 } };
+    const en = renderReason(r, "en"), hi = renderReason(r, "hi");
+    expect(en).toContain("30.4"); expect(en).toMatch(/buttocks/); expect(en).not.toMatch(/\bhip\b/i);
+    expect(hi).toContain("30.4"); expect(hi).toContain("नितंब"); expect(hi).not.toContain("कूल्हे");
+  });
+});
+
+describe("senior review round 1: the push-off tests that kill the survivors (min frames, the rep's own baseline, the run reset)", () => {
+  const P = 600, L = 300;       // the elbow on the floor line (planted) / well above it; the floor line is 600 and the torso 300 px
+  /** Frames at 30 fps from blocks of [torso, hip, elbowY, how many]. @param {Array<[number, number, number, number]>} list @returns {SitUpFrame[]} */
+  const blocks = list => {
+    /** @type {SitUpFrame[]} */
+    const out = []; let i = 0;
+    for (const [torsoDeg, hipDeg, elbowY, n] of list) for (let k = 0; k < n; k++, i++) {
+      out.push({ postureOk: true, t: i * 100 / 3, torsoDeg, hipDeg, kneeDeg: 80, elbowKnee: 0.4, wristEar: 0.4, elbowY, floorY: 600, elbowFwd: 0.5, heelSeen: true, heelButtockPx: 120, legPx: 400, torsoPx: 300 });
+    }
+    return out;
+  };
+  /** One rep from a flat rest, a planted block, then a clean rise, top and return. @param {number} flat @param {number} rise @param {number} planted */
+  const oneRep = (flat, rise, planted) => blocks([[flat, 130, P, 12], [rise, 130, P, planted], [rise + 12, 130, P, 1], [rise + 12, 130, L, 3], [60, 60, L, 6], [40, 130, L, 3], [flat, 130, P, 12]]);   // (the torso is smoothed over 3 frames, so the first frame after the block still reads as risen)
+  const fouls = (/** @type {SitUpFrame[]} */ fr) => run(fr).S.reps.map(r => r.fouls);
+  it("PUSHOFF_MIN_FRAMES: a planted elbow for 2 frames while risen is not a push-off, 3 frames in a row is", () => {
+    expect(fouls(oneRep(8, 30, 2))).toEqual([[]]);
+    expect(fouls(oneRep(8, 30, 3))).toEqual([["2b-pushoff"]]);
+  });
+  it("the run must be in a row: planted frames separated by a dip under the rise do not add up (the run is reset)", () => {
+    const dip = /** @type {[number, number, number, number]} */ ([21, 130, P, 4]);          // 13 degrees over the flat 8: not risen
+    const planted = /** @type {[number, number, number, number]} */ ([30, 130, P, 2]);
+    const fr = blocks([[8, 130, P, 12], planted, dip, planted, dip, planted, [40, 130, L, 4], [60, 60, L, 6], [40, 130, L, 3], [8, 130, P, 12]]);
+    expect(fouls(fr)).toEqual([[]]);
+  });
+  it("the baseline is that rep's own: rep 1 rests at 4 degrees, rep 2 at 18; a planted elbow at 18 + 14 is not a push-off, at 18 + 16 it is", () => {
+    const mk = (/** @type {number} */ x) => blocks([[4, 130, P, 40], [30, 130, L, 4], [60, 60, L, 6], [40, 130, L, 3], [18, 130, P, 12], [x, 130, P, 4], [45, 130, L, 3], [60, 60, L, 6], [40, 130, L, 3], [18, 130, P, 12]]);
+    expect(fouls(mk(32))[1]).toEqual([]);
+    expect(fouls(mk(34))[1]).toEqual(["2b-pushoff"]);
+  });
+});
+
+describe("senior review round 1: the heel readings come from the first GAP_REPS reps", () => {
+  it("readings in the third rep count (a bad third rep makes the set amber); readings after the third rep do not", () => {
+    const third = gen({ seconds: 50 });
+    edit(third, 3.7, 5.6, f => { f.heelButtockPx = 400; });                 // while the third rep is going on (reps end at about 1.68, 3.68, 5.68 s)
+    expect(codes(run(third).result)).toEqual(["SITUP_HEEL_GAP"]);
+    const after = gen({ seconds: 50 });
+    edit(after, 5.7, 50, f => { f.heelButtockPx = 400; });
+    expect(run(after).result.confidence).toBe("GREEN");
+  });
+  it("GAP_REPS is a threshold a replay can change", () => {
+    expect(Object.keys(SITUP_THRESHOLDS)).toContain("GAP_REPS");
   });
 });
 
