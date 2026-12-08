@@ -13,6 +13,7 @@ import { applyShortClip } from "@src/protocol/limits.js";
 import { applyPhoneLimits } from "@src/measure/confidence.js";
 import { applyVideoQuality, checkVideo } from "@src/protocol/videoQuality.js";
 import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
+import { CHECKS_READ } from "./helpers/sitreach_frames.js";
 import { MIN_SIDE_ON_SHARE } from "@src/measure/verticalJump.js";
 import { HANDHELD_PCT } from "@src/measure/motionTiming.js";
 
@@ -106,11 +107,13 @@ describe("posture gate rejections", () => {
 describe("sit and reach", () => {
   /** @param {{reach?: (i: number) => number, knee?: number, asym?: number, hold?: boolean}} o */
   const frames = ({ reach = i => (i < 30 ? -20 + i : 10), knee = 175, asym = 0 } = {}) => Array.from({ length: 80 }, (_, i) => ({
-    postureOk: true, t: i * 100, reachCm: reach(i), kneeDeg: knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: asym, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler",
+    postureOk: true, t: i * 100, reachCm: reach(i), kneeDeg: knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: asym, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler", ...CHECKS_READ,
   }));
+  // The V position and the heel gap cannot be seen from the side: green needs the assessor's confirmation (KHOJ Test 3 step 1; see sitreach_khoj_page.test.js).
+  const SETUP_CONFIRMED = { sitReachSetupConfirmed: true };
   it("green with a reference, amber without one", () => {
-    expect(explained(run("sit_and_reach", frames(), { ...TAPE, method: "tape" }), "reach green")).toEqual([]);
-    expect(explained(run("sit_and_reach", frames(), null), "reach no ref")).toEqual(["SITREACH_NO_REFERENCE"]);
+    expect(explained(run("sit_and_reach", frames(), { ...TAPE, method: "tape" }, ATH, SETUP_CONFIRMED), "reach green")).toEqual([]);
+    expect(explained(run("sit_and_reach", frames(), null, ATH, SETUP_CONFIRMED), "reach no ref")).toEqual(["SITREACH_NO_REFERENCE"]);
   });
   it("the rejections", () => {
     expect(explained(run("sit_and_reach", frames({ reach: () => -30 })), "no reach")).toEqual(["SITREACH_NO_REACH"]);
@@ -361,7 +364,7 @@ describe("the page cannot grow a result path without a code", () => {
   });
   it("every object that sets a confidence of AMBER or GREEN also sets its reasons, next to it", () => {
     const at = lines.map((l, i) => (/\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l) ? i : -1)).filter(i => i >= 0);
-    expect(at.length).toBe(7);      // sit and reach, 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups are scored in src/measure/situpCounter.js)
+    expect(at.length).toBe(6);      // 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups and sit and reach are scored in src/measure/)
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
     // Height sets its band in a variable first: the four conditions of that line, and a reason for each, are in the same place.
     expect(body.match(/const band = \(isRung12/g)).toHaveLength(1);
@@ -373,7 +376,7 @@ describe("the page cannot grow a result path without a code", () => {
     expect(body).not.toMatch(/\bdetail:\s*[`"]/);
   });
   it("the scorers in src add no text either", () => {
-    for (const f of ["measure/situpCounter.js", "measure/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
+    for (const f of ["measure/situpCounter.js", "measure/sitReach.js", "measure/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
       const t = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src", f), "utf8");
       expect(t, f).not.toMatch(/\bdetail:\s*[`"]/);
       expect(t, f).not.toMatch(/\bmethod:\s*`/);
@@ -471,9 +474,9 @@ describe("on the limit is green with no reason; just past it is amber with exact
   });
   it("sit and reach: a forward reach of exactly SITREACH_MIN_EXCURSION_CM is a result, just under it is rejected as SITREACH_SITTING_STILL (a free retake)", () => {
     const reach = (/** @type {number} */ peak) => Array.from({ length: 80 }, (_, i) => ({
-      postureOk: true, t: i * 100, reachCm: i < 40 ? -20 : peak, kneeDeg: 175, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: 0, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler",
+      postureOk: true, t: i * 100, reachCm: i < 40 ? -20 : peak, kneeDeg: 175, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: 0, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler", ...CHECKS_READ,
     }));
-    const on = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM), 30, TAPE, {});
+    const on = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM), 30, TAPE, { sitReachSetupConfirmed: true });
     expect([on.valid, on.value !== null, explained(on, "reach on")]).toEqual([true, true, []]);
     expect(on.audit[0].params.excursion).toBe(SITREACH_MIN_EXCURSION_CM);
     const under = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM - 0.01), 30, TAPE, {});

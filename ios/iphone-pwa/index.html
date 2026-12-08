@@ -507,6 +507,8 @@ body.cam .rotate{display:none!important}
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
+    import { sitReachRules } from "./src/protocol/sitReach.js";
+    import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
@@ -608,7 +610,7 @@ body.cam .rotate{display:none!important}
       sequencing: "ATHLETE_WISE",
       cameraDistanceM: 2.50, // Rung 4 default indoor full-body standoff distance (2.0m - 3.5m)
       lastRefCm: 29.7,       // Default A4 sheet (29.7 cm) or 100 cm tape
-      boxZeroCm: 23.0,       // Standard SAI Sit & Reach box toe-line mark (23.0 cm)
+      boxZeroCm: sitReachRules().heelLineCm,   // the tape mark on the heel line (KHOJ Test 3), from src/protocol/sitReach.js
       calib: {},             // Per-station Rung 1/2 calibrations { height: { cmPerPx, refCm, refPx, method, frameW, frameH }, ... }
       athletes: [
         { id: 1, name: "Riya Aggarwal", age: 20, gender: "F" },
@@ -622,7 +624,7 @@ body.cam .rotate{display:none!important}
     if (!state.cameraDistanceM || state.cameraDistanceM < 1.2 || state.cameraDistanceM > 4.5) {
       state.cameraDistanceM = 2.50;
     }
-    if (state.boxZeroCm === undefined || state.boxZeroCm === null) state.boxZeroCm = 23.0;
+    if (state.boxZeroCm === undefined || state.boxZeroCm === null) state.boxZeroCm = sitReachRules().heelLineCm;
     if (!state.calib) state.calib = {};
 
     // Results made before the attempt limit existed (KHOJ: best of the permitted attempts) may hold more attempts than are permitted, with the score
@@ -2051,9 +2053,10 @@ body.cam .rotate{display:none!important}
       const kneeDegPrimary = angleDeg(hip, kn, an);
       // Also check the opposite knee if clearly visible so bending either knee is caught
       const oHip = s.hip === 23 ? 24 : 23, oKn = s.kn === 25 ? 26 : 25, oAn = s.an === 27 ? 28 : 27;
-      const kneeDegOther = (vis(lm, oHip, 0.50) && vis(lm, oKn, 0.50) && vis(lm, oAn, 0.50))
-        ? angleDeg(p(oHip), p(oKn), p(oAn))
-        : 180;
+      // The far knee counts only when its three landmarks are seen; when they are not, the result says so (otherKneeSeen false -> SITREACH_KNEE_UNVERIFIED)
+      // instead of taking the hidden knee as straight (180 degrees), which is what this used to do silently.
+      const otherKneeSeen = vis(lm, oHip, 0.50) && vis(lm, oKn, 0.50) && vis(lm, oAn, 0.50);
+      const kneeDegOther = otherKneeSeen ? angleDeg(p(oHip), p(oKn), p(oAn)) : 180;
       const kneeDeg = Math.min(kneeDegPrimary, kneeDegOther);
 
       // Detect if the knee is lifted UP off the hip->ankle floor line ("knees up"):
@@ -2099,10 +2102,21 @@ body.cam .rotate{display:none!important}
       }
 
       const reachCm = reachPx * cmPerPx; // relative to the toes, used for posture gating only
-      const boxOffset = state.boxZeroCm !== undefined ? state.boxZeroCm : 23.0; // tape mark that sits on the heel line (23 cm)
+      const boxOffset = state.boxZeroCm !== undefined ? state.boxZeroCm : sitReachRules().heelLineCm; // tape mark that sits on the heel line (protocol)
       // Revised handbook: the score is the tape reading and 23 cm is the heel line, so measure from the heel, not the toes.
       const heelOffsetCm = Math.max(0, ((ft.x - heel.x) * u.x + (ft.y - heel.y) * u.y) * cmPerPx);
       const scoreCm = boxOffset + reachCm + heelOffsetCm;
+      // The readings of the KHOJ Test 3 rule checks. null means "could not be read in this frame" (a landmark not seen): the scorer then says the
+      // check is unverified (amber with a reason). Nothing is taken from another landmark.
+      const MV = SITREACH_LM_MIN_VIS;
+      const oHeel = s.heel === 29 ? 30 : 29;
+      const heelLineSeen = vis(lm, s.heel, 0.35) && vis(lm, s.ft, 0.35);
+      const footElevationDegNow = vis(lm, s.heel, MV) && vis(lm, s.ft, MV) ? footElevationDeg(p(s.heel), p(s.ft), u) : null;
+      const heelGapNow = vis(lm, s.heel, MV) && vis(lm, oHeel, MV) ? heelGapCm(p(s.heel), p(oHeel), cmPerPx) : null;
+      const fingertipOffsetNow = vis(lm, 19, MV) && vis(lm, 20, MV) ? fingertipOffsetCm(p(19), p(20), u, cmPerPx) : null;
+      const pinkyId = s.wr === 15 ? 17 : 18, thumbId = s.wr === 15 ? 21 : 22;
+      const palmTiltNow = vis(lm, s.wr, MV) && vis(lm, s.idx, MV) && vis(lm, pinkyId, MV) && vis(lm, thumbId, MV)
+        ? palmTiltRatio(p(thumbId), p(pinkyId), p(s.wr), p(s.idx), u) : null;
       // Knees are flat & straight ONLY if angle >= 165°, knee is not lifted above floor line, thigh doesn't point up, and trunk-thigh angle >= 22°
       // (A trunk-thigh angle under 22° used to count as "knees up" too, but a deep forward fold also makes that angle
       // small, so the most flexible athletes were fouled. Bent knees are already caught by the 165° angle.)
@@ -2113,7 +2127,7 @@ body.cam .rotate{display:none!important}
       const isReaching = handLegRatio >= 0.68 && trunkDeg <= 78 && reachCm >= -18.0;
 
       // SAI Handbook Test III Two-Hand Symmetry Check (hands must be on top of each other or side-by-side, not a one-arm reach):
-      let handAsymmetryCm = 0;
+      let handAsymmetryCm = null;       // null: the two wrists were not both seen (it used to be 0, which passed the check silently)
       if (vis(lm, 15, 0.55) && vis(lm, 16, 0.55)) {
         const wL = p(15), wR = p(16);
         const diffProjPx = Math.abs((wL.x - wR.x) * u.x + (wL.y - wR.y) * u.y);
@@ -2129,6 +2143,12 @@ body.cam .rotate{display:none!important}
         trunkDeg,
         handLegRatio,
         handAsymmetryCm,
+        fingertipOffsetCm: fingertipOffsetNow,
+        palmTiltRatio: palmTiltNow,
+        footElevationDeg: footElevationDegNow,
+        heelGapCm: heelGapNow,
+        otherKneeSeen,
+        heelLineSeen,
         isReaching,
         reachPx,
         reachCm,
@@ -2336,21 +2356,7 @@ body.cam .rotate{display:none!important}
       });
       return best;
     }
-    function sitReachBestHold(t, v, use, holdMs = 2000, tolCm = 3.5) {
-      let best = null;
-      for (let i = 0; i < v.length; i++) {
-        if (!use[i]) continue;
-        let j = i;
-        while (j + 1 < v.length && use[j + 1] && t[j + 1] - t[j] <= 400 && t[j] - t[i] < holdMs) j++;
-        if (t[j] - t[i] < holdMs) continue;
-        const w = v.slice(i, j + 1).sort((a, b) => a - b);
-        const lo = w[Math.floor(0.10 * (w.length - 1))], hi = w[Math.ceil(0.90 * (w.length - 1))];
-        if (hi - lo > tolCm) continue;
-        const med = w[Math.floor(w.length / 2)];
-        if (!best || med > best.value) best = { value: med, i0: i, i1: j, holdMs: t[j] - t[i] };
-      }
-      return best;
-    }
+    // The Sit and Reach hold finder is sitReachBestHold in src/measure/sitReach.js (a hold is 2 s, KHOJ Test 3).
 
     // A rejection: no number, one reason (a code of src/core/reasons.js and its numbers). `rejectKind` ("foul" for a rule break, "nothing" for a technical failure)
     // is informational only: whether the attempt uses up one of the permitted attempts is decided from the reason code (src/protocol/rejections.js), never from this
@@ -2465,85 +2471,17 @@ body.cam .rotate{display:none!important}
       }
 
       // ---------------- TEST 3: SIT AND REACH ----------------
+      // The scoring and every KHOJ Test 3 rule check are in src/measure/sitReach.js (pure); the page only hands over the frames. The assessor's
+      // confirmation of the V position and heel gap (opts.sitReachSetupConfirmed) is the tick box #chkSrSetup on the capture screen, read per attempt.
       if (test.key === "sit_and_reach") {
-        // IMPORTANT: Do NOT filter out bent-knee frames first!
-        // Previously, `ok.filter(f => f.kneeOk)` discarded all frames where the knees were up/bent
-        // and passed the attempt if even 5 transition frames had straight knees!
-        const rAll = medianFilter(ok.map(f => f.reachCm), 5);
-        const kneeSm = medianFilter(ok.map(f => f.kneeDeg), 3);
-        const trunkSm = medianFilter(ok.map(f => f.trunkDeg ?? 65), 3);
-        const startReach = Math.max(-35.0, pct(rAll, 0.12));
-        const peakReachAll = pct(rAll, 0.88);
-        const excursion = Math.min(45.0, Math.max(0.0, peakReachAll - startReach));
-
-        const reachingIndices = [];
-        for (let i = 0; i < ok.length; i++) {
-          if ((ok[i].handLegRatio ?? 0.85) >= 0.68 && rAll[i] >= -18.0 && trunkSm[i] <= 78) {
-            reachingIndices.push(i);
-          }
-        }
-
-        if (reachingIndices.length < 5 || peakReachAll < -18.0) {
-          return rejected(test, "SITREACH_NO_REACH");
-        }
-
-        if (excursion < SITREACH_MIN_EXCURSION_CM) {
-          return rejected(test, "SITREACH_SITTING_STILL", { minCm: SITREACH_MIN_EXCURSION_CM });
-        }
-
-        // Audit knee straightness and flatness across ALL reaching frames and especially the peak reach window:
-        // If knees bend (<165°) or lift up off the floor (kneeUp / trunk <22°) during the reach, NULLIFY the attempt!
-        // Handbook Test III: reach and HOLD for 2 s. Find the farthest steady 2 s hold among the reaching frames
-        // (a hold must last the full 2 s, Handbook Test 3). Knees are checked during that hold below.
-        const isReachIdx = new Array(ok.length).fill(false);
-        reachingIndices.forEach(i => { isReachIdx[i] = true; });
-        const hold = sitReachBestHold(ok.map(f => f.t), rAll, isReachIdx);
-        if (!hold) {
-          return rejected(test, "SITREACH_HOLD_NOT_HELD");
-        }
-        const peakIndices = [];
-        for (let i = hold.i0; i <= hold.i1; i++) peakIndices.push(i);
-        const auditIndices = peakIndices;
-        const minKneeDuringReach = Math.min(...reachingIndices.map(i => kneeSm[i]));
-        const minKneeAtPeak = Math.min(...auditIndices.map(i => kneeSm[i]));
-        const kneeUpCount = auditIndices.filter(i => ok[i].kneeUp || kneeSm[i] < 165).length;
-        const kneeFoulRatio = kneeUpCount / auditIndices.length;
-
-        if (minKneeAtPeak < 165 || minKneeDuringReach < 162 || kneeFoulRatio > 0.15) {
-          const worstKnee = Math.min(minKneeAtPeak, minKneeDuringReach);
-          return rejected(test, "SITREACH_KNEES", { kneeDeg: worstKnee });      // knees bent, or a knee lifted off the floor, during the hold
-        }
-
-        // SAI Handbook Test III Two-Hand Symmetry Check (both hands must reach together, not a one-arm reach):
-        const asymVals = auditIndices.map(i => ok[i].handAsymmetryCm || 0).filter(v => v > 0);
-        if (asymVals.length >= 3 && median(asymVals) > 5.0) {
-          return rejected(test, "SITREACH_UNEVEN_REACH", { offsetCm: median(asymVals) });
-        }
-
-        const reachingFrames = reachingIndices.map(i => ok[i]);
-        const r = reachingIndices.map(i => rAll[i]);
-        // Score = the farthest reach held steadily for 2 s (found above), not a percentile of every reaching frame,
-        // which used to fall well short of the hold when the recording was long.
-        const nearPeakHoldMs = hold.holdMs;
-        const heldReach = hold.value;
-
-        const boxOffset = state.boxZeroCm !== undefined ? state.boxZeroCm : 23.0;
-        const heelOff = median(peakIndices.map(i => ok[i].heelOffsetCm || 0));
-        const score = Math.max(0.0, boxOffset + heldReach + heelOff);
-        const minKnee = Math.min(minKneeAtPeak, minKneeDuringReach);
-        const isCalib = !!calib && calib.method !== "distance";
-        // The two-hands rule can only be verified when both wrists were visible; otherwise do not claim GREEN
-        const handsChecked = asymVals.length >= 3;
-
-        return {
-          valid: true,
-          value: Number(score.toFixed(1)),
-          unit: "cm",
-          confidence: isCalib ? "GREEN" : "AMBER",
-          reasons: isCalib ? [] : [rsn("SITREACH_NO_REFERENCE")],
-          method: rsn(reachingFrames[0].scaleMode === "Rung 1/2 Ruler" ? "METHOD_SIT_REACH_RULER" : "METHOD_SIT_REACH_SEGMENT", { score: Number(score.toFixed(1)) }),
-          audit: [{ code: "AUDIT_SITREACH", params: { score: Number(score.toFixed(1)), excursion, holdSec: nearPeakHoldMs / 1000, kneeDeg: minKnee }, valid: true }]
-        };
+        const scored = scoreSitReach(ok, {
+          hasReference: !!calib && calib.method !== "distance",
+          zeroMarkCm: state.boxZeroCm,
+          rules: sitReachRules(),
+          setupConfirmed: !!opts.sitReachSetupConfirmed,
+        });
+        if ("reject" in scored) return rejected(test, scored.reject.code, scored.reject.params);
+        return { valid: true, value: scored.value, unit: "cm", confidence: scored.confidence, reasons: scored.reasons, method: scored.method, audit: scored.audit };
       }
 
       // ---------------- TEST 7: 30 M RUN (video motion timing) ----------------
@@ -4217,13 +4155,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             </div>
             ${test.key === "sit_and_reach" ? `
               <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
-                <label style="font-size:11px;font-weight:700;">${t("Box reading at toe line (cm)", "पंजा रेखा पर बॉक्स मान (cm)")}</label>
-                <input id="inpBoxZero" type="number" step="0.5" value="${state.boxZeroCm !== undefined ? state.boxZeroCm : 23.0}" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
+                <label style="font-size:11px;font-weight:700;">${t(`Tape mark on the heel line (cm), ${sitReachRules().heelLineCm} per the handbook`, `एड़ी रेखा पर टेप का निशान (cm), हैंडबुक में ${sitReachRules().heelLineCm}`)}</label>
+                <input id="inpBoxZero" type="number" step="0.5" value="${state.boxZeroCm !== undefined ? state.boxZeroCm : sitReachRules().heelLineCm}" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
               </div>` : ""}
             <div id="calPanel" style="display:none;margin-top:8px;font-size:12px;"></div>
           </details>
         ` : ""}
 
+        ${test.key === "sit_and_reach" ? `
+          <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:12px;font-weight:700;">
+            <input type="checkbox" id="chkSrSetup" style="margin-top:2px;" />
+            <span>${t("I checked: the athlete sits in the V position, heels about 30 cm apart, shoes off, feet against the box. The camera cannot see this.", "मैंने जाँच लिया: खिलाड़ी V स्थिति में बैठा है, एड़ियाँ लगभग 30 cm दूर, जूते उतरे हुए, पैर बॉक्स से लगे हैं। कैमरा यह नहीं देख सकता।")}</span>
+          </label>` : ""}
         <div class="cam-wrap">
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
@@ -5298,7 +5241,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 while (k > 0 && tFrame - recordedFrames[k - 1].t < 2600) k--;
                 const tail = recordedFrames.slice(k);
                 const h = sitReachBestHold(tail.map(f => f.t), tail.map(f => (f.reachCm ?? -99)),
-                  tail.map(f => !!(f.postureOk && f.isReaching && f.kneeOk)), 2000, 4.5);
+                  tail.map(f => !!(f.postureOk && f.isReaching && f.kneeOk)), sitReachRules().holdMs, SITREACH_LIVE_HOLD_SPREAD_CM);
                 if (h && (!srHold || h.value > srHold.value + 1.0)) srHold = { value: h.value, at: tFrame, outSince: null };
                 if (srHold && captureElapsed >= test.minSec) {
                   const reachingNow = ev.postureOk && ev.isReaching && (ev.reachCm ?? -99) >= srHold.value - 10;
@@ -5379,9 +5322,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
         const attemptNo = prevHistory.length + 1;
+        const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null });
+        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup });
         writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;

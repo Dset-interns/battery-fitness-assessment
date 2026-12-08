@@ -23,6 +23,12 @@ const TABLE = {
   SITREACH_HOLD_NOT_HELD: "athlete_foul",   // Test 3: hold the farthest reach steady for 2 s
   SITREACH_KNEES: "athlete_foul",           // Test 3: knees flat
   SITREACH_UNEVEN_REACH: "athlete_foul",    // Test 3: hands one over the other or side by side
+  SITREACH_FINGERTIPS_NOT_ALIGNED: "athlete_foul", // Test 3 step 4: fingertips aligned
+  SITREACH_PALMS_NOT_DOWN: "athlete_foul",  // Test 3 step 4: palms down (not raised while palms are amber-only, KI-013)
+  SITREACH_TOES_NOT_UP: "athlete_foul",     // Test 3 step 3: toes pointing upwards
+  SITREACH_HEELS_TOO_WIDE: "athlete_foul",  // Test 3 step 1: heels about 30 cm apart
+  SITREACH_BOUNCING: "athlete_foul",        // Test 3 step 6: no bouncing
+  SITREACH_JERKY: "athlete_foul",           // Test 3 step 6: no sudden forward movement
   VJ_RUNUP: "athlete_foul",                 // Test 4: from the spot, no approach steps
   VJ_NO_STANDING_REACH: "athlete_foul",     // Test 4: the standing reach is recorded first
   BJ_WALKUP: "athlete_foul",                // Test 5: from behind the line, no run-up

@@ -638,14 +638,16 @@
   "code": [
    "ios/iphone-pwa/index.html:2054",
    "ios/iphone-pwa/index.html:2466",
-   "ios/iphone-pwa/index.html:578"
+   "ios/iphone-pwa/index.html:578",
+   "ios/iphone-pwa/src/protocol/sitReach.js"
   ],
   "tests": [
-   "Sit and Reach 2 s hold (sitReachBestHold)"
+   "Sit and Reach 2 s hold (sitReachBestHold)",
+   "the 23 cm mark moved by the assessor"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Built: the 23 cm mark on the heel line is the default tape offset (boxZeroCm in index.html). Built, no test yet: the zero-point arithmetic is not tested (only the 2 s hold is), and the tape is not read from video.",
+  "evidence": "Built: the 23 cm mark on the heel line is the default tape offset (boxZeroCm in index.html). Built, no test yet: the zero-point arithmetic is not tested (only the 2 s hold is), and the tape is not read from video. The 23 cm is now a protocol constant (src/protocol/sitReach.js); a different mark on the capture screen makes the result amber (SITREACH_ZERO_MARK_CHANGED).",
   "see": [
    "R-C21"
   ]
@@ -1600,12 +1602,17 @@
   "text": "The measuring tape lies in a straight line on the floor, midway between the athlete's legs, scale 0 to 53 cm.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "a reading past the 53 cm end of the scale is recorded as 53",
+   "a reading below 0 is flagged SITREACH_BELOW_TAPE_START",
+   "The scale should extend from 0 cm to 53 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "instruction text only; the tape is not detected."
+  "evidence": "The 0 to 53 cm range is in src/protocol/sitReach.js. A reading past 53 is recorded as 53 and is amber (SITREACH_ABOVE_TAPE_END); a reading below 0 is kept as read, not clamped to 0, and is amber (SITREACH_BELOW_TAPE_START). The tape itself is not detected: the reading is computed from the reach and the heel line. Synthetic frames only; not validated on athletes."
  },
  {
   "id": "K-3.4",
@@ -1614,14 +1621,19 @@
   "text": "The 23 cm mark is aligned exactly with the heel line (0 cm is 23 cm behind the heels, numbers increase toward the feet).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510",
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm",
+   "the heel line is taken from the heel",
+   "the 23 cm mark moved by the assessor",
+   "the heel not seen"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown. The score adds 23 cm to the reach measured from the heel, which equals the tape reading only if the tape is set right; the tape itself is not read; built, no test yet.",
+  "evidence": "23 cm is a protocol constant (src/protocol/sitReach.js), no longer written in the page. The score is 23 plus the reach past the toes plus the toe-to-heel offset. If the assessor changes the mark on the capture screen the result is amber (SITREACH_ZERO_MARK_CHANGED); if the heel or toe was not seen the zero reference is the ankle and the result is amber (SITREACH_HEEL_LINE_UNVERIFIED). The tape is not read from the picture. Owner decision D3: whether the editable field stays.",
   "see": [
    "K-3.19",
    "K-3.20"
@@ -1658,12 +1670,17 @@
   "text": "Both legs fully extended in a V position, heels approximately 30 cm (12 inches) apart.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "from the side the gap between the heels cannot be seen",
+   "even a small gap seen between the heels does not prove 30 cm",
+   "heels seen 60 cm apart on the tapped scale"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown, not checked; a side view cannot see the V or the heel gap."
+  "evidence": "A side view cannot see the V or the heel gap: the result is amber (SITREACH_V_HEEL_GAP_UNVERIFIED) unless the assessor confirmed the set-up (opts.sitReachSetupConfirmed, not yet offered on the screen: owner decision). Heels seen more than 45 cm apart on a tapped scale are rejected (SITREACH_HEELS_TOO_WIDE); a smaller gap proves nothing. So no Sit and Reach result can be green from the video alone."
  },
  {
   "id": "K-3.8",
@@ -1672,16 +1689,16 @@
   "text": "Both knees remain fully extended and pressed flat against the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2489",
-   "ios/iphone-pwa/index.html:2104",
-   "ios/iphone-pwa/index.html:2484"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "the rejections"
+   "a knee at 150 degrees: rejected SITREACH_KNEES",
+   "the other knee cannot be seen"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Both knees are measured; an attempt is fouled (the catalogue code SITREACH_KNEES, rejectKind foul) if the knee goes under 165 degrees or lifts off the floor line during the hold. A test drives the rejection through the page (knees at 150 degrees); the measurement of the knee itself has no test of its own yet."
+  "evidence": "Both knees are measured; an attempt is fouled (SITREACH_KNEES) if the knee goes under 165 degrees or lifts off the floor line during the hold. A far knee that is not seen is no longer taken as straight: the result is amber (SITREACH_KNEE_UNVERIFIED). Knee angles 165, 162 and 15 % are invented (docs/TUNABLES.md)."
  },
  {
   "id": "K-3.9",
@@ -1690,12 +1707,18 @@
   "text": "The feet remain in a fixed position, with the toes pointing upwards.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "toes pointing along the floor (the foot flat)",
+   "toes pointing down",
+   "heel or toe not seen",
+   "a foot tilted back part of the way"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown ('toes up'); toe direction and foot movement are not checked."
+  "evidence": "Toes up is read from the angle of the foot (heel to toe) above the floor line: under 35 degrees is rejected (SITREACH_TOES_NOT_UP), 55 or more is verified, between them or not seen is amber (SITREACH_TOES_UNVERIFIED). Both limits are invented (docs/TUNABLES.md). That the feet stay fixed is not checked."
  },
  {
   "id": "K-3.10",
@@ -1719,13 +1742,22 @@
   "text": "The athlete places one hand over the other, or both hands side by side, palms facing downwards and fingertips aligned.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2446",
-   "ios/iphone-pwa/index.html:2072"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "the two hands cannot be seen",
+   "the fingertips of the two hands 9 cm apart",
+   "the wrists 9 cm apart",
+   "the palms facing sideways (the hand on its edge)",
+   "the palm cannot be read",
+   "a measured wrist offset of exactly 0",
+   "the two wrists read in only 30% of the hold",
+   "read in 30% of the held frames is not verified"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown; the two wrists must be within 5 cm along the leg axis; palms down and fingertips aligned are not checked; built, no test yet."
+  "evidence": "Two hands: the two index fingertips and the two wrists. Either check not read in enough of the hold (50% of the frames, at least 3) is amber (SITREACH_HANDS_UNVERIFIED), not a silent pass. Fingertips more than 5 cm apart on a tapped scale: rejected (SITREACH_FINGERTIPS_NOT_ALIGNED); wrists more than 5 cm apart: rejected (SITREACH_UNEVEN_REACH). Palms down is read from the height of the thumb over the little finger: a hand on its edge or an unclear or unseen palm is amber (SITREACH_PALMS_UNVERIFIED), never rejected until validation numbers exist; palm up cannot be told from palm down in a side view (KI-013). The pose model's thumb and little-finger points are noisy; the limits are invented."
  },
  {
   "id": "K-3.12",
@@ -1734,15 +1766,17 @@
   "text": "Keeping both legs straight, the athlete slowly bends forward from the hips and reaches along the scale as far as possible without bending the knees or making jerky movements.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2434",
-   "ios/iphone-pwa/index.html:2427"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
+   "a lunge of 27 cm in 0.2 s",
+   "a slow reach of 27 cm in 3 s is allowed",
    "does not count a slowly creeping reach"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Knees checked and a reach must be steady for 2 s; jerky movement outside the hold is not checked; the attempt-level wiring has no test.",
+  "evidence": "Knees checked, the reach must be steady for 2 s, and a forward movement faster than 75 cm/s (invented) over 250 ms is rejected (SITREACH_JERKY). A recording under 8 fps cannot show it: amber (SITREACH_MOTION_UNVERIFIED).",
   "see": [
    "K-3.8",
    "K-3.14"
@@ -1755,8 +1789,7 @@
   "text": "The athlete holds the maximum reaching position for 2 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2333",
-   "ios/iphone-pwa/index.html:2477"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
   "tests": [
    "finds a steady 2.5 s hold",
@@ -1767,7 +1800,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "sitReachBestHold needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul: the catalogue code SITREACH_HOLD_NOT_HELD, with rejectKind foul (tests/result_reasons_page.test.js, sit and reach)."
+  "evidence": "sitReachBestHold (src/measure/sitReach.js; the 2 s is src/protocol/sitReach.js) needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul: the catalogue code SITREACH_HOLD_NOT_HELD, with rejectKind foul (tests/result_reasons_page.test.js, sit and reach)."
  },
  {
   "id": "K-3.14",
@@ -1776,15 +1809,17 @@
   "text": "Bouncing or sudden forward movements are not permitted.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2289",
-   "ios/iphone-pwa/index.html:2427"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
   "tests": [
-   "does not count a slowly creeping reach"
+   "a reach that bounces three times",
+   "one small hesitation",
+   "a recording too slow to see a bounce",
+   "three swings of 7 cm each 0.8 s are three bounce cycles"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A reach that drifts more than 3.5 cm in the 2 s hold is not counted (tested); a bounce before the hold is not checked separately."
+  "evidence": "Two or more swings of 3 cm or more, each within 1 s, between the first reaching frame and the end of the hold are rejected (SITREACH_BOUNCING); a reach that drifts more than 3.5 cm in the 2 s hold is not counted. Numbers invented (docs/TUNABLES.md); not validated on athletes."
  },
  {
   "id": "K-3.15",
@@ -1853,13 +1888,16 @@
   "text": "Scoring: the farthest point reached by the fingertips on the scale, in centimetres.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm",
+   "a reading past the 53 cm end of the scale is recorded as 53"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Fingertip is taken from the segmentation mask (landmark if no mask) and scaled by tapped ruler or athlete height; the tape is not read; built, no test yet."
+  "evidence": "Fingertip is taken from the segmentation mask (landmark if no mask) and scaled by the tapped ruler or the athlete's height; the reading is capped at the 53 cm end of the scale. The tape is not read. Synthetic frames only."
  },
  {
   "id": "K-3.19",
@@ -1868,14 +1906,14 @@
   "text": "23 cm means the fingertips reach the heel line; above 23 cm beyond it; below 23 cm short of it.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2056",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Reach is measured from the heel, so the result is 23 cm at the heel line; built, no test yet.",
+  "evidence": "Reach is measured from the toes plus the toe-to-heel offset, so the result is 23 cm when the fingertips reach the heel line (the same number as measuring from the heel); tested on synthetic frames.",
   "see": [
    "K-3.4"
   ]
@@ -1887,13 +1925,16 @@
   "text": "No addition or subtraction of 23 cm is required, provided the measuring scale has been set up correctly.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2466",
-   "ios/iphone-pwa/index.html:2054"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "the 23 cm mark moved by the assessor",
+   "a reading below 0 is flagged SITREACH_BELOW_TAPE_START"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The stored value is the tape reading (23 cm plus reach from the heel), with no further adjustment; built, no test yet.",
+  "evidence": "The stored value is the tape reading (23 cm plus reach from the heel) with no further adjustment; a changed zero mark is amber with a reason, and a reading below 0 is kept as read (no clamp).",
   "see": [
    "K-3.4"
   ]

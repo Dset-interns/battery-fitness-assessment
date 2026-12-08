@@ -77,3 +77,15 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What is true:** the sit-up phone is side-on. From there the pose model cannot see whether the fingers are clasped behind the neck, whether the partner is holding the feet, or whether the feet stay in touch with the floor. Rule 2a ("keep the fingers clasped behind the neck") is checked by the wrist staying near the ear (the 80th percentile of the wrist-to-ear distance in a rep, over the torso length), which is a proxy: hands near the head with the fingers not clasped pass, and a hand that wanders off the head is a foul. Only the camera-side elbow is seen, so "both elbows" is checked on one.
 - **Decision:** the 2a wrist-near-head check stands as the 2a check. These things are not made amber on every set (that would hide the real reasons); the assessor, who is next to the athlete, is the check for them. When the wrist or the ear is not seen in at least 30% of a rep's frames, 2a is amber with `SITUP_2A_UNVERIFIED`.
 - **Where it is stated:** this entry, `docs/MODEL_CARDS.md` section 4, `docs/reviews/situps/01-developer.md`.
+
+## KI-013: Sit and Reach: palm up cannot be told from palm down in a side view
+- **Status:** open, 8 Dec 2026 (job sitreach, senior review m1).
+- **What is true:** the palm check is the height of the thumb over the little finger across the leg. A flat hand seen from the side reads about 0 whether it is palm down or palm up, so "palms facing downwards" (KHOJ Test 3 step 4) can only be verified for a hand on its edge, not for a hand palm up.
+- **Decision:** the palm check is amber only (`PALM_TILT_REJECT_AT` is off): an edge-on or unclear palm is amber `SITREACH_PALMS_UNVERIFIED`, never rejected, until validation numbers exist. The assessor still watches the palms.
+- **To do:** with validation clips, see whether a limit can be set that rejects thumbs-up hands without false rejects; then turn the reject on (named constant, `docs/TUNABLES.md`).
+
+## KI-014: Sit and Reach: feet in a fixed position and the tape are not checked
+- **Status:** open, 8 Dec 2026 (job sitreach, senior review m5).
+- **What is true:** KHOJ Test 3 step 3 (feet in a fixed position against the box) and the tape (straight, midway between the feet, 0 cm at 23 cm behind the heel line; flat floor) cannot be read from a side-view video. There is no amber and no reason for them; the instruction text says them and the assessor tick box (V position, heel gap about 30 cm, shoes off, feet against the box) covers them by attestation, stored in the audit as `AUDIT_SITREACH_SETUP_CONFIRMED`.
+- **To do:** nothing to verify from; field validation checks the setup by eye.
+
