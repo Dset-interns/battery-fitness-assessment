@@ -34,6 +34,7 @@ const TABLE = {
   BJ_WALKUP: "athlete_foul",                // Test 5: from behind the line, no run-up
   BJ_TWO_FOOT: "athlete_foul",              // Test 5: two-foot take-off and landing
   BJ_STEPPED_BACK: "athlete_foul",          // Test 5: no falling or stepping backward
+  BJ_TOE_OVER_LINE: "athlete_foul",         // Test 5: the lead toe over the take-off line by more than 3 cm (invented tolerance, TUNABLES)
   VJ_MOVED_TOWARD_CAMERA: "athlete_foul",   // Test 4: from the spot: the athlete walked toward or away from the camera instead (senior review, MINOR 1)
   SITUP_NEVER_FLAT: "athlete_foul",         // Test 9, rule 2c
   SITUP_ALL_FOULED: "athlete_foul",

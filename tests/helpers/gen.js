@@ -133,10 +133,13 @@ export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, 
  * straight up (flight `flightSec`, body rise from g t^2 / 8) and lands, then stands again. Scale: `cmPerPx`. `armUpSec` is how long the arm
  * is raised before take-off (the dip, 0.35 s, comes on top of it). `driftCm` moves the hips sideways at landing. `reachExtraCm` is extra
  * reach of the arm over the body's own rise. Image y grows downward.
+ * `heelRaiseCm` is how far the heels are above the toes while the athlete stands (before take-off); in flight they are 12 cm up, as in a real jump.
+ * `ankleLiftsWithHeels: true` lifts the ankle (footY) with the heels while the athlete holds the reach and lowers it to the floor during the dip, as a real tip-toe does (the ankle rises about as much as the heel); a number sets the ankle lift in cm instead.
+ * `heelsSeen: false` leaves the heel reading out (null), `elbowSeen: false` marks the raised arm's elbow as not visible.
  * @param {{ fps?: number, cmPerPx?: number, standSec?: number, armUpSec?: number, dipSec?: number, flightSec?: number, dipCm?: number,
- *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number }} o
+ *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number, heelRaiseCm?: number, ankleLiftsWithHeels?: boolean|number, heelsSeen?: boolean, elbowSeen?: boolean }} o
  */
-export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec = 3.0, dipSec = 0.35, flightSec = 0.5, dipCm = 8, driftCm = 0, shoulderRatio = 0.3, reachExtraCm = 0, afterSec = 2.5 }) {
+export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec = 3.0, dipSec = 0.35, flightSec = 0.5, dipCm = 8, driftCm = 0, shoulderRatio = 0.3, reachExtraCm = 0, afterSec = 2.5, heelRaiseCm = 1, ankleLiftsWithHeels = false, heelsSeen = true, elbowSeen = true }) {
   const out = [], dt = 1000 / fps, FLOOR = 1000, HIP = 700, SH = 450, TIP = 150, SIZE = 550;
   const riseCm = 9.81 * flightSec * flightSec / 8 * 100, risePx = riseCm / cmPerPx;
   const tTake = standSec + dipSec, tLand = tTake + flightSec, total = tLand + afterSec, N = Math.round(total * fps);
@@ -147,8 +150,9 @@ export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec 
     if (t >= tTake && t < tLand) { const u = (t - tTake) / flightSec; lift = risePx * 4 * u * (1 - u); }
     const reach = t >= tTake && t < tLand ? (reachExtraCm / cmPerPx) * Math.sin(Math.PI * (t - tTake) / flightSec) : 0;
     out.push({
-      postureOk: true, t: i * dt, footY: FLOOR - lift, hipY: HIP - lift + dip, hipX: 300 + drift, shY: SH - lift + 0.8 * dip, shToFootPx: SIZE,
+      postureOk: true, t: i * dt, footY: FLOOR - lift - (ankleLiftsWithHeels && t < tTake ? ((ankleLiftsWithHeels === true ? heelRaiseCm : ankleLiftsWithHeels) / cmPerPx) * (1 - Math.min(1, Math.max(0, (t - standSec) / dipSec))) : 0), hipY: HIP - lift + dip, hipX: 300 + drift, shY: SH - lift + 0.8 * dip, shToFootPx: SIZE,
       tipY: armUp ? TIP - lift - reach + 0.8 * dip * 0 : null, armUp, shoulderRatio, kneeDeg: 170, ankX: 300 + drift,
+      heelRaisePx: heelsSeen ? (t >= tTake && t < tLand ? 12 : heelRaiseCm) / cmPerPx : null, elbowSeen,
     });
   }
   return out;

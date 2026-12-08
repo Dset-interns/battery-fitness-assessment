@@ -503,7 +503,9 @@ body.cam .rotate{display:none!important}
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
-    import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, isSideOn, sideOnShare } from "./src/measure/verticalJump.js";
+        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine } from "./src/measure/broadJump.js";
+    import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
@@ -2197,20 +2199,27 @@ body.cam .rotate{display:none!important}
       // dominant (raised) arm. Track the highest visible index fingertip whose arm is fully raised above the head.
       // The same landmark is used for both readings, so any constant offset to the true middle fingertip cancels.
       const shToAnkPx = Math.max(H * 0.22, ankleMidY - shMid.y);
-      let tipY = null, tipX = null;
+      let tipY = null, tipX = null, elbowSeen = false;
       for (const [shI, elI, wrI, ixI] of [[11, 13, 15, 19], [12, 14, 16, 20]]) {
         if (!vis(lm, wrI, 0.4) || !vis(lm, ixI, 0.4)) continue;
         const sh = p(shI), wr = p(wrI), tp = p(ixI);
         const raised = wr.y < sh.y - 0.22 * shToAnkPx;
-        const straight = !vis(lm, elI, 0.4) || angleDeg(sh, p(elI), wr) >= 145;
-        if (raised && straight && (tipY === null || tp.y < tipY)) { tipY = tp.y; tipX = tp.x; }
+        // A hidden elbow still lets the arm be read (the score needs the fingertip), but it is flagged: the scorer cannot call the arm stretched
+        // from a hidden elbow, so it caps the result at amber with VJ_ARM_NOT_VERIFIED (KHOJ Test 4: "stretched completely above the head").
+        const seen = vis(lm, elI, 0.4);
+        const straight = !seen || angleDeg(sh, p(elI), wr) >= 145;
+        if (raised && straight && (tipY === null || tp.y < tipY)) { tipY = tp.y; tipX = tp.x; elbowSeen = seen; }
       }
       const armUp = tipY !== null;
+      // Heels down at the standing reach (KHOJ Test 4: "without raising heels"): how far each heel is above its toe, in pixels (a difference, so a
+      // moved phone does not change it). Both legs seen: the smaller, so one flickering landmark does not flag a raised heel; none seen: null.
+      const heelAbove = [[29, 31], [30, 32]].filter(([h, f]) => vis(lm, h, 0.4) && vis(lm, f, 0.4)).map(([h, f]) => p(f).y - p(h).y);
+      const heelRaisePx = heelAbove.length ? Math.min(...heelAbove) : null;
       // Side-on to the wall: seen from the side the two shoulders are one behind the other, so their horizontal gap is small next to the torso
       const shoulderRatio = Math.abs(p(11).x - p(12).x) / Math.max(1, dist2D(shMid, hipMid));
       return {
         postureOk: true,
-        tipY, tipX, armUp, shoulderRatio, sideOn: isSideOn(shoulderRatio),
+        tipY, tipX, armUp, elbowSeen, heelRaisePx, shoulderRatio, sideOn: isSideOn(shoulderRatio),
         shY: shMid.y,
         hipX: hipMid.x,
         hipY: hipMid.y,
@@ -2628,8 +2637,9 @@ body.cam .rotate{display:none!important}
         const tipRaw = ok.map(f => (f.tipY == null ? NaN : f.tipY));
         const armUpA = ok.map(f => !!f.armUp);
         let missingStanding = false, missingTip = false, lowReach = false;
-        function standingReachBefore(takeIdx, floorY) {
-          const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1;
+        // anyAnkle: the ankle-on-the-floor filter is dropped (the second try, for an athlete standing on the toes: see the call below)
+        function standingReachBefore(takeIdx, floorY, anyAnkle = false) {
+          const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && (anyAnkle || Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1);
           let found = null;
           // The standing reach must come shortly before the jump: within 6 s (it used to be 240 frames, which is
           // 20 s at 12 fps, so an arm raised while setting up could be paired with any later movement)
@@ -2644,7 +2654,7 @@ body.cam .rotate{display:none!important}
               while (j <= e && ok[j].t - ok[i].t < STANDING_REACH_HOLD_MS) j++;
               if (j > e) break;
               const win = tipRaw.slice(i, j + 1);
-              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= STANDING_REACH_MAX_DRIFT_CM) found = { y: median(win), frames: j - i + 1 };
+              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= STANDING_REACH_MAX_DRIFT_CM) found = { y: median(win), frames: j - i + 1, from: i, to: j };
             }
             k = e + 1;
           }
@@ -2657,6 +2667,8 @@ body.cam .rotate{display:none!important}
         //  - dip: a real jump starts with a knee bend, so the hips drop before take-off; a camera shift or a step does not
         //  - scale: walking toward or away from the camera changes the body's size in the picture; a jump does not
         const oriAt = k => ok[k] && ok[k].ori;
+        // The ankles were up at the standing reach: a heel reading of "down" contradicts that, so it is not trusted (amber, not seen); "raised" stands.
+        const raisedOrUnverified = h => (h.status === "down" ? { ...h, status: "unverified" } : h);
         function phoneMovedAround(i0, i1) {
           let a = i0; while (a > 0 && ok[i0].t - ok[a - 1].t <= 1000) a--;
           let b = i1; while (b < n - 1 && ok[b + 1].t - ok[i1].t <= 500) b++;
@@ -2766,7 +2778,10 @@ body.cam .rotate{display:none!important}
                       horizontalRunupFoul = true;
                     } else {
                       const kinematicCm = Math.min(footClearanceCm * 1.08, coMRiseCm);
-                      const stand = standingReachBefore(sIdx, preFloor);
+                      // First the standing reach with the ankles on the floor. If there is none, a second try without that filter: an athlete standing on the toes has the
+                      // ankles up, and the heel check must see that (amber VJ_HEELS_RAISED), not turn it into "no standing reach" (a foul). KHOJ Test 4: "without raising heels".
+                      let stand = standingReachBefore(sIdx, preFloor), ankleUpAtReach = false;
+                      if (!stand) { stand = standingReachBefore(sIdx, preFloor, true); ankleUpAtReach = !!stand; }
                       const apexTips = [];
                       for (let k = Math.max(0, sIdx - 2); k <= Math.min(n - 1, eIdx + 2); k++) if (isFinite(tipRaw[k])) apexTips.push(tipRaw[k]);
                       if (!stand) {
@@ -2780,7 +2795,12 @@ body.cam .rotate{display:none!important}
                         if (jumpCm < 3.5 || jumpCm > 130) {
                           lowReach = true;
                         } else {
+                          // KHOJ Test 4, on the frames of the standing reach: heels down, and the arm seen to be stretched. Neither can reject
+                          // the attempt; what cannot be checked or is not as the handbook says caps the result at amber with a reason.
+                          const reachFrames = ok.slice(stand.from, stand.to + 1);
                           candidates.push({
+                            heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
+                            arm: armVerifiedAtStandingReach(reachFrames),
                             jumpCm,
                             kinematicCm,
                             footClearanceCm,
@@ -2823,11 +2843,16 @@ body.cam .rotate{display:none!important}
         if (!calib) whyAmber.push(refHeightReason(athlete));
         if (!crossOk) whyAmber.push(rsn("CROSS_CHECK_DISAGREE"));
         if (!side.ok) whyAmber.push(rsn("NOT_SIDE_ON", { share: side.share }));
+        if (jumpRules().verticalHeelsDownChecked) {
+          if (best.heels.status === "raised") whyAmber.push(rsn("VJ_HEELS_RAISED", { cm: Number(best.heels.raiseCm.toFixed(1)), maxCm: VJ_HEEL_RAISE_MAX_CM }));
+          else if (best.heels.status === "unverified") whyAmber.push(rsn("VJ_HEELS_NOT_SEEN"));
+        }
+        if (!best.arm.verified) whyAmber.push(rsn("VJ_ARM_NOT_VERIFIED"));
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),
           unit: "cm",
-          confidence: (calib && crossOk && side.ok) ? "GREEN" : "AMBER",
+          confidence: (calib && crossOk && side.ok && whyAmber.length === 0) ? "GREEN" : "AMBER",
           reasons: whyAmber,
           method: rsn("METHOD_VJUMP", { jumpCm: Number(best.jumpCm.toFixed(1)), ankleCm: best.footClearanceCm, flightMs: best.flightSec * 1000 }),
           audit: candidates.map((c, idx) => ({
@@ -2932,31 +2957,46 @@ body.cam .rotate{display:none!important}
           }
         }
 
-        // 5. SAI Handbook Test V Distance: Take-off Toe Line to Nearest Landing Heel
-        // Lead toe at take-off, rear-most heel at landing (nearest point of contact to the line).
+        // 5. KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)."
+        // The line is the one the assessor tapped (opts.takeOffLine, placed on the first recorded frame by the page); the rear-most heel at landing
+        // (median of the 12 frames after) is the other end. The lead toe at take-off (median of the frames before) is used to see whether a toe was
+        // over the line, and, with no usable line, as the start (the old measure) with an amber reason. Every check that cannot be done is
+        // amber with a reason (src/measure/broadJump.js); only a toe clearly over the line is a foul.
         const leadToe = (f) => dir > 0 ? Math.max(f.toeLX ?? f.toeX, f.toeRX ?? f.toeX) : Math.min(f.toeLX ?? f.toeX, f.toeRX ?? f.toeX);
         const rearHeel = (f) => dir > 0 ? Math.min(f.heelLX ?? f.heelX, f.heelRX ?? f.heelX) : Math.max(f.heelLX ?? f.heelX, f.heelRX ?? f.heelX);
-        const startToeX = median(ok.slice(preStart, preEnd).map(leadToe));
-        const landHeelX = median(ok.slice(postStart, postEnd).map(rearHeel));
+        const preFrames = ok.slice(preStart, preEnd), postFrames = ok.slice(postStart, postEnd);
+        const startToeX = median(preFrames.map(leadToe));
+        const landHeelX = median(postFrames.map(rearHeel));
         const rawToeToHeelCm = Math.max(0, (landHeelX - startToeX) * dir * cmPerPx);
         const centerTravelCm = 0.60 * ankTravelCm + 0.40 * hipTravelCm;
-        // The score is the Handbook distance (toe-to-heel). Body travel is only a sanity check: it includes the
-        // foot offset, so blending it into the score over-read by roughly 8-12 cm.
-        const jumpCm = rawToeToHeelCm;
+        // Body travel is only a sanity check on the toe and heel points (it includes the foot offset), so it is read against the toe-to-heel
+        // distance whatever the start of the score is.
         const travelOk = travelAgrees(rawToeToHeelCm, centerTravelCm);
+        // A foot "seen" means the landmark itself was read; a frame from an older build without the flag does not count as seen.
+        const toesSeen = (seenShare(preFrames, "hasToes") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
+        const heelsSeen = (seenShare(postFrames, "hasHeels") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
+        const byLine = jumpRules().broadJumpMeasuredFrom === "take_off_line";
+        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, landHeelX, cmPerPx, toesSeen, heelsSeen });
+        if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt (logged at the capture call site)
+        const jumpCm = lineCheck.distanceCm;
+        const jumpRounded = Number(jumpCm.toFixed(1));
+        const fromLine = lineCheck.measuredFrom === "line";
 
-        // Why it is amber: the two conditions of the band. Without a tape reference the scale comes from the athlete's height.
+        // Why it is amber: the conditions of the band. Without a tape reference the scale comes from the athlete's height.
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
         if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
+        for (const r of lineCheck.reasons) if (byLine || r.code !== "TAKEOFF_LINE_NOT_SET") whyAmber.push(rsn(r.code, r.params));
         return {
           valid: true,
-          value: Number(jumpCm.toFixed(1)),
+          value: jumpRounded,
           unit: "cm",
-          confidence: (calib && travelOk) ? "GREEN" : "AMBER",
+          confidence: (calib && travelOk && whyAmber.length === 0) ? "GREEN" : "AMBER",
           reasons: whyAmber,
-          method: rsn("METHOD_BJUMP", { jumpCm: Number(jumpCm.toFixed(1)), liftCm: verticalClearanceCm, kneeDeg: minKnee }),
-          audit: [{ code: "AUDIT_BJUMP", params: { jumpCm: Number(jumpCm.toFixed(1)), toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
+          method: rsn(fromLine ? "METHOD_BJUMP_LINE" : "METHOD_BJUMP", { jumpCm: jumpRounded, liftCm: verticalClearanceCm, kneeDeg: minKnee }),
+          audit: [fromLine
+            ? { code: "AUDIT_BJUMP_LINE", params: { jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
+            : { code: "AUDIT_BJUMP", params: { jumpCm: jumpRounded, toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
         };
       }
 
@@ -4041,6 +4081,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
+      const isBroad = test.key === "broad_jump";      // the broad jump takes the take-off line from the same tap code as the sprint lines (KHOJ Test 5)
       const trackL = () => (state.trackLines || {})[test.key];
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
       const torsoFinish = test.key === "sprint_30m" || test.key === "shuttle_run";   // the finish is read from the torso with the pose (C48)
@@ -4052,6 +4093,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const cal = { mode: null, pts: [], active: 0 };
       let frameW = 0, frameH = 0;
       let latestValidEv = null;
+      let takeOffAtStart = null;   // broad jump: the take-off line placed on the first recorded frame ({status, xPx}, src/measure/broadJump.js), read by finishRecording
+      let lineMoved = false;       // broad jump: the picture no longer matches the one saved when the line was tapped (checked once a second before recording)
 
       root.innerHTML = `
         <div class="scr">
@@ -4066,6 +4109,14 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ${isBall ? `<div class="field"><label for="markSel">${t("Distance from the throw line to the marker", "थ्रो रेखा से मार्कर की दूरी")}</label><select id="markSel" style="min-height:48px;border:0;border-radius:12px;padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:1rem">${[3, 4, 5, 6, 8, 10, 12, 15].map(m => `<option value="${m}" ${((trackL() || {}).refM || 5) === m ? "selected" : ""}>${m} m</option>`).join("")}</select></div>` : ""}
             ${isEndurance ? `<div class="seg" id="lapSeg">${[[400, t("400 m laps · 2 laps", "400 मी चक्कर · 2 चक्कर")], [200, t("200 m laps · 4 laps", "200 मी चक्कर · 4 चक्कर")]].map(([m, l]) => `<button data-lap="${m}" aria-pressed="${((trackL() || {}).lapM || 400) === m}">${l}</button>`).join("")}</div>` : ""}
             <div class="row" style="justify-content:space-between"><span class="small" id="sprintStatus" style="font-weight:700"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
+          </details>
+        ` : ""}
+        ${isBroad ? `
+          <details class="card stack" style="gap:8px" ${(trackL() && trackL().startX != null) ? "" : "open"}>
+            <summary>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</summary>
+            <span class="small">${t("Phone fixed to the side of the jump, seeing the take-off line and the landing. Tap the take-off line on the ground in the video: the distance is measured from this line to the back of the heels. Do not move the phone after setting it.", "फ़ोन कूद के किनारे स्थिर रखें, ताकि टेक-ऑफ़ रेखा और उतरने की जगह दिखे। वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें: दूरी इसी रेखा से एड़ियों के पीछे तक नापी जाती है। रेखा तय करने के बाद फ़ोन न हिलाएँ।")}</span>
+            <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
+            <div class="row" style="justify-content:space-between"><span class="small" id="sprintStatus" style="font-weight:700"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
           </details>
         ` : ""}
         ${supportsCalib ? `
@@ -4514,21 +4565,31 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           : `${L.startX != null ? "✅" : "○"} ${t("Start", "शुरू")}   ${L.finishX != null ? "✅" : "○"} ${isShuttle ? t("Far line", "दूर की रेखा") : t("Finish", "फ़िनिश")}`;
         if (isEndurance && !sprintSet) el.textContent = `${L.lineX != null ? "✅" : "○"} ${t("Start / finish line", "शुरू / फ़िनिश रेखा")} · ${L.lapM || 400} m ${t("laps", "चक्कर")}`;
         if (isBall && !sprintSet) el.textContent = `${L.lineX != null ? "✅" : "○"} ${t("Throw line", "थ्रो रेखा")}   ${L.refX != null ? "✅" : "○"} ${t("Marker", "मार्कर")} · ${L.refM || 5} m`;
+        if (isBroad) {
+          const warn = L.startX == null ? `○ ${t("Take-off line not set: the distance is read from the athlete's toe and the result is amber.", "टेक-ऑफ़ रेखा तय नहीं है: दूरी एथलीट के पंजे से पढ़ी जाएगी और नतीजा पीला होगा।")}`
+            : lineMoved ? `⚠ ${t("The phone moved since the line was set (or the picture cannot be compared): set the line again, or the result is amber.", "रेखा तय करने के बाद फ़ोन हिला (या तस्वीर की तुलना नहीं हो सकती): रेखा दोबारा तय करें, नहीं तो नतीजा पीला होगा।")}`
+            : `✅ ${t("Take-off line set", "टेक-ऑफ़ रेखा तय है")}`;
+          el.textContent = sprintSet ? t("Tap the TAKE-OFF line on the ground in the video", "वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें") : warn;
+          el.style.color = sprintSet || L.startX == null || lineMoved ? "var(--amber)" : "var(--ink)";
+          return;
+        }
         el.style.color = sprintSet ? "var(--amber)" : "var(--ink)";
       }
-      if (isSprint) {
+      if (isSprint || isBroad) {
         const armSet = k => { sprintSet = k; canvasEl.style.pointerEvents = "auto"; refreshSprintStatus(); };
         document.getElementById("btnSetStart").onclick = () => armSet("start");
         const markSel = document.getElementById("markSel"); if (markSel) markSel.onchange = () => { setTrackL({ ...(trackL() || {}), refM: +markSel.value }); refreshSprintStatus(); syncDecl(); };
         document.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { setTrackL({ lapM: 400, ...(trackL() || {}), lapM: +b.dataset.lap }); document.querySelectorAll("[data-lap]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); refreshSprintStatus(); });
-        document.getElementById("btnSetFinish").onclick = () => armSet("finish");
-        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
+        const btnFinish = document.getElementById("btnSetFinish"); if (btnFinish) btnFinish.onclick = () => armSet("finish");
+        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; lineMoved = false; takeOffAtStart = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
         canvasEl.addEventListener("pointerdown", (e) => {
           if (!sprintSet || !frameW) return;
           const rect = canvasEl.getBoundingClientRect();
           const sc = Math.min(rect.width / frameW, rect.height / frameH), ox = (rect.width - frameW * sc) / 2;
           const x = (e.clientX - rect.left - ox) / sc / frameW, oy = (rect.height - frameH * sc) / 2, yw = (e.clientY - rect.top - oy) / sc / frameW;
           if (x < 0 || x > 1) return;
+          // The broad jump has no running reference frame: the picture shown when the line is tapped IS the reference, saved with the line below.
+          if (isBroad) { const g = sprGray(videoEl); g.G = { x: 0, y: 0 }; sprRef = sprLast = g; lineMoved = false; }
           const gxr = sprLast && sprLast.G ? sprLast.G.x / sprLast.w : 0, gyr = sprLast && sprLast.G ? sprLast.G.y / sprLast.w : 0, xr = x - gxr, ywr = yw - gyr;   // where the tap is on the ground, not on the screen
           if (sprRef) trackRefSave(test.key, sprRef);
           if (isBall) setTrackL({ refM: 5, ...(trackL() || {}), ...(sprintSet === "start" ? { lineX: xr, lineY: ywr } : { refX: xr, refY: ywr }) });
@@ -4746,7 +4807,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (L.lineX != null && L.refX != null) { ctx.strokeStyle = "#7CDFFF"; ctx.beginPath(); ctx.moveTo(L.lineX * W, L.lineY * W); ctx.lineTo(L.refX * W, L.refY * W); ctx.stroke(); }
           ctx.strokeStyle = "#FFD166"; for (const b of lastBlobs) ctx.strokeRect(b.x0 * W - 2, b.y0 * W - 2, (b.x1 - b.x0) * W + 4, (b.y1 - b.y0) * W + 4);
         } else if (isEndurance) { if (L.lineX != null) line(L.lineX, "#3BE08A", t("START / FINISH", "शुरू / फ़िनिश")); }
-        else if (L.startX != null) line(L.startX, "#3BE08A", t("START", "शुरू"));
+        else if (L.startX != null) line(L.startX, "#3BE08A", isBroad ? t("TAKE-OFF LINE", "टेक-ऑफ़ रेखा") : t("START", "शुरू"));
         if (!isEndurance && L.finishX != null) line(L.finishX, "#FF5A4E", isShuttle ? t("FAR LINE", "दूर की रेखा") : t("FINISH", "फ़िनिश"));
         if (cx != null) { ctx.fillStyle = "#FFD166"; ctx.beginPath(); ctx.arc(cx * W, H * 0.5, fs * 0.45, 0, 6.3); ctx.fill(); }
       }
@@ -5080,6 +5141,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (cameraMoved(sprShift(ref, cur), cur.w, cur.h)) { calibMoved[test.key] = true; logEvent("info", "CALIB_CAMERA_MOVED", { test: test.key }); refreshCalStatus(); }
       }
 
+      // Broad jump, before recording, once a second: is the picture still the one the take-off line was tapped on? The shift found also moves the
+      // drawn line with the picture. A line with no saved picture to compare with, or on a picture too plain to measure a shift, counts as moved
+      // (the scorer does the same at the first recorded frame: resolveTakeOffLine): it is never trusted without a check.
+      function checkLineMoved() {
+        const L = trackL();
+        if (!isBroad || !L || L.startX == null || !videoEl.videoWidth) return;
+        const cur = sprGray(videoEl), ref = trackRefLoad(test.key, cur.w, cur.h), sh = ref ? sprShift(ref, cur) : null;
+        const moved = !sh || !sh.okx || cameraMoved(sh, cur.w, cur.h);
+        sprLast = { w: cur.w, h: cur.h, G: { x: sh && sh.okx ? sh.x : 0, y: 0 } };
+        if (moved !== lineMoved) { lineMoved = moved; if (moved) logEvent("info", "TAKEOFF_LINE_MOVED", { hasRef: !!ref }); refreshSprintStatus(); }
+      }
+
       // The torso midpoint of the athlete on the current video frame, in the reference frame's 0..1 coordinates (the same as the motion centre
       // and the lines), or null when the pose model found no usable torso. The athlete is the person nearest the motion.
       let poseFrameWarned = false;
@@ -5160,7 +5233,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             }
             schedule(); return;
           }
-          if (supportsCalib && !isRecording && now - moveCheckAt > 1000) { moveCheckAt = now; checkCameraMoved(); }
+          if (supportsCalib && !isRecording && now - moveCheckAt > 1000) { moveCheckAt = now; checkCameraMoved(); checkLineMoved(); }
           const tsMs = Math.max(lastMpTimestampMs + 1, Math.round(now));
           lastMpTimestampMs = tsMs;
           const tFrame = meta && meta.mediaTime ? meta.mediaTime * 1000 : now;
@@ -5212,6 +5285,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 const skelOk = ev.postureOk && ev.kneeOk !== false;
                 drawSkeleton(lm, skelOk ? "#00E6A8" : "#FF4D4F");
                 drawMeasureOverlay(ev);
+                if (isBroad) drawSprintLines(W, H, null);      // the take-off line the assessor tapped
               }
               latestLiveEv = ev;
               showEval(ev);
@@ -5220,7 +5294,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 const rec = { ...ev, t: tFrame, ori: currentOrientation() };
                 if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
                   const gc = sprGray(videoEl);
-                  if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) { poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true }; } else gc.G = sprShift(poseRef, gc);
+                  if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) {
+                    poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true };
+                    if (isBroad && !takeOffAtStart) {      // the take-off line, put on the first recorded frame's grid (every later frame is aligned to it)
+                      const L0 = trackL(), lref = L0 && L0.startX != null ? trackRefLoad(test.key, gc.w, gc.h) : null;
+                      takeOffAtStart = resolveTakeOffLine({ xFrac: L0 ? L0.startX : null, shift: lref ? sprShift(lref, gc) : null, w: gc.w, h: gc.h, frameW: W });
+                    }
+                  } else gc.G = sprShift(poseRef, gc);
                   alignPose(rec, gc.G, W, H, gc.w, gc.h);
                 }
                 recordedFrames.push(rec);
@@ -5325,7 +5405,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup });
+        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        // A toe over the take-off line costs the attempt on an invented 3 cm: the numbers are logged so a false foul on a correct jump can be traced in field validation
+        if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
         writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
         const clipSec = (performance.now() - recStartedAt) / 1000;

@@ -27,9 +27,9 @@ describe("the catalogue", () => {
     }
   });
   it("marks only rejections as fouls", () => { for (const [code, e] of entries) if (e.foul) expect(e.kind, code).toBe("reject"); });
-  it("lists the rule fouls the handbook names (sit-and-reach hold, knees, two hands, fingertips, palms, toes, heels, bouncing, jerks; jump run-up, standing reach; broad-jump fouls; sit-up rules)", () => {
+  it("lists the rule fouls the handbook names (sit-and-reach hold, knees, two hands, fingertips, palms, toes, heels, bouncing, jerks; jump run-up, standing reach; broad-jump toe over the take-off line; broad-jump fouls; sit-up rules)", () => {
     const fouls = entries.filter(([, e]) => e.foul).map(([c]) => c).sort();
-    expect(fouls).toEqual(["BJ_STEPPED_BACK", "BJ_TWO_FOOT", "BJ_WALKUP", "SITREACH_BOUNCING", "SITREACH_FINGERTIPS_NOT_ALIGNED", "SITREACH_HEELS_TOO_WIDE", "SITREACH_HOLD_NOT_HELD", "SITREACH_JERKY", "SITREACH_KNEES", "SITREACH_PALMS_NOT_DOWN", "SITREACH_TOES_NOT_UP", "SITREACH_UNEVEN_REACH", "SITUP_ALL_FOULED", "SITUP_ALL_INCOMPLETE", "SITUP_NEVER_FLAT", "VJ_MOVED_TOWARD_CAMERA", "VJ_NO_STANDING_REACH", "VJ_RUNUP"]);
+    expect(fouls).toEqual(["BJ_STEPPED_BACK", "BJ_TOE_OVER_LINE", "BJ_TWO_FOOT", "BJ_WALKUP", "SITREACH_BOUNCING", "SITREACH_FINGERTIPS_NOT_ALIGNED", "SITREACH_HEELS_TOO_WIDE", "SITREACH_HOLD_NOT_HELD", "SITREACH_JERKY", "SITREACH_KNEES", "SITREACH_PALMS_NOT_DOWN", "SITREACH_TOES_NOT_UP", "SITREACH_UNEVEN_REACH", "SITUP_ALL_FOULED", "SITUP_ALL_INCOMPLETE", "SITUP_NEVER_FLAT", "VJ_MOVED_TOWARD_CAMERA", "VJ_NO_STANDING_REACH", "VJ_RUNUP"]);
   });
   it("has the code behind every sub-phrase a template points at (the finish reasons and the sit-up fouls)", () => {
     for (const v of Object.values(FINISH_REASONS)) expect(CATALOGUE[finishWhyCode(v)], v).toBeDefined();
