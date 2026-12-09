@@ -158,7 +158,16 @@ export async function seedResult(page, testKey, value, unit) {
 }
 
 /**
- * Report card then "Download PDF": returns the text of the print area. window.print is a stub (see fixtures.mjs).
+ * The text of the report markup that was handed to the PDF maker (window.__markup, kept by fixtures.mjs), after the PDF was saved as a download.
+ * @param {Page} page @returns {Promise<string>}
+ */
+export async function pdfMarkupText(page) {
+  return page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = /** @type {any} */ (window).__markup.slice(-1)[0] || ""; return d.textContent || ""; });
+}
+
+/**
+ * Report card then "Download PDF": waits for the PDF file and returns the text of the page that went into it. window.print is a stub (see fixtures.mjs): the PDF is
+ * made without the print screen, which is also checked here.
  * @param {Page} page @returns {Promise<string>}
  */
 export async function downloadPdfText(page) {
@@ -166,9 +175,11 @@ export async function downloadPdfText(page) {
   await expect(page.locator(".recsheet")).toBeVisible();
   const printsBefore = await page.evaluate(() => /** @type {any} */ (window).__printCalls);
   await page.locator('[data-act="modal"][data-v="share"]').click();
+  const dl = page.waitForEvent("download", { timeout: 30_000 });
   await page.locator('.sheet [data-act="print"]').click();
-  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__printCalls)).toBe(printsBefore + 1);
-  return page.evaluate(() => /** @type {HTMLElement} */ (document.getElementById("print-root")).innerText);
+  expect((await dl).suggestedFilename()).toMatch(/^report_P\d{6}_\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__printCalls), "the print screen is not used when the PDF is made").toBe(printsBefore);
+  return pdfMarkupText(page);
 }
 
 /**
