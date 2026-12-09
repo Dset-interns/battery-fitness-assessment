@@ -905,13 +905,20 @@
   "text": "BMI uses the universal scale; the final report can show the BMI scale along with the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5350",
-   "ios/iphone-pwa/index.html:5357"
+   "ios/iphone-pwa/src/core/bmiScale.js",
+   "ios/iphone-pwa/index.html:5640",
+   "ios/iphone-pwa/index.html:5968"
   ],
-  "tests": [],
+  "tests": [
+   "a score on an edge belongs to the band above it, the score just under it to the band below",
+   "the age-and-sex note is for under 18 only; 18 and over get the standard-bands note alone",
+   "the band of the score is the same at every age: the scale is universal",
+   "the score, all four bands, the edges 18.5, 25 and 30, a marker and the word 'indicative'",
+   "the note about the age-and-sex reference is there under 18 and only then"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Built: BMI from recorded height and weight with a band scale on the report for adults (18 and over); under 18 shows only the number, because the age-and-sex reference is not confirmed. Built, no test yet.",
+  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/core/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/core/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
   "see": []
  },
  {
@@ -3762,11 +3769,12 @@
    "the four legs add up to the total exactly (to rounding)",
    "tells fast legs from slow legs: 2.4, 2.9, 2.6, 3.1 are read within 0.1 s each",
    "carries the four legs and the total to two decimals",
-   "legs are right at any start delay and run direction (property)"
+   "legs are right at any start delay and run direction (property)",
+   "lists the four legs with their direction and the total"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage."
+  "evidence": "SECOND-HAND (document not available): Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
  },
  {
   "id": "CN-5.9-WINDOW",
@@ -3841,7 +3849,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card with the universal scale for every age (C44, tested) exist in the page; the height analyser is covered by its own rows. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
   "see": [
    "CN-2.ACC-HEIGHT"
   ]
@@ -4008,12 +4016,15 @@
   "text": "Report card is made on the device within 10 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5479"
+   "ios/iphone-pwa/index.html:5968",
+   "ios/iphone-pwa/src/export/pdf.js:1"
   ],
-  "tests": [],
+  "tests": [
+   "the report card is saved as a PDF in under 10 s, in English and in Hindi, and the page is not blank"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist (report card). The card is built on the phone from stored results; the 10 s limit is not measured by any test."
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist (report card). The card is built on the phone from stored results and saved as a PDF file by exportPdf. Measured on the DEVELOPMENT LAPTOP only (Chrome, synthetic athlete, 3 runs per language, e2e/tests/report-pdf.spec.mjs, which fails above 10 000 ms): see docs/reviews/report-card/00-developer.md for the figures. NOT measured on a phone: each save writes PDF_REPORT_SAVED with the milliseconds, and the field team reads it on each phone (KI-021). The Playwright test is not in `npm run verify`, so the status stays Partly."
  },
  {
   "id": "CN-6.1.RC-2",
@@ -4022,12 +4033,20 @@
   "text": "Report card exports to PDF offline",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3569"
+   "ios/iphone-pwa/index.html:5968",
+   "ios/iphone-pwa/src/export/pdf.js:1",
+   "ios/iphone-pwa/src/export/pageSvg.js:1"
   ],
-  "tests": [],
+  "tests": [
+   "one page object per page, each with the A4 box, one image and its own content stream; /Count agrees",
+   "the cross-reference table points at every object, entries are 20 bytes, and startxref points at the table",
+   "each image stream holds the JPEG bytes unchanged and /Length is exactly their number",
+   "has only /Title, and the trailer points at it",
+   "the Download button (act print) makes the PDF file; only a failure opens the print screen"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. PDF export is the browser or WebView print of an A4 page layout; no test; it has not been verified in airplane mode on a real phone."
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. From 9 Dec 2026 the report card is saved as a real PDF file (PDF 1.4, A4, one JPEG per page, built by src/export/pdf.js with no library; NB.saveFile to Downloads in the Android app, a download in a browser), not only printed. It needs no network (src/export is local; the e2e network guard saw no outside request). pdfinfo (poppler) reads the file: 1 page, A4, title only. If it cannot be made the print screen opens, with a bilingual message and a PDF_REPORT_FAILED log entry. The PDF is a picture (text not selectable, KI-020). Not verified in airplane mode on a real phone, and the iPhone path has not been run (KI-021)."
  },
  {
   "id": "CN-6.1.RC-3",
@@ -4045,7 +4064,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): from the 30 Nov checklist. The card text uses t(en, hi), and the result lines (reasons, method, audit, rep list) are made from the catalogue in the language of the moment: tests/result_language_page.test.js re-renders a saved result in English, Hindi and English, and the pose-situps Playwright test checks that the report card, the PDF area and the rep list change with the language. Partly: no Devanagari font is bundled (the CSS names system fonts), so Hindi in the PDF depends on the phone, and the Hindi of the catalogue is not reviewed (KI-005)."
+  "evidence": "SECOND-HAND (document not available): from the 30 Nov checklist. The card text uses t(en, hi), and the result lines (reasons, method, audit, rep list) are made from the catalogue in the language of the moment: tests/result_language_page.test.js re-renders a saved result in English, Hindi and English, and the pose-situps Playwright test checks that the report card, the PDF area and the rep list change with the language. Partly: no Devanagari font is bundled (the CSS names system fonts), so Hindi in the PDF depends on the phone's fonts (the PDF page image is drawn by the engine's fonts; e2e/tests/report-pdf.spec.mjs checks the Hindi page is not blank and differs from the English one), and the Hindi of the catalogue is not reviewed (KI-005)."
  },
  {
   "id": "CN-6.1.RC-4",
@@ -6694,7 +6713,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "BMI = kg / m^2 with adult bands from age 18; under 18 only the number is shown, and gender is not used. The universal scale of C44 is not implemented; no test."
+  "evidence": "BMI = kg / m^2 shown with the universal scale bands (under 18.5, 18.5 to 25, 25 to 30, over 30) for every age (ruling C44, src/core/bmiScale.js, tested). Under 18 the band is shown with a note that an age- and sex-specific reference is not applied (organiser question c still open), and gender is not used: Partly until the organisers answer."
  },
  {
   "id": "U-AI.10",

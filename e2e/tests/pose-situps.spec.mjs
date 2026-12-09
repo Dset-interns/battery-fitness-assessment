@@ -4,7 +4,7 @@
 // The whole 45 s window runs (about 50 s per test).
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
-import { STATE_KEY } from "../helpers/app.mjs";
+import { STATE_KEY, pdfMarkupText } from "../helpers/app.mjs";
 import fs from "node:fs";
 import { seedState, loadState, storedVideoSize, measuredHeightResult } from "../helpers/seed.mjs";
 import { installFakePose, sitUpScenario, readInjectionLog } from "../helpers/fakePose.mjs";
@@ -153,9 +153,10 @@ test("sit-ups: reps with the hands off the neck are not counted, the clean ones 
     await expect(page.locator(".recsheet")).toBeVisible();
     const card = await page.locator(".recsheet").innerText();
     await page.locator('[data-act="modal"][data-v="share"]').click();
+    const dl = page.waitForEvent("download", { timeout: 30_000 });
     await page.locator('.sheet [data-act="print"]').click();
-    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__printCalls)).toBeGreaterThan(0);
-    const pdf = await page.evaluate(() => /** @type {HTMLElement} */ (document.getElementById("print-root")).innerText);
+    await dl;
+    const pdf = await pdfMarkupText(page);
     return { card, pdf };
   };
   const hi = await showIn("hi");

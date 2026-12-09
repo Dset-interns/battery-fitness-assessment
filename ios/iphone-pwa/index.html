@@ -493,6 +493,9 @@ body.cam .rotate{display:none!important}
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
     import { legRows, validLegs } from "./src/export/legs.js";
+    import { bmiScale, BMI_AXIS } from "./src/core/bmiScale.js";
+    import { buildPdf, PdfError } from "./src/export/pdf.js";
+    import { pageSvg, pageFitScale, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, inkFraction, MIN_INK_FRACTION, withTimeout } from "./src/export/pageSvg.js";
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
@@ -5624,9 +5627,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
 const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attempts || []).forEach(x => { if (x.video && x.video.sizeBytes) { n++; if (x.video.decl) d++; } })); return { n, d }; };
-    // BMI from the recorded height (cm) and weight (kg). Ruling C44 allows the universal scale next to the score.
-    // The standard adult bands are applied only from 18; for under-18s only the number is shown, because their
-    // classification needs an age-and-sex reference that has not been confirmed with the organisers.
+    // BMI from the recorded height (cm) and weight (kg). Ruling C44: the universal scale is shown with the score, for every age, as indicative. The bands and
+    // the marker come from src/core/bmiScale.js. For an athlete under 18 an age-and-sex-specific reference is not applied, and the card says so (organiser
+    // question c, docs/ORGANISER_QUESTIONS.md, still open).
     function bmiOf(a) {
       const h = a.r.height, w = a.r.weight;
       if (!h || !w || h.status !== "rec" || w.status !== "rec") return null;
@@ -5637,15 +5640,16 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function bmiH(a) {
       const b = bmiOf(a); if (!b) return "";
       if (b.bad) return `<div class="bmi"><p>${t("BMI is not shown: check the recorded height and weight.", "BMI नहीं दिखाया गया: दर्ज ऊँचाई और वज़न जाँचें।")}</p></div>`;
-      const adult = a.age >= 18, v = b.v;
-      const bands = [[14, 18.5, t("Underweight", "कम वज़न")], [18.5, 25, t("Normal", "सामान्य")], [25, 30, t("Overweight", "अधिक वज़न")], [30, 36, t("Obese", "मोटापा")]];
-      const cur = bands.find(x => v < x[1]) || bands[3];
-      const X = q => 6 + (Math.min(36, Math.max(14, q)) - 14) / 22 * 288;
-      const scale = adult ? `<svg viewBox="0 0 300 40" role="img" aria-label="BMI ${v} ${cur[2]}">${bands.map(x => `<rect x="${X(x[0]).toFixed(1)}" y="16" width="${(X(x[1]) - X(x[0])).toFixed(1)}" height="9" fill="${x === cur ? "var(--primary)" : "var(--surface-2)"}" stroke="var(--line-strong)" stroke-width=".6"/><text x="${((X(x[0]) + X(x[1])) / 2).toFixed(1)}" y="36" text-anchor="middle" font-size="7" fill="var(--ink-2)">${x[2]}</text>`).join("")}${[18.5, 25, 30].map(q => `<text x="${X(q).toFixed(1)}" y="13" text-anchor="middle" font-size="6.5" fill="var(--muted)">${q}</text>`).join("")}<path d="M${X(v).toFixed(1)} 26 l-4 -7 h8 z" fill="var(--ink)"/></svg>` : "";
-      const note = adult
-        ? t("Standard adult BMI bands. Indicative only, not a diagnosis.", "मानक वयस्क BMI श्रेणियाँ। केवल संकेतात्मक, निदान नहीं।")
-        : t("For athletes under 18 the classification needs an age and sex based reference, which has not been applied. The number is shown for information.", "18 वर्ष से कम के एथलीट के लिए वर्गीकरण हेतु आयु और लिंग आधारित संदर्भ चाहिए, जो लागू नहीं किया गया। संख्या केवल जानकारी के लिए है।");
-      return `<div class="bmi"><div class="bmi-h"><span class="l">BMI</span><b>${b.est ? "≈ " : ""}${v.toFixed(1)}</b><span class="u">kg/m²</span>${adult ? `<span class="bd">${cur[2]}</span>` : ""}</div>${scale}<p>${note}${b.est ? " " + t("Based on an estimated height.", "अनुमानित ऊँचाई पर आधारित।") : ""}</p></div>`;
+      const sc = bmiScale(b.v, a.age), v = sc.value;
+      const name = { UNDER: t("Underweight", "कम वज़न"), NORMAL: t("Normal", "सामान्य"), OVER: t("Overweight", "अधिक वज़न"), OBESE: t("Obese", "मोटापा") };
+      const X = f => 6 + f * 288, axis = BMI_AXIS.max - BMI_AXIS.min, at = q => X((Math.min(BMI_AXIS.max, Math.max(BMI_AXIS.min, q)) - BMI_AXIS.min) / axis);
+      const lo = x => x.from === null ? BMI_AXIS.min : x.from, hi = x => x.to === null ? BMI_AXIS.max : x.to;
+      const scale = `<svg viewBox="0 0 300 40" role="img" aria-label="BMI ${v} ${name[sc.current]}">${sc.bands.map(x => `<rect x="${at(lo(x)).toFixed(1)}" y="16" width="${(at(hi(x)) - at(lo(x))).toFixed(1)}" height="9" fill="${x.current ? "var(--primary)" : "var(--surface-2)"}" stroke="var(--line-strong)" stroke-width=".6"/><text x="${((at(lo(x)) + at(hi(x))) / 2).toFixed(1)}" y="36" text-anchor="middle" font-size="7" fill="var(--ink-2)">${name[x.key]}</text>`).join("")}${sc.bands.slice(1).map(x => `<text x="${at(x.from).toFixed(1)}" y="13" text-anchor="middle" font-size="6.5" fill="var(--muted)">${x.from}</text>`).join("")}<path d="M${X(sc.markerFraction).toFixed(1)} 26 l-4 -7 h8 z" fill="var(--ink)"/></svg>`;
+      const note = t("Universal BMI scale. Indicative only, not a diagnosis.", "सार्वभौमिक BMI पैमाना। केवल संकेतात्मक, निदान नहीं।");
+      const young = sc.ageReferenceNotApplied
+        ? " " + t("For athletes under 18 an age- and sex-specific reference is not applied; read the band with care.", "18 वर्ष से कम के एथलीट के लिए आयु और लिंग आधारित संदर्भ लागू नहीं है; श्रेणी को सावधानी से पढ़ें।")
+        : "";
+      return `<div class="bmi"><div class="bmi-h"><span class="l">BMI</span><b>${b.est ? "≈ " : ""}${v.toFixed(1)}</b><span class="u">kg/m²</span><span class="bd">${name[sc.current]} · ${t("indicative", "संकेतात्मक")}</span></div>${scale}<p>${note}${young}${b.est ? " " + t("Based on an estimated height.", "अनुमानित ऊँचाई पर आधारित।") : ""}</p></div>`;
     }
     const parH = a => { const f = (c, sr) => c ? `${c} cm (${sr === "measured" ? t("measured", "मापी") : t("self-reported", "स्वयं बताई")})` : t("not recorded", "दर्ज नहीं"); return `${t("Mother", "माँ")} ${f(a.motherCm, a.motherSrc)} · ${t("Father", "पिता")} ${f(a.fatherCm, a.fatherSrc)}`; };
     function donutH(sm) {
@@ -5904,11 +5908,97 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  </div>${pdfFoot(1, 1, false).replace(/<div class="sig">[\s\S]*?<\/div><div class="fl">/, '<div class="fl">')}</section>`;
     }
 
+    // ---- The report as a PDF file on the device (ruling C44 and the owner order of 9 Dec 2026) --------------------------------------------------------------
+    // Each A4 page of the report is drawn to a canvas through an SVG foreignObject (so the engine's own fonts draw Hindi), saved as a JPEG and written into a
+    // PDF by src/export/pdf.js. Android app: NB.saveFile (Downloads). Elsewhere: a download. Any failure: a bilingual message, a structured log entry
+    // (stage and reason code, no personal data) and the old print screen. The PDF is raster: the text cannot be selected (docs/Known_Issues.md KI-020).
+    const imgDataCache = new Map();
+    async function dataUrlOf(src) {
+      if (src.startsWith("data:")) return src;
+      if (imgDataCache.has(src)) return imgDataCache.get(src);
+      const res = await fetch(src);
+      if (!res.ok) throw new Error("image not available: " + res.status);
+      const blob = await res.blob();
+      const url = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => no(fr.error || new Error("image not readable")); fr.readAsDataURL(blob); });
+      imgDataCache.set(src, url); return url;
+    }
+    // The page's markup as well-formed XHTML (the SVG is an XML document), with every image inlined: an SVG drawn as an image may not load anything.
+    async function xhtmlOf(html) {
+      const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
+      for (const im of doc.body.querySelectorAll("img[src]")) im.setAttribute("src", await dataUrlOf(im.getAttribute("src")));
+      const ser = new XMLSerializer();
+      return Array.from(doc.body.childNodes).map(n => ser.serializeToString(n)).join("");
+    }
+    // How far the page has to shrink so that nothing is cut off: the page is a fixed A4 box that hides what runs past it, and with long notes or a wider
+    // fallback font the content can be taller than the box. Measured in the live page (same CSS, same fonts); the rule is src/export/pageSvg.js pageFitScale.
+    async function fitScaleOf(html) {
+      const host = document.createElement("div");
+      host.style.cssText = "position:absolute;left:-20000px;top:0;visibility:hidden";
+      host.innerHTML = html; document.body.appendChild(host);
+      try {
+        await Promise.all(Array.from(host.querySelectorAll("img")).map(im => im.decode()));       // the logos change the header's width, so measure after they are in
+        const pg = host.querySelector(".page"); return pg ? pageFitScale(pg.scrollHeight, pg.clientHeight) : 1;
+      } finally { host.remove(); }
+    }
+    // One A4 page as JPEG bytes: REPORT_DPI dots per inch, quality REPORT_JPEG_QUALITY (src/export/pageSvg.js). Shrunk to fit if it is too tall.
+    async function rasterPage(html, css) {
+      const scale = await fitScaleOf(html);
+      if (scale === null) throw new PdfError("PDF_PAGE_TOO_LONG", "the page is too long to fit on A4");
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(pageSvg(await xhtmlOf(html), css, scale));
+      await img.decode();
+      const { width, height } = rasterSize(REPORT_DPI), cv = document.createElement("canvas");
+      cv.width = width; cv.height = height;
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, width, height); g.drawImage(img, 0, 0, width, height);
+      // A white canvas must never be saved as a report: some WebViews draw nothing for an SVG foreignObject. Refused, so the print screen opens instead.
+      if (inkFraction(g.getImageData(0, 0, width, height).data) < MIN_INK_FRACTION) throw new PdfError("PDF_PAGE_BLANK", "the page image came out blank");
+      const blob = await new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error("the canvas gave no image"))), "image/jpeg", REPORT_JPEG_QUALITY));
+      return { jpeg: new Uint8Array(await blob.arrayBuffer()), scale };
+    }
+    // Saves bytes as a file: through the app's bridge (Downloads) or as a browser download. Throws if the bridge refuses.
+    function saveBinaryFile(fname, mime, bytes) {
+      if (NB && NB.saveFile) {
+        let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        if (!NB.saveFile(fname, mime, btoa(bin))) throw new Error("the app could not save the file");
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime })), a = document.createElement("a");
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    const PDF_STAGE_TIMEOUT_MS = 10000;      // one page draw; the whole report is 10 s for one athlete (owner order), so a single stage past it is a failure. Tune from the phones
+    let pdfBusy = false;
+    // k: "athlete" (the report on screen), "all" (every athlete and the roster page) or "roster". File names carry the participant code and the date, never a name.
+    async function exportPdf(k) {
+      if (pdfBusy) return;
+      pdfBusy = true;
+      const t0 = performance.now();
+      let stage = "markup", pages = [];
+      try {
+        const a = curA(), n = ATH.length;
+        pages = k === "roster" ? [pdfRoster()] : k === "all" ? ATH.map((x, i) => pdfAthlete(x, i + 1, n + 1)).concat(pdfRoster(n + 1, n + 1)) : [pdfAthlete(a, 1, 1)];
+        const fname = k === "roster" ? `roster_${sessDate()}.pdf` : k === "all" ? `report_all_${sessDate()}.pdf` : `report_${participantCode(a.id)}_${sessDate()}.pdf`;
+        const title = k === "roster" ? t("Roster summary", "सूची सारांश") : t("Battery Fitness Report Card", "बैटरी फिटनेस रिपोर्ट कार्ड");
+        toast(t("Making the PDF…", "PDF बन रही है…"));
+        const css = Array.from(document.querySelectorAll("style")).map(x => x.textContent).join("\n"), imgs = [];
+        stage = "draw"; for (const h of pages) imgs.push(await withTimeout(rasterPage(h, css), PDF_STAGE_TIMEOUT_MS, "PDF_STAGE_TIMEOUT"));
+        stage = "pdf"; const bytes = buildPdf(imgs, { title });
+        stage = "save"; saveBinaryFile(fname, "application/pdf", bytes);
+        const ms = Math.round(performance.now() - t0);
+        logEvent("info", "PDF_REPORT_SAVED", { pages: pages.length, bytes: bytes.length, ms, lang: state.lang, scales: imgs.map(x => x.scale) });
+        const shrunk = imgs.filter(x => x.scale < 1);
+        if (shrunk.length) logEvent("warn", "PDF_PAGE_SHRUNK", { pages: shrunk.length, scales: shrunk.map(x => x.scale) });
+        toast(`${t("PDF saved", "PDF सहेजी गई")}: ${fname}${shrunk.length ? ` (${t("page reduced to fit", "पृष्ठ छोटा करके समाया गया")})` : ""}`);
+      } catch (e) {
+        logEvent("error", "PDF_REPORT_FAILED", { stage, reason: e && e.code ? e.code : errText(e), ms: Math.round(performance.now() - t0) });
+        toast(pages.length ? t("Could not make the PDF. The print screen opens instead: choose Save as PDF.", "PDF नहीं बन सकी। प्रिंट स्क्रीन खुलेगी: PDF के रूप में सहेजें चुनें।") : t("Could not make the PDF.", "PDF नहीं बन सकी।"));
+        if (pages.length) { document.getElementById("print-root").innerHTML = pages.join(""); setTimeout(printPage, 50); }
+      } finally { pdfBusy = false; }
+    }
     function shareModal(k) {
       const all = k === "all", pages = all ? ATH.length + 1 : 1;
       return `<div class="scrim" data-act="back"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shd"><h2 class="grow" style="font-size:1.25rem;padding-top:10px;font-weight:700">${t("Download PDF", "PDF डाउनलोड करें")}</h2><button class="ib" data-act="back" aria-label="${t("Close", "बंद करें")}">${IC.close}</button></div><div class="sbody" style="gap:14px"><div class="note">${IC.doc}<span>${all ? `${ATH.length} ${t("report cards and a roster summary", "रिपोर्ट कार्ड और एक सूची सारांश")}` : esc(curA().name)} · ${pages} ${t("page(s) · A4", "पृष्ठ · A4")}</span></div>
  <div class="field"><label for="f-as">${t("Assessor name (printed on the signature line)", "मूल्यांकनकर्ता का नाम (हस्ताक्षर रेखा पर छपेगा)")}</label><input id="f-as" data-f3="assessor" value="${esc(state.assessor)}" autocomplete="name"></div>
- <p class="sub">${t("The print screen opens next. Choose", "प्रिंट स्क्रीन खुलेगी। चुनें")} <b style="color:var(--ink)">${t("Save as PDF", "PDF के रूप में सहेजें")}</b>${t(". On Android the file lands in Downloads. On iPhone, tap the Share button in the print preview and choose Save to Files.", "। Android पर फ़ाइल Downloads में आएगी। iPhone पर प्रिंट पूर्वावलोकन में Share दबाकर Save to Files चुनें।")}</p></div><div class="bb"><button class="btn p" data-act="print" data-k="${all ? "all" : "athlete"}">${IC.dl}${t("Download", "डाउनलोड")}</button></div></div>`;
+ <p class="sub">${t("The PDF is made on this phone and saved as a file: in Downloads on Android, as a download in a browser. If it cannot be made, the print screen opens instead: choose Save as PDF there.", "PDF इसी फ़ोन पर बनकर फ़ाइल के रूप में सहेजी जाती है: Android पर Downloads में, ब्राउज़र में डाउनलोड के रूप में। न बन सके तो प्रिंट स्क्रीन खुलेगी: वहाँ PDF के रूप में सहेजें चुनें।")}</p></div><div class="bb"><button class="btn p" data-act="print" data-k="${all ? "all" : "athlete"}">${IC.dl}${t("Download", "डाउनलोड")}</button></div></div>`;
     }
 
         // ---- Theme, render, toast, events -------------------------------------------
@@ -6112,10 +6202,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       ath: el => { const i = ATH.indexOf(curA()) + (+el.dataset.d); if (ATH[i]) nav("report", { aid: ATH[i].id }, true); },
       jump: el => { const c = document.getElementById("tc-" + el.dataset.t); if (c) { window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); c.focus({ preventScroll: true }); } },
       print: el => {
-        const pr = document.getElementById("print-root"), k = el.dataset.k;
-        pr.innerHTML = k === "roster" ? pdfRoster() : k === "all" ? ATH.map((a, i) => pdfAthlete(a, i + 1, ATH.length + 1)).join("") + pdfRoster(ATH.length + 1, ATH.length + 1) : pdfAthlete(curA(), 1, 1);
         if (VW.modal) { VW.modal = null; render(); }
-        setTimeout(printPage, 50);
+        exportPdf(el.dataset.k);
       }
     };
     document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if (!el || el.disabled) return; e.preventDefault(); ACT[el.dataset.act] && ACT[el.dataset.act](el); });

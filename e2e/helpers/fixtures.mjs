@@ -3,6 +3,8 @@
 //  - `pageerror` and `console.error` (other than 404s) are recorded; the test fails if there are any.
 //  - A same-origin request that failed (for example while the context is offline) is recorded; the test fails if there is one.
 //  - window.print is replaced before the page runs, so no print dialog opens. Calls are counted in window.__printCalls.
+//  - The report PDF is made from the report's HTML (src/export/pdf.js, index.html exportPdf). Every HTML page markup the app parses for it is kept in window.__markup,
+//    so a test can read the text that went into the PDF (the PDF itself is an image).
 import { test as base, expect } from "@playwright/test";
 
 /** @param {string} url */
@@ -44,6 +46,9 @@ export const test = /** @type {import("@playwright/test").TestType<TestArgs, Wor
     await page.addInitScript(() => {
       /** @type {any} */ (window).__printCalls = 0;
       window.print = () => { /** @type {any} */ (window).__printCalls++; };
+      /** @type {any} */ (window).__markup = [];
+      const real = DOMParser.prototype.parseFromString;
+      DOMParser.prototype.parseFromString = function (str, type) { if (type === "text/html" && /class="page"/.test(String(str))) /** @type {any} */ (window).__markup.push(String(str)); return real.call(this, str, type); };
     });
     await use(w);
     expect.soft(w.external, "the app must not try to reach any host but localhost").toEqual([]);
