@@ -518,7 +518,7 @@ body.cam .rotate{display:none!important}
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
-    import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows } from "./src/export/pilotCsv.js";
+    import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows, participantCode } from "./src/export/pilotCsv.js";
     import { MODEL_MANIFEST } from "./src/models/manifest.js";
     import { fetchVerified, ModelError } from "./src/models/verify.js";
     import { aboutModel } from "./src/about/about.js";
@@ -3655,7 +3655,7 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
     SCR.setup = () => {
       const P = pickedMap(), n = eligibleAthletes(state.athletes, P).length;
       const order = state.sequencing === "TEST_WISE" ? "test" : "ath";
-      const lbl = a => `${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}`;
+      const lbl = a => `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}`;
       return `<div class="scr">${barH(t("Start assessment", "मूल्यांकन शुरू करें"), t("Choose mode and roster", "मोड और सूची चुनें"))}
 <main class="main">
  <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
@@ -3689,7 +3689,7 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       const aths = ATH.map(a => {
         const att = TESTS.filter(te => te.m !== "planned" && bandOf(a, te.id) !== "P").length;
         const nxt = TESTS.find(te => te.m !== "planned" && bandOf(a, te.id) === "P");
-        return `<button class="li" ${nxt ? `data-act="open" data-a="${a.id}" data-t="${nxt.key}"` : `data-act="liststations"`}><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${a.age} · ${ageGrp(a)}</span><span style="display:flex;gap:4px;margin-top:6px">${TESTS.map(te => shape(bandOf(a, te.id), 14)).join("")}</span></span><span class="num" style="font-weight:700;${att === nAvail ? "color:var(--green)" : ""}">${att}/${nAvail}</span></button>`;
+        return `<button class="li" ${nxt ? `data-act="open" data-a="${a.id}" data-t="${nxt.key}"` : `data-act="liststations"`}><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${participantCode(a.id)} · ${a.age} · ${ageGrp(a)}</span><span style="display:flex;gap:4px;margin-top:6px">${TESTS.map(te => shape(bandOf(a, te.id), 14)).join("")}</span></span><span class="num" style="font-weight:700;${att === nAvail ? "color:var(--green)" : ""}">${att}/${nAvail}</span></button>`;
       }).join("");
       const single = ATH.length === 1;
       const sub = single ? `${esc(ATH[0].name)} · ${fmtDate(sessDate())}` : `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`;
@@ -5848,7 +5848,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const minor = a.age < 18, back = VW.consentReturn || "setup";
       if (a.consent && !(VW.consent && VW.consent.resign)) {
         const c = a.consent;
-        return `<div class="scr">${barH(t("Consent", "सहमति"), esc(a.name))}
+        return `<div class="scr">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note gr" style="align-items:center"><span class="okdot" style="flex:none;animation:none">${IC.tick}</span><span><b>${t("Consent recorded", "सहमति दर्ज")}</b> · ${esc(c.signer)} (${relLabel(c.rel)}) · ${new Date(c.at).toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>
  <div class="list">${consentItems(a).map(it => `<div class="li" style="align-items:flex-start;padding-top:12px;padding-bottom:12px"><span style="color:${c.items[it.k] ? "var(--green)" : "var(--muted)"}">${c.items[it.k] ? IC.tick : IC.close}</span><span class="grow small" style="color:var(--ink)">${t(it.en, it.hi)}</span></div>`).join("")}</div>
@@ -5859,7 +5859,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       }
       const C = (VW.consent && VW.consent.aid === a.id) ? VW.consent : (VW.consent = { aid: a.id, assess: false, video: false, data: false, parentHeight: false, location: false, signer: minor ? "" : a.name, rel: minor ? "parent" : "self", drawn: false, resign: !!a.consent });
       const rels = minor ? ["parent", "guardian"] : ["self"];
-      return `<div class="scr">${barH(t("Consent", "सहमति"), esc(a.name))}
+      return `<div class="scr">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note">${IC.shield}<span>${minor ? t(`${esc(a.name)} is under 18, so a parent or guardian must read and sign.`, `${esc(a.name)} 18 वर्ष से कम है, इसलिए माता-पिता या अभिभावक को पढ़कर हस्ताक्षर करना होगा।`) : t("Please read each statement, tick to agree and sign below.", "कृपया हर कथन पढ़ें, सहमति के लिए टिक करें और नीचे हस्ताक्षर करें।")}</span></div>
  <div class="card cons-p">${consentItems(a).map(it => `<label class="chk"><input type="checkbox" data-ck="${it.k}" ${C[it.k] ? "checked" : ""}><span>${t(it.en, it.hi)}</span></label>`).join("")}
