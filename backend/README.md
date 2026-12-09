@@ -68,9 +68,8 @@ With PostgreSQL:
 
 ```bash
 cd backend
-export BFA_DEVICE_KEY=$(openssl rand -hex 24) BFA_EXPORT_KEY=$(openssl rand -hex 24) BFA_ADMIN_KEY=$(openssl rand -hex 24)
-export BFA_PSEUDONYM_SECRET=$(openssl rand -hex 32) BFA_DATA_KEY=$(openssl rand -hex 32)
-export POSTGRES_PASSWORD=$(openssl rand -hex 16)
+cp .env.example .env             # .env is ignored by git; fill every value in it, never in a tracked file
+#   BFA_DEVICE_KEY, BFA_EXPORT_KEY, BFA_ADMIN_KEY = openssl rand -hex 24      BFA_PSEUDONYM_SECRET, BFA_DATA_KEY = openssl rand -hex 32      POSTGRES_PASSWORD = openssl rand -hex 16
 docker compose up --build        # db -> migrate (alembic upgrade head, exits) -> api; none of the variables has a default
 ```
 

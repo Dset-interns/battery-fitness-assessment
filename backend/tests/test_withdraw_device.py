@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from tests.conftest import ADM, DEV, EXP, MakeClient, athlete, batch, database
+from tests.conftest import ADM, DEV, EXP, MakeClient, athlete, batch, database, store_photo
 
 DEVICE = "device-000001"
 BODY = {"device_id": DEVICE}
@@ -27,9 +27,7 @@ def counts(c: Any) -> dict[str, int]:
 def test_the_phone_that_sent_the_athlete_can_erase_it_and_everything_that_came_with_it(make_client: MakeClient, tmp_path: Path) -> None:
     c = make_client()
     uid = sync(c, athlete("1"))["1"]
-    data = b"p" * 2000
-    assert c.post("/v1/media", headers=DEV, data={"athlete_uid": uid, "test_key": "weight", "kind": "photo", "key": "p:1:weight", "sha256": hashlib.sha256(data).hexdigest()},
-                  files={"file": ("p.jpg", data, "image/jpeg")}).status_code == 200
+    assert store_photo(c, uid, b"p" * 2000).status_code == 200
     assert counts(c)["athletes"] == 1 and counts(c)["media_files"] == 1 and counts(c)["deidentified_subjects"] == 1
     r = c.post(f"/v1/athletes/{uid}/withdraw", json=BODY, headers=DEV)
     assert r.status_code == 200 and r.json() == {"erased": True, "media_files_removed": 1}

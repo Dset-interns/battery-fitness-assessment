@@ -609,66 +609,6 @@
         ]
       }
     },
-    "/v1/media": {
-      "post": {
-        "tags": [
-          "media"
-        ],
-        "summary": "Upload one video or the scale photo for an athlete",
-        "operationId": "upload_media_v1_media_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_upload_media_v1_media_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MediaOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid API key"
-          },
-          "403": {
-            "description": "The key's scope does not allow this operation, or a device token was used for another device"
-          }
-        },
-        "security": [
-          {
-            "ApiKeyAuth": [
-              "device"
-            ]
-          },
-          {
-            "ApiKeyAuth": [
-              "admin"
-            ]
-          }
-        ],
-        "description": "**Access:** scope `device` (or `admin`). A per-device token works here only for its own device."
-      }
-    },
     "/v1/deidentified/subjects": {
       "get": {
         "tags": [
@@ -1325,67 +1265,6 @@
         "type": "object",
         "title": "AuditItem"
       },
-      "Body_upload_media_v1_media_post": {
-        "properties": {
-          "athlete_uid": {
-            "type": "string",
-            "title": "Athlete Uid"
-          },
-          "test_key": {
-            "type": "string",
-            "title": "Test Key"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "video",
-              "photo"
-            ],
-            "title": "Kind"
-          },
-          "key": {
-            "type": "string",
-            "maxLength": 120,
-            "title": "Key"
-          },
-          "attempt_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Attempt Id"
-          },
-          "sha256": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sha256"
-          },
-          "file": {
-            "type": "string",
-            "contentMediaType": "application/octet-stream",
-            "title": "File"
-          }
-        },
-        "type": "object",
-        "required": [
-          "athlete_uid",
-          "test_key",
-          "kind",
-          "key",
-          "file"
-        ],
-        "title": "Body_upload_media_v1_media_post"
-      },
       "ConsentIn": {
         "properties": {
           "version": {
@@ -1722,51 +1601,6 @@
           "database"
         ],
         "title": "Health"
-      },
-      "MediaOut": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "video",
-              "photo"
-            ],
-            "title": "Kind"
-          },
-          "size_bytes": {
-            "type": "integer",
-            "title": "Size Bytes"
-          },
-          "sha256": {
-            "type": "string",
-            "title": "Sha256"
-          },
-          "retain_until": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Retain Until"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "kind",
-          "size_bytes",
-          "sha256",
-          "retain_until"
-        ],
-        "title": "MediaOut"
       },
       "Rejected": {
         "properties": {

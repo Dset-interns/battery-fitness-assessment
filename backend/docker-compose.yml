@@ -1,5 +1,5 @@
 # Local production-like stack: PostgreSQL, a one-off migration step, and the API.
-#   export POSTGRES_PASSWORD=... BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=... BFA_DATA_KEY=...
+#   cp .env.example .env   and fill it in (compose reads .env next to this file; .env is git-ignored). Needs POSTGRES_PASSWORD, BFA_DEVICE_KEY, BFA_EXPORT_KEY, BFA_ADMIN_KEY, BFA_PSEUDONYM_SECRET, BFA_DATA_KEY.
 #   docker compose up --build
 # POSTGRES_PASSWORD is placed inside DATABASE_URL below, so it must be URL-safe (letters, digits, - . _ ~ only): `openssl rand -hex 16` is. A password with @ / : or %
 # breaks the URL and the failure message is unhelpful.

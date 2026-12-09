@@ -101,7 +101,7 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **Not known:** the floor level used to judge the take-off (`preFloor`) may be wrong when the ankles are up on a real athlete. Field validation checks the tip-toe cases (FIELD_TEST_BRIEF freeze2).
 
 ## KI-017: `POST /v1/media` does not check the device binding or a signed declaration
-- **Status:** open (found 2 Dec by the docs-deploy review). Severity: major for the server, a security defect. Owner: Hemanth (follow-up task, not part of the docs-deploy job).
+- **Status:** fixed 9 Dec: the route was removed; `tests/test_api.py` checks that `POST /v1/media` is gone and every test that stored a file now uses `/v1/uploads`. (Found 2 Dec by the docs-deploy review; severity was major for the server, a security defect.)
 - **What is seen:** a per-device token can store a video or photo for an athlete of another device, and a video is accepted without any check of its signed declaration (only a hash the phone supplies is compared). The page uses this route today. The resumable upload (`/v1/uploads`) does both checks.
 - **Cause:** `upload_media` in `backend/app/main.py` never calls `check_bound`, and was written before the declarations existed.
 - **What we do:** the LLD (sections E, H and J) states it. The fix is to move the page to the resumable upload (`src/sync/uploader.js`) and then remove the route, or at least add `check_bound` and the declaration check with a regression test first. Related rows: U-ANS.29 (per-device keys), FSR-4.2.5.

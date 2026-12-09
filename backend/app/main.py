@@ -252,44 +252,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return schemas.SyncResponse(server_time=now, accepted_athletes=len(uids), attempts_upserted=attempts_n,
                                     results_upserted=results_n, rejected=rejected, athlete_uids=uids)
 
-    # ----------------------------------------------------------------------------------------------- media
-    @app.post("/v1/media", response_model=schemas.MediaOut, tags=["media"], dependencies=[require("device")],
-              summary="Upload one video or the scale photo for an athlete")
-    async def upload_media(athlete_uid: str = Form(...), test_key: str = Form(...), kind: Literal["video", "photo"] = Form(...),
-                           key: str = Form(..., max_length=120), attempt_id: str | None = Form(None), sha256: str | None = Form(None),
-                           file: UploadFile = File(...), s: Session = Depends(get_session)) -> schemas.MediaOut:
-        ath = s.get(Athlete, athlete_uid)
-        if ath is None:
-            raise HTTPException(404, "Unknown athlete: sync the athlete first")
-        safe = re.sub(r"[^A-Za-z0-9._-]", "_", key)[:100]
-        folder = os.path.join(settings.media_dir, athlete_uid)
-        os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, safe)
-        h, size, limit = hashlib.sha256(), 0, settings.max_media_mb * 1048576
-        with open(path + ".part", "wb") as out:
-            while chunk := await file.read(1 << 20):
-                size += len(chunk)
-                if size > limit:
-                    out.close(); os.remove(path + ".part")
-                    raise HTTPException(413, f"File is larger than {settings.max_media_mb} MB")
-                h.update(chunk); out.write(chunk)
-        if size == 0:
-            os.remove(path + ".part")
-            raise HTTPException(422, "Empty file")
-        if sha256 and sha256.lower() != h.hexdigest():
-            os.remove(path + ".part")
-            raise HTTPException(422, "SHA-256 does not match the uploaded bytes")
-        os.replace(path + ".part", path)
-        until = utcnow() + dt.timedelta(days=settings.retention_days) if settings.retention_days > 0 else None
-        row = s.scalar(select(Media).where(Media.athlete_uid == athlete_uid, Media.key == key))
-        if row is None:
-            row = Media(athlete_uid=athlete_uid, key=key, test_key=test_key, kind=kind, size_bytes=size, sha256=h.hexdigest(), path=path)
-            s.add(row)
-        row.test_key, row.attempt_id, row.kind, row.mime = test_key, attempt_id, kind, file.content_type or ""
-        row.size_bytes, row.sha256, row.path, row.uploaded_at, row.retain_until = size, h.hexdigest(), path, utcnow(), until
-        s.commit()
-        return schemas.MediaOut(key=key, kind=kind, size_bytes=size, sha256=h.hexdigest(), retain_until=until)
-
     # ----------------------------------------------------------------------------------------------- export
     def _subjects(s: Session, age_band: str | None, gender: str | None) -> Select[tuple[DeidSubject]]:
         q = select(DeidSubject)

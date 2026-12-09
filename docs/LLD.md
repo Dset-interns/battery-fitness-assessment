@@ -418,7 +418,7 @@ weight photo (`mediaItemsFor`, `src/sync/mediaItems.js`: ruling C42, signed decl
 hash and size). Every failure becomes a queue item with backoff and parking (`src/sync/queue.js`, `backoff.js`); the queue is kept in the state
 (`state.sync.queue`). It starts when the phone comes back online (`reconnected` brings waiting items forward within 15 s), every 30 s while there is
 something unsent, a few seconds after a result is saved, and on "Sync now" (which also retries what failed). It stops at once, between files and between
-chunks, when the camera screen opens. The old whole-file `POST /v1/media` is no longer called by the app; the route remains on the server.
+chunks, when the camera screen opens. The old whole-file `POST /v1/media` was removed from the server on 9 Dec (owner decision): every upload goes through the signed, resumable route, which checks the device binding and the signed declaration.
 
 ---
 
@@ -457,7 +457,6 @@ wrong scope or device, and 503 when no keys are configured.
 | `POST /v1/sync` | device | athletes, signed consent, attempts; idempotent; an athlete without a complete consent is rejected with a reason and nothing of theirs is stored; the declaration of each attempt is verified and the verdict stored |
 | `PUT /v1/devices/{id}/signing-key` | device | the phone registers its signing public key (the first is pinned) |
 | `POST /v1/uploads`, `GET` and `PUT /v1/uploads/{id}`, `POST /v1/uploads/{id}/complete` | device | resumable chunked upload (F) |
-| `POST /v1/media` | device | legacy whole-file upload, the one the page uses today |
 | `GET /v1/deidentified/subjects`, `GET /v1/deidentified/results.csv`, `GET /v1/stats` | export | the de-identified zone only (and counts) |
 | `GET /v1/athletes/{uid}` | admin | identity, consent history and media of one athlete |
 | `DELETE /v1/athletes/{uid}` | admin | withdrawal of consent: erase the athlete everywhere |
