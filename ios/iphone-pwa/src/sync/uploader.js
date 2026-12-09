@@ -22,9 +22,10 @@
  * @property {string} sha256  lower-case hex of the stored file (the same value the signed declaration carries)
  * @property {number} [chunkBytes]
  * @property {(sent: number, total: number) => void} [onProgress]
+ * @property {() => boolean} [shouldStop]  asked before every request: true ends the upload at once with `stopped` (not a failure; what the server already holds is kept and the next try resumes from it)
  */
 
-/** @typedef {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean, serverCopy?: {sha256: string, bytes: number}}} UploadOutcome */
+/** @typedef {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean, stopped?: boolean, serverCopy?: {sha256: string, bytes: number}}} UploadOutcome */
 
 const MAX_RESUMES = 5;
 
@@ -39,7 +40,9 @@ async function problem(r) { try { return (await r.text()).slice(0, 200); } catch
 export async function uploadFile(j) {
   const json = { ...j.headers, "content-type": "application/json" };
   const total = j.blob.size;
+  const stop = () => !!(j.shouldStop && j.shouldStop());
   try {
+    if (stop()) return { ok: false, status: null, stopped: true };
     const start = await j.fetchFn(`${j.base}/v1/uploads`, { method: "POST", headers: json, body: JSON.stringify({
       athlete_uid: j.athleteUid, test_key: j.testKey, kind: j.kind, key: j.key, attempt_id: j.attemptId, mime: j.mime, size_bytes: total, sha256: j.sha256 }) });
     if (start.status === 409) {
@@ -51,6 +54,7 @@ export async function uploadFile(j) {
     let offset = st.offset;
     const step = Math.max(1, j.chunkBytes ?? st.chunk_bytes ?? 1048576);
     for (let resumes = 0; offset < total;) {
+      if (stop()) return { ok: false, status: null, stopped: true };
       const last = Math.min(total, offset + step) - 1;
       const body = new Uint8Array(await j.blob.slice(offset, last + 1).arrayBuffer());
       const r = await j.fetchFn(`${j.base}/v1/uploads/${st.upload_id}`, { method: "PUT", headers: { ...j.headers, "content-range": `bytes ${offset}-${last}/${total}`, "content-type": "application/octet-stream" }, body });

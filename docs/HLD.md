@@ -193,10 +193,9 @@ the person's own consent; without it the phone is never asked for its position. 
 wrapped by a Keystore key.
 
 **Status.** Signing, verification, the upload checks and the sealing module are built and tested. The Kotlin Keystore code is written and unit
-tested on a JVM but **has not been run on a phone**. **Planned:** the page does not yet register the phone's key or send the signed declaration with
-the sync, and the sealing and the wrapped-key bridge methods are neither wired nor built, so nothing is encrypted on the phone today. Until the
-wiring is done the strict upload path cannot accept a video from the app, and the page still uses the older upload (`POST /v1/media`), which
-checks a hash but no declaration. The details and the gaps are in [LLD.md](LLD.md) sections E and J.
+tested on a JVM but **has not been run on a phone**. The page registers the phone's key and sends the signed declaration with the sync, and uploads videos only through the strict, resumable path (not yet
+run with the real Keystore on a phone). **Planned:** the sealing and the wrapped-key bridge methods are neither wired nor built, so nothing is encrypted on the
+phone today. The details and the gaps are in [LLD.md](LLD.md) sections E and J.
 
 ## 7. Sync and the production architecture
 
@@ -211,9 +210,12 @@ resumes from the server's offset after any break, and may delete its local video
 that the signed declaration carries. **Corrections that append and keep the audit trail are not built:** a repeated sync is idempotent, but a
 corrected value for the same attempt id replaces the stored one.
 
-**What the page does today.** A "Sync now" button sends the athletes that have a signed consent, in batches of 50, to `POST /v1/sync` with a key
-typed into the app and, if the media option is ticked, uploads each video and the photo once. There is no retry or backoff; a failure shows a
-message and the assessor presses the button again. Wiring the queue, the uploader and the signed declaration into the page is the next step.
+**What the page does today.** It syncs by itself in the background: when the phone comes back online, every 30 s while something is unsent, a few
+seconds after a result is saved, and on "Sync now" (never on the camera screen). It sends the signing key, then the athletes that changed (50 to a
+request) with each attempt's signed declaration, then, if the media option is ticked, the video of the counted attempt of each test and the weight
+photo through the resumable upload. A failure is retried with backoff and shown as "waiting" or "could not be sent"; the queue survives a restart. If the
+assessor chose it, a video is deleted from the phone after the server confirms the same hash and size; removing an athlete queues the withdrawal on the
+server. Built and tested against the real backend; **never run on a phone**.
 
 **Production architecture (planned beyond the compose stack).** The service keeps no state of its own: all state is in PostgreSQL and the media
 volume. To scale, run more replicas of the container behind a load balancer that terminates TLS; put PgBouncer in front of PostgreSQL (each

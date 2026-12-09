@@ -20,7 +20,7 @@ and uploader, G report generation, H API and database, I error cases, J threat m
 | Signed declaration (`declaration.js`, `signer.js`, `gps.js`, `position.js`) | yes | yes: signed on the phone and kept with the attempt |
 | State store (`src/storage/stateStore.js`: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
 | Sealing (`src/integrity/seal.js`: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
-| Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests | **planned**: the page's "Sync now" button uses its own batch sender and `POST /v1/media` |
+| Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests (`tests/sync/runner_backend.test.js`) | yes: `runSync` (`src/sync/runner.js`) is started by the page when the phone comes back online, every 30 s, after a result is saved and by "Sync now"; **never run on a phone** |
 | Server: sync, per-device tokens, declaration verification, resumable upload, de-identified export, withdrawal | yes | partly (sync and the legacy media upload; see F and H) |
 
 ---
@@ -306,9 +306,10 @@ athletes (KI-002, KI-003). The model cards are in [MODEL_CARDS.md](MODEL_CARDS.m
 8. **SHA-256 in pieces** (`src/integrity/sha256.js`, `sha256Blob`): the stored video is hashed a chunk at a time, so a 200 MB endurance video
    is not loaded whole into memory. The hash goes into the signed declaration (E).
 9. **Deletion after a confirmed sync**: a video may leave the phone **only** when the server has confirmed the same SHA-256 and size that
-   the signed declaration carries (`canDeleteLocal` in `src/sync/queue.js`, which fails closed). **Planned:** the page does not call it and
-   deletes no video after a sync. The only deletions today are the roster's bin button (an athlete's data) and discarding a cancelled
-   recording.
+   the signed declaration carries (`canDeleteLocal` in `src/sync/queue.js`, which fails closed). The sync run asks it after every confirmed
+   upload; the page deletes the video only if the assessor ticked "delete it from this phone" under Server sync (off by default), marks the attempt
+   `video.uploaded` and saves that first, and then removes the stored file and sets `video.localDeleted`. The other deletions are the roster's bin
+   button (an athlete's data, which also queues the withdrawal on the server) and discarding a cancelled recording.
 
 ---
 
@@ -342,9 +343,10 @@ flagged if worse than 100 m) whose hash goes into the declaration, or one of the
 **What the server does with it** (`backend/app/declaration.py`, called from the sync route). The declaration must be signed by a key the
 device registered (`KEY_NOT_REGISTERED` otherwise); the signature must verify; it must describe this athlete, test, attempt and video size.
 The verdict (`declaration_ok`, `declaration_reason`) and the video hash are stored with the attempt. F and H show how the upload uses them.
-**Planned:** the page does not yet send the signed declaration with the sync (it sends the older, unsigned declaration inside `video`) and
-does not yet register the phone's signing key with `PUT /v1/devices/{id}/signing-key`. Until both are wired, every video offered to the
-server's resumable upload is refused with `DECLARATION_NOT_VERIFIED`.
+The page now registers the phone's signing key with `PUT /v1/devices/{id}/signing-key` before the results (`registerSigningKey` in `index.html`; a 409 means
+another key is registered and an administrator must replace it) and sends each attempt's signed declaration next to the result (`declarationOut` in
+`src/sync/attemptRows.js`; the older declaration is still sent inside `video`). An attempt whose declaration is unsigned is sent without its video. Only the
+Android app has the Keystore bridge, so a browser sends results only. **Not yet run against a real Keystore on a phone.**
 
 **Storage and sealing.** Today the state is one JSON string in `localStorage` and the media are in IndexedDB (D). Built and tested but
 **not in use**: `stateStore.js` splits the state into a small `m` record (settings, session, the athlete order, tombstones) and one `a:<id>`
@@ -409,11 +411,14 @@ time for the runs, latest valid for height). The requirement that synced results
 audit trail is **not met** (**planned**): a corrected value for the same attempt id replaces the stored one and no revision history is kept
 (FSR-4.2.5).
 
-**Today's page** uses none of the above. `ACT.syncnow` sends the athletes that have a signed consent, in batches of 50, to `POST /v1/sync`
-with the key typed into the sync card, and only if the assessor ticked the media option uploads each stored video and photo once with
-`POST /v1/media` (a whole-file multipart upload with its SHA-256, `uploadMedia`). There is no retry, backoff or parking: a failure shows
-"Not sent" and the assessor presses the button again. Wiring the queue, the uploader and the signed declaration into the page is the next
-step.
+**The page** runs `runSync` (`src/sync/runner.js`) through `syncRun` in `index.html`. Order: (1) withdrawals queued when an athlete was removed (`POST
+/v1/athletes/{uid}/withdraw`); (2) the signing key, then the results of the athletes whose fingerprint changed since the server last received them
+(`src/sync/fingerprint.js`), 50 to a request; (3) if the media option is ticked, the video of the attempt that counted in each camera test and the
+weight photo (`mediaItemsFor`, `src/sync/mediaItems.js`: ruling C42, signed declarations only), one by one through `uploadFile` (resumable, confirmed by
+hash and size). Every failure becomes a queue item with backoff and parking (`src/sync/queue.js`, `backoff.js`); the queue is kept in the state
+(`state.sync.queue`). It starts when the phone comes back online (`reconnected` brings waiting items forward within 15 s), every 30 s while there is
+something unsent, a few seconds after a result is saved, and on "Sync now" (which also retries what failed). It stops at once, between files and between
+chunks, when the camera screen opens. The old whole-file `POST /v1/media` is no longer called by the app; the route remains on the server.
 
 ---
 
@@ -695,7 +700,7 @@ exists in English and Hindi through `t(en, hi)`; the Hindi has not been checked 
 | **Moved camera, or a hand-held phone** | `sprPrelude` (global motion above 8), `camMove` above 0.4 percent, `cameraMoved` for a calibration (2 percent shift) | a timed run: "Phone moved", rejected, "hold it still and record again". A hand-held recording: amber, and says hand-held. A calibration: the reference is void and must be set again | `CALIB_CAMERA_MOVED` (info) | built; only a shift is seen, not a turn or a zoom (KI-004) |
 | **Phone rotated or turned** | the picture's shape differs from when the reference was set (`calibrationState` returns `size_changed`, aspect ratio over 1 percent different); for a tapped Height mark, the tilt sensor (`currentOrientation`: pitch, roll, and a heading change over 12 degrees) says the phone was moved or turned since the lock | "The picture changed since the reference was set: set it again" (both languages); the old reference is not used and the result falls back to the assumed-distance scale, amber; outside the camera screen a rotate overlay asks the user to hold the phone upright when it is in landscape | `CALIB_CAMERA_MOVED` (info) for a moved reference; no entry for the shape change | built; a turn or a zoom without a shift of the picture is not seen by the timing tests (KI-004) |
 | **Failed signature** | `signDeclaration` returns `signed: false`, or `SIGN_VERIFY_FAILED` | the attempt is counted on the phone and marked unsigned with the reason | `DECLARATION_UNSIGNED` (warn, with the reason code) or `DECLARATION_FAILED` (error) | built; the video of an unsigned attempt is never queued; on the server `declaration_ok` is false with a reason and an upload is refused (422 `DECLARATION_NOT_VERIFIED`) |
-| **Failed sync** | the fetch fails, or the server answers an error | "Not sent: could not reach the server. Check the address and the connection.", or "The server refused the key", or "Server error n" (both languages); the assessor presses Sync again | `SYNC_SIGNATURE_READ_FAILED` only; the server writes a `sync_log` row per accepted batch | built for the manual sync; **planned**: the queue with backoff and parking (F) |
+| **Failed sync** | the fetch fails, or the server answers an error | "Not sent: could not reach the server. Check the address and the connection.", or "The server refused the key", or "Server error n" (both languages); the assessor presses Sync again | `SYNC_SIGNATURE_READ_FAILED` only; the server writes a `sync_log` row per accepted batch | built: the queue with backoff and parking (F); the status line shows what is waiting and what failed; **never run on a phone** |
 | **Altered stored file** | a hash that differs from the declaration | on the **server**: completion answers 422 (`HASH_MISMATCH` or `DECLARATION_MISMATCH`) and the partial file is deleted. On the **phone**: nothing today | none on the phone | **gap**: `seal.js` would fail closed with `SEAL_OPEN_FAILED` but is not wired (E); the legacy `POST /v1/media` does not compare the hash with a declaration (J) |
 | **Pose model missing or altered** | `fetchVerified` (size, then SHA-256) | "The pose-AI file is damaged. Reinstall the app." or "could not be read"; the pose tests do not start | `POSE_START_FAILED` or `POSE_RUNTIME_MISSING` (error) | built; fails closed |
 | **Recording cannot start** | no `MediaRecorder`, or `beginRecord` fails | "The recording could not start on this phone", or the storage message; nothing is counted | `NO_RECORDER`, `RECORDER_START_FAILED` or `VIDEO_STORE_FAILED` | built |

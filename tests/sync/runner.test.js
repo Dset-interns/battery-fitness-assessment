@@ -1,0 +1,137 @@
+// The rules of one sync run that need a scripted uploader rather than a real server (the real-server cases are in runner_backend.test.js).
+import { describe, it, expect } from "vitest";
+import { makePhone } from "../helpers/syncWorld.js";
+
+const HASH = "c".repeat(64);
+const noNetwork = /** @type {any} */ (async () => { throw new Error("the network must not be used in this test"); });
+
+/**
+ * A phone that has been sent already (so only the media phase runs) with one queued item per given file.
+ * @param {Array<{key: string, kind?: "video"|"photo", athleteId?: string, bytes?: number}>} files
+ */
+function phoneWith(files) {
+  const P = makePhone({ base: "http://x", fetchFn: noNetwork, bridge: null });
+  P.uids = { "1": "uid-1", "2": "uid-2" };
+  const done = new Set();      // what the server confirmed: the page marks such a video uploaded, and mediaItemsFor then no longer offers it
+  P.deps = ((orig) => (/** @type {any} */ over = {}) => orig({ changedAthletes: () => [], onUploaded: async (/** @type {any} */ item) => { done.add(item.key); return false; }, mediaCandidates: () => files.filter(f => !done.has(f.key)).map(f => ({ kind: f.kind ?? "video", athleteId: f.athleteId ?? "1", testKey: f.kind === "photo" ? "weight" : "sit_ups", attemptNo: f.kind === "photo" ? 0 : 1,
+    key: f.key, ...(f.kind === "photo" ? {} : { sha256: HASH, bytes: f.bytes ?? 10 }), signed: true })), ...over }))(P.deps.bind(P));
+  for (const f of files) P.blobs.set(f.key, { blob: new Blob([new Uint8Array(f.bytes ?? 10)]), mime: f.kind === "photo" ? "image/jpeg" : "video/webm" });
+  return P;
+}
+/** @param {Partial<{sha256: string, bytes: number}>} [copy] */
+const confirm = (copy = {}) => async (/** @type {any} */ job) => ({ ok: true, status: 200, confirmed: true, serverCopy: { sha256: job.sha256, bytes: job.blob.size, ...copy } });
+
+describe("freeing the phone's copy", () => {
+  it("is allowed only when the server confirmed the same hash and size the signed declaration carries", async () => {
+    const seen = /** @type {boolean[]} */ ([]);
+    const P = phoneWith([{ key: "v1" }]);
+    const r = await P.run({ upload: confirm(), onUploaded: async (_i, o) => { seen.push(o.mayDeleteLocal); return false; } });
+    expect(seen).toEqual([true]);
+    expect(r).toMatchObject({ uploaded: 1, deletedLocal: 0 });      // allowed is not done: the page frees the copy only if the assessor chose that
+  });
+  it("is not allowed when the server's copy has another hash, and not when it has another size", async () => {
+    for (const copy of [{ sha256: "d".repeat(64) }, { bytes: 11 }]) {
+      const seen = /** @type {boolean[]} */ ([]);
+      const P = phoneWith([{ key: "v1" }]);
+      await P.run({ upload: confirm(copy), onUploaded: async (_i, o) => { seen.push(o.mayDeleteLocal); return false; } });
+      expect(seen, JSON.stringify(copy)).toEqual([false]);
+    }
+  });
+  it("is never allowed for a photo, however well the server confirmed it", async () => {
+    const seen = /** @type {boolean[]} */ ([]);
+    const P = phoneWith([{ key: "p1", kind: "photo", bytes: 50 }]);
+    await P.run({ upload: confirm(), onUploaded: async (_i, o) => { seen.push(o.mayDeleteLocal); return false; } });
+    expect(seen).toEqual([false]);
+  });
+  it("counts a local copy as freed only when the page says it freed it", async () => {
+    const P = phoneWith([{ key: "v1" }, { key: "v2", athleteId: "2" }]);
+    let n = 0;
+    const r = await P.run({ upload: confirm(), onUploaded: async () => ++n === 1 });      // the page frees the first and fails to free the second
+    expect(r).toMatchObject({ uploaded: 2, deletedLocal: 1 });
+  });
+});
+
+describe("stopping", () => {
+  it("between two files: the first is finished and confirmed, the second is left for the next run, and nothing is counted as a failure", async () => {
+    const P = phoneWith([{ key: "v1" }, { key: "v2", athleteId: "2" }]);
+    const r = await P.run({ upload: async job => { const o = await confirm()(job); P.stop = true; return o; } });
+    expect(r).toMatchObject({ outcome: "stopped", uploaded: 1 });
+    expect(P.queue.map(i => [i.key, i.state, i.failures])).toEqual([["v2", "pending", 0]]);
+    P.stop = false;
+    expect(await P.run({ upload: confirm() })).toMatchObject({ outcome: "done", uploaded: 1 });
+  });
+  it("before anything is sent when the camera screen is already open", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    P.stop = true;
+    const r = await P.run({ upload: async () => { throw new Error("must not upload"); } });
+    expect(r).toMatchObject({ outcome: "stopped", uploaded: 0 });
+  });
+});
+
+describe("what an item that cannot be sent turns into", () => {
+  it("an athlete the server does not know yet waits (it is not an error and not lost)", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    P.uids = {};
+    const r = await P.run({ upload: async () => { throw new Error("must not upload"); } });
+    expect(r.outcome).toBe("partial");
+    expect(P.queue[0]).toMatchObject({ state: "waiting", lastError: "the athlete has not been sent yet" });
+  });
+  it("an answer with the confirmation of other bytes is a failure that is not retried, and the phone keeps its copy", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    const r = await P.run({ upload: async () => ({ ok: false, status: 422, error: "the server's confirmation does not match the file that was sent" }) });
+    expect(r.outcome).toBe("partial");
+    expect(P.queue[0]).toMatchObject({ state: "failed" });
+    expect(P.blobs.has("v1")).toBe(true);
+  });
+  it("a server that asks to wait (429 with Retry-After) is obeyed", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    await P.run({ upload: async () => ({ ok: false, status: 429, retryAfter: "120", error: "slow down" }) });
+    expect(/** @type {number} */ (P.queue[0].notBefore) - P.clock.t).toBeGreaterThanOrEqual(120_000);
+    expect(P.queue[0].state).toBe("waiting");
+  });
+});
+
+describe("a server that is busy", () => {
+  /** A server that answers every request with the same status and, when given, a Retry-After. @param {number} status @param {string|null} retryAfter */
+  const busy = (status, retryAfter) => /** @type {any} */ (async () => ({ ok: false, status, headers: { get: (/** @type {string} */ n) => (n.toLowerCase() === "retry-after" ? retryAfter : null) }, text: async () => "busy", json: async () => ({}) }));
+
+  it("asked for 2 minutes for the results: nothing is tried again before then, and the athlete stays unsent", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: busy(429, "120"), bridge: null });
+    P.addAthlete("1");
+    const r = await P.run();
+    expect(r.outcome).toBe("partial");
+    const item = P.queue.find(i => i.kind === "results");
+    expect(item).toMatchObject({ state: "waiting", failures: 1 });
+    expect(/** @type {number} */ (item.notBefore) - P.clock.t).toBeGreaterThanOrEqual(120_000);
+    P.requests.length = 0;
+    P.advance(60_000);
+    await P.run();
+    expect(P.requests).toEqual([]);                                  // still inside the wait: nothing is sent
+    P.advance(61_000);
+    await P.run();
+    expect(P.requests).toEqual(["POST /v1/sync"]);                   // after it: tried again
+    expect(P.changed()).toHaveLength(1);                             // and still unsent, so it will be again
+  });
+  it("asked for 5 minutes for a withdrawal: the same", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: busy(503, "300"), bridge: null });
+    P.queue = [{ id: "withdrawal:1::", kind: "withdrawal", athleteId: "1", key: "uid-1", state: "pending", failures: 0 }];
+    await P.run();
+    expect(/** @type {number} */ (P.queue[0].notBefore) - P.clock.t).toBeGreaterThanOrEqual(300_000);
+    expect(P.queue[0]).toMatchObject({ state: "waiting", failures: 1 });
+  });
+  it("a server error with no Retry-After is retried with the ordinary backoff, not at once and not never", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: busy(500, null), bridge: null });
+    P.addAthlete("1");
+    await P.run();
+    const item = P.queue.find(i => i.kind === "results");
+    expect(item.state).toBe("waiting");
+    expect(/** @type {number} */ (item.notBefore) - P.clock.t).toBeGreaterThan(0);
+    expect(/** @type {number} */ (item.notBefore) - P.clock.t).toBeLessThanOrEqual(15 * 60_000);
+  });
+  it("a request the server will never accept (400) is parked as failed, not retried for ever", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: busy(400, null), bridge: null });
+    P.addAthlete("1");
+    await P.run();
+    expect(P.queue.find(i => i.kind === "results")).toMatchObject({ state: "failed" });
+  });
+});

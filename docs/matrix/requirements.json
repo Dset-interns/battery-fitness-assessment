@@ -4698,18 +4698,22 @@
  },
  {
   "id": "CN-6.3.2",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Only the battery-test videos are uploaded: 9 videos and 1 photo per athlete (ruling C42; the Concept Note says 10 battery-test videos)",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3208",
-   "ios/iphone-pwa/index.html:3034"
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/uploadPlan.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "the video of the attempt that counted, with the hash the signed declaration names",
+   "not every attempt: only the best valid one of the permitted attempts"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): See U-ANS.3: planner built and tested; the page still uploads every attempt's video."
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, section 6.3: \"for each athlete only 10 battery test videos should be uploaded\" (and ruling C42: 9 videos and 1 photo). The page uploads, per athlete, the video of the attempt that counted in each of the nine camera tests and the one weight photo (src/sync/mediaItems.js over planUpload; only for signed declarations; nothing is sent unless the assessor ticked the media option), not every attempt's video. Tested (tests/sync/mediaItems.test.js, tests/sync/runner_backend.test.js, Chrome). Not run on a phone."
  },
  {
   "id": "CN-6.3.3",
@@ -4824,63 +4828,96 @@
  },
  {
   "id": "CN-6.3.9",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Option to delete local videos after sync",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5683"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with the setting on, the phone's copy is deleted only after the server's matching confirmation; with it off it is kept"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. A per-athlete delete exists on the roster, not a 'delete after sync' option; no test."
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, section 6.3: \"Once the videos are synced to the cloud, there should be option with the user to delete videos from the local storage to save space.\" See U-VID.26: the option exists, is off by default, deletes only after the server's matching confirmation, and is tested against the real backend and in Chrome. Not run on a phone."
  },
  {
   "id": "CN-6.3.10",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3.1",
   "clause": "6.3",
   "text": "Background upload of videos",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3208"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. Upload runs only when the assessor presses the sync button; there is no background or automatic upload.",
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, note under 6.3.1: \"Uploading activity should be done in the background so that the user can perform the next activity without any delay\". Videos upload by themselves in the background, one by one, while the assessor goes on (the screen is not blocked: the run is asynchronous and only a status line changes). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. Not built: a WorkManager or service-worker upload that keeps going when the app is closed; uploads run only while the app is open.",
   "see": [
    "FSR-7.2"
   ]
  },
  {
   "id": "CN-6.4.1",
-  "source": "Concept Note v3.0 6.4 (second-hand)",
+  "source": "Final Submission Requirements 4.2.5",
   "clause": "6.4",
   "text": "Resumable chunked upload with byte-range support",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "backend/app/main.py:215",
-   "ios/iphone-pwa/index.html:3208"
+   "backend/app/uploads.py",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_resume_after_a_break_continues_from_the_offset",
+   "test_a_chunk_sent_twice_is_harmless_and_one_out_of_order_is_refused_with_the_offset",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist (C04, C41). The server reads each file in 1 MB chunks but accepts one whole file per request: no byte-range, no resume."
+  "evidence": "Read directly from the Final Submission Requirements on 9 Dec 2026, 4.2.5: \"resumable upload protocol (chunked upload with byte-range support)\". The server accepts a video in chunks with Content-Range byte ranges, reports its offset, resumes from it and confirms the hash and size at the end (backend/app/uploads.py); the phone's uploader sends in order, resumes from the server's offset after any break and accepts only the confirmation (src/sync/uploader.js); the page now uses it (the old whole-file POST /v1/media is no longer called). A break in the middle was tested against the real backend: the next run sent only the chunks the server did not have. NOT done: never over a real mobile connection or on a phone; the chunk size is the server's (1 MiB by default), not adapted to the link."
  },
  {
   "id": "CN-6.4.2",
-  "source": "Concept Note v3.0 6.4 (second-hand)",
+  "source": "Final Submission Requirements 4.2.5; Concept Note v3.0 10",
   "clause": "6.4",
   "text": "Retry queue that drains on reconnection, and an offline queue that syncs within 30 s of reconnection",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3185"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
+  "evidence": "Read directly from the Final Submission Requirements 4.2.5 (\"Queue data structure, retry logic, resumable upload protocol ... how the queue drains on reconnection\") and the Concept Note section 10 (\"Offline queue syncs within 30 s of reconnection\"). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "FSR-7.2"
   ]
@@ -5282,7 +5319,8 @@
   "code": [
    "backend/app/main.py:310",
    "ios/iphone-pwa/src/storage/stateSave.js",
-   "ios/iphone-pwa/index.html:5716"
+   "ios/iphone-pwa/index.html:5716",
+   "ios/iphone-pwa/src/sync/runner.js"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -5292,7 +5330,7 @@
   ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The server endpoint erases the athlete and files (tested); the in-app withdrawal button that calls it is not wired. On the phone, removing an athlete also deletes the whole copy of the old state kept for the migration (KI-009), and fails closed if that cannot be deleted (tested)."
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The server endpoint erases the athlete and files (tested); the in-app removal now also queues the withdrawal on the server (U-ANS.28; POST /v1/athletes/{uid}/withdraw by the phone that sent the athlete). On the phone, removing an athlete also deletes the whole copy of the old state kept for the migration (KI-009), and fails closed if that cannot be deleted (tested)."
  },
  {
   "id": "CN-7.1.3",
@@ -6086,7 +6124,7 @@
   "tests": [],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 7.2 per the map. Sync exists only as a manual button with no reconnection behaviour; the plan is to have sync working by the 16 Dec freeze.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 7.2 per the map. Sync exists only as a manual button with no reconnection behaviour; the plan is to have sync working by the 16 Dec freeze. Update 9 Dec: the automatic sync on reconnection is built (see U-PLT.26); the demo itself is not recorded.",
   "see": [
    "CN-6.4.2"
   ]
@@ -7486,13 +7524,18 @@
   "text": "Withdrawal is wired to an in-app button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5618",
-   "ios/iphone-pwa/index.html:5630"
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "backend/app/main.py"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_the_phone_that_sent_the_athlete_can_erase_it_and_everything_that_came_with_it",
+   "test_another_device_cannot_erase_the_athlete_even_with_the_shared_device_key",
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The in-app Remove deletes local data only and tells the assessor to ask an administrator to withdraw the server copy.",
+  "evidence": "Removing an athlete in the app (the bin on the athlete list) deletes the phone's copy as before and now also queues a withdrawal: when the phone is online the server erases the athlete, signed consent, attempts, media and the de-identified subject (POST /v1/athletes/{uid}/withdraw: only the device that sent the athlete may ask; an unknown athlete counts as done). The queue keeps it through a restart, and it is sent before anything else. Tested against the real backend and in Chrome (removed while offline, erased once online). NOT done: a withdrawal needs the server address and key to be set; an athlete who was never sent has nothing to erase; never run on a phone.",
   "see": [
    "U-DP.3"
   ]
@@ -7516,7 +7559,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the legacy POST /v1/media route does not enforce the binding (KI-017); the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL."
+  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the legacy POST /v1/media route does not enforce the binding (KI-017; the app no longer calls it, the strict resumable path does); the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL."
  },
  {
   "id": "U-ANS.30",
@@ -8750,12 +8793,20 @@
   "text": "Results sync automatically when the phone is connected.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Sync only runs from the 'Sync now' button; no online/connectivity listener or timer triggers it (C04/C41 ask for automatic sync).",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-SYNC.3",
    "U-SYNC.12"
@@ -8996,12 +9047,21 @@
   "text": "A retry queue drains on reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-PLT.26"
   ]
@@ -9157,12 +9217,21 @@
   "text": "The offline queue syncs within 30 s of reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The reconnection rule exists in the queue reducer (tried within 15 s of the network returning); no timing has been measured because the sender is not built.",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-SYNC.3",
    "U-PLT.26"
@@ -9867,12 +9936,20 @@
   "text": "An option deletes local videos after they are synced.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3175"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with the setting on, the phone's copy is deleted only after the server's matching confirmation; with it off it is kept"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Uploaded clips are only marked uploaded; videos are deleted only with the whole athlete (removeAthlete)."
+  "evidence": "A setting under Server sync (\"After the server has confirmed a video, delete it from this phone to free space\", off by default). When on, the page marks the attempt uploaded and saves that FIRST, then removes the stored file only if the server's confirmation named the same SHA-256 and size as the signed declaration (queue.js canDeleteLocal, fails closed; never for a photo); the result then shows \"Video uploaded; deleted from this phone\" and the download button is gone. Tested against the real backend and in Chrome. NOT done: never run on a phone; a video that was never uploaded is never deleted by this."
  },
  {
   "id": "U-VID.27",
@@ -9881,12 +9958,21 @@
   "text": "Videos upload in the background.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3175"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Upload runs in the foreground from the Sync now button; no service-worker or WorkManager background upload.",
+  "evidence": "Videos upload in the background while the app is open (not when it is closed). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward within 15 s, queue.js reconnected), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-SYNC.1"
   ]
@@ -9938,12 +10024,17 @@
   "text": "Integrity and sync logic have their own modules (src/integrity, src/sync).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/integrity/signer.js",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "ios/iphone-pwa/src/has only core, measure, protocol (and, uncommitted, models); no integrity or sync module; the sync code is inline in the page.",
+  "evidence": "The integrity logic (src/integrity: declaration, signer, sha256, seal, gps, position, continuity) and the sync logic (src/sync: queue, backoff, uploader, uploadPlan, attemptRows, mediaItems, fingerprint, runner) are their own pure modules with their own tests; the page only wires them and the service worker ships them.",
   "see": [
    "S-TEST.16"
   ]

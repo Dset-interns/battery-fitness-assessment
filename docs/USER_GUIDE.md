@@ -35,7 +35,10 @@ browser, and as the Android app.
    file show every retake with its reason and the attempt that replaced it.
 7. **Report**: when you have at least one result, **View report** is at the bottom of the session. **Download PDF** opens the
    print screen: choose **Save as PDF**. **All athletes** makes one page each plus a roster page.
-8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**, **Sync now**.
+8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**. Type the address and the key once. After that the phone sends by itself whenever it is online
+   (and never while you are recording): results first, and, if you ticked it, the video of the attempt that counted in each test and the photo of the weight display. If there is no
+   connection nothing is lost: the line under the buttons says how many items are waiting, and they go when the connection returns. **Sync now** tries again at once. If you ticked
+   "delete it from this phone", a video is removed from the phone only after the server has confirmed it. Removing an athlete (the bin) also erases that athlete on the server when the phone is online.
 
 Height and weight are the only results you can type in. A photo of the weight display is optional.
 

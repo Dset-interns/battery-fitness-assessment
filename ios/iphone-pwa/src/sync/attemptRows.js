@@ -12,6 +12,21 @@ import { renderAudit } from "../core/reasons.js";
 export const SYNC_MAX_ATTEMPTS = 12;
 
 /**
+ * The signed declaration of an attempt in the shape the server takes (SignedDeclaration, docs/API_Spec.yaml): the exact bytes that were signed, the signature and the
+ * public key that made it, or, for an attempt that could not be signed, why. The server verifies `canonical` with the key the device registered and only then accepts
+ * the video (backend/app/uploads.py). An attempt with no declaration at all (made before declarations existed, or a typed value) sends none.
+ * @param {{signed?: boolean, canonical?: string, signatureDer?: string, publicKeyRaw?: string, reason?: string}|null|undefined} d  as stored with the attempt
+ * @returns {{signed: true, canonical: string, signature_der: string, public_key_raw: string}|{signed: false, reason: string}|null}
+ */
+export function declarationOut(d) {
+  if (!d || typeof d !== "object") return null;
+  if (d.signed === true && typeof d.canonical === "string" && typeof d.signatureDer === "string" && typeof d.publicKeyRaw === "string") {
+    return { signed: true, canonical: d.canonical, signature_der: d.signatureDer, public_key_raw: d.publicKeyRaw };
+  }
+  return { signed: false, reason: String(d.reason || (d.signed === true ? "INCOMPLETE" : "UNKNOWN")).slice(0, 60) };      // never a half-signed declaration presented as signed
+}
+
+/**
  * @param {string|number} athleteId
  * @param {string} testKey
  * @param {any[]} history  attemptsHistory as stored
@@ -44,6 +59,7 @@ export function syncAttempts(athleteId, testKey, history, permitted, log) {
       unit: h.unit || "", confidence: counts && ["GREEN", "AMBER", "RED"].includes(String(h.confidence)) ? h.confidence : "RED",
       ...text, audit, reasons,
       video: h.video ? { key: h.video.key, duration_s: h.video.durationSec || null, size_bytes: h.video.sizeBytes || null, declaration: h.video.decl || null } : null,
+      declaration: declarationOut(h.declaration),
     };
   });
   if (rows.length <= SYNC_MAX_ATTEMPTS) return rows;
