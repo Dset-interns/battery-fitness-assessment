@@ -23,17 +23,39 @@ export const BJ_LINE_MAX_OFFSET_CM = 60;
 export const BJ_MIN_FOOT_SEEN_SHARE = 0.5;
 
 /**
- * The toe of the foot nearer the camera at take-off, from the frames before it: the median of the per-frame camera-side toe (`toeNearX`, null or
- * absent where that toe was not read), when it was read in at least BJ_MIN_FOOT_SEEN_SHARE of the frames. The far foot is further from the lens, so
- * its toe is displaced along the picture by perspective unless the camera is square to the line; only the camera-side toe is trusted for a foul.
- * @param {Array<{toeNearX?: number|null}>} frames the frames before take-off
- * @returns {{x: number|null, seen: boolean}}
+ * Two feet whose depths (pose z, smaller = nearer the camera) differ by less than this cannot be told apart by depth: the better-seen foot is then
+ * taken as the camera-side one. Pose z is in the units of the image width, hip-relative and noisy. Invented, tune from validation (docs/TUNABLES.md).
+ */
+export const BJ_NEAR_FOOT_MIN_Z_GAP = 0.03;
+
+/** @param {number[]} v @returns {number|null} the median, null when empty */
+const medianOf = v => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]); };
+/** @param {Array<Record<string, unknown>>} frames @param {string} key @returns {number[]} the finite numbers of that field */
+const finiteOf = (frames, key) => frames.map(f => f[key]).filter(/** @returns {v is number} */ v => typeof v === "number" && Number.isFinite(v));
+
+/**
+ * The toe of the foot nearer the camera at take-off. The foot is chosen ONCE for the attempt, from all the frames before take-off: the one with the
+ * smaller median depth (`footZL`, `footZR`, pose z) when the two differ by at least BJ_NEAR_FOOT_MIN_Z_GAP; otherwise the one with the higher mean
+ * visibility (`footVisL`, `footVisR`); otherwise the left. It is never chosen frame by frame, so it cannot switch between the feet in the window.
+ * Its toe is the median of that foot's toe x over the frames in which it was read (`toeLSeen`/`toeRSeen`), and only when that is at least
+ * BJ_MIN_FOOT_SEEN_SHARE of the frames. The far foot is further from the lens, so its toe is displaced along the picture unless the camera is square
+ * to the line: only the camera-side toe is trusted for a foul.
+ * @param {Array<Record<string, unknown>>} frames the frames before take-off (each with toeLX, toeRX, toeLSeen, toeRSeen, footZL, footZR, footVisL, footVisR)
+ * @returns {{x: number|null, seen: boolean, side: "L"|"R"|null}} side: the foot chosen (null with no frames)
  */
 export function nearToeAtTakeOff(frames) {
-  const xs = frames.map(f => f.toeNearX).filter(/** @returns {x is number} */ x => typeof x === "number" && Number.isFinite(x)).sort((a, b) => a - b);
-  if (!frames.length || xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false };
-  const m = xs.length >> 1;
-  return { x: xs.length % 2 ? xs[m] : 0.5 * (xs[m - 1] + xs[m]), seen: true };
+  if (!frames.length) return { x: null, seen: false, side: null };
+  const zL = medianOf(finiteOf(frames, "footZL")), zR = medianOf(finiteOf(frames, "footZR"));
+  const meanL = finiteOf(frames, "footVisL").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisL").length);
+  const meanR = finiteOf(frames, "footVisR").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisR").length);
+  /** @type {"L"|"R"} */
+  let side = "L";
+  if (zL !== null && zR !== null && Math.abs(zL - zR) >= BJ_NEAR_FOOT_MIN_Z_GAP) side = zR < zL ? "R" : "L";
+  else if (meanR > meanL) side = "R";
+  const seenKey = side === "L" ? "toeLSeen" : "toeRSeen", xKey = side === "L" ? "toeLX" : "toeRX";
+  const xs = frames.filter(f => f[seenKey] === true).map(f => f[xKey]).filter(/** @returns {v is number} */ v => typeof v === "number" && Number.isFinite(v));
+  if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side };
+  return { x: /** @type {number} */ (medianOf(xs)), seen: true, side };
 }
 
 /** @typedef {{status: "ok"|"not_set"|"unverified", xPx: number|null}} TakeOffLine the line on the first recorded frame, in frame pixels */

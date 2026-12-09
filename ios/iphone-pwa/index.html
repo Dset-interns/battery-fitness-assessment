@@ -932,7 +932,7 @@ body.cam .rotate{display:none!important}
     function alignPose(rec, G, W, H, w, h) {
       if (!G) return rec;
       const dx = G.x * W / w, dy = G.y * H / h;
-      if (G.okx && dx) for (const k of ["toeX", "toeNearX", "heelX", "toeLX", "toeRX", "heelLX", "heelRX", "hipX", "ankX", "tipX"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dx;
+      if (G.okx && dx) for (const k of ["toeX", "heelX", "toeLX", "toeRX", "heelLX", "heelRX", "hipX", "ankX", "tipX"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dx;
       if (G.oky && dy) for (const k of ["tipY", "shY", "hipY", "footY", "ankleMidY"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dy;
       rec.camShift = { x: dx, y: dy };
       return rec;
@@ -2315,8 +2315,11 @@ body.cam .rotate{display:none!important}
         // Both feet, so landing can use the rear-most heel ("back of the heels", Handbook Test V)
         toeLX: vis(lm, 31, 0.35) ? p(31).x : toeX,
         toeRX: vis(lm, 32, 0.35) ? p(32).x : toeX,
-        // The toe of the foot nearer the camera (the better-seen side), null when it was not read: the only toe a foul is judged on (src/measure/broadJump.js)
-        toeNearX: vis(lm, s.ft, 0.35) ? p(s.ft).x : null,
+        // Per foot: was the toe read, its depth (pose z, smaller = nearer the camera) and how well it was seen. The camera-side foot is chosen once per attempt
+        // from these (nearToeAtTakeOff in src/measure/broadJump.js); the foul is judged on its toe alone.
+        toeLSeen: vis(lm, 31, 0.35), toeRSeen: vis(lm, 32, 0.35),
+        footZL: Number.isFinite(lm[31]?.z) ? lm[31].z : null, footZR: Number.isFinite(lm[32]?.z) ? lm[32].z : null,
+        footVisL: lm[31]?.visibility ?? null, footVisR: lm[32]?.visibility ?? null,
         heelLX: vis(lm, 29, 0.35) ? p(29).x : heelX,
         heelRX: vis(lm, 30, 0.35) ? p(30).x : heelX,
         hasToes,

@@ -22,7 +22,8 @@ beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUI
  */
 const frames = ({ toeAhead = 20, heelBack = 15, hasToes = true, hasHeels = true, farToeAhead = toeAhead, nearSeen = hasToes } = {}) => Array.from({ length: 150 }, (_, i) => {
   const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + 600 * u;
-  return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + Math.max(toeAhead, farToeAhead), toeNearX: nearSeen ? x + toeAhead : null, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes, hasHeels };
+  // The left foot is the camera-side one (depth -0.1, the right foot 0.1); its toe is the one that counts for the foul.
+  return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + Math.max(toeAhead, farToeAhead), toeLX: x + toeAhead, toeRX: x + farToeAhead, toeLSeen: nearSeen, toeRSeen: hasToes, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes, hasHeels };
 });
 const run = (/** @type {unknown[]} */ fr, /** @type {any} */ takeOffLine, /** @type {any} */ calib = TAPE) => L.computeAttemptResult(TEST, ATH, fr, 30, calib, { takeOffLine });
 const codes = (/** @type {any} */ r) => r.reasons.map((/** @type {{code: string}} */ x) => x.code);
@@ -88,7 +89,8 @@ describe("the foul is judged on the camera-side toe only (the far foot's toe is 
   });
   it("the page records the camera-side toe per frame and hands it to the scorer", () => {
     const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
-    expect(page).toMatch(/toeNearX: vis\(lm, s\.ft, 0\.35\) \? p\(s\.ft\)\.x : null/);
+    expect(page).toMatch(/toeLSeen: vis\(lm, 31, 0\.35\)/);
+    expect(page).toMatch(/footZL: Number\.isFinite\(lm\[31\]\?\.z\)/);
     expect(page).toMatch(/nearToeAtTakeOff\(preFrames\)/);
   });
   it("the set-up guide tells the assessor: camera square to the take-off line, line near the middle of the picture (both languages)", () => {

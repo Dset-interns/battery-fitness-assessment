@@ -2263,11 +2263,12 @@
    "not from the athlete's toe: the toe 8 cm behind the line and the toe 1 cm behind it give the same distance",
    "line not set: scored from the athlete's toe (141.3 cm), amber with TAKEOFF_LINE_NOT_SET",
    "the heels not seen at landing: the ankle stood in for the heel, amber with BJ_HEEL_NOT_SEEN",
-   "under KHOJ_2026 the broad jump is measured from the take-off line, and the heels are the landing point"
+   "under KHOJ_2026 the broad jump is measured from the take-off line, and the heels are the landing point",
+   "feet close together with the visibility alternating frame by frame: the same foot all through, so no switch and no foul"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Under KHOJ_2026 (src/protocol/jumpRules.js) the score is the distance from the tapped take-off line to the rear-most heel at landing (median of the 12 frames after), not from the athlete's toe. With no usable line it falls back to the toe and is amber with the reason; a heel or toe that was not seen (the ankle stood in) is amber with BJ_HEEL_NOT_SEEN or BJ_TOE_NOT_SEEN. The result is stored as METHOD_BJUMP_LINE and AUDIT_BJUMP_LINE with the numbers. The travel sanity check still reads the toe-to-heel distance. Not validated on real jumps. The foul check uses the camera-side toe only (nearToeAtTakeOff)."
+  "evidence": "Under KHOJ_2026 (src/protocol/jumpRules.js) the score is the distance from the tapped take-off line to the rear-most heel at landing (median of the 12 frames after), not from the athlete's toe. With no usable line it falls back to the toe and is amber with the reason; a heel or toe that was not seen (the ankle stood in) is amber with BJ_HEEL_NOT_SEEN or BJ_TOE_NOT_SEEN. The result is stored as METHOD_BJUMP_LINE and AUDIT_BJUMP_LINE with the numbers. The travel sanity check still reads the toe-to-heel distance. Not validated on real jumps. The foul check uses the camera-side toe only (nearToeAtTakeOff): the camera-side foot is chosen once per attempt by depth (pose z), visibility only as a tie-break (T-G1)."
  },
  {
   "id": "K-5.8",
