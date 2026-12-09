@@ -1,5 +1,5 @@
 // The continuity check on the capture screen: page wiring (the rules themselves are in tests/integrity/continuity.test.js).
-// The page gathers the evidence while it records and keeps the verdict with the attempt. It must not change a result.
+// The page gathers the evidence while it records and keeps the verdict with the attempt. A break the phone itself reported caps a green result at amber (owner decision 9 Dec).
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,8 +11,10 @@ const fn = name => { const start = page.indexOf(`function ${name}(`); expect(sta
 
 describe("continuity of the take on the capture screen", () => {
   it("imports the module, and the service worker ships it", () => {
-    expect(page).toMatch(/import \{ newTake, checkContinuity, takeSummary, firstReportedBreak \} from "\.\/src\/integrity\/continuity\.js";/);
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/sw.js"), "utf8")).toContain('"src/integrity/continuity.js"');
+    expect(page).toMatch(/import \{ newTake, checkContinuity, takeSummary, firstReportedBreak, applyTakeBreak \} from "\.\/src\/integrity\/continuity\.js";/);
+    const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/sw.js"), "utf8");
+    expect(sw).toContain('"src/integrity/continuity.js"');
+    expect(sw).toContain('"src/integrity/cameraSource.js"');
   });
   it("starts the evidence with the recording, on the clock the recording length is measured on", () => {
     expect(page).toMatch(/recStartedAt = performance\.now\(\);\s*take = newTake\(recStartedAt\);/);
@@ -76,10 +78,12 @@ describe("continuity of the take on the capture screen", () => {
   it("keeps the verdict with the attempt and logs a broken take, without personal data", () => {
     expect(page).toMatch(/if \(takeCheck && takeCheck\.continuous === false\) logEvent\("warn", "TAKE_NOT_CONTINUOUS", \{ testKey: test\.key, codes: takeCheck\.findings\.map\(f => f\.code\), maxFrameGapMs: takeCheck\.stats\.maxFrameGapMs, fileMissingMs: takeCheck\.stats\.missingMs \}\);/);
   });
-  it("does not change the result: the verdict is used for nothing but the stored summary, the log and the message", () => {
-    const uses = [...page.matchAll(/takeCheck\b[^\n]*/g)].map(m => m[0]);
-    expect(uses).toHaveLength(4);      // made, stored, logged, told
-    for (const line of [...page.matchAll(/[^\n]*\btakeCheck\b[^\n]*/g)].map(m => m[0])) expect(line, line.trim().slice(0, 80)).not.toMatch(/confidence|\.valid|reasons|withReasons|rejected\(|rsn\(/);
+  it("caps a green result at amber for a reported break, through applyTakeBreak and nothing else", () => {
+    expect(page).toMatch(/if \(takeCheck && attemptOut\) attemptOut = applyTakeBreak\(attemptOut, takeCheck\);/);
+    expect(page).toMatch(/let attemptOut = applyCameraSource\(/);
+    const others = [...page.matchAll(/[^\n]*\btakeCheck\b[^\n]*/g)].map(m => m[0]).filter(l => !/applyTakeBreak/.test(l));
+    expect(others).toHaveLength(4);      // made, stored, logged, told
+    for (const line of others) expect(line, line.trim().slice(0, 80)).not.toMatch(/confidence|\.valid|reasons|withReasons|rejected\(|rsn\(/);
   });
   it("a cancelled recording, and one the phone could not even note, leave no listener and no evidence behind", () => {
     expect(page).toMatch(/isRecording = false; finishedOnce = true;\s*unwatchTake\(\); take = null;\s*discardRecording\(\);/);
@@ -90,7 +94,7 @@ describe("continuity of the take on the capture screen", () => {
     expect(f).toMatch(/showCounted\(notSaved, shortClip, test\.key\);\s*if \(!notSaved\) tellTakeBreak\(firstReportedBreak\(takeCheck\)\);/);      // after the saved screen is up, and not when the result could not be saved
     const start = page.indexOf("function tellTakeBreak("), tell = page.slice(start, page.indexOf("\n    }\n", start));
     expect(start).toBeGreaterThan(0);
-    expect(tell).toMatch(/if \(takeBreak\) toast\(t\(`Recording interrupted: \$\{renderReason\(takeBreak, "en"\)\}\. The result is unchanged; check it, or record again\.`, `रिकॉर्डिंग बीच में रुकी: \$\{renderReason\(takeBreak, "hi"\)\}। नतीजा बदला नहीं गया; इसे जाँचें या फिर रिकॉर्ड करें।`\)\);/);
+    expect(tell).toContain('if (takeBreak) toast(t(renderReason(takeBreak, "en"), renderReason(takeBreak, "hi")));');      // the reason is a whole sentence and says amber
     expect(tell).not.toMatch(/nav\(|state\.results|confidence/);      // a message only
   });
   it("leaves the reviewed way the saved screen is chosen as it was (tests/state_save.test.js, M-R5-1)", () => {

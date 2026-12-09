@@ -201,8 +201,25 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     L.persist(); expect(ctx.VW.saveFailed).toBe(true);
     s.failAll = false;
     expect(L.persist()).toBe(true); expect(ctx.VW.saveFailed).toBe(false);
-    s.failAll = true; L.persist();
+    s.failAll = true; ctx.state.lastTouched = 1; L.persist();      // something changed, so there is something to write (an unchanged state is not written, see "persist() skips")
     expect([ctx.VW.saveFailed, ctx.entries.filter((/** @type {any} */ e) => e.code === "STATE_SAVE_FAILED").length]).toEqual([true, 2]);
+  });
+  it("persist() skips a write when the state is the same as the last good save and storage still holds it, and writes again when it changed, when storage was emptied, or after a failed save", async () => {
+    const s = new FakeStorage();
+    await load(s);
+    expect(L.persist()).toBe(true);
+    s.setItem(STATE_KEY, "written by someone else");
+    expect(L.persist()).toBe(true);
+    expect(s.getItem(STATE_KEY)).toBe("written by someone else");      // unchanged: left alone
+    ctx.state.lastTouched = 2;
+    expect(L.persist()).toBe(true);
+    expect(s.getItem(STATE_KEY)).toContain('"lastTouched":2');      // changed: written
+    s.removeItem(STATE_KEY);
+    expect(L.persist()).toBe(true);
+    expect(s.getItem(STATE_KEY)).toContain('"lastTouched":2');      // storage emptied: written back
+    s.failAll = true; ctx.state.lastTouched = 3; L.persist(); expect(ctx.VW.saveFailed).toBe(true);
+    s.failAll = false; expect(L.persist()).toBe(true);
+    expect(s.getItem(STATE_KEY)).toContain('"lastTouched":3');      // a failed save is retried even though the text is the same as before
   });
   it("M-R3-2: the banner is bilingual, is empty when saving works, and is not built on the capture route but is there after it", async () => {
     const s = new FakeStorage(); s.failAll = true;

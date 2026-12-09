@@ -34,7 +34,7 @@ function topLevelFunctions(src) {
 }
 
 // Plain single-line constants the pure functions read. Listed by name so nothing with a side effect is ever evaluated.
-const CONSTS = ["saveWatch", "sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
+const CONSTS = ["saveMemo", "saveWatch", "sessionStamp", "calibMoved", "handNote", "A4_MARKER_DEFAULT", "A4_PAPER", "UNIT"];
 /** @param {string} src */
 function constLines(src) {
   const out = [];

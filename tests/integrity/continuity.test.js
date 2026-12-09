@@ -307,3 +307,54 @@ describe("what the assessor is told (firstReportedBreak)", () => {
     for (const nothing of /** @type {any[]} */ ([null, undefined, {}, { findings: "x" }, { findings: [null, {}] }])) expect(K.firstReportedBreak(nothing)).toBeNull();
   });
 });
+
+describe("an interrupted recording caps a green result at amber (applyTakeBreak)", () => {
+  const green = () => ({ valid: true, value: 22, unit: "reps", confidence: "GREEN", reasons: [], method: { code: "METHOD_SITUPS" } });
+  const broke = (/** @type {any[]} */ events) => K.takeSummary(K.checkContinuity(clean({ events })));
+  const away = [{ type: "hidden", tMs: T0 + 5000 }, { type: "visible", tMs: T0 + 7500 }];
+
+  it("a break the phone reported turns a green result amber and names the break, with when and for how long", () => {
+    const r = K.applyTakeBreak(green(), broke(away));
+    expect(r).toMatchObject({ valid: true, value: 22, confidence: "AMBER", reasons: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }] });
+  });
+  it("works for each of the five breaks the phone reports", () => {
+    const cases = /** @type {Array<[any[], string]>} */ ([
+      [[{ type: "track_muted", tMs: T0 + 1000 }, { type: "track_unmuted", tMs: T0 + 2000 }], "TAKE_CAMERA_INTERRUPTED"],
+      [[{ type: "recorder_paused", tMs: T0 + 1000 }, { type: "recorder_resumed", tMs: T0 + 2000 }], "TAKE_RECORDER_PAUSED"],
+      [[{ type: "track_ended", tMs: T0 + 3000 }], "TAKE_CAMERA_LOST"],
+      [[{ type: "recorder_error", tMs: T0 + 3000 }], "TAKE_RECORDER_FAILED"],
+      [away, "TAKE_APP_IN_BACKGROUND"],
+    ]);
+    for (const [events, code] of cases) expect(K.applyTakeBreak(green(), broke(events)).reasons, code).toMatchObject([{ code }]);
+  });
+  it("names the first break in time when there are several, and keeps the reasons the result already had", () => {
+    const r = K.applyTakeBreak({ ...green(), reasons: [{ code: "SHORT_CLIP" }] }, broke([{ type: "track_ended", tMs: T0 + 9000 }, ...away]));
+    expect(r.reasons.map(x => x.code)).toEqual(["SHORT_CLIP", "TAKE_APP_IN_BACKGROUND"]);
+  });
+  it("leaves a result alone when the take was continuous, was not checked, or only broke by the app's own limits", () => {
+    expect(K.applyTakeBreak(green(), broke([]))).toEqual(green());
+    expect(K.applyTakeBreak(green(), K.takeSummary(K.checkContinuity({ startedMs: T0, stoppedMs: T0 + 1000 })))).toEqual(green());
+    const limitsOnly = K.takeSummary(K.checkContinuity(clean({ frameTimesMs: frames(20_000).filter(x => x < T0 + 5000 || x > T0 + 9000), fileDurationMs: 12_000 })));
+    expect(limitsOnly.continuous).toBe(false);
+    expect(K.applyTakeBreak(green(), limitsOnly)).toEqual(green());      // an unmeasured limit never changes a result
+    expect(K.applyTakeBreak(green(), null)).toEqual(green());
+    expect(K.applyTakeBreak(green(), undefined)).toEqual(green());
+  });
+  it("never raises a confidence, never rejects, and an amber or red result is left as it was", () => {
+    const amber = { ...green(), confidence: "AMBER", reasons: [{ code: "SHORT_CLIP" }] }, red = { valid: false, value: null, confidence: "RED", reasons: [{ code: "NO_START" }] };
+    expect(K.applyTakeBreak(amber, broke(away))).toEqual(amber);
+    expect(K.applyTakeBreak(red, broke(away))).toEqual(red);
+    expect(K.applyTakeBreak({ ...green(), valid: false }, broke(away))).toMatchObject({ valid: false, confidence: "GREEN" });
+    expect(K.applyTakeBreak(null, broke(away))).toBeNull();
+    expect(K.applyTakeBreak(undefined, broke(away))).toBeUndefined();
+  });
+  it("does not change its input", () => {
+    const input = green(), before = JSON.stringify(input);
+    K.applyTakeBreak(input, broke(away));
+    expect(JSON.stringify(input)).toBe(before);
+  });
+  it("keeps everything else of the result, such as its method and its numbers", () => {
+    const r = K.applyTakeBreak({ ...green(), audit: [{ code: "REP_VALID" }], meta: { fps: 30 } }, broke(away));
+    expect(r).toMatchObject({ method: { code: "METHOD_SITUPS" }, audit: [{ code: "REP_VALID" }], meta: { fps: 30 }, value: 22, unit: "reps" });
+  });
+});

@@ -2322,11 +2322,15 @@
   "clause": "Test 6, Backward Overhead Medicine Ball Throw",
   "text": "Preliminary action: ball in both hands, arms extended, up to chest height then swung down between the legs by flexing the knees.",
   "secondHand": false,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "code": [
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "carries the wind-up in both languages, and it sits behind More detail so the screen stays short"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not in the on-screen text and not checked; only the ball's flight is tracked."
+  "evidence": "Instruction text only: the wind-up (ball in both hands with the arms straight, up to chest height, swung down between the knees) is now in the on-screen guide, behind \"More detail\", in English and Hindi (guideEn and guideHi of the ball-throw test in index.html). It is not checked from the video: only the ball's flight is tracked. The Hindi has not been read by a native speaker."
  },
  {
   "id": "K-6.4",
@@ -2334,11 +2338,15 @@
   "clause": "Test 6, Backward Overhead Medicine Ball Throw",
   "text": "Without any pause the athlete brings the ball back over and behind, releasing it above the head while leaning backward, with extension of legs, hips and a backward arch.",
   "secondHand": false,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "code": [
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "carries the wind-up in both languages, and it sits behind More detail so the screen stays short"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not in the on-screen text and not checked; only the ball's flight is tracked."
+  "evidence": "Instruction text only: releasing above the head while leaning back, with the legs, hips and body in a backward arch, and falling backward over the line being allowed, are now in the on-screen guide behind \"More detail\", in English and Hindi. It is not checked from the video: only the ball's flight is tracked. The Hindi has not been read by a native speaker."
  },
  {
   "id": "K-6.5",
@@ -4762,18 +4770,21 @@
    "ios/iphone-pwa/src/integrity/continuity.js",
    "ios/iphone-pwa/index.html",
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/src/integrity/cameraSource.js"
   ],
   "tests": [
    "is continuous: no events, frames all the way, the file as long as the recording",
    "the app in the background: when it left and for how long",
    "keeps the verdict with the attempt and logs a broken take, without personal data",
    "carries whether the recording was one continuous take, what broke it and the longest gap between frames",
+   "a break the phone reported turns a green result amber and names the break, with when and for how long",
+   "caps a green result at amber for a reported break, through applyTakeBreak and nothing else",
    "tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. After the attempt is saved the assessor is told once, in English or Hindi, about a break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed: firstReportedBreak, tellTakeBreak), with the words from the reasons catalogue. Not built: the result and its confidence are not changed by a broken take (the owner has not decided what a broken take does); the two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded but not shown, because the limits are not measured on a phone (docs/TUNABLES.md); screen-recording detection (the bonus) is not built. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
+  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "CN-6.3.6",
@@ -9801,18 +9812,21 @@
    "ios/iphone-pwa/src/integrity/continuity.js",
    "ios/iphone-pwa/index.html",
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/src/integrity/cameraSource.js"
   ],
   "tests": [
    "is continuous: no events, frames all the way, the file as long as the recording",
    "the app in the background: when it left and for how long",
    "keeps the verdict with the attempt and logs a broken take, without personal data",
    "carries whether the recording was one continuous take, what broke it and the longest gap between frames",
+   "a break the phone reported turns a green result amber and names the break, with when and for how long",
+   "caps a green result at amber for a reported break, through applyTakeBreak and nothing else",
    "tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. After the attempt is saved the assessor is told once, in English or Hindi, about a break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed: firstReportedBreak, tellTakeBreak), with the words from the reasons catalogue. Not built: the result and its confidence are not changed by a broken take (the owner has not decided what a broken take does); the two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded but not shown, because the limits are not measured on a phone (docs/TUNABLES.md); screen-recording detection (the bonus) is not built. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
+  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.19",
@@ -9821,12 +9835,18 @@
   "text": "Screen-recording detection (bonus).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5208"
+   "ios/iphone-pwa/src/integrity/cameraSource.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "the common virtual cameras are found, whatever the case",
+   "no name, or something that is not a name, is 'unknown': never counted against the phone",
+   "turns green into amber with the name it saw as the reason",
+   "reads the camera's name once the stream plays, and caps a green result through applyCameraSource only"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not built."
+  "evidence": "Built (9 Dec 2026): when the camera starts the page reads the name the camera gives itself (startStream in index.html) and checkCameraSource looks for the names of the common virtual cameras (OBS, ManyCam, DroidCam, Iriun, EpocCam, Camo, Snap Camera, XSplit, loopback, screen capture and the like). A green result from such a camera is capped at amber with the reason CAMERA_SOURCE_SUSPECT and the name it saw; the name and the verdict are kept with the attempt (meta.camera). Not built, and said plainly: it is a weak check. A virtual camera with an ordinary name, or a program that passes on the real camera's name, is not found, and a screen recording that is shown to the camera is not found. No name (the browser gives none until the camera permission is granted) is \"unknown\" and is never counted against the phone. The list of names is our own, not measured on a phone. Tested on synthetic names and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.20",

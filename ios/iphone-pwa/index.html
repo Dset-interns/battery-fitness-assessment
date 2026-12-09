@@ -496,7 +496,8 @@ body.cam .rotate{display:none!important}
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
-    import { newTake, checkContinuity, takeSummary, firstReportedBreak } from "./src/integrity/continuity.js";
+    import { newTake, checkContinuity, takeSummary, firstReportedBreak, applyTakeBreak } from "./src/integrity/continuity.js";
+    import { checkCameraSource, applyCameraSource } from "./src/integrity/cameraSource.js";
     import { signDeclaration } from "./src/integrity/signer.js";
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
@@ -568,8 +569,8 @@ body.cam .rotate{display:none!important}
         number: 6, key: "medicine_ball_throw",
         nameEn: "Backward Overhead Medicine Ball Throw", nameHi: "बैकवर्ड ओवरहेड मेडिसिन बॉल थ्रो",
         unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
-        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
+        guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Wind-up (KHOJ Test 6): hold the ball in both hands with the arms straight, raise it to chest height, then swing it down between the legs by bending the knees. Without any pause bring it back over and behind the head and release it above the head, leaning back with the legs, hips and body extended in a backward arch. Falling backward over the line after the release is allowed. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
+        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। वाइंड-अप (KHOJ टेस्ट 6): गेंद को दोनों हाथों में सीधी बाहों के साथ पकड़ें, छाती की ऊँचाई तक उठाएँ, फिर घुटने मोड़कर टाँगों के बीच नीचे झुलाएँ। बिना रुके गेंद को सिर के पीछे से ऊपर ले जाएँ और सिर के ऊपर से छोड़ें, टाँगों, कूल्हों और शरीर को खींचकर पीछे की ओर झुकते हुए। छोड़ने के बाद रेखा के पार पीछे गिरना मान्य है। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
       },
       {
         number: 7, key: "sprint_30m",
@@ -654,11 +655,17 @@ body.cam .rotate{display:none!important}
     // check it. VW.saveFailed is true while saves fail and false from the first good save; render() draws a banner for it (saveBanner), not on the
     // capture screen, so it is there when the assessor leaves it. One log entry per run of failures.
     const saveWatch = createSaveWatch();
+    // The state this page last saved successfully, as text. A redraw saves the whole state, and most redraws change nothing (a toast hiding, the dark mode flipping, the network
+    // coming back); writing then would only overwrite whatever else has been put in storage since, with this page's older copy. So nothing is written when the state is the same
+    // as the last save and storage still holds something; a changed state, an empty storage or a failed earlier save is written as before (tests/e2e redraw-keeps-storage.spec.mjs).
+    const saveMemo = { json: null };      // json: the text of the last good save
     function persist() {
       const json = JSON.stringify(state);
+      if (json === saveMemo.json && !VW.saveFailed && localStorage.getItem("sai_ios_state_v5") !== null) return true;
       const r = saveState(localStorage, { stateKey: "sai_ios_state_v5", backupKey: LEGACY_BACKUP_KEY, json, log: logEvent });
       if (saveWatch.note(r.ok).log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: json.length });
       VW.saveFailed = !r.ok;
+      saveMemo.json = r.ok ? json : null;
       return r.ok;
     }
     // Shown until dismissed when results made before the attempt limit were recounted at load (see recountResults above).
@@ -702,10 +709,10 @@ body.cam .rotate{display:none!important}
       nav("saved", {}, true);
       if (shortClip) toast(t(`Short clip: under ${minSeconds(testKey)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(testKey)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
     }
-    // The recording was broken (src/integrity/continuity.js). The result is not changed: the assessor is told once, on the saved screen, and decides whether to
+    // The recording was broken (src/integrity/continuity.js). A green result is capped at amber (applyTakeBreak): the assessor is told once, on the saved screen, and decides whether to
     // record again (ruling C23). Only for a break the phone itself reported; nothing is said when the result could not be saved (showCounted says that).
     function tellTakeBreak(takeBreak) {
-      if (takeBreak) toast(t(`Recording interrupted: ${renderReason(takeBreak, "en")}. The result is unchanged; check it, or record again.`, `रिकॉर्डिंग बीच में रुकी: ${renderReason(takeBreak, "hi")}। नतीजा बदला नहीं गया; इसे जाँचें या फिर रिकॉर्ड करें।`));
+      if (takeBreak) toast(t(renderReason(takeBreak, "en"), renderReason(takeBreak, "hi")));      // the reason is a whole sentence and says the result is amber
     }
 
 
@@ -4380,6 +4387,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       declAth.checked = dst.ath; declCoach.checked = dst.coach;
       const declOk = () => dst.ath && dst.coach && !!state.assessor.trim();
       const linesOk = () => { const L = trackL(); if (isBall) return !!L && L.lineX != null && L.refX != null && Math.abs(L.refX - L.lineX) >= 0.15; if (isEndurance) return !!L && L.lineX != null; return !!L && L.startX != null && L.finishX != null && Math.abs(L.finishX - L.startX) >= 0.2; };
+      let camSource = checkCameraSource({});      // is the picture from the phone's own camera (src/integrity/cameraSource.js)
       let vq = checkVideo({});     // what the camera delivers (see readVideoQuality)
       const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq) !== "block" && storageSt.state !== "full";
       const syncDecl = () => {
@@ -4874,6 +4882,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           videoEl.srcObject = mediaStream;
           await videoEl.play();
           readVideoQuality();
+          const vt = mediaStream.getVideoTracks()[0];
+          camSource = checkCameraSource({ label: vt && vt.label, facingMode: vt && vt.getSettings && vt.getSettings().facingMode });      // a virtual camera shows itself by its name
         } catch (err) {
           VW.capFail = (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) ? "nocam" : "denied";
           if (token === captureToken && state.route === "capture") render();
@@ -5565,7 +5575,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
         const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
-        const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
+        let attemptOut = applyCameraSource(applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq), camSource);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
@@ -5581,7 +5591,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         } catch (e) { saveFailed(e); return; }
         // Was it one continuous take? Judged now that the stored file can say how long it is. Kept with the attempt and logged; the result is not changed.
         const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);
+        if (takeCheck && attemptOut) attemptOut = applyTakeBreak(attemptOut, takeCheck);      // a break the phone reported caps a green result at amber
         if (takeCheck && attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), take: takeSummary(takeCheck) };
+        if (attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), camera: { status: camSource.status, label: camSource.label } };
         if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs, fileMissingMs: takeCheck.stats.missingMs });
         // The signed declaration (Concept Note 6.3, ruling C43): the SHA-256 of the stored video and the location sidecar's hash (or the reason there is no fix) are
         // inside the document the Keystore signs. If it cannot be signed the attempt is still counted on the phone, but it is marked UNSIGNED with the reason and

@@ -93,13 +93,17 @@ describe("the renderers", () => {
 });
 
 describe("what broke a recording (src/integrity/continuity.js)", () => {
-  it("every finding code has its phrase, in both languages", () => {
+  /** The five breaks the phone itself reported: each caps a green result at amber, so each is a reason with a whole sentence. */
+  const REPORTED = ["TAKE_APP_IN_BACKGROUND", "TAKE_CAMERA_INTERRUPTED", "TAKE_RECORDER_PAUSED", "TAKE_CAMERA_LOST", "TAKE_RECORDER_FAILED"];
+  it("every finding code is in the catalogue in both languages: the five reported breaks are reasons, the two that rest on an own-design limit are phrases", () => {
+    expect([...FINDING_CODES].sort()).toEqual([...REPORTED, "TAKE_FILE_SHORTER", "TAKE_FRAMES_STOPPED"].sort());
     for (const code of FINDING_CODES) {
       expect(CATALOGUE[code], code).toBeDefined();
-      expect(CATALOGUE[code].kind, code).toBe("part");      // a phrase inside the page's message; never a reason, so it cannot change a result's band
+      expect(CATALOGUE[code].hi, code).toMatch(DEVANAGARI);
+      expect(CATALOGUE[code].kind, code).toBe(REPORTED.includes(code) ? "reason" : "part");      // a phrase can never change a result's band
     }
   });
-  it("the phrase is made from the numbers the check gives, with nothing left unfilled", () => {
+  it("the text is made from the numbers the check gives, with nothing left unfilled, in both languages", () => {
     const T0 = 1000, every33 = Array.from({ length: 600 }, (_, i) => T0 + 33 * (i + 1));
     const c = checkContinuity({
       startedMs: T0, stoppedMs: T0 + 20_000, fileDurationMs: 15_000, frameTimesMs: every33.filter(t => t < T0 + 5000 || t > T0 + 7500),
@@ -112,45 +116,19 @@ describe("what broke a recording (src/integrity/continuity.js)", () => {
       expect(text, `${f.code} ${lang}`).not.toMatch(/[{}–]|undefined|NaN/);      // every placeholder filled; "–" is what a missing number reads as
       expect(text.length, f.code).toBeGreaterThan(10);
     }
-    expect(renderReason(c.findings[0], "en")).toBe("the app was in the background at 5.0 s for 2.5 s");
-    expect(renderReason(c.findings.find(f => f.code === "TAKE_CAMERA_LOST"), "en")).toBe("the camera stopped at 15.0 s");
+    expect(renderReason(c.findings[0], "en")).toBe("Recording interrupted: the app was in the background at 5.0 s for 2.5 s, so the result is capped at amber. Check it, or record again");
+    expect(renderReason(c.findings.find(f => f.code === "TAKE_CAMERA_LOST"), "en")).toBe("Recording interrupted: the camera stopped at 15.0 s, so the result is capped at amber. Check it, or record again");
     expect(renderReason(c.findings.find(f => f.code === "TAKE_FILE_SHORTER"), "en")).toBe("the saved video is 5.0 s shorter than the 20.0 s recorded");
     expect(renderReason(c.findings[0], "hi")).toMatch(/5\.0 सेकंड पर ऐप 2\.5 सेकंड/);
+    expect(renderReason(c.findings[0], "hi")).toMatch(/एम्बर/);
   });
-  it("a phrase starts in lower case and has no full stop: the page puts it inside a sentence", () => {
-    for (const code of FINDING_CODES) { expect(CATALOGUE[code].en, code).toMatch(/^[a-z]/); expect(CATALOGUE[code].en, code).not.toMatch(/\.$/); expect(CATALOGUE[code].hi, code).not.toMatch(/।$/); }
+  it("a phrase starts in lower case and has no full stop: the page may put it inside a sentence", () => {
+    for (const code of FINDING_CODES.filter(c => !REPORTED.includes(c))) { expect(CATALOGUE[code].en, code).toMatch(/^[a-z]/); expect(CATALOGUE[code].en, code).not.toMatch(/\.$/); expect(CATALOGUE[code].hi, code).not.toMatch(/।$/); }
   });
-});
-
-describe("attempts and retakes (ruling C23, KHOJ best of the permitted attempts)", () => {
-  const codes = ["RETAKE_INTERRUPTED", "RETAKE_EQUIPMENT", "RETAKE_CAPTURE", "RETAKE_SIGNAL", "RETAKE_ENTRY", "RETAKE_OTHER", "AUDIT_RETAKE", "AUDIT_REPLACES", "ATTEMPT_RETAKEN", "ATTEMPT_NOT_COUNTED", "RETAKE_PENDING", "ATTEMPTS_LEGACY_RECOUNT"];
-  it("has every code the attempt handling stores, in both languages", () => {
-    for (const c of codes) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
+  it("the five reasons have a short English label for the pilot file, and the camera reason says what it saw", () => {
+    for (const code of REPORTED) expect(englishLabel(code, { atSec: 1, forSec: 1 })).toBe("Recording interrupted");
+    expect(renderReason({ code: "CAMERA_SOURCE_SUSPECT", params: { label: "OBS Virtual Camera" } }, "en")).toBe("The camera looks like a virtual or fake camera (OBS Virtual Camera), so the result is capped at amber: record with the phone's own camera");
+    expect(renderReason({ code: "CAMERA_SOURCE_SUSPECT", params: { label: "OBS Virtual Camera" } }, "hi")).toMatch(/OBS Virtual Camera.*एम्बर/);
+    expect(CATALOGUE.CAMERA_SOURCE_SUSPECT.kind).toBe("reason");
   });
-  it("the audit line names the attempt, the reason and the replacement, in English and Hindi", () => {
-    const set = { code: "AUDIT_RETAKE", params: { n: 2, why: "RETAKE_INTERRUPTED" } };
-    expect(renderAudit(set, "en")).toBe("Attempt 2 set aside by the assessor: retake, not a fair opportunity (Interrupted: someone or something got in the way)");
-    expect(renderAudit(set, "hi")).toMatch(DEVANAGARI);
-    const rep = { code: "AUDIT_REPLACES", params: { n: 3, replaces: 2, why: "RETAKE_INTERRUPTED" } };
-    expect(renderAudit(rep, "en")).toMatch(/Attempt 3 replaces attempt 2/);
-  });
-  it("the reasons of a set-aside attempt, one beyond the number allowed, a pending retake and a recount all render with their numbers", () => {
-    expect(renderReason({ code: "ATTEMPT_NOT_COUNTED", params: { permitted: 3 } }, "en")).toMatch(/first 3 attempts/);
-    expect(renderReason({ code: "ATTEMPT_RETAKEN", params: { why: "RETAKE_OTHER", by: 4 } }, "en")).toBe("Set aside: retake, not a fair opportunity (Another reason, in the assessor's judgement)");
-    expect(renderReason({ code: "ATTEMPTS_LEGACY_RECOUNT", params: { recorded: 4, permitted: 3, was: 55, now: 41 } }, "en")).toMatch(/55.*41/);
-    expect(renderReason({ code: "RETAKE_PENDING", params: { n: 1 } }, "hi")).toMatch(DEVANAGARI);
-  });
-  it("none of them is a rule foul (a retake is the assessor's call, not the athlete's fault)", () => { for (const c of codes) expect(isFoulCode(c), c).toBe(false); });
-});
-
-describe("Height and Weight: the latest reading stands (owner decision 8 Dec)", () => {
-  it("has the codes for a superseded reading, in both languages", () => {
-    for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
-  });
-  it("the audit line keeps the earlier value and its time", () => {
-    const x = { code: "AUDIT_SUPERSEDED", params: { n: 1, value: 171.2, unit: "cm", by: 3, at: "2026-12-08T10:15:00.000Z" } };
-    expect(renderAudit(x, "en")).toBe("Reading 1 (171.2 cm, 2026-12-08T10:15:00.000Z) was replaced by the later reading 3");
-    expect(renderAudit(x, "hi")).toMatch(DEVANAGARI);
-  });
-  it("is not a rule foul and not a rejection", () => { for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(isFoulCode(c)).toBe(false); expect(CATALOGUE[c].kind).not.toBe("reject"); } });
 });

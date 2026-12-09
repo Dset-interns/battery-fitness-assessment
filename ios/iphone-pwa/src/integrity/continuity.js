@@ -13,9 +13,12 @@
 // With no check run at all the answer is `null`, not `true`.
 //
 // The page gathers the evidence with newTake() while it records and keeps takeSummary() with the attempt (meta.take); the pilot CSV
-// shows it. The result and its confidence are NOT changed: what a broken take should do (cap at amber, or ask for a retake) is a
-// decision for the owner. The assessor is told once, in a short message after the attempt is saved, and only about a break the phone
-// itself reported (firstReportedBreak); the words are in the catalogue (src/core/reasons.js).
+// shows it. A break the phone itself reported (the page left the foreground, the camera or the recorder stopped) caps a green result at
+// AMBER with that break as its reason (applyTakeBreak; owner decision of 9 Dec); the result is never rejected and never raised. The two
+// findings that rest on an own-design limit (frames stopped, file shorter) are recorded in the CSV and never change a result, because
+// those limits are not measured on a phone. The assessor is told in a short message after the attempt is saved; the words are in the
+// catalogue (src/core/reasons.js).
+import { reason, withReasons } from "../core/reasons.js";
 //
 // Pure: no DOM, no clock.
 
@@ -154,6 +157,20 @@ export function checkContinuity(take, { maxFrameGapMs = MAX_FRAME_GAP_MS, tolera
   const anyChecked = result.checked.events || result.checked.frames || result.checked.duration;
   result.continuous = result.findings.length ? false : anyChecked ? true : null;
   return result;
+}
+
+/**
+ * Cap a green result at amber when the take was interrupted by something the phone itself reported, with that break (the first in time) as the reason.
+ * Never raises a confidence, never rejects a result, never changes its input; a result that is not green, or a take with no reported break, comes back as it was.
+ * @template {{valid?: boolean, confidence?: string, reasons?: Array<import("../core/reasons.js").Reason>}} R
+ * @param {R|null|undefined} result
+ * @param {{findings?: ReadonlyArray<Finding>}|null|undefined} summary  a Continuity or a takeSummary
+ * @returns {R}
+ */
+export function applyTakeBreak(result, summary) {
+  const b = firstReportedBreak(summary);
+  if (!result || !result.valid || result.confidence !== "GREEN" || !b) return /** @type {R} */ (result);
+  return { ...withReasons(result, reason(b.code, b.params)), confidence: "AMBER" };
 }
 
 /**
