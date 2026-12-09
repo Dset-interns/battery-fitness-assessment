@@ -56,6 +56,9 @@ describe("rewriting a file", () => {
     expect(out.split(/\r?\n/)[0]).toBe("participant_code,test_key,notes");
     expect(out).toContain("P001,height,");
   });
+  it("a blank participant_code cell is carried over, not an error", () => {
+    expect(relabel("participant_code,x\n,1\nP000001,2\n", { P000001: "P001" })).toContain(",1");
+  });
   it("a code with no mapping is an error, not a silent pass", () => { expect(() => relabel("participant_code,x\nP000009,1\n", { P000001: "P001" })).toThrow(/P000009/); });
 });
 

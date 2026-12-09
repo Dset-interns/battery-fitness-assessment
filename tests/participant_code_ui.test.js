@@ -16,7 +16,7 @@ describe("the code shown is the code the CSV files carry", () => {
   it("shows it on the set-up rows, the session athlete list and the consent card, through one helper", () => {
     expect(page).toMatch(/const lbl = a => `\$\{participantCode\(a\.id\)\} · /);
     expect(page).toMatch(/<span class="d">\$\{participantCode\(a\.id\)\} · \$\{a\.age\} · \$\{ageGrp\(a\)\}<\/span>/);
-    expect(page).toMatch(/barH\(t\("Consent", "सहमति"\), `\$\{esc\(a\.name\)\} · \$\{participantCode\(a\.id\)\}`\)/);
+    expect(page.match(/barH\(t\("Consent", "सहमति"\), `\$\{esc\(a\.name\)\} · \$\{participantCode\(a\.id\)\}`\)/g)).toHaveLength(2);      // both consent screens
   });
   it("shows nothing but the code and the athlete's own fields (no new personal data on screen)", () => {
     expect(page).not.toMatch(/participantCode\(a\.id\)[^`]{0,80}externalId/);

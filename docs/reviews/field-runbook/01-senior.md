@@ -75,3 +75,34 @@ Until fixed, strike the field_ids.mjs steps (runbook 8.4) and section 0.2 as wri
 B1 makes the day-end ID step produce wrong data without any warning, and M1 and M2 are instructions the team cannot follow safely as written.
 
 **CHANGES REQUESTED**
+
+---
+
+# Round 2 (commits 93d7706, 8bdbe3b, e036e2e)
+
+verify not re-run (coordinator: green, 1531). No footage opened. The new tests were read, not run.
+
+## Previous findings
+
+- **B1 (mapping): CLOSED.** The app now shows `participantCode(a.id)` on the set-up rows (index.html `lbl`), the session athlete rows and both consent headers. It is the same function the CSV export uses (imported from pilotCsv.js), so the displayed code equals the CSV code. `field_ids.mjs` no longer orders anything: `parseMap` reads `participant_id,codes,age,sex`, `crossCheck` errors on a code not in the map, a code given to two IDs or twice, a repeated ID, and an age or sex that differs from the log; a mapped code with no rows is a warning only. The prototype lookup is now safe (`Object.create(null)`, `Object.hasOwn`). Nothing is written on any error (CLI test checks exit 1 and no output file). Collision of two codes (same last six digits) is caught as a map error, not silent.
+- **M1 (screen photo): CLOSED.** Runbook :163 now says "Do not photograph the screen: during a recording it shows a person", with the Hindi page updated per the coordinator. Weight-display photo stays (USER_GUIDE).
+- **M2 (broad-jump attempts): CLOSED.** The plan is spread over participants (:112); no retake workaround.
+- **M3 (no-result or removed athletes): CLOSED.** Log has a status column and `code_phone_a/b`; "never remove an athlete during the day" (:71); a mapped code with no rows is a warning.
+- **m1: CLOSED.** `second_value` in the sheet; reference_value definitions for VJ and BJ added; the CSV header of reference_sheet.csv matches. **m2: CLOSED.** `relabel` goes through `parseCsv`/`toCsv`, so quoted cells with commas and line breaks survive (test covers both). **m4 CLI test: CLOSED.** **m5 (dropped items), m6 (unsourced numbers), m8 (sheet font): accepted as fixed** (section 10 pass/fail, trace checks at :187 and :203, drawn-line check, 8 pt sheets). The new camera distances (:118, :123, :129, :136, :143) are labelled "starting values to confirm in the dry run (estimates for about 70 degrees field of view, not measured)": acceptable under that label; none is claimed as a result.
+
+## New code
+
+**finish_source (pilotCsv.js:56-60, column appended last, tests/pilot_csv.test.js).** Correct and pure: reads `at.method.code`; the codes `METHOD_SPRINT_TORSO/MOTION` and `METHOD_SHUTTLE_TORSO/MOTION` exist and are produced at index.html:2531 and :2558 and in migrate.js. A missing or other method gives "". Appended at the end, so earlier column positions stay; the test updates the two column-position assertions correctly (`slice(-11,-1)`, `length - 12`). `parseCsv` and `agreement.mjs` read by header name, so they are unaffected. PILOT.md now says "last eleven columns". No finding.
+
+**UI (index.html, 3 edits plus the 2 consent headers).** Escapes unchanged (`esc(a.name)`), no new personal data on screen (the code is derived from the id; the externalId is not shown). Test `participant_code_ui.test.js` reads the page as text and checks the import and the patterns; it asserts only the first consent `barH` pattern, so the second one (resign path) is not proved. NIT.
+
+## Open items (none blocks)
+
+- **MINOR r2-1.** Age cross-check vs the cap rule: runbook :72 (age above 25 is registered as 25, the real age goes on the reference sheet). If the log carries the real age (e.g. 27), `crossCheck` raises "age 25 in the files but 27 in the log" and blocks the run. Fix: one sentence in 4.7 and 8.4: the log's age column is the age typed in the app (25), the real age goes in the notes column.
+- **NIT r2-2.** A blank `participant_code` row in the reference file is skipped by `crossCheck` but makes `relabel` throw "no ID for the code " (field_ids.mjs:~74). Say "remove blank rows from the reference file", or skip blank rows in `relabel` and pass them through.
+- **NIT r2-3.** `participant_map.csv` is typed by hand from the log (two files to keep in step). Acceptable for a field day; the lead should run the script on the first phone's files on Saturday morning to catch typos early (add to :189 if wanted).
+- **NIT r2-4.** PILOT.md describes the "last eleven columns" as "the numbers behind the jump and Sit and Reach checks", and finish_source is neither: reword.
+
+## Verdict
+
+**APPROVED**

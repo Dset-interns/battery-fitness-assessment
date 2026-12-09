@@ -67,6 +67,7 @@ export function relabel(text, codeToId) {
   const columns = Object.keys(head);
   if (!columns.includes("participant_code")) throw new Error("no participant_code column");
   const rows = parseCsv(text).map(r => {
+    if (r.participant_code === "") return r;      // a blank cell stays blank
     if (!Object.hasOwn(codeToId, r.participant_code)) throw new Error(`no ID for the code ${r.participant_code}`);
     return { ...r, participant_code: codeToId[r.participant_code] };
   });
