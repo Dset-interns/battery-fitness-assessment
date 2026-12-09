@@ -18,6 +18,8 @@ export const RESULT_COLUMNS = Object.freeze([
   "toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed",
   // Broad jump: the far foot's toe over the line (amber, never a foul; owner decision 9 Dec). Appended at the end so the earlier columns keep their place.
   "far_toe_over_line_cm",
+  // 30 m run and shuttle: "pose" when the finish was read from the torso with the pose model, "motion" when it fell back to the motion centre (field day: count both).
+  "finish_source",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -50,6 +52,11 @@ function reasonCm(at, code) {
 function toeOverLineCm(at) {
   const a = auditNumber(at, "AUDIT_BJUMP_LINE", "toeOverLineCm");
   return a !== "" ? a : reasonCm(at, "BJ_TOE_OVER_LINE");
+}
+/** Which way the finish of a 30 m run or shuttle was read, from the method code of the result: "pose", "motion", or "". @param {any} at @returns {string} */
+function finishSource(at) {
+  const c = at.method && typeof at.method.code === "string" ? at.method.code : "";
+  return /^METHOD_(SPRINT|SHUTTLE)_TORSO$/.test(c) ? "pose" : /^METHOD_(SPRINT|SHUTTLE)_MOTION$/.test(c) ? "motion" : "";
 }
 /** "yes" when the assessor confirmed the Sit and Reach set-up for this attempt, "no" for a Sit and Reach attempt without it, "" for other tests. @param {{audit?: Array<{code: string}>}} at @param {string} testKey @returns {string} */
 function setupConfirmed(at, testKey) {
@@ -157,7 +164,7 @@ export function resultRows(x) {
       sr_foot_deg: auditNumber(at, "AUDIT_SITREACH_CHECKS", "footDeg"), sr_heel_gap_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "heelGapCm"),
       sr_fingertip_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "fingertipCm"), sr_palm_tilt: auditNumber(at, "AUDIT_SITREACH_CHECKS", "palmTilt"),
       sr_bounce_cycles: auditNumber(at, "AUDIT_SITREACH_CHECKS", "bounceCycles"), sr_peak_speed: auditNumber(at, "AUDIT_SITREACH_CHECKS", "peakSpeed"),
-      sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"),
+      sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"), finish_source: finishSource(at),
     });
   }
   return out;

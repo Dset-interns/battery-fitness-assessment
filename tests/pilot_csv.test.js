@@ -236,8 +236,17 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const none = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [] }]))[0];
     expect([none.toe_over_line_cm, none.vj_heel_raise_cm, none.sr_foot_deg, none.sr_setup_confirmed]).toEqual(["", "", "", ""]);
   });
+  it("30 m run and shuttle: which way the finish was read (pose torso or the motion fallback), so the field team can count both", () => {
+    const mkS = (/** @type {string} */ key, /** @type {string} */ code) => resultRows(mk(key, [{ valid: true, value: 5.4, unit: "s", confidence: "AMBER", reasons: [], method: { code }, audit: [] }]))[0];
+    expect([mkS("sprint_30m", "METHOD_SPRINT_TORSO").finish_source, mkS("sprint_30m", "METHOD_SPRINT_MOTION").finish_source]).toEqual(["pose", "motion"]);
+    expect([mkS("shuttle_run", "METHOD_SHUTTLE_TORSO").finish_source, mkS("shuttle_run", "METHOD_SHUTTLE_MOTION").finish_source]).toEqual(["pose", "motion"]);
+    expect(mkS("sprint_30m", "METHOD_ENDURANCE").finish_source).toBe("");
+    const none = resultRows(mk("sprint_30m", [{ valid: false, value: null, unit: "s", confidence: "RED", reasons: [{ code: "LINES_NOT_SET_SPRINT" }], method: null, audit: [] }]))[0];
+    expect(none.finish_source).toBe("");
+  });
   it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
-    expect(RESULT_COLUMNS.slice(-10)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
-    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 11);      // the earlier pilot's last column is still where it was
+    expect(RESULT_COLUMNS.slice(-11, -1)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
+    expect(RESULT_COLUMNS.at(-1)).toBe("finish_source");
+    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 12);      // the earlier pilot's last column is still where it was
   });
 });
