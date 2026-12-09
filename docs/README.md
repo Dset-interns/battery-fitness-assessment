@@ -5,7 +5,8 @@ document says so. The test protocol follows the revised handbook (Talent Hunt â€
 
 | Document | For |
 |---|---|
-| [HANDBOOK_COMPLIANCE.md](HANDBOOK_COMPLIANCE.md) | Every handbook requirement and every ruling, with what was built and what was not. Start here. |
+| [HANDBOOK_AUDIT.md](HANDBOOK_AUDIT.md) | Every sentence of KHOJ Tests 1 to 10 and the parental-height section, every ruling and every FSR section 13 item against what the code does, read from the code. Start here. (`HANDBOOK_COMPLIANCE.md` is a pointer to it.) |
+| [SUBMISSION_PLAN.md](SUBMISSION_PLAN.md) | Every FSR section 13 item, mandatory ruling and Concept Note rule with owner, date, status and evidence, to the submission on Sun 20 Dec. |
 | [HLD.md](HLD.md) | High-level design: components, data flow, the two data zones, offline, security. |
 | [LLD.md](LLD.md) | Low-level design: the state and method for each test, thresholds, data model, API. |
 | [TECHNICAL.md](TECHNICAL.md) | Toolchain, dependencies and licences, how to run, build, deploy and test. |

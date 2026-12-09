@@ -55,3 +55,61 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **When `src/storage/stateStore.js` is wired into the page** (it is not today, so there are no withdrawal tombstones on this path): `removeAthlete` must write the tombstone and drop this copy before it deletes the athlete's record, and the fail-closed tests of `tests/state_save.test.js` must be repeated for that path.
 - **A record that cannot be read** does not stop the app: it is kept as it was, with its old words under `legacy` (`legacy.error: true`) and the reason `LEGACY_TEXT` when it is not green, and the log has `MIGRATE_RESULT_FAILED` with the key (no personal data).
 - **To do:** nothing reads the copy; it is for a person to recover from if a migrated record turns out wrong. Remove the key at start-up in the first release after the pilot data is confirmed as migrated correctly (task T6).
+
+## KI-010: A signature image can stay on the phone when its consent could not be saved and the cleanup also failed
+- **Status:** accepted for the pilot (job consent-save, 7 Dec 2026, senior review MINOR 5).
+- **What is true:** when a consent cannot be saved (storage full) the app removes the signature image it had just stored (`discardUnsavedSignature`). If that delete also fails, the image stays in the media store with no consent record that refers to it, and `CONSENT_SIGNATURE_CLEANUP_FAILED` is logged (no personal data). The image is the signer's signature, which is personal data.
+- **What the assessor sees:** nothing beyond the "consent could not be saved" message.
+- **What removes it:** removing the athlete (`removeAthlete`, which calls `VDB.removeFor(athleteId)`) deletes every stored item of that athlete, the orphan included. Nothing else removes it today. A re-signature that succeeds also leaves the earlier consent's image behind (older, unchanged behaviour).
+- **Not covered:** the log has no viewer (task T3), so the owner learns of it only from an exported log.
+
+## KI-011: Results stored before the attempt limit may be recounted at load
+- **Status:** fixed in job `attempts` (7 Dec 2026, round 2 on 8 Dec after the owner's decisions); the points still open are in docs/reviews/attempts/01-developer.md, "Owner decisions needed".
+- **Found:** 7 Dec 2026, owner review against the KHOJ handbook: the score was the best over ALL valid attempts, and the page offered unlimited "extra attempts". KHOJ says best of the permitted attempts (3 for Sit and Reach, the two jumps and the ball; 2 for 30 m; 1 for the shuttle, sit-ups and 800 m), and ruling C23 lets the assessor retake an attempt.
+- **What the recount does now (precisely).** At start-up, a stored cell of a test WITH a limit (not Height or Weight) is looked at only if its history holds more than N attempts that use an attempt: valid attempts and athlete fouls that were not set aside. Technical rejections (phone moved, athlete not in frame, lines not set, recording too short, ...) use no attempt, so they never trigger it. If the score taken from the first N such attempts differs from the stored score, the result is replaced by the one made from the first N, capped at amber with the reason `ATTEMPTS_LEGACY_RECOUNT` (it holds the old and the new value), and a banner tells the assessor until dismissed. If the extra attempts did not change the score, the result is left as it was. Cells with N or fewer such attempts are never touched.
+- **Why it remains:** for those tests the handbook says only the permitted attempts count, and the old app let any attempt count. Which attempts used an attempt is decided from the reason code stored in the old record; an old record whose reason could not be read (`LEGACY_TEXT`) or that has none is treated as using one (fail closed).
+- **Height and Weight are NOT recounted (owner decision, 8 Dec):** they have no limit and the LATEST valid value stands, as before. An old cell with several typed or measured values keeps the latest as its result, and every earlier value stays in `attemptsHistory`. Old Height or Weight values have no time stamp (`atMs`); they show "–" for the time.
+- **What is not lost:** every attempt, its numbers and its video stay in `attemptsHistory`; the log has one `ATTEMPTS_RECOUNTED` entry per recounted cell (also for cells that did not change).
+- **Rejections:** the class of a rejection (technical, uses no attempt; athlete foul, uses one) is by reason code (`src/protocol/rejections.js`). Earlier versions described non-foul rejections as "free retakes" but never enforced it; they now really are free, for the technical codes only. A rejecting code that nobody has classified uses an attempt (fail closed) and a test fails until it is classified.
+
+## KI-012: Clasped fingers and held feet cannot be seen in the sit-up test
+- **Status:** open, by design (owner decision of 8 Dec 2026, STEP2 J-E2).
+- **What is true:** the sit-up phone is side-on. From there the pose model cannot see whether the fingers are clasped behind the neck, whether the partner is holding the feet, or whether the feet stay in touch with the floor. Rule 2a ("keep the fingers clasped behind the neck") is checked by the wrist staying near the ear (the 80th percentile of the wrist-to-ear distance in a rep, over the torso length), which is a proxy: hands near the head with the fingers not clasped pass, and a hand that wanders off the head is a foul. Only the camera-side elbow is seen, so "both elbows" is checked on one.
+- **Decision:** the 2a wrist-near-head check stands as the 2a check. These things are not made amber on every set (that would hide the real reasons); the assessor, who is next to the athlete, is the check for them. When the wrist or the ear is not seen in at least 30% of a rep's frames, 2a is amber with `SITUP_2A_UNVERIFIED`.
+- **Where it is stated:** this entry, `docs/MODEL_CARDS.md` section 4, `docs/reviews/situps/01-developer.md`.
+
+## KI-013: Sit and Reach: palm up cannot be told from palm down in a side view
+- **Status:** open, 8 Dec 2026 (job sitreach, senior review m1).
+- **What is true:** the palm check is the height of the thumb over the little finger across the leg. A flat hand seen from the side reads about 0 whether it is palm down or palm up, so "palms facing downwards" (KHOJ Test 3 step 4) can only be verified for a hand on its edge, not for a hand palm up.
+- **Decision:** the palm check is amber only (`PALM_TILT_REJECT_AT` is off): an edge-on or unclear palm is amber `SITREACH_PALMS_UNVERIFIED`, never rejected, until validation numbers exist. The assessor still watches the palms.
+- **To do:** with validation clips, see whether a limit can be set that rejects thumbs-up hands without false rejects; then turn the reject on (named constant, `docs/TUNABLES.md`).
+
+## KI-014: Sit and Reach: feet in a fixed position and the tape are not checked
+- **Status:** open, 8 Dec 2026 (job sitreach, senior review m5).
+- **What is true:** KHOJ Test 3 step 3 (feet in a fixed position against the box) and the tape (straight, midway between the feet, 0 cm at 23 cm behind the heel line; flat floor) cannot be read from a side-view video. There is no amber and no reason for them; the instruction text says them and the assessor tick box (V position, heel gap about 30 cm, shoes off, feet against the box) covers them by attestation, stored in the audit as `AUDIT_SITREACH_SETUP_CONFIRMED`.
+- **To do:** nothing to verify from; field validation checks the setup by eye.
+
+## KI-015: Broad jump: a perspective error can give a false toe-over-the-line foul
+- **Status:** open, 8 Dec 2026 (CTO gate freeze2, gap 1, task T-F8). Owner decision pending.
+- **What is true:** the take-off line the assessor taps is a vertical line in the picture. A camera that is not square to the line, or a line off the centre of the frame, makes the far foot's toe read a few cm (the CTO estimates 3 to 6 cm) forward of the near foot's. The foul limit `BJ_TOE_OVER_LINE_REJECT_CM` is 3 cm (invented, tune from validation) and the app takes the more forward toe, so a correct jump can be called a foul (`BJ_TOE_OVER_LINE`), which uses an attempt.
+- **Options:** (a) use only the camera-side toe for the foul (recommended by the CTO and the developer); (b) amber only, as for the palms; (c) keep it and rely on the set-up (camera square to the line, line near the frame centre).
+- **Meanwhile:** the numbers are in the log (`BJ_TOE_OVER_LINE`) and in the pilot CSV (`toe_over_line_cm`); the field validation counts false and missed fouls (FIELD_TEST_BRIEF freeze2).
+
+## KI-016: Vertical jump: a raised-heel reach is amber and reads the jump low
+- **Status:** open by design, 8 Dec 2026 (job jumps, senior review n1 and n3).
+- **What is true:** an athlete who reaches on the toes touches the scale higher, so the standing reach is higher and the stored jump (jump reach minus standing reach) reads low by about the heel lift; the athlete gains nothing. The standing reach is found by a second try without the ankle-on-the-floor filter, and the result is amber `VJ_HEELS_RAISED` (or `VJ_HEELS_NOT_SEEN`), not the foul `VJ_NO_STANDING_REACH` (owner decision pending: keep amber or make it a foul).
+- **Not known:** the floor level used to judge the take-off (`preFloor`) may be wrong when the ankles are up on a real athlete. Field validation checks the tip-toe cases (FIELD_TEST_BRIEF freeze2).
+
+## KI-017: `POST /v1/media` does not check the device binding or a signed declaration
+- **Status:** open (found 2 Dec by the docs-deploy review). Severity: major for the server, a security defect. Owner: Hemanth (follow-up task, not part of the docs-deploy job).
+- **What is seen:** a per-device token can store a video or photo for an athlete of another device, and a video is accepted without any check of its signed declaration (only a hash the phone supplies is compared). The page uses this route today. The resumable upload (`/v1/uploads`) does both checks.
+- **Cause:** `upload_media` in `backend/app/main.py` never calls `check_bound`, and was written before the declarations existed.
+- **What we do:** the LLD (sections E, H and J) states it. The fix is to move the page to the resumable upload (`src/sync/uploader.js`) and then remove the route, or at least add `check_bound` and the declaration check with a regression test first. Related rows: U-ANS.29 (per-device keys), FSR-4.2.5.
+
+## KI-018: A withdrawal leaves the partial file of an unfinished upload
+- **Status:** open (found 2 Dec). `DELETE /v1/athletes/{uid}` removes the athlete's `Media` files and, by cascade, the `uploads` rows, but not the `.part` file of an upload that never completed, so some bytes of a withdrawn athlete's video can stay on disk.
+- **What we do:** stated in the LLD threat model. Fix: delete `Upload.part_path` files in `withdraw`, with a test.
+
+## KI-019: The container images have never been pulled or built, and their tags are not confirmed
+- **Status:** open (2 Dec). `backend/Dockerfile` and `backend/docker-compose.yml` name `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20`. There is no Docker on the development machine, so neither tag was pulled to confirm it exists, and both are old patch releases. No digest is recorded (none was guessed).
+- **What we do:** on the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and write the digests into the files. Until then every statement about the deployment says "not built".

@@ -4,7 +4,7 @@
 // system interpreter is `python3` on the first two and usually `python` (or the `py` launcher) on Windows. The npm scripts used
 // to spell out the macOS and Linux forms, so `npm run verify` could not finish on Windows. They now go through this file.
 //
-//   node tools/backend/py.mjs --setup            make backend/.venv and install backend/requirements-dev.txt into it
+//   node tools/backend/py.mjs --setup            make backend/.venv and install backend/requirements-dev.lock (exact versions) into it
 //   node tools/backend/py.mjs --ready            the same, only when backend/.venv has no interpreter yet
 //   node tools/backend/py.mjs <arguments...>     run the environment's Python with these arguments, in backend/
 //
@@ -64,7 +64,7 @@ export function firstWorkingPython(candidates, run) {
 /** @param {string} cmd @param {string[]} args @param {object} [opt] */
 const exec = (cmd, args, opt = {}) => spawnSync(cmd, args, { stdio: "inherit", ...opt });
 
-/** Make backend/.venv and install the development requirements. @returns {number} exit status */
+/** Make backend/.venv and install the exact versions of backend/requirements-dev.lock (the same ones on every machine). @returns {number} exit status */
 function setup() {
   const sys = firstWorkingPython(systemPythonCandidates(), (cmd, args) => spawnSync(cmd, args, { encoding: "utf8" }));
   if (!sys) { process.stderr.write("No Python 3 was found (tried: " + systemPythonCandidates().map(c => [c.cmd, ...c.args].join(" ")).join(", ") + "). Install Python 3.11 or later.\n"); return 1; }
@@ -72,7 +72,7 @@ function setup() {
   if (made.status !== 0) { process.stderr.write("Could not make backend/.venv.\n"); return made.status ?? 1; }
   const py = backendPython();
   if (!py) { process.stderr.write("backend/.venv was made but holds no interpreter.\n"); return 1; }
-  return exec(py, ["-m", "pip", "install", "-q", "-r", path.join(BACKEND, "requirements-dev.txt")]).status ?? 1;
+  return exec(py, ["-m", "pip", "install", "-q", "-r", path.join(BACKEND, "requirements-dev.lock")]).status ?? 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -26,6 +26,16 @@ export function heightResult(cm) {
 }
 
 /**
+ * A Height result the camera measured in this session (a recording made a minute after the session began), as the sit-ups' heel check needs for its scale:
+ * the camera method, the recording's time, the session of the seeded state. (`heightResult` above is a typed entry, which that check does not accept.)
+ * @param {number} cm
+ */
+export function measuredHeightResult(cm) {
+  const entry = { valid: true, value: cm, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_HEIGHT_WALL" }, audit: [], video: { decl: { at: Date.now() + 60_000 } } };
+  return { "1:height": { ...entry, attemptsHistory: [{ ...entry }] } };
+}
+
+/**
  * Writes the state into the page's storage and reloads, so the app starts from it (the page must have been opened once for the storage to exist).
  * @param {Page} page @param {object} state
  */

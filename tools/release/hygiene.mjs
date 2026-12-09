@@ -10,6 +10,7 @@
 //   - the Android manifest asks for the permissions the app needs and no more, forbids backup and cleartext traffic;
 //   - nothing in package.json ships (no runtime dependencies) and every tool version is pinned exactly;
 //   - the pose models and the runtime match their SHA256SUMS;
+//   - the debug-only sit-up angle trace (ios/iphone-pwa/debug) is not in the shipped web code, is not copied by the release build and is not in the APK;
 //   - no test hook is in the shipped web code, and (given the release APK, `--apk path`, or automatically when one has been built) none is in the APK:
 //     the pose-landmark injection of the end-to-end tests lives under e2e/ only and is served by the test, never by the app.
 import { spawnSync } from "node:child_process";
@@ -62,10 +63,19 @@ export function forbiddenFiles(files) {
   return files.filter(f => FORBIDDEN_FILE.test(f) && !/\.example$/i.test(f)).map(f => `${f}: a keystore, password or .env file must never be tracked`);
 }
 
+/**
+ * A tracked symlink points outside the repository (or at itself in another checkout), so it dangles or collides with a real directory elsewhere. The worktree
+ * set-up links (node_modules, .cache, backend/.venv) are the usual culprits.
+ * @param {string} lsFilesStage the output of `git ls-files -s`: "<mode> <sha> <stage>\t<path>" per line @returns {string[]}
+ */
+export function trackedSymlinks(lsFilesStage) {
+  return lsFilesStage.split("\n").filter(l => l.startsWith("120000 ")).map(l => `${l.slice(l.indexOf("\t") + 1)}: a symbolic link is tracked (mode 120000); remove it from the index and ignore it`);
+}
+
 /** @param {string} gitignore @returns {string[]} */
 export function missingIgnores(gitignore) {
   const lines = new Set(gitignore.split(/\r?\n/).map(l => l.trim()));
-  const need = ["*.mp4", "*.mov", "*.jks", "*.keystore", "keystore.properties", ".env"];
+  const need = ["*.mp4", "*.mov", "*.jks", "*.keystore", "keystore.properties", ".env", "validation_work/", "situp_trace_*.csv"];
   return need.filter(n => ![...lines].some(l => l === n || l === "**/" + n || l === "/" + n || l === "app/" + n || l.endsWith("/" + n))).map(n => `.gitignore does not list ${n}`);
 }
 
@@ -117,9 +127,10 @@ export function checksumProblems(dir, sums, read) {
 }
 
 /** Markers of the test-side injection (e2e/helpers/fakePose.mjs and the like). None may appear in anything that ships. */
-export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture"]);
+export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture",
+  "SITUP_TRACE_V1"]);        // the last is the first line of the debug-only sit-up angle trace (ios/iphone-pwa/debug/situpTrace.js): it must never be in shipped code
 /** Paths that must not be inside the release APK's web assets. */
-const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests)\/|\.(?:mjpeg|y4m)$/i;
+const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests|debug)\/|\.(?:mjpeg|y4m)$/i;
 
 /**
  * Test hooks in one file's text.
@@ -142,6 +153,41 @@ export function apkTestHookProblems(entries, readText) {
     if (/^assets\/www\/.*\.(?:html|js|mjs|json|css)$/i.test(e)) for (const p of testHookProblems("APK " + e, readText(e))) out.push(p);
   }
   return out;
+}
+
+/**
+ * The debug-only folder (ios/iphone-pwa/debug: the sit-up angle trace) may be reached from shipped web code only through the one guarded dynamic import in
+ * index.html (`import("./debug/situpTrace.js")`, which simply fails when the folder is not there). Any other mention of the folder in shipped code is a leak.
+ * @param {string} file repository-relative path of a shipped web file @param {string} text @returns {string[]}
+ */
+export function debugReferenceProblems(file, text) {
+  const allowed = file.endsWith("index.html") ? text.replace(/import\("\.\/debug\/situpTrace\.js"\)/g, "") : text;
+  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through the one guarded import in index.html`] : [];
+}
+
+/**
+ * Does an Ant-style copy pattern (`*` within a folder, `**` across folders) match this path? Enough for the include lists of build.gradle.kts.
+ * @param {string} pattern @param {string} file @returns {boolean}
+ */
+export function globMatches(pattern, file) {
+  const re = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "\u0000").replace(/\*\*/g, "\u0001").replace(/\*/g, "[^/]*").replace(/\u0000/g, "(?:.*/)?").replace(/\u0001/g, ".*");
+  return new RegExp("^" + re + "$").test(file);
+}
+
+/**
+ * The Gradle copy of the web app into a release build must not list the debug folder. `copyWebApp` is the task for every build type; the debug folder
+ * has its own task (`copyDebugWebApp`) whose output goes into the debug assets only. A build file where the copy cannot be found fails (never passes unseen).
+ * @param {string} gradle the text of app/webapp/build.gradle.kts @returns {string[]}
+ */
+export function releaseCopyProblems(gradle) {
+  const i = gradle.indexOf('register<Copy>("copyWebApp")');
+  if (i < 0) return ["app/webapp/build.gradle.kts: the copyWebApp task was not found, so the release web assets cannot be checked"];
+  const j = gradle.indexOf("register<Copy>(", i + 10), block = gradle.slice(i, j < 0 ? undefined : j);
+  // What is copied: every quoted pattern of the include lists and from() sources (not the comments around them). A pattern is refused when it names the debug folder
+  // or, read as a Gradle/Ant glob, would match a file in it (`**`, `*`, `**/*.js`, `d*/**`, a bare `debug`).
+  const patterns = [...block.matchAll(/\b(?:include|from)\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/"([^"]*)"/g)].map(q => q[1]));
+  const bad = patterns.filter(p => /debug/i.test(p) || globMatches(p, "debug/situpTrace.js") || globMatches(p, "debug"));
+  return bad.length ? [`app/webapp/build.gradle.kts: copyWebApp (the release web assets) would copy the debug folder (pattern ${bad.map(p => JSON.stringify(p)).join(", ")})`] : [];
 }
 
 /**
@@ -201,9 +247,11 @@ function runAll(opt = {}) {
   const ls = spawnSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" });
   if (ls.status !== 0) return [["git", ["git ls-files failed: is this a repository?"]]];
   const tracked = ls.stdout.split("\n").filter(Boolean);
-  const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.txt)$/.test(f));
+  const text = tracked.filter(f => !/\.(png|jpe?g|webp|task|wasm|ico|pdf|zip|keystore|jks)$/i.test(f) && !/(^|\/)(package-lock\.json|requirements.*\.(txt|lock))$/.test(f));
   results.push(["no secrets in tracked files", text.flatMap(f => { try { return findSecrets(f, fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { return []; } })]);
   results.push(["no keystore, password or .env file tracked", forbiddenFiles(tracked)]);
+  const staged = spawnSync("git", ["ls-files", "-s"], { cwd: ROOT, encoding: "utf8" });
+  results.push(["no symbolic link tracked", staged.status === 0 ? trackedSymlinks(staged.stdout) : ["git ls-files -s failed"]]);
   results.push([".gitignore keeps keys and media out", missingIgnores(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"))]);
   const web = [...walk("ios/iphone-pwa/src"), "ios/iphone-pwa/index.html", "ios/iphone-pwa/sw.js", "ios/iphone-pwa/manifest.json"];
   results.push(["shipped web code makes no remote request", web.flatMap(f => remoteUrls(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
@@ -215,6 +263,8 @@ function runAll(opt = {}) {
     results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
   }
   results.push(["no test hook in the shipped web code", web.flatMap(f => testHookProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["debug-only code is not reachable from shipped web code (only the one guarded import)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["the release Gradle copy leaves out the debug folder", releaseCopyProblems(fs.readFileSync(path.join(ROOT, "app/webapp/build.gradle.kts"), "utf8"))]);
   // The release APK, when there is one (or when one is required, as for a submission build).
   let apk = opt.apk || null;
   if (!apk) {

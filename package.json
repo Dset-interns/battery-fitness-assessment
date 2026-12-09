@@ -8,7 +8,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "lint": "eslint ios/iphone-pwa/src tests tools e2e",
+    "lint": "eslint ios/iphone-pwa/src ios/iphone-pwa/debug tests tools e2e",
     "build-info": "node tools/version/make_build_info.mjs",
     "matrix": "node tools/matrix/matrix.mjs render",
     "matrix:check": "node tools/matrix/matrix.mjs check",

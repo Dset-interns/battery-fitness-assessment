@@ -47,7 +47,9 @@ frame; people or objects moving in the lane.
 
 Geometric rules on landmark angles and distances, written from the handbook: the three sit-up fouls, straight knees, hold time,
 two-foot take-off, drift from the spot. The vertical jump also rejects a camera bump (tilt over 1.5°), a change of body size over 10% (walking toward or away) and a jump with no knee bend (hips drop under 4 cm), as retakes. They are not learned cheat detection. Their thresholds were set by reasoning and by
-synthetic poses, not tuned on footage. Where the code is looser than the handbook it says so in [HANDBOOK_COMPLIANCE.md](HANDBOOK_COMPLIANCE.md).
+synthetic poses, not tuned on footage. Where the code is looser than the handbook it says so in [HANDBOOK_AUDIT.md](HANDBOOK_AUDIT.md).
+
+**What the side-on sit-up view cannot see** (docs/Known_Issues.md KI-012): clasped fingers, feet held by the partner, feet staying in touch with the floor, and the far-side elbow. Rule 2a is the wrist staying near the ear (a proxy for clasped hands behind the neck), not a view of the fingers. Sit-up checks that cannot be done on a set (a landmark not seen, no camera-measured height of this session for the heel scale, no body outline for the buttocks, too few usable frames) make the result amber with a reason code instead of passing silently. The heel-to-buttocks distance uses the end of the segmentation mask's outline away from the feet at the hip rows, read while the athlete is curled up; it has not been compared with a tape on real athletes.
 
 ## Confidence bands
 

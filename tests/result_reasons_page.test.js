@@ -1,10 +1,11 @@
 // KI-006 and KI-007 through the page's scorer: every result that is not green says why, in codes of the catalogue with all their numbers,
 // and a stored result holds no display text. The paths are driven with the synthetic generators (tests/helpers/gen.js) and hand-made frames.
 // Nothing here uses footage of a person.
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { measuredHeightResult, SESSION_START } from "./helpers/situpSession.js";
 import { situpFrames, jumpFrames, motionFrames, sprintAt, shuttleAt, lapsAt, withPose, linearTorso, overrunAt } from "./helpers/gen.js";
 import { CATALOGUE, placeholders, renderReason, renderAudit, renderMethod } from "@src/core/reasons.js";
 import { isStructured, migrateResult } from "@src/core/migrate.js";
@@ -12,6 +13,7 @@ import { applyShortClip } from "@src/protocol/limits.js";
 import { applyPhoneLimits } from "@src/measure/confidence.js";
 import { applyVideoQuality, checkVideo } from "@src/protocol/videoQuality.js";
 import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
+import { CHECKS_READ } from "./helpers/sitreach_frames.js";
 import { MIN_SIDE_ON_SHARE } from "@src/measure/verticalJump.js";
 import { HANDHELD_PCT } from "@src/measure/motionTiming.js";
 
@@ -24,7 +26,7 @@ let L;
 /** @type {Record<string, any>} */
 let results = {};
 beforeAll(async () => {
-  const state = { lang: "en", athletes: [], results: new Proxy({}, { get: (_t, k) => results[/** @type {string} */ (k)] }), calib: {} };
+  const state = { lang: "en", athletes: [], results: new Proxy({}, { get: (_t, k) => results[/** @type {string} */ (k)] }), calib: {}, session: { startedAt: SESSION_START } };
   L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state });
 });
 /** @param {string} key @param {unknown[]} frames @param {any} [calib] @param {any} [athlete] @param {Record<string, unknown>} [opts] */
@@ -63,11 +65,14 @@ function explained(r, where) {
 describe("height", () => {
   /** @param {{cm?: (i: number) => number, calibMethod?: string, roll?: number, verified?: boolean, n?: number}} o */
   const frames = ({ cm = () => 170, calibMethod = "tape", roll = 2, verified = true, n = 30 } = {}) => Array.from({ length: n }, (_, i) => ({
-    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", scaleSource: "marker", offWallCm: 4, postureVerified: verified,
+    postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: verified,
   }));
   it("green with a reference, steady", () => { expect(explained(run("height", frames()), "height green")).toEqual([]); });
   it("amber on an assumed camera distance", () => { expect(explained(run("height", frames({ calibMethod: "distance" })), "height distance")).toEqual(["HEIGHT_NO_REFERENCE"]); });
-  it("amber when the readings vary by more than 3.5 cm", () => {
+  it("amber when the readings vary by more than 2.0 cm (owner decision of 8 Dec 2026; was 3.5)", () => {
+    expect(HEIGHT_GREEN_SPREAD_CM).toBe(2.0);
+    expect(HEIGHT_VALID_SPREAD_CM).toBe(5.0);
+    expect(explained(run("height", frames({ cm: i => 170 + (i % 2 ? 1.2 : -1.2) })), "height spread 2.4")).toEqual(["HEIGHT_SPREAD"]);
     expect(explained(run("height", frames({ cm: i => 170 + (i % 2 ? 2.2 : -2.2) })), "height spread")).toEqual(["HEIGHT_SPREAD"]);
   });
   it("amber on a tilted head", () => { expect(explained(run("height", frames({ roll: 15 })), "height roll")).toEqual(["HEIGHT_HEAD_ROLL"]); });
@@ -102,11 +107,13 @@ describe("posture gate rejections", () => {
 describe("sit and reach", () => {
   /** @param {{reach?: (i: number) => number, knee?: number, asym?: number, hold?: boolean}} o */
   const frames = ({ reach = i => (i < 30 ? -20 + i : 10), knee = 175, asym = 0 } = {}) => Array.from({ length: 80 }, (_, i) => ({
-    postureOk: true, t: i * 100, reachCm: reach(i), kneeDeg: knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: asym, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler",
+    postureOk: true, t: i * 100, reachCm: reach(i), kneeDeg: knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: asym, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler", ...CHECKS_READ,
   }));
+  // The V position and the heel gap cannot be seen from the side: green needs the assessor's confirmation (KHOJ Test 3 step 1; see sitreach_khoj_page.test.js).
+  const SETUP_CONFIRMED = { sitReachSetupConfirmed: true };
   it("green with a reference, amber without one", () => {
-    expect(explained(run("sit_and_reach", frames(), { ...TAPE, method: "tape" }), "reach green")).toEqual([]);
-    expect(explained(run("sit_and_reach", frames(), null), "reach no ref")).toEqual(["SITREACH_NO_REFERENCE"]);
+    expect(explained(run("sit_and_reach", frames(), { ...TAPE, method: "tape" }, ATH, SETUP_CONFIRMED), "reach green")).toEqual([]);
+    expect(explained(run("sit_and_reach", frames(), null, ATH, SETUP_CONFIRMED), "reach no ref")).toEqual(["SITREACH_NO_REFERENCE"]);
   });
   it("the rejections", () => {
     expect(explained(run("sit_and_reach", frames({ reach: () => -30 })), "no reach")).toEqual(["SITREACH_NO_REACH"]);
@@ -248,13 +255,16 @@ describe("standing broad jump", () => {
   /** @param {{dist?: number, spread?: number, heelBack?: number, walk?: number, back?: number}} o */
   const frames = ({ dist = 600, spread = 10, heelBack = 15, walk = 0, back = 0 } = {}) => Array.from({ length: 150 }, (_, i) => {
     const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + (t < 1.2 ? walk * (t / 1.2) : walk) + dist * u - (t > 4 ? back * Math.min(1, (t - 4) / 0.3) : 0);
-    return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300 };
+    return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
   });
+  // The take-off line the page resolves from the tap (KHOJ Test 5): the toe stands at 220 px at take-off, the line is 8 cm (32 px) ahead of it.
+  const LINE = { status: "ok", xPx: 252 };
   it("green with a tape reference; amber without one and when the toe and heel points disagree with the body's travel", () => {
-    expect(explained(run("broad_jump", frames(), TAPE), "bj green")).toEqual([]);
-    expect(explained(run("broad_jump", frames(), null), "bj no tape")).toEqual(["NO_TAPE_REFERENCE_AGE"]);
-    expect(explained(run("broad_jump", frames({ heelBack: 300 }), TAPE), "bj travel")).toEqual(["TRAVEL_DISAGREE"]);
-    expect(explained(run("broad_jump", frames({ heelBack: 300 }), null), "bj both")).toEqual(["NO_TAPE_REFERENCE_AGE", "TRAVEL_DISAGREE"]);
+    const withLine = { takeOffLine: LINE };
+    expect(explained(run("broad_jump", frames(), TAPE, ATH, withLine), "bj green")).toEqual([]);
+    expect(explained(run("broad_jump", frames(), null, ATH, withLine), "bj no tape")).toEqual(["NO_TAPE_REFERENCE_AGE"]);
+    expect(explained(run("broad_jump", frames({ heelBack: 300 }), TAPE, ATH, withLine), "bj travel")).toEqual(["TRAVEL_DISAGREE"]);
+    expect(explained(run("broad_jump", frames({ heelBack: 300 }), null, ATH, withLine), "bj both")).toEqual(["NO_TAPE_REFERENCE_AGE", "TRAVEL_DISAGREE"]);
   });
   it("the rejections, the fouls counting as attempts", () => {
     expect(explained(run("broad_jump", frames({ dist: 30 }), TAPE), "no jump")).toEqual(["BJ_NO_HORIZONTAL"]);
@@ -268,6 +278,14 @@ describe("standing broad jump", () => {
 });
 
 describe("sit-ups", () => {
+  // The athlete's MEASURED height (Test 1, this session) is the scale for the heel check; with none, that check is amber (the test below).
+  beforeEach(() => { results = { "1:height": measuredHeightResult(170) }; });
+  afterEach(() => { results = {}; });
+  it("without a measured height the heel distance cannot be checked: amber with one reason, the reps still counted", () => {
+    results = {};
+    const r = run("sit_ups", situpFrames({ seconds: 50 }));
+    expect([r.valid, r.value, r.confidence, explained(r, "no scale")]).toEqual([true, 22, "AMBER", ["SITUP_HEEL_GAP_UNVERIFIED"]]);
+  });
   it("green; amber with the knee angle; the rejections", () => {
     expect(explained(run("sit_ups", situpFrames({ seconds: 50 })), "situps green")).toEqual([]);
     expect(explained(run("sit_ups", situpFrames({ seconds: 50, knee: 150 })), "situps knee")).toEqual(["KNEE_OVER"]);
@@ -349,11 +367,11 @@ describe("the page cannot grow a result path without a code", () => {
   });
   it("every object that sets a confidence of AMBER or GREEN also sets its reasons, next to it", () => {
     const at = lines.map((l, i) => (/\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l) ? i : -1)).filter(i => i >= 0);
-    expect(at.length).toBe(7);      // sit and reach, 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups are scored in src/measure/situpCounter.js)
+    expect(at.length).toBe(6);      // 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups and sit and reach are scored in src/measure/)
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
     // Height sets its band in a variable first: the four conditions of that line, and a reason for each, are in the same place.
     expect(body.match(/const band = \(isRung12/g)).toHaveLength(1);
-    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY"]) expect(body).toContain(`"${code}"`);
+    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(body).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
     expect(body).not.toMatch(/\bmethod:\s*[`"]/);
@@ -361,7 +379,7 @@ describe("the page cannot grow a result path without a code", () => {
     expect(body).not.toMatch(/\bdetail:\s*[`"]/);
   });
   it("the scorers in src add no text either", () => {
-    for (const f of ["measure/situpCounter.js", "measure/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
+    for (const f of ["measure/situpCounter.js", "measure/sitReach.js", "measure/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
       const t = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src", f), "utf8");
       expect(t, f).not.toMatch(/\bdetail:\s*[`"]/);
       expect(t, f).not.toMatch(/\bmethod:\s*`/);
@@ -439,19 +457,19 @@ describe("on the limit is green with no reason; just past it is amber with exact
     expect(explained(go(33, HANDHELD_PCT), "ball cam on")).toEqual([]);
     expect(explained(go(33, HANDHELD_PCT + 0.001), "ball cam past")).toEqual(["HAND_HELD"]);
   });
-  it("height: a spread of exactly 3.5 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
+  it("height: a spread of exactly 2.0 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
     const h = (/** @type {number} */ half, /** @type {number} */ roll) => ok(Array.from({ length: 30 }, (_, i) => ({
-      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "mask", scaleSource: "marker", offWallCm: 4, postureVerified: true })));
+      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })));
     const go = (/** @type {any[]} */ f) => E.computeAttemptResult(TEST("height"), ATH, f, 30, null, {});
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2, HEIGHT_GREEN_ROLL_DEG)), "height on")).toEqual([]);
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);
     expect(explained(go(h(1, HEIGHT_GREEN_ROLL_DEG + 0.01)), "height roll past")).toEqual(["HEIGHT_HEAD_ROLL"]);
     // the stored numbers read as past the limit once written with the decimals the text shows
-    // 3.501 cm: the BAND (not only the reason) must see the unrounded spread: a band decided on the spread rounded to 3.50 would be green
+    // 2.001 cm: the BAND (not only the reason) must see the unrounded spread: a band decided on the spread rounded to 2.00 would be green
     const past = go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.0005, 2));
-    expect([past.confidence, explained(past, "height 3.501")]).toEqual(["AMBER", ["HEIGHT_SPREAD"]]);
+    expect([past.confidence, explained(past, "height 2.001")]).toEqual(["AMBER", ["HEIGHT_SPREAD"]]);
     const spread = past.reasons[0];
-    expect(renderReason(spread, "en")).toBe("The height readings varied by 3.51 cm, over the 3.5 cm allowed for a green result");
+    expect(renderReason(spread, "en")).toBe("The height readings varied by 2.01 cm, over the 2.0 cm allowed for a green result");
     // the edge of "valid": exactly 5 cm is a result (amber), a hair over is not
     const edge = go(h(HEIGHT_VALID_SPREAD_CM / 2, 2));
     expect([edge.valid, explained(edge, "height 5")]).toEqual([true, ["HEIGHT_SPREAD"]]);
@@ -459,9 +477,9 @@ describe("on the limit is green with no reason; just past it is amber with exact
   });
   it("sit and reach: a forward reach of exactly SITREACH_MIN_EXCURSION_CM is a result, just under it is rejected as SITREACH_SITTING_STILL (a free retake)", () => {
     const reach = (/** @type {number} */ peak) => Array.from({ length: 80 }, (_, i) => ({
-      postureOk: true, t: i * 100, reachCm: i < 40 ? -20 : peak, kneeDeg: 175, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: 0, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler",
+      postureOk: true, t: i * 100, reachCm: i < 40 ? -20 : peak, kneeDeg: 175, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false, handAsymmetryCm: 0, heelOffsetCm: 0, scaleMode: "Rung 1/2 Ruler", ...CHECKS_READ,
     }));
-    const on = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM), 30, TAPE, {});
+    const on = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM), 30, TAPE, { sitReachSetupConfirmed: true });
     expect([on.valid, on.value !== null, explained(on, "reach on")]).toEqual([true, true, []]);
     expect(on.audit[0].params.excursion).toBe(SITREACH_MIN_EXCURSION_CM);
     const under = E.computeAttemptResult(TEST("sit_and_reach"), ATH, reach(-20 + SITREACH_MIN_EXCURSION_CM - 0.01), 30, TAPE, {});
@@ -490,9 +508,10 @@ describe("on the limit is green with no reason; just past it is amber with exact
     // frames({heelBack}) as in the broad-jump block above: the toe-heel distance grows with heelBack while the body travel stays the same
     const frames = (/** @type {number} */ heelBack) => Array.from({ length: 150 }, (_, i) => {
       const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + 600 * u;
-      return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300 };
+      return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
     });
-    expect(explained(run("broad_jump", frames(15), TAPE), "bj in")).toEqual([]);
-    expect(explained(run("broad_jump", frames(300), TAPE), "bj out")).toEqual(["TRAVEL_DISAGREE"]);
+    const takeOffLine = { status: "ok", xPx: 252 };      // 8 cm ahead of the toe (220 px) at 0.25 cm per px: the travel rule reads the toe-to-heel distance whatever the line
+    expect(explained(run("broad_jump", frames(15), TAPE, ATH, { takeOffLine }), "bj in")).toEqual([]);
+    expect(explained(run("broad_jump", frames(300), TAPE, ATH, { takeOffLine }), "bj out")).toEqual(["TRAVEL_DISAGREE"]);
   });
 });

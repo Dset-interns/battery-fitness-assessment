@@ -102,7 +102,7 @@
  * @property {ReasonItem[]} reasons  why the band is not green, or why the attempt was rejected
  * @property {ReasonItem|null} method  how a valid result was measured; null for a rejection
  * @property {AuditLine[]} audit
- * @property {"foul"|"nothing"} [rejectKind]  on a rejection: a rule foul counts as an attempt, the rest are free retakes
+ * @property {"foul"|"nothing"} [rejectKind]  on a rejection: "foul" is a rule break, "nothing" a technical failure; whether the attempt is used up is decided by the reason code (src/protocol/rejections.js), not by this field
  */
 
 /**

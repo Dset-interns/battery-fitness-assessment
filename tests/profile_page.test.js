@@ -37,8 +37,8 @@ describe("attempts on the screen", () => {
 });
 
 describe("the score is picked by the tested rule", () => {
-  it("the page uses bestAttempt and keeps no copy of the rule", () => {
-    expect(page).toMatch(/const best = bestAttempt\(test\.key, newHistory\)/);
-    expect(page).not.toMatch(/validAttempts/);
+  it("the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule", () => {
+    expect(page).toMatch(/cellResult\(test\.key, ap\.history, permittedN\)/);
+    expect(page).not.toMatch(/validAttempts|bestAttempt\(/);
   });
 });

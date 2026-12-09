@@ -37,7 +37,7 @@ describe("legsCell (the CSV cell)", () => {
 
 describe("the pilot CSV", () => {
   /** @type {import("@src/export/pilotCsv.js").ExportInput} */
-  const input = { athletes: [{ id: 7, age: 15, gender: "F" }], cellKey: (a, t) => `${a}:${t}`, testKeys: ["shuttle_run"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b",
+  const input = { athletes: [{ id: 7, age: 15, gender: "F" }], cellKey: (a, t) => `${a}:${t}`, testKeys: ["shuttle_run"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b", permitted: () => 1,
     results: { "7:shuttle_run": { valid: true, value: 10.83, unit: "s", confidence: "AMBER", method: "x", legs: [2.7, 2.71, 2.69, 2.73] } } };
   it("has a legs_s column with the four legs for the shuttle", () => {
     expect(RESULT_COLUMNS).toContain("legs_s");

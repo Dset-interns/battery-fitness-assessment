@@ -98,7 +98,7 @@ the perpendicular full-track view needs ~23 m of lateral clearance that no
 school ground reliably has) · shuttle run · endurance lap timing.
 
 This status table describes the earlier phases. The current state is in [`docs/`](docs/README.md), starting with
-[`docs/HANDBOOK_COMPLIANCE.md`](docs/HANDBOOK_COMPLIANCE.md): the web app in `ios/iphone-pwa/` measures all ten tests under the
+[`docs/HANDBOOK_AUDIT.md`](docs/HANDBOOK_AUDIT.md): the web app in `ios/iphone-pwa/` measures all ten tests under the
 revised handbook, the Android build is `app/webapp`, and the sync service and de-identification gateway are in `backend/`.
 
 ---

@@ -6,7 +6,7 @@ const PEM = (kind = "") => "-----BEGIN " + kind + "PRIVATE KEY" + "-----";
 const AWS = "AKIA" + "ABCDEFGHIJKLMNOP";
 /** @param {string} key @param {string} v */
 const PASS = (key, v) => key + "Password" + v;
-import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, apkReader, ALLOWED_PERMISSIONS } from "../tools/release/hygiene.mjs";
+import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, apkReader, ALLOWED_PERMISSIONS, trackedSymlinks } from "../tools/release/hygiene.mjs";
 import { makeZip } from "./helpers/zip.js";
 
 describe("findSecrets", () => {
@@ -42,9 +42,9 @@ describe("forbiddenFiles", () => {
 
 describe("missingIgnores", () => {
   it("is empty when everything is listed, and names what is missing", () => {
-    const all = "*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\n";
+    const all = "*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\nvalidation_work/\nsitup_trace_*.csv\n";
     expect(missingIgnores(all)).toEqual([]);
-    expect(missingIgnores("*.mp4\n")).toHaveLength(5);
+    expect(missingIgnores("*.mp4\n")).toHaveLength(7);
   });
 });
 
@@ -176,5 +176,71 @@ describe("apkReader: the APK is read without an unzip program", () => {
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/FAIL\s+release APK can be read/);
     expect(r.stdout).not.toMatch(/has no test hook/);
+  });
+});
+
+describe("trackedSymlinks", () => {
+  // `git ls-files -s` lines: "<mode> <sha> <stage>\t<path>". Synthetic: no real repository is touched.
+  /** @param {string} mode @param {string} p */
+  const line = (mode, p) => `${mode} 0123456789abcdef0123456789abcdef01234567 0\t${p}`;
+  it("fails on a tracked symlink (mode 120000), naming the path", () => {
+    const out = trackedSymlinks([line("100644", "a.js"), line("120000", "node_modules"), line("120000", "backend/.venv")].join("\n"));
+    expect(out).toHaveLength(2);
+    expect(out[0]).toContain("node_modules");
+    expect(out[1]).toContain("backend/.venv");
+  });
+  it("leaves ordinary files, executables and submodule links alone, and an empty listing", () => {
+    expect(trackedSymlinks([line("100644", "a.js"), line("100755", "tools/x.sh"), line("160000", "vendor/sub")].join("\n"))).toEqual([]);
+    expect(trackedSymlinks("")).toEqual([]);
+  });
+  it("handles a path with spaces", () => {
+    expect(trackedSymlinks(line("120000", "my link"))).toHaveLength(1);
+  });
+});
+
+describe('STEP2 J-E: "Debug builds only": the sit-up angle trace must not be in a release build', () => {
+  it("the trace's own marker is a test-hook marker: a shipped file that carries it fails", async () => {
+    const { TEST_HOOK_MARKERS, testHookProblems } = await import("../tools/release/hygiene.mjs");
+    expect(TEST_HOOK_MARKERS).toContain("SITUP_TRACE_V1");
+    expect(testHookProblems("ios/iphone-pwa/src/measure/x.js", 'const M = "SITUP_TRACE_V1";')).toHaveLength(1);
+  });
+  it("an APK that holds the debug folder, or the trace module's marker in its web assets, is refused", async () => {
+    const { apkTestHookProblems } = await import("../tools/release/hygiene.mjs");
+    const p = apkTestHookProblems(["assets/www/index.html", "assets/www/debug/situpTrace.js", "assets/www/src/a.js"],
+      n => (n.endsWith("a.js") ? "export const M = 'SITUP_TRACE_V1';" : "ok"));
+    expect(p.filter(m => /test-only file/.test(m))).toHaveLength(1);
+    expect(p.filter(m => /SITUP_TRACE_V1/.test(m))).toHaveLength(1);
+  });
+  it("shipped web code may reach the debug module only through the one guarded dynamic import in index.html", async () => {
+    const { debugReferenceProblems } = await import("../tools/release/hygiene.mjs");
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'const m = await import("./debug/situpTrace.js");')).toEqual([]);
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'import { x } from "./debug/situpTrace.js";')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'fetch("debug/other.json")')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/sw.js", 'const L = ["debug/situpTrace.js"];')).toHaveLength(1);
+    expect(debugReferenceProblems("ios/iphone-pwa/src/a.js", "export const a = 1;")).toEqual([]);
+  });
+  it("the Gradle release copy of the web app must not list the debug folder; the debug copy may", async () => {
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    const ok = 'val copyWebApp = tasks.register<Copy>("copyWebApp") {\n  from(src) {\n    include("index.html", "src/**", "models/**")\n  }\n}\n' +
+      'val copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {\n  from(src) { include("debug/**") }\n}\n';
+    expect(releaseCopyProblems(ok)).toEqual([]);
+    expect(releaseCopyProblems(ok.replace('"src/**"', '"src/**", "debug/**"'))).toHaveLength(1);
+    expect(releaseCopyProblems("nothing here")).toHaveLength(1);        // the copy task is not found: fail closed, do not pass
+  });
+  it("a wildcard in the release copy that would take the debug folder along is refused (include of ** or *, **/*.js, a bare folder name)", async () => {
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    const base = (/** @type {string} */ inc) => 'val copyWebApp = tasks.register<Copy>("copyWebApp") {\n  from(src) {\n    include(' + inc + ')\n  }\n}\nval copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {\n}\n';
+    for (const inc of ['"**"', '"*"', '"**/*"', '"**/*.js"', '"index.html", "**/*.js"', '"d*/**"', '"debug"', '"debug/situpTrace.js"', '"**/situpTrace.js"']) expect(releaseCopyProblems(base(inc)), inc).toHaveLength(1);
+    for (const inc of ['"index.html", "src/**", "models/**", "vendor/**"', '"*.html", "src/**"']) expect(releaseCopyProblems(base(inc)), inc).toEqual([]);
+  });
+  it("the repository ignores the validation work folder and trace files (derived body measurements of consenting adults must not be committed by accident)", async () => {
+    const { missingIgnores } = await import("../tools/release/hygiene.mjs");
+    expect(missingIgnores("*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\n").join("\n")).toMatch(/validation_work/);
+    expect(missingIgnores("*.mp4\n*.mov\n*.jks\n*.keystore\nkeystore.properties\n.env\nvalidation_work/\nsitup_trace_*.csv\n")).toEqual([]);
+  });
+  it("the repository's real build file passes", async () => {
+    const fs = await import("node:fs"), path = await import("node:path");
+    const { releaseCopyProblems } = await import("../tools/release/hygiene.mjs");
+    expect(releaseCopyProblems(fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/build.gradle.kts"), "utf8"))).toEqual([]);
   });
 });

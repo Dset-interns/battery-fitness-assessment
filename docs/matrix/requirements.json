@@ -125,7 +125,7 @@
   "text": "A demo video may be uploaded; get the consent form of every person in the demo and upload those forms to the drive too.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5507"
+   "ios/iphone-pwa/index.html:5558"
   ],
   "tests": [],
   "status": "Missing",
@@ -352,8 +352,8 @@
   "text": "No live login is required.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3723",
-   "backend/app/security.py:1"
+   "backend/app/security.py:1",
+   "ios/iphone-pwa/index.html:3774"
   ],
   "tests": [
    "test_authentication_and_scopes"
@@ -430,15 +430,19 @@
   "text": "Shuttle run: allow one attempt only.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:546",
-   "ios/iphone-pwa/src/protocol/profiles.js:25"
+   "ios/iphone-pwa/src/protocol/profiles.js",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
-   "45 s sit-ups, 800 m, same attempts"
+   "KHOJ Test 8 and ruling C22: \"One attempt will be given\" (4x10 m Shuttle)",
+   "only the first shuttle run counts, and no second recording is allowed",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Shuttle is set to one attempt in the page and in the protocol profile (profile tested), but the capture screen still offers an 'extra attempt' with no cap (SCR.cell in index.html, per C23), and the page does not read the profile's attempt counts.",
+  "evidence": "One shuttle attempt: the profile says 1, the cell screen and the camera allow one recording, and a second is possible only after the assessor sets the first aside as a retake with a reason (C23). Tested. A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js).",
   "see": [
    "R-C23"
   ]
@@ -450,14 +454,28 @@
   "text": "It is up to the assessor whether to retake an attempt; there is a separate video for each attempt.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3840",
-   "ios/iphone-pwa/index.html:5188",
-   "ios/iphone-pwa/index.html:5171"
+   "ios/iphone-pwa/index.html:3891",
+   "ios/iphone-pwa/index.html:5239",
+   "ios/iphone-pwa/index.html:5222",
+   "ios/iphone-pwa/src/protocol/retake.js",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3713",
+   "ios/iphone-pwa/index.html:5322",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording",
+   "each attempt that counts has a retake button, and the reasons offered are the protocol's list",
+   "a set-aside attempt (\"retake: not a fair opportunity\") goes as not valid with ATTEMPT_RETAKEN and the audit line naming the reason and the replacement",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do",
+   "owner decision 8 Dec: \"Technical rejections ... do NOT use an attempt\"",
+   "classifies EVERY rejecting code of the catalogue (a new rejecting code without a class fails this test)",
+   "owner decision 8 Dec: every retake and every replaced reading shows on the report, with its reason"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Built: the capture screen offers further attempts after the permitted count and every recording is stored as its own clip with a unique key (finishRecording in index.html). Built, no test yet.",
+  "evidence": "The assessor sets an attempt aside with 'Retake: not a fair opportunity' and one of six reasons (src/protocol/retake.js). The attempt, its numbers and its video stay (a separate video for each attempt); it stops counting and the next attempt replaces it. Both carry an audit line naming the other and the reason; every retake shows on the cell screen, the result sheet, the report card and PDF (box 'Retakes and replaced readings'), the sync and the CSV. No cap on retakes (owner decision 8 Dec, C23). Technical rejections (phone moved, athlete not in frame, lines not set, recording too short, no usable frames) use no attempt; athlete fouls do; the class is by reason code (src/protocol/rejections.js, tested complete).",
   "see": [
    "R-C42",
    "R-C22"
@@ -509,8 +527,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3766",
-   "ios/iphone-pwa/index.html:5610"
+   "ios/iphone-pwa/index.html:3817",
+   "ios/iphone-pwa/index.html:5661"
   ],
   "tests": [],
   "status": "Partly",
@@ -529,9 +547,9 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:589",
-   "ios/iphone-pwa/index.html:5291",
-   "ios/iphone-pwa/index.html:5202",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5342",
+   "ios/iphone-pwa/index.html:5253"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -558,7 +576,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3766"
+   "ios/iphone-pwa/index.html:3817"
   ],
   "tests": [],
   "status": "Partly",
@@ -597,8 +615,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:33",
-   "ios/iphone-pwa/index.html:3729",
-   "ios/iphone-pwa/index.html:3741"
+   "ios/iphone-pwa/index.html:3780",
+   "ios/iphone-pwa/index.html:3792"
   ],
   "tests": [
    "CONCEPT_NOTE_V3: age at registration decides, and age 12 follows the 12+ rules (C30)",
@@ -620,14 +638,17 @@
   "code": [
    "ios/iphone-pwa/index.html:2054",
    "ios/iphone-pwa/index.html:2466",
-   "ios/iphone-pwa/index.html:578"
+   "ios/iphone-pwa/index.html:578",
+   "ios/iphone-pwa/src/protocol/sitReach.js"
   ],
   "tests": [
-   "Sit and Reach 2 s hold (sitReachBestHold)"
+   "Sit and Reach 2 s hold (sitReachBestHold)",
+   "the 23 cm mark moved by the assessor",
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Built: the 23 cm mark on the heel line is the default tape offset (boxZeroCm in index.html). Built, no test yet: the zero-point arithmetic is not tested (only the 2 s hold is), and the tape is not read from video.",
+  "evidence": "Built and tested: the 23 cm mark on the heel line is the protocol constant (src/protocol/sitReach.js, profile KHOJ_2026); the zero-point arithmetic is tested on synthetic frames (23 cm = fingertips on the heel line, no clamp at 0, cap at 53). The tape itself is not read from video: the assessor's tick box and the field check cover it (KI-014). A different mark in the capture-screen field makes the result amber (SITREACH_ZERO_MARK_CHANGED).",
   "see": [
    "R-C21"
   ]
@@ -639,20 +660,22 @@
   "text": "Each test's accuracy must be confirmed against offline data; sit-up counting accuracy is defined by proper posture and angle detection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
    "ios/iphone-pwa/src/protocol/targets.js",
-   "docs/VALIDATION.md"
+   "docs/VALIDATION.md",
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:208",
+   "tools/validation/situp_replay.mjs"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
-   "2b: a partial curl is a foul",
    "the count after each frame is the count the final score reaches, for any prefix",
-   "sit-up counts must agree with the expert count at least 95% of the time"
+   "sit-up counts must agree with the expert count at least 95% of the time",
+   "2b: a partial curl never counts",
+   "with WRIST_EAR_MAX_RATIO raised to 0.6 the same trace counts 22 reps"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
+  "evidence": "Sit-up posture gating and counting are tested on synthetic angle traces with known answers (one state machine for the live and the final count); the accuracy targets are encoded and tested. Debug builds write a per-frame angle trace of every sit-up attempt and tools/validation/situp_replay.mjs scores a trace again with other thresholds (tested on synthetic traces only). Nothing has been confirmed against offline reference data on real athletes (docs/VALIDATION.md: not done), so this stays Partly.",
   "see": [
    "R-C16",
    "R-C53",
@@ -696,9 +719,9 @@
   "text": "Data-protection deliverable: yes; all signatures are mandatory (eSign or digital signing allowed).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5474",
-   "ios/iphone-pwa/index.html:5503",
-   "docs/DATA_PROTECTION.md"
+   "docs/DATA_PROTECTION.md",
+   "ios/iphone-pwa/index.html:5525",
+   "ios/iphone-pwa/index.html:5554"
   ],
   "tests": [
    "test_incomplete_consent_is_rejected_and_nothing_is_stored",
@@ -721,9 +744,9 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3205",
-   "ios/iphone-pwa/index.html:5567",
    "backend/app/config.py:31",
-   "backend/app/main.py:213"
+   "backend/app/main.py:213",
+   "ios/iphone-pwa/index.html:5618"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -765,7 +788,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5173"
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -789,7 +812,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3871"
+   "ios/iphone-pwa/index.html:3922"
   ],
   "tests": [],
   "status": "Partly",
@@ -845,7 +868,7 @@
   "code": [
    "ios/iphone-pwa/index.html:3175",
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3869"
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [],
   "status": "Partly",
@@ -863,9 +886,9 @@
   "text": "The athlete-and-coach authenticity declaration is an in-app feature attached to each video: yes.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4227",
-   "ios/iphone-pwa/index.html:4255",
-   "ios/iphone-pwa/index.html:5236"
+   "ios/iphone-pwa/index.html:4278",
+   "ios/iphone-pwa/index.html:4306",
+   "ios/iphone-pwa/index.html:5287"
   ],
   "tests": [],
   "status": "Partly",
@@ -882,8 +905,8 @@
   "text": "BMI uses the universal scale; the final report can show the BMI scale along with the score.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5299",
-   "ios/iphone-pwa/index.html:5306"
+   "ios/iphone-pwa/index.html:5350",
+   "ios/iphone-pwa/index.html:5357"
   ],
   "tests": [],
   "status": "Partly",
@@ -971,7 +994,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3070",
-   "ios/iphone-pwa/index.html:3869"
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [],
   "status": "N/A",
@@ -1033,8 +1056,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:612",
-   "ios/iphone-pwa/index.html:3766",
-   "ios/iphone-pwa/index.html:5610"
+   "ios/iphone-pwa/index.html:3817",
+   "ios/iphone-pwa/index.html:5661"
   ],
   "tests": [],
   "status": "Partly",
@@ -1326,13 +1349,27 @@
   "text": "The app measures the perpendicular distance from the feet to the vertex (top of the head).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:1587",
-   "ios/iphone-pwa/index.html:2335"
+   "ios/iphone-pwa/src/measure/heightVertex.js",
+   "ios/iphone-pwa/index.html:1611",
+   "ios/iphone-pwa/index.html:2364",
+   "ios/iphone-pwa/index.html:3113",
+   "ios/iphone-pwa/src/export/pilotCsv.js"
   ],
-  "tests": [],
+  "tests": [
+   "a head top estimated from body proportions is never green",
+   "the mask is searched over a window of the named size above the eyes",
+   "a mask that sits more than VERTEX_DISAGREE_MAX_CM from the estimate is amber",
+   "the references that can be green are tape, wall, sticky150 and a4marker, nothing else",
+   "a stored GREEN height made from an estimated or unknown head top is shown as AMBER",
+   "maskTopInBand finds the top of the head on the person mask",
+   "the audit and the band follow the attempt's verdict over the steadiest window",
+   "an old GREEN height made from an estimated or unknown head top is not exported as GREEN",
+   "the sync batch does not send an old estimated-vertex height as GREEN",
+   "amber when the readings vary by more than 2.0 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "evalHeight estimates sole to vertex from pose landmarks and the segmentation mask, scaled by a wall mark, tape, known height or the 2.5 m floor zone; the vertex is estimated, not touched by a ruler; no test, nothing validated on real athletes."
+  "evidence": "evalHeight (page) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/measure/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs a tape, wall mark or A4 marker reference (a scale typed from the athlete's own height is shown but never green: HEIGHT_SCALE_FROM_ATHLETE) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/measure/heightVertex.test.js, tests/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
  },
  {
   "id": "K-1.2",
@@ -1426,13 +1463,16 @@
   "text": "The ruler is lowered until it touches the vertex of the head firmly but without extreme pressure.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:1650",
-   "ios/iphone-pwa/index.html:1667"
+   "ios/iphone-pwa/src/measure/heightVertex.js",
+   "ios/iphone-pwa/index.html:1665",
+   "ios/iphone-pwa/index.html:1690"
   ],
-  "tests": [],
+  "tests": [
+   "a head top estimated from body proportions is never green"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Assessor action with a stadiometer; the app finds the vertex from the head landmarks and mask instead (head cut-off is rejected); built, no test yet.",
+  "evidence": "Assessor action with a stadiometer; the app finds the vertex from the person mask (measured) or the head landmarks (estimated, never green) instead, and head cut-off is rejected; scoring rules tested on synthetic frames (tests/height_vertex_page.test.js); not validated on real athletes.",
   "see": [
    "K-1.1"
   ]
@@ -1502,8 +1542,8 @@
   "text": "The weight is recorded from the display panel of the weighing machine.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3869",
-   "ios/iphone-pwa/index.html:3884"
+   "ios/iphone-pwa/index.html:3920",
+   "ios/iphone-pwa/index.html:3935"
   ],
   "tests": [],
   "status": "Partly",
@@ -1517,8 +1557,8 @@
   "text": "The weight is rounded to the nearest kilogram.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3875",
-   "ios/iphone-pwa/index.html:3578"
+   "ios/iphone-pwa/index.html:3578",
+   "ios/iphone-pwa/index.html:3926"
   ],
   "tests": [
    "weight is shown to the nearest kg"
@@ -1563,12 +1603,17 @@
   "text": "The measuring tape lies in a straight line on the floor, midway between the athlete's legs, scale 0 to 53 cm.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "a reading past the 53 cm end of the scale is recorded as 53",
+   "a reading below 0 is flagged SITREACH_BELOW_TAPE_START",
+   "The scale should extend from 0 cm to 53 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "instruction text only; the tape is not detected."
+  "evidence": "The 0 to 53 cm range is in src/protocol/sitReach.js. A reading past 53 is recorded as 53 and is amber (SITREACH_ABOVE_TAPE_END); a reading below 0 is kept as read, not clamped to 0, and is amber (SITREACH_BELOW_TAPE_START). The tape itself is not detected: the reading is computed from the reach and the heel line. Synthetic frames only; not validated on athletes."
  },
  {
   "id": "K-3.4",
@@ -1577,14 +1622,19 @@
   "text": "The 23 cm mark is aligned exactly with the heel line (0 cm is 23 cm behind the heels, numbers increase toward the feet).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510",
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm",
+   "the heel line is taken from the heel",
+   "the 23 cm mark moved by the assessor",
+   "the heel not seen"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown. The score adds 23 cm to the reach measured from the heel, which equals the tape reading only if the tape is set right; the tape itself is not read; built, no test yet.",
+  "evidence": "23 cm is a protocol constant (src/protocol/sitReach.js), no longer written in the page. The score is 23 plus the reach past the toes plus the toe-to-heel offset. If the assessor changes the mark on the capture screen the result is amber (SITREACH_ZERO_MARK_CHANGED); if the heel or toe was not seen the zero reference is the ankle and the result is amber (SITREACH_HEEL_LINE_UNVERIFIED). The tape is not read from the picture. Owner decision D3: whether the editable field stays.",
   "see": [
    "K-3.19",
    "K-3.20"
@@ -1608,15 +1658,11 @@
   "clause": "Test 3, Sit and Reach",
   "text": "The athlete removes their shoes and sits on the floor/mat.",
   "secondHand": false,
-  "code": [
-   "ios/iphone-pwa/index.html"
-  ],
-  "tests": [
-   "tells the athlete to take the shoes off, in both languages"
-  ],
-  "status": "Partly",
+  "code": [],
+  "tests": [],
+  "status": "Missing",
   "tier": "scored",
-  "evidence": "The on-screen guide of the test now says \"Shoes off.\" (English) and \"जूते उतारें।\" (Hindi, not yet read by a native speaker), before the sitting position (guideEn and guideHi of sit_and_reach in index.html). Not checked from video: the app does not look at the feet."
+  "evidence": "Not in the on-screen text and not checked from video."
  },
  {
   "id": "K-3.7",
@@ -1625,12 +1671,17 @@
   "text": "Both legs fully extended in a V position, heels approximately 30 cm (12 inches) apart.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "from the side the gap between the heels cannot be seen",
+   "even a small gap seen between the heels does not prove 30 cm",
+   "heels seen 60 cm apart on the tapped scale"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown, not checked; a side view cannot see the V or the heel gap."
+  "evidence": "A side view cannot see the V or the heel gap: the result is amber (SITREACH_V_HEEL_GAP_UNVERIFIED) unless the assessor confirmed the set-up (opts.sitReachSetupConfirmed, not yet offered on the screen: owner decision). Heels seen more than 45 cm apart on a tapped scale are rejected (SITREACH_HEELS_TOO_WIDE); a smaller gap proves nothing. So no Sit and Reach result can be green from the video alone."
  },
  {
   "id": "K-3.8",
@@ -1639,16 +1690,16 @@
   "text": "Both knees remain fully extended and pressed flat against the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2489",
-   "ios/iphone-pwa/index.html:2104",
-   "ios/iphone-pwa/index.html:2484"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "the rejections"
+   "a knee at 150 degrees: rejected SITREACH_KNEES",
+   "the other knee cannot be seen"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Both knees are measured; an attempt is fouled (the catalogue code SITREACH_KNEES, rejectKind foul) if the knee goes under 165 degrees or lifts off the floor line during the hold. A test drives the rejection through the page (knees at 150 degrees); the measurement of the knee itself has no test of its own yet."
+  "evidence": "Both knees are measured; an attempt is fouled (SITREACH_KNEES) if the knee goes under 165 degrees or lifts off the floor line during the hold. A far knee that is not seen is no longer taken as straight: the result is amber (SITREACH_KNEE_UNVERIFIED). Knee angles 165, 162 and 15 % are invented (docs/TUNABLES.md)."
  },
  {
   "id": "K-3.9",
@@ -1657,12 +1708,18 @@
   "text": "The feet remain in a fixed position, with the toes pointing upwards.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:510"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "toes pointing along the floor (the foot flat)",
+   "toes pointing down",
+   "heel or toe not seen",
+   "a foot tilted back part of the way"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown ('toes up'); toe direction and foot movement are not checked."
+  "evidence": "Toes up is read from the angle of the foot (heel to toe) above the floor line: under 35 degrees is rejected (SITREACH_TOES_NOT_UP), 55 or more is verified, between them or not seen is amber (SITREACH_TOES_UNVERIFIED). Both limits are invented (docs/TUNABLES.md). That the feet stay fixed is not checked."
  },
  {
   "id": "K-3.10",
@@ -1686,13 +1743,22 @@
   "text": "The athlete places one hand over the other, or both hands side by side, palms facing downwards and fingertips aligned.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2446",
-   "ios/iphone-pwa/index.html:2072"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "the two hands cannot be seen",
+   "the fingertips of the two hands 9 cm apart",
+   "the wrists 9 cm apart",
+   "the palms facing sideways (the hand on its edge)",
+   "the palm cannot be read",
+   "a measured wrist offset of exactly 0",
+   "the two wrists read in only 30% of the hold",
+   "read in 30% of the held frames is not verified"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown; the two wrists must be within 5 cm along the leg axis; palms down and fingertips aligned are not checked; built, no test yet."
+  "evidence": "Two hands: the two index fingertips and the two wrists. Either check not read in enough of the hold (50% of the frames, at least 3) is amber (SITREACH_HANDS_UNVERIFIED), not a silent pass. Fingertips more than 5 cm apart on a tapped scale: rejected (SITREACH_FINGERTIPS_NOT_ALIGNED); wrists more than 5 cm apart: rejected (SITREACH_UNEVEN_REACH). Palms down is read from the height of the thumb over the little finger: a hand on its edge or an unclear or unseen palm is amber (SITREACH_PALMS_UNVERIFIED), never rejected until validation numbers exist; palm up cannot be told from palm down in a side view (KI-013). The pose model's thumb and little-finger points are noisy; the limits are invented."
  },
  {
   "id": "K-3.12",
@@ -1701,15 +1767,17 @@
   "text": "Keeping both legs straight, the athlete slowly bends forward from the hips and reaches along the scale as far as possible without bending the knees or making jerky movements.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2434",
-   "ios/iphone-pwa/index.html:2427"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [
-   "does not count a slowly creeping reach"
+   "does not count a slowly creeping reach",
+   "a lunge of 27 cm in 0.2 s",
+   "a slow reach of 27 cm in 3 s is allowed"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Knees checked and a reach must be steady for 2 s; jerky movement outside the hold is not checked; the attempt-level wiring has no test.",
+  "evidence": "Knees checked, the reach must be steady for 2 s, and a forward movement faster than 75 cm/s (invented) over 250 ms is rejected (SITREACH_JERKY). A recording under 8 fps cannot show it: amber (SITREACH_MOTION_UNVERIFIED).",
   "see": [
    "K-3.8",
    "K-3.14"
@@ -1722,8 +1790,7 @@
   "text": "The athlete holds the maximum reaching position for 2 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2333",
-   "ios/iphone-pwa/index.html:2477"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
   "tests": [
    "finds a steady 2.5 s hold",
@@ -1734,7 +1801,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "sitReachBestHold needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul: the catalogue code SITREACH_HOLD_NOT_HELD, with rejectKind foul (tests/result_reasons_page.test.js, sit and reach)."
+  "evidence": "sitReachBestHold (src/measure/sitReach.js; the 2 s is src/protocol/sitReach.js) needs 2 s of data within 3.5 cm; a shorter hold is rejected as a foul: the catalogue code SITREACH_HOLD_NOT_HELD, with rejectKind foul (tests/result_reasons_page.test.js, sit and reach)."
  },
  {
   "id": "K-3.14",
@@ -1743,15 +1810,17 @@
   "text": "Bouncing or sudden forward movements are not permitted.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2289",
-   "ios/iphone-pwa/index.html:2427"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
   "tests": [
-   "does not count a slowly creeping reach"
+   "a reach that bounces three times",
+   "one small hesitation",
+   "a recording too slow to see a bounce",
+   "three swings of 7 cm each 0.8 s are three bounce cycles"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A reach that drifts more than 3.5 cm in the 2 s hold is not counted (tested); a bounce before the hold is not checked separately."
+  "evidence": "Two or more swings of 3 cm or more, each within 1 s, between the first reaching frame and the end of the hold are rejected (SITREACH_BOUNCING); a reach that drifts more than 3.5 cm in the 2 s hold is not counted. Numbers invented (docs/TUNABLES.md); not validated on athletes."
  },
  {
   "id": "K-3.15",
@@ -1776,15 +1845,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 3: \"The athlete is allowed three attempts\" (Sit and Reach)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for Sit and Reach come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-3.17",
@@ -1794,16 +1868,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-3.18",
@@ -1812,13 +1889,16 @@
   "text": "Scoring: the farthest point reached by the fingertips on the scale, in centimetres.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/measure/sitReach.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm",
+   "a reading past the 53 cm end of the scale is recorded as 53"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Fingertip is taken from the segmentation mask (landmark if no mask) and scaled by tapped ruler or athlete height; the tape is not read; built, no test yet."
+  "evidence": "Fingertip is taken from the segmentation mask (landmark if no mask) and scaled by the tapped ruler or the athlete's height; the reading is capped at the 53 cm end of the scale. The tape is not read. Synthetic frames only."
  },
  {
   "id": "K-3.19",
@@ -1827,14 +1907,14 @@
   "text": "23 cm means the fingertips reach the heel line; above 23 cm beyond it; below 23 cm short of it.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2054",
-   "ios/iphone-pwa/index.html:2056",
-   "ios/iphone-pwa/index.html:2459"
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "23 cm is the heel line: fingertips 10 cm past the heel line read 33 cm"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Reach is measured from the heel, so the result is 23 cm at the heel line; built, no test yet.",
+  "evidence": "Reach is measured from the toes plus the toe-to-heel offset, so the result is 23 cm when the fingertips reach the heel line (the same number as measuring from the heel); tested on synthetic frames.",
   "see": [
    "K-3.4"
   ]
@@ -1846,13 +1926,16 @@
   "text": "No addition or subtraction of 23 cm is required, provided the measuring scale has been set up correctly.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2466",
-   "ios/iphone-pwa/index.html:2054"
+   "ios/iphone-pwa/src/protocol/sitReach.js",
+   "ios/iphone-pwa/src/measure/sitReach.js"
   ],
-  "tests": [],
+  "tests": [
+   "the 23 cm mark moved by the assessor",
+   "a reading below 0 is flagged SITREACH_BELOW_TAPE_START"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The stored value is the tape reading (23 cm plus reach from the heel), with no further adjustment; built, no test yet.",
+  "evidence": "The stored value is the tape reading (23 cm plus reach from the heel) with no further adjustment; a changed zero mark is amber with a reason, and a reading below 0 is kept as read (no clamp).",
   "see": [
    "K-3.4"
   ]
@@ -1878,17 +1961,19 @@
   "code": [
    "ios/iphone-pwa/src/measure/verticalJump.js",
    "ios/iphone-pwa/index.html:2184",
-   "ios/iphone-pwa/index.html:2862"
+   "ios/iphone-pwa/index.html:2881"
   ],
   "tests": [
    "a person facing the camera (shoulder ratio 0.9) keeps the score but is rated amber, and the result says why",
    "a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not",
    "amber when facing the camera, and when the fingertip and the ankles disagree",
-   "on the limit is green with no reason; just past it is amber with exactly that one reason"
+   "on the limit is green with no reason; just past it is amber with exactly that one reason",
+   "elbow not visible during the standing reach: the score stands, amber, VJ_ARM_NOT_VERIFIED",
+   "the elbow hidden in most frames is not verified"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A raised near-straight arm (elbow 145 degrees or more) is needed to read the reach, and the stance is checked side-on: a person facing the camera keeps the score but is rated amber with the reason NOT_SIDE_ON, which carries the share of side-on frames; the share is pinned on its edge (MIN_SIDE_ON_SHARE: green, one frame fewer: amber). Which arm is dominant is not checked."
+  "evidence": "A raised near-straight arm (elbow 145 degrees or more) is needed to read the reach, and the stance is checked side-on: a person facing the camera keeps the score but is rated amber with the reason NOT_SIDE_ON, which carries the share of side-on frames; the share is pinned on its edge (MIN_SIDE_ON_SHARE: green, one frame fewer: amber). Which arm is dominant is not checked. A hidden elbow is no longer taken as a straight arm without saying so: the score stands and the result is capped at amber with VJ_ARM_NOT_VERIFIED when the elbow is seen in under half of the standing-reach frames (armVerifiedAtStandingReach; the half is invented, tune from validation)."
  },
  {
   "id": "K-4.3",
@@ -1897,13 +1982,21 @@
   "text": "The athlete touches the scale with the tip of the middle finger without raising the heels (standing reach).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2603",
-   "ios/iphone-pwa/index.html:2136"
+   "ios/iphone-pwa/src/measure/verticalJump.js",
+   "ios/iphone-pwa/index.html:2191",
+   "ios/iphone-pwa/index.html:2831"
   ],
-  "tests": [],
+  "tests": [
+   "heels raised at the standing reach: the score stands, amber, VJ_HEELS_RAISED with the height",
+   "can't verify: the heel landmarks not seen at the standing reach is amber with VJ_HEELS_NOT_SEEN",
+   "heels flat (1 cm above the toes, which is how a flat foot reads) are down",
+   "heels clearly up (10 cm above the toes) are raised, with the height",
+   "heels raised and the ankle lifted with them (a real tip-toe): amber VJ_HEELS_RAISED",
+   "ankles up at the standing reach and the heels not seen"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A standing-reach frame needs the arm up and the feet on the floor line; the pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels); built, no test yet."
+  "evidence": "The heels are checked on the frames of the standing reach: the heel landmark more than 4 cm above the toe (median over the frames, VJ_HEEL_RAISE_MAX_CM, invented, tune from validation) caps the result at amber with VJ_HEELS_RAISED and the height; heel landmarks seen in under half of those frames cap it with VJ_HEELS_NOT_SEEN; neither rejects the attempt (job jumps). Not validated on real jumps. The pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels). One heel up with the other down is not flagged (the smaller of the two readings is used). An athlete standing on the toes has the ankles up too: the standing reach is then found without the ankle-on-the-floor filter (second try), and the result is amber VJ_HEELS_RAISED (or VJ_HEELS_NOT_SEEN), not rejected as no standing reach; a heel reading of down with the ankles up is not trusted (amber)."
  },
  {
   "id": "K-4.4",
@@ -1922,7 +2015,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused."
+  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused. The frames of the standing reach are found first with the ankles within the floor tolerance; if there are none (an athlete standing on the toes), a second try without that filter finds them and the result is amber (VJ_HEELS_RAISED or VJ_HEELS_NOT_SEEN), not a foul. The heel-over-toe check on those frames is K-4.3."
  },
  {
   "id": "K-4.5",
@@ -1990,15 +2083,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 4: \"The athlete is permitted three attempts\" (Vertical Jump)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Vertical Jump come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-4.10",
@@ -2008,16 +2106,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-4.11",
@@ -2058,12 +2159,18 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:526",
-   "ios/iphone-pwa/index.html:2922"
+   "ios/iphone-pwa/index.html:4469",
+   "ios/iphone-pwa/src/measure/broadJump.js"
   ],
-  "tests": [],
+  "tests": [
+   "the lead toe 10 cm over the line (line at 180 px, toe at 220 px): rejected as a foul that uses an attempt, with the distance",
+   "a lead toe clearly over the line is a foul with the distance it was over",
+   "the toe 2 cm over the line is within the pose error: scored from the line, amber with BJ_TOE_NEAR_LINE",
+   "the toes not seen before take-off: the foul check cannot be done, amber with BJ_TOE_NOT_SEEN, not rejected"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Instruction shown; the stance is rejected if the feet are more than 26 cm apart; the take-off line itself is not seen; built, no test yet."
+  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). A lead toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); toes not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
  },
  {
   "id": "K-5.3",
@@ -2105,15 +2212,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 5: \"Three attempts are allowed\" (Standing Broad Jump)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Broad Jump come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-5.6",
@@ -2122,13 +2234,17 @@
   "text": "All three attempts are measured and recorded.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5205",
-   "ios/iphone-pwa/index.html:5211"
+   "ios/iphone-pwa/index.html:5256",
+   "ios/iphone-pwa/index.html:5262",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "attemptsHistory keeps every attempt and its video; built, no test yet."
+  "evidence": "attemptsHistory keeps every attempt and its video, including those set aside by a retake (nothing is deleted; tested)."
  },
  {
   "id": "K-5.7",
@@ -2137,14 +2253,20 @@
   "text": "The measurement is taken from the take-off line to the nearest point of contact on landing (back of the heels).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:2949",
-   "ios/iphone-pwa/index.html:2952",
-   "ios/iphone-pwa/index.html:2957"
+   "ios/iphone-pwa/src/measure/broadJump.js",
+   "ios/iphone-pwa/src/protocol/jumpRules.js",
+   "ios/iphone-pwa/index.html:3010"
   ],
-  "tests": [],
+  "tests": [
+   "with the toe 8 cm behind the line and the tape reference, the score is the line to the rear heel",
+   "not from the athlete's toe: the toe 8 cm behind the line and the toe 1 cm behind it give the same distance",
+   "line not set: scored from the athlete's toe (141.3 cm), amber with TAKEOFF_LINE_NOT_SET",
+   "the heels not seen at landing: the ankle stood in for the heel, amber with BJ_HEEL_NOT_SEEN",
+   "under KHOJ_2026 the broad jump is measured from the take-off line, and the heels are the landing point"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Rear heel at landing is used; the start is the leading toe of the standing athlete, not the marked line, so a toe set back from the line under-reads; built, no test yet."
+  "evidence": "Under KHOJ_2026 (src/protocol/jumpRules.js) the score is the distance from the tapped take-off line to the rear-most heel at landing (median of the 12 frames after), not from the athlete's toe. With no usable line it falls back to the toe and is amber with the reason; a heel or toe that was not seen (the ankle stood in) is amber with BJ_HEEL_NOT_SEEN or BJ_TOE_NOT_SEEN. The result is stored as METHOD_BJUMP_LINE and AUDIT_BJUMP_LINE with the numbers. The travel sanity check still reads the toe-to-heel distance. Not validated on real jumps."
  },
  {
   "id": "K-5.8",
@@ -2154,16 +2276,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-6.1",
@@ -2256,15 +2381,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 6: \"Each athlete will be given three attempts\" (Medicine Ball)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 3 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "3 attempts for the Medicine Ball come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-6.8",
@@ -2273,12 +2403,16 @@
   "text": "A third attempt is granted in cases of valid reasons such as faults or interruptions.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3840"
+   "ios/iphone-pwa/index.html:3891",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3713"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor can add an 'extra attempt' after the permitted ones; the app does not decide whether the reason is valid; no test.",
+  "evidence": "The ball allows three attempts (owner decision 8 Dec: stays 3); a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons), and a technical rejection uses no attempt. Whether 'a third attempt will be granted' means three in all or two plus one stays an open question for the organisers (docs/ORGANISER_QUESTIONS.md (f)).",
   "see": [
    "K-6.7"
   ]
@@ -2291,16 +2425,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-6.10",
@@ -2422,15 +2559,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 7: \"Two trials are allowed\" (30 m Run)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 2 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "2 attempts for the 30 m Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-7.7",
@@ -2480,15 +2622,18 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "timed runs: the lowest time (30 m: best of two)",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a third, faster run does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The lowest valid time of the attempts is the score (tested); the page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "K-7.10",
@@ -2634,15 +2779,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 8 and ruling C22: \"One attempt will be given\" (4x10 m Shuttle)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 attempt for the Shuttle Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-9.1",
@@ -2663,16 +2813,17 @@
   "text": "The athlete lies on the back with the knees bent and the feet on the floor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:23"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:30"
   ],
   "tests": [
    "never lying flat: nothing counts and the reason names the angle",
-   "asks for a side view when the leg points are not visible"
+   "asks for a side view when the leg points are not visible",
+   "flat on the back is a torso of 20 degrees or less, the top of the curl a hip angle of 75 or less"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Lying flat on the back (torso 28 degrees or less) is required and tested; feet on the floor is not checked."
+  "evidence": "Lying flat on the back (torso 20 degrees or less, hip angle 104 or more; the 20 is the starting value of the STEP2 review, tune from validation) is required and tested; feet on the floor is not checked."
  },
  {
   "id": "K-9.3",
@@ -2681,12 +2832,28 @@
   "text": "The heels are not more than 30 cm (12 inches) from the buttocks.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:558"
+   "ios/iphone-pwa/index.html:558",
+   "ios/iphone-pwa/src/measure/situpCounter.js:356",
+   "ios/iphone-pwa/src/measure/situpCounter.js:71",
+   "ios/iphone-pwa/src/measure/situps.js:115",
+   "ios/iphone-pwa/src/measure/bodyOutline.js",
+   "ios/iphone-pwa/src/measure/measuredHeight.js"
   ],
-  "tests": [],
+  "tests": [
+   "exactly 30 cm is allowed; over it is AMBER with the distance, and every rep still counts",
+   "without a measured height the heel distance cannot be checked",
+   "no scale (no measured height) is AMBER with a reason",
+   "a heel that is not seen is AMBER with a reason, never a pass",
+   "the back of the body not found",
+   "evalSitUps: curled up, the buttocks are the rear of the outline",
+   "finds the end of the outline away from the feet",
+   "a TYPED height is not a scale",
+   "accepts a height measured by the camera in this session",
+   "does not accept a typed height"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "instruction text only; heel-to-buttock distance is not checked."
+  "evidence": "At the start the heel-to-BUTTOCKS distance along the floor is read in cm (owner decision of 8 Dec): the buttocks are the end of the body outline (the segmentation mask) away from the feet at the hip rows, read while the athlete is curled up, in the frames of the first 3 reps; the scale is the athlete's camera-measured height of this session (a typed height, another session's height and the age table do not count). Over 30 cm is amber with SITUP_HEEL_GAP and the distance; a heel not seen, no measured height, or no outline found is amber with SITUP_HEEL_GAP_UNVERIFIED and the reason; it never cancels a rep. No sourced hip-to-buttock offset exists, so none is used. Not Done: the outline-based buttocks have not been compared with a tape on real athletes (docs/validation/SITUP_TRACE_PLAN.md)."
  },
  {
   "id": "K-9.4",
@@ -2695,9 +2862,9 @@
   "text": "The angle at the knees is less than 90 degrees.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:24",
-   "ios/iphone-pwa/src/measure/situps.js:81",
-   "ios/iphone-pwa/src/measure/situpCounter.js:262"
+   "ios/iphone-pwa/src/measure/situpCounter.js:28",
+   "ios/iphone-pwa/src/measure/situps.js:96",
+   "ios/iphone-pwa/src/measure/situpCounter.js:352"
   ],
   "tests": [
    "counts every rep with the knees straight (150 degrees), rated amber",
@@ -2716,15 +2883,18 @@
   "text": "The athlete puts the hands on the back of the neck with the fingers clasped and the elbows squarely on the mat, floor or turf.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
-   "2a: hands off the neck on every rep counts nothing and says why"
+   "2a: hands off the neck on every rep counts nothing and says why",
+   "2a: uses the 80th percentile of wrist-to-ear, not the median",
+   "2a: fewer than 30% of a rep's frames showing the wrist is AMBER with SITUP_2A_UNVERIFIED",
+   "2b: a hidden elbow is never replaced by the shoulder"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A hand-near-ear proxy is tested; clasped fingers and elbows on the floor at the start are not seen.",
+  "evidence": "A hand-near-ear proxy (wrist to ear only, 80th percentile over the rep) is tested; clasped fingers and elbows on the floor at the start are not seen. A wrist not seen in at least 30% of a rep's frames makes the check amber with SITUP_2A_UNVERIFIED instead of a silent pass. Clasped fingers and held feet are not visible side-on (docs/Known_Issues.md KI-012): the wrist-near-head check stands as the 2a check.",
   "see": [
    "K-9.13"
   ]
@@ -2751,15 +2921,18 @@
   "text": "The athlete tightens the abdominal muscles and brings the head and elbows forward as he/she curls up, finally touching the elbows to the knees; this is one sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
-   "2b: a partial curl is a foul",
-   "2b: elbows that never reach the knees are a foul"
+   "2b: a partial curl never counts",
+   "2b: \"elbows not forward\" is its own foul",
+   "INCOMPLETE_REP: elbows that never reach the knees make an incomplete sit-up",
+   "INCOMPLETE_REP: one incomplete rep among good ones",
+   "INCOMPLETE_REP: no elbow-to-knee reading at all"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep needs a curl of at least 24 degrees from flat and the elbow within 0.68 thigh lengths of the knee; shown on synthetic sets."
+  "evidence": "A rep needs the top of the curl (torso 46 degrees or more and hip angle 75 or less) and the elbow within 0.68 thigh lengths of the knee; a rep whose elbows never get that close is an incomplete sit-up (INCOMPLETE_REP, owner decision of 8 Dec): not counted, listed in the audit as REP_INCOMPLETE, not a rule foul. A set in which every rep is incomplete is rejected as SITUP_ALL_INCOMPLETE, the athlete's own failure, which uses the attempt (rejectKind foul). At some point in the rise the elbow must also be ahead of the shoulder by 0.10 of the torso length (the foul 2b-forward, our own reading of \"bring the elbows forward\"). An elbow-to-knee reading not seen well enough is amber with SITUP_INCOMPLETE_UNVERIFIED, never a pass. A curl that stops short of the top is not a rep: it is not counted and shows no foul. Shown on synthetic sets."
  },
  {
   "id": "K-9.8",
@@ -2768,16 +2941,19 @@
   "text": "The athlete returns to the starting position with the elbows on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:30",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2c: elbows still raised when the torso is flat again is a foul",
-   "never lying flat: nothing counts and the reason names the angle"
+   "never lying flat: nothing counts and the reason names the angle",
+   "2c: the floor is the heel/ankle line, not the elbow's own height",
+   "2c: the elbow may be 0.25 of the torso length above the floor line",
+   "2c: no heel or ankle line (floor height missing) is AMBER with a reason"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A rep ends only when the torso is flat again (28 degrees or less, hip 104 or more); the elbow must also be back near its flat height (rule 2c), else the rep is fouled; a set that never lies flat counts nothing.",
+  "evidence": "A rep ends only when the torso is flat again (20 degrees or less, hip 104 or more); the elbow must also be back within 0.25 torso lengths of the floor line (the heel, else the ankle: not the elbow's own height) in the last 400 ms of the rep (rule 2c), else the rep is fouled; an elbow or floor line not seen is amber with SITUP_2C_UNVERIFIED; a set that never lies flat counts nothing.",
   "see": [
    "K-9.14"
   ]
@@ -2789,9 +2965,9 @@
   "text": "The timer gives the signal 'ready-go'; the sit-up performance starts on 'go' and the watch starts with 'go'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5015",
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "counts nothing from reps done before 'go'",
@@ -2814,9 +2990,9 @@
   "text": "Performance is stopped on the word 'stop'; the watch stops with 'stop'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4930",
    "ios/iphone-pwa/src/measure/situpCounter.js:142",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:4981"
   ],
   "tests": [
    "emits one time_up at the first frame after the window and counts nothing afterwards",
@@ -2863,15 +3039,23 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345",
+   "ios/iphone-pwa/src/protocol/rejections.js"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 9: \"Only one trial shall be allowed unless the tester believes the athlete has not had a fair opportunity\" (Sit-ups)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded",
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "owner decision 8 Dec: technical rejections do not use an attempt, athlete fouls do"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 trial for the Sit-ups come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested). A technical rejection does not use the attempt; an athlete foul does (src/protocol/rejections.js)."
  },
  {
   "id": "K-9.13",
@@ -2880,16 +3064,20 @@
   "text": "Rule 2a: no sit-up is counted if the fingers are not kept clasped behind the neck.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situps.js:17",
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situps.js:65",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2a: hands off the neck on every rep counts nothing and says why",
-   "rejects hands off the neck on every rep (rule 2a)"
+   "rejects hands off the neck on every rep (rule 2a)",
+   "2a: uses the 80th percentile of wrist-to-ear, not the median",
+   "2a: the limit is 0.45 of the torso length",
+   "2a: fewer than 30% of a rep's frames showing the wrist is AMBER with SITUP_2A_UNVERIFIED",
+   "2a: a wrist that is never seen is AMBER"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Hands off the neck is flagged and tested; this uses wrist-to-ear distance, so unclasped fingers are not seen.",
+  "evidence": "Hands off the neck is flagged and tested: the 80th percentile of the wrist-to-ear distance in the rep, over 0.45 of the torso length, is a foul; the wrist-to-nose minimum was dropped. The wrist and ear must be seen in 30% of the rep's frames, else amber with SITUP_2A_UNVERIFIED. Unclasped fingers are not seen. Clasped fingers and held feet are not visible side-on (docs/Known_Issues.md KI-012): the wrist-near-head check stands as the 2a check.",
   "see": [
    "K-9.5"
   ]
@@ -2901,15 +3089,18 @@
   "text": "Rule 2c: no sit-up is counted if the athlete does not return to the starting position with the elbows flat on the surface before sitting up again.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2c: elbows still raised when the torso is flat again is a foul",
-   "never lying flat: nothing counts and the reason names the angle"
+   "never lying flat: nothing counts and the reason names the angle",
+   "2c: the floor is the heel/ankle line, not the elbow's own height",
+   "2c: the elbow may be 0.25 of the torso length above the floor line",
+   "2c: no heel or ankle line (floor height missing) is AMBER with a reason"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Rule 2c: a rep is fouled when the elbow is still more than 0.55 torso lengths above its flat height as the torso comes back flat; a set that never lies flat counts nothing.",
+  "evidence": "Rule 2c: a rep is fouled when the elbow is still more than 0.25 torso lengths above the floor line (the heel, else the ankle) in the last 400 ms of the rep; an elbow or floor line not seen is amber with SITUP_2C_UNVERIFIED; a set that never lies flat counts nothing.",
   "see": [
    "K-9.8"
   ]
@@ -2921,18 +3112,22 @@
   "text": "Rule 2b: no sit-up is counted if the athlete does not bring both elbows forward in starting to sit up without pushing off the floor with the elbow.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:180",
-   "ios/iphone-pwa/src/measure/situpCounter.js:121"
+   "ios/iphone-pwa/src/measure/situpCounter.js:208",
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2b: pushing off the floor with the elbow",
    "scores 1 valid rep and no foul",
    "the next good rep still counts",
-   "2b: a partial curl is a foul"
+   "2b: a partial curl never counts",
+   "2b: the baseline is the rep's own",
+   "2b: a hidden elbow (never seen) is AMBER with SITUP_2B_UNVERIFIED",
+   "2b: a push-off is the elbow staying within the floor tolerance of the heel line",
+   "2b: a rise of 14 degrees over the flat angle is not a push-off, 16 is"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Rule 2b: a foul for a push-off (the elbow driven back down toward the floor during the rise), for a partial curl and for elbows that do not reach the knees. The old false foul after an aborted rise is fixed (a regression test for both ways it could happen)."
+  "evidence": "Rule 2b: a foul for a push-off (owner reading of 8 Dec: the elbow staying within 0.25 torso lengths of the heel line for 3 frames in a row after the torso has risen 15 degrees above that rep's own flat angle) and for elbows not forward of the shoulder (2b-forward, our 0.10). Elbows that do not reach the knees are no longer a 2b foul: the rep is INCOMPLETE_REP (not counted, no foul; see K-9.7). Only the camera-side elbow is seen, so \"both elbows\" is not checked (KI-012). An elbow not seen is amber with SITUP_2B_UNVERIFIED. The old false foul after an aborted rise is fixed (a regression test for both ways it could happen). PUSHOFF_DROP_RATIO (0.35) from the review is not used: its meaning is to be confirmed by the teammate."
  },
  {
   "id": "K-9.16",
@@ -2941,13 +3136,13 @@
   "text": "A foul nullifies the count for that sit-up.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/measure/situpCounter.js:244"
+   "ios/iphone-pwa/src/measure/situpCounter.js:280"
   ],
   "tests": [
    "2a on one rep only: the other 21 count",
-   "2b: a partial curl is a foul",
-   "2b: elbows that never reach the knees are a foul",
-   "scores 22 valid reps for the clean 2.0 s set, rated green"
+   "scores 22 valid reps for the clean 2.0 s set, rated green",
+   "2b: a partial curl never counts",
+   "INCOMPLETE_REP: elbows that never reach the knees make an incomplete sit-up"
   ],
   "status": "Done",
   "tier": "scored",
@@ -3062,15 +3257,20 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js",
-   "ios/iphone-pwa/index.html:3742"
+   "ios/iphone-pwa/index.html:3793",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:3731",
+   "ios/iphone-pwa/index.html:5345"
   ],
   "tests": [
-   "KHOJ: ball 3, 30 m 2, shuttle 1, sit-ups 1, sit and reach 3",
-   "the page keeps no attempt count of its own on the test prep screen"
+   "the page keeps no attempt count of its own on the test prep screen",
+   "KHOJ Test 10: \"Only one attempt is allowed for each athlete\" (800 m)",
+   "the cell screen takes its counts from the attempts view built on the rules in force",
+   "recording is refused at the camera when no attempt is left (fail closed), before anything is recorded"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The test prep screen shows and enforces 1 attempt(s) from the rules in force (profiles.js, KHOJ_2026), with an extra attempt offered after them as the handbook allows for a fault or interruption; the page keeps no count of its own."
+  "evidence": "1 attempt for the 800 m Run come from the rules in force (profiles.js, KHOJ_2026). The cell screen shows the counter and turns Start capture off when none is left; the camera refuses to record and a typed value is refused too (fail closed). A further attempt is possible only after the assessor sets one aside as a retake with a reason (C23, src/measure/attempts.js). Only the first N attempts count (tested)."
  },
  {
   "id": "K-10.7",
@@ -3118,10 +3318,10 @@
   "text": "In addition to the 10 tests the heights of the child's biological mother and father are recorded in centimetres, where available.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3752",
-   "ios/iphone-pwa/index.html:3753",
-   "ios/iphone-pwa/index.html:5600",
-   "backend/app/schemas.py:42"
+   "backend/app/schemas.py:42",
+   "ios/iphone-pwa/index.html:3803",
+   "ios/iphone-pwa/index.html:3804",
+   "ios/iphone-pwa/index.html:5651"
   ],
   "tests": [],
   "status": "Partly",
@@ -3135,9 +3335,9 @@
   "text": "Collected in accordance with the programme's approved consent and data-protection procedures.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5471",
-   "ios/iphone-pwa/index.html:5631",
-   "backend/app/deid.py:68"
+   "backend/app/deid.py:68",
+   "ios/iphone-pwa/index.html:5522",
+   "ios/iphone-pwa/index.html:5682"
   ],
   "tests": [],
   "status": "Partly",
@@ -3151,9 +3351,9 @@
   "text": "The mother's and father's heights are recorded separately, and each is marked measured or self-reported.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3753",
    "ios/iphone-pwa/index.html:3159",
-   "backend/app/schemas.py:43"
+   "backend/app/schemas.py:43",
+   "ios/iphone-pwa/index.html:3804"
   ],
   "tests": [],
   "status": "Partly",
@@ -3179,8 +3379,8 @@
   "text": "Such an estimate is indicative only and is not a direct measurement of current height or a stand-alone selection criterion.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3754",
-   "ios/iphone-pwa/index.html:5471"
+   "ios/iphone-pwa/index.html:3805",
+   "ios/iphone-pwa/index.html:5522"
   ],
   "tests": [],
   "status": "Partly",
@@ -3421,8 +3621,8 @@
   "text": "Weight target: correct entry, with OCR assist (no numeric tolerance)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3877",
-   "ios/iphone-pwa/index.html:1231"
+   "ios/iphone-pwa/index.html:1231",
+   "ios/iphone-pwa/index.html:3928"
   ],
   "tests": [],
   "status": "Partly",
@@ -3575,7 +3775,7 @@
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:73",
    "ios/iphone-pwa/index.html:3009",
-   "ios/iphone-pwa/index.html:5287"
+   "ios/iphone-pwa/index.html:5338"
   ],
   "tests": [
    "CONCEPT_NOTE_V3: age at registration decides, and age 12 follows the 12+ rules (C30)",
@@ -3632,12 +3832,14 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/index.html:2368",
-   "ios/iphone-pwa/index.html:5347"
+   "ios/iphone-pwa/index.html:5398"
   ],
-  "tests": [],
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code.",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
   "see": [
    "CN-2.ACC-HEIGHT"
   ]
@@ -3690,9 +3892,9 @@
   "text": "Weight: typed by the assessor, optional OCR of the scale display, one photo of the display",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3877",
    "ios/iphone-pwa/index.html:1231",
-   "ios/iphone-pwa/index.html:3589"
+   "ios/iphone-pwa/index.html:3589",
+   "ios/iphone-pwa/index.html:3928"
   ],
   "tests": [],
   "status": "Partly",
@@ -3711,7 +3913,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/index.html:3056",
-   "ios/iphone-pwa/index.html:3799"
+   "ios/iphone-pwa/index.html:3850"
   ],
   "tests": [],
   "status": "Partly",
@@ -3804,7 +4006,7 @@
   "text": "Report card is made on the device within 10 s",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5428"
+   "ios/iphone-pwa/index.html:5479"
   ],
   "tests": [],
   "status": "Partly",
@@ -3832,8 +4034,8 @@
   "text": "Report card is in Hindi and English",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5438",
-   "ios/iphone-pwa/index.html:5537"
+   "ios/iphone-pwa/index.html:5489",
+   "ios/iphone-pwa/index.html:5588"
   ],
   "tests": [
    "amber reasons and the method: English, then Hindi, then English again, from the same record",
@@ -3850,7 +4052,7 @@
   "text": "Report card shows raw scores for all 10 tests",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5402"
+   "ios/iphone-pwa/index.html:5453"
   ],
   "tests": [],
   "status": "Partly",
@@ -3864,7 +4066,7 @@
   "text": "Percentiles on the report card only if labelled 'illustrative'",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5425"
+   "ios/iphone-pwa/index.html:5476"
   ],
   "tests": [],
   "status": "Partly",
@@ -3878,7 +4080,7 @@
   "text": "Report card uses the KHOJ test names and units (4x10 m shuttle, 800 m, weight to the nearest kg)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3611"
+   "ios/iphone-pwa/index.html:3628"
   ],
   "tests": [
    "weight is shown to the nearest kg",
@@ -3896,7 +4098,7 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5536"
+   "ios/iphone-pwa/index.html:5587"
   ],
   "tests": [],
   "status": "Partly",
@@ -3980,12 +4182,16 @@
   "text": "One video per test per athlete, retakes allowed",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5219"
+   "ios/iphone-pwa/index.html:5270",
+   "ios/iphone-pwa/src/measure/attempts.js"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: section 6.3 per the map and the project owner's note (C23). Every attempt is stored as a clip on the phone and a retake replaces the scored attempt; no test."
+  "evidence": "SECOND-HAND (document not available): second-hand: section 6.3 per the map and the project owner's note (C23). Every attempt is stored as a clip on the phone and a retake replaces the scored attempt; no test. Retakes: the assessor sets an attempt aside with a reason, a new video is recorded for the next attempt, and the earlier video is kept (C23)."
  },
  {
   "id": "CN-6.3.1-DUR-BALL",
@@ -4062,7 +4268,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5173"
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -4218,7 +4424,7 @@
   "text": "Oversized clips are compressed; size never rejects a clip (ruling C37)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5210"
+   "ios/iphone-pwa/index.html:5261"
   ],
   "tests": [
    "size is advisory: oversize and undersize are reported but nothing rejects"
@@ -4235,7 +4441,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5173"
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -4254,7 +4460,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5202"
+   "ios/iphone-pwa/index.html:5253"
   ],
   "tests": [
    "caps a green result from a short clip at amber",
@@ -4512,8 +4718,8 @@
   "text": "Automatic metadata on each video: test name, athlete ID, timestamp, GPS",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5248",
-   "ios/iphone-pwa/index.html:5219"
+   "ios/iphone-pwa/index.html:5299",
+   "ios/iphone-pwa/index.html:5270"
   ],
   "tests": [],
   "status": "Partly",
@@ -4572,8 +4778,8 @@
   "text": "A digitally signed authenticity declaration by the athlete and the coach on each video (ruling C43)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4279",
-   "ios/iphone-pwa/index.html:4302"
+   "ios/iphone-pwa/index.html:4330",
+   "ios/iphone-pwa/index.html:4353"
   ],
   "tests": [],
   "status": "Partly",
@@ -4623,7 +4829,7 @@
   "text": "Option to delete local videos after sync",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5632"
+   "ios/iphone-pwa/index.html:5683"
   ],
   "tests": [],
   "status": "Partly",
@@ -4788,8 +4994,8 @@
   "text": "Integration design for APAAR, Aadhaar e-KYC, NSRS and the Khelo India Portal (design level)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3782",
-   "docs/HLD.md"
+   "docs/HLD.md",
+   "ios/iphone-pwa/index.html:3833"
   ],
   "tests": [],
   "status": "Partly",
@@ -4803,7 +5009,7 @@
   "text": "Registration of athletes works offline",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3775"
+   "ios/iphone-pwa/index.html:3826"
   ],
   "tests": [],
   "status": "Partly",
@@ -4817,7 +5023,7 @@
   "text": "The assessor chooses the sequencing at the start of a session",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3799"
+   "ios/iphone-pwa/index.html:3850"
   ],
   "tests": [],
   "status": "Partly",
@@ -4888,8 +5094,8 @@
   "text": "Written parental consent before recording anyone under 18 (DPDP Act 2023); informed consent for adults",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5522",
-   "ios/iphone-pwa/index.html:5524"
+   "ios/iphone-pwa/index.html:5573",
+   "ios/iphone-pwa/index.html:5575"
   ],
   "tests": [
    "test_minor_needs_a_guardian",
@@ -4934,7 +5140,7 @@
   "secondHand": true,
   "code": [
    "app/webapp/build.gradle.kts:62",
-   "ios/iphone-pwa/index.html:4731"
+   "ios/iphone-pwa/index.html:4782"
   ],
   "tests": [],
   "status": "Partly",
@@ -5037,16 +5243,32 @@
   "text": "Consent gate: informed consent for adults and written consent of a parent or guardian under 18 before recording",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5522",
-   "ios/iphone-pwa/index.html:3810"
+   "ios/iphone-pwa/index.html:3599",
+   "ios/iphone-pwa/index.html:3601",
+   "ios/iphone-pwa/index.html:3603",
+   "ios/iphone-pwa/index.html:3606",
+   "ios/iphone-pwa/index.html:3733",
+   "ios/iphone-pwa/index.html:3748",
+   "ios/iphone-pwa/index.html:5618",
+   "ios/iphone-pwa/index.html:5693",
+   "ios/iphone-pwa/index.html:5762",
+   "ios/iphone-pwa/index.html:5763",
+   "ios/iphone-pwa/index.html:5774"
   ],
   "tests": [
    "test_minor_needs_a_guardian",
-   "test_incomplete_consent_is_rejected_and_nothing_is_stored"
+   "test_incomplete_consent_is_rejected_and_nothing_is_stored",
+   "registerAthlete: a full storage takes the athlete out again",
+   "recordConsent: a full storage puts the athlete back as it was",
+   "an athlete registered from the setup screen and not yet consented is not picked, not counted, not in the stored session ids",
+   "after a consent that could not be saved: it cannot be picked, started, or sent to the server",
+   "consentBlocks: the cell, manual and capture screens refuse an athlete without a consent",
+   "an athlete registered from the setup screen who backs out of the consent is not counted and not started in the session",
+   "a screen that records a result refuses an athlete without a consent"
   ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist and the map (7.1). The page gates assessment on a signed consent and asks for a parent or guardian under 18; the server tests reject a minor with no guardian. The page gate itself has no test.",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist and the map (7.1). The page gates assessment on a signed consent and asks for a parent or guardian under 18; the server tests reject a minor with no guardian. The page gate itself has no test. Job consent-save (3 and 7 Dec): registering an athlete and recording a consent now check that the save worked. With a storage that refuses the state (QuotaExceeded) the athlete is not registered (form kept, message in both languages) and the consent is not recorded (no 'Consent recorded', the athlete keeps no consent, the stored signature image is removed, the pad is drawn again). An athlete with no saved consent is not picked, not counted on the Start button and not in the stored session's athleteIds (eligibleAthletes, used by the setup count and startsession; registering no longer picks the athlete; the pick handler sends it to the consent screen; the sync list is athletesToSync), and render() refuses the cell, manual and capture screens for it (consentBlocks: back to the setup screen with a bilingual message, CONSENT_MISSING_BLOCKED logged). Tested on the page's own functions (tests/consent_save.test.js) and in the real UI with a storage that refuses writes: registering a second athlete from the setup screen then backing out, or failing the consent, leaves the Start button at the consented count and session.athleteIds without the new athlete (e2e/tests/consent-save-failed.spec.mjs); a saved route on the cell screen for an athlete without consent opens the setup screen instead. The e2e files run in a headless browser on a Mac with synthetic data, not on a phone. Limit: a signature image stored for a consent that then failed to save is deleted, and if that delete also fails it stays on the phone until the athlete is removed (logged as CONSENT_SIGNATURE_CLEANUP_FAILED). The consent gate on the page itself is otherwise untested for the form's three statements and the under-18 guardian rule.",
   "see": [
    "CN-7-C3"
   ]
@@ -5059,8 +5281,8 @@
   "secondHand": true,
   "code": [
    "backend/app/main.py:310",
-   "ios/iphone-pwa/index.html:5660",
-   "ios/iphone-pwa/src/storage/stateSave.js"
+   "ios/iphone-pwa/src/storage/stateSave.js",
+   "ios/iphone-pwa/index.html:5716"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -5146,9 +5368,9 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/measure/confidence.js",
-   "ios/iphone-pwa/index.html:5204",
    "ios/iphone-pwa/index.html:757",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5255"
   ],
   "tests": [
    "a jump at 20 fps is capped at amber, with the frame rate and the need in the reason",
@@ -5343,7 +5565,7 @@
   "text": "Two test accounts if login is required",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3751"
+   "ios/iphone-pwa/index.html:3802"
   ],
   "tests": [],
   "status": "Missing",
@@ -5377,8 +5599,8 @@
   "text": "An About screen shows the version, the build date and the team name 'DSeT Consulting (AthleteIQ)'",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5432",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -5444,12 +5666,15 @@
   "text": "HLD of 8 to 15 pages with the required contents",
   "secondHand": true,
   "code": [
-   "docs/HLD.md"
+   "docs/HLD.md",
+   "docs/DOCUMENT_SCHEDULE.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. docs/HLD.md is 78 lines of markdown, not 8 to 15 pages; the full contents list is unknown. Update 2 Dec: HLD skeleton with the section list and dates added; dated schedule in docs/DOCUMENT_SCHEDULE.md.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.1 per the map and the project owner's checklist. Update 2 Dec: docs/HLD.md is filled (ten sections: purpose and sources, architecture with a diagram, offline, AI approach per test, data model and zones, integrity, sync and production, security, quality, limits; about 4,400 words) and every statement is marked built or planned; a test fails if it cites a file, function or constant that does not exist. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: the FSR's own list of required contents is unknown (second-hand), so a match cannot be claimed; no senior or CTO review yet; no validation results to quote (none exist); no measured capacity or latency (not run).",
   "see": [
    "FSR-12.1"
   ]
@@ -5461,12 +5686,18 @@
   "text": "LLD of 10 to 20 pages",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "backend/tests/test_er_diagram.py",
+   "tests/docs_lld.test.js"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "test_lld_names_every_route_of_the_api",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. docs/LLD.md is 71 lines, not 10 to 20 pages. Update 2 Dec: LLD skeleton (module map, state machines, model integration, video pipeline, integrity, sync queue, report, API and database, error cases, threat model) added with dates.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2 per the map and the project owner's checklist. Update 2 Dec: docs/LLD.md is rewritten (sections A to J: module map, five state diagrams as Mermaid (battery and session, capture, sit-up counting, shuttle turns, upload queue), per-test model integration, video pipeline, integrity and storage, sync queue and uploader, report generation, API and database with an ER diagram, error cases, threat model; about 9,400 words, seven diagrams), every statement marked built, planned or a gap, and the pre-modularisation text removed. Checks: the ER diagram equals backend/app/models.py, every API route is named, and every file, function and constant it cites exists in the code. Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Still missing: no senior or CTO review; the requirement is second-hand; two cases (dark or bright video, a persistent log) are described as not built.",
   "see": [
    "FSR-12.2"
   ]
@@ -5478,16 +5709,17 @@
   "text": "Synced results are never overwritten (corrections append and keep the audit trail)",
   "secondHand": true,
   "code": [
-   "backend/app/main.py:103",
-   "backend/app/main.py:88"
+   "backend/app/main.py",
+   "docs/LLD.md"
   ],
   "tests": [
    "test_sync_is_idempotent",
-   "test_results_arrive_in_a_later_batch"
+   "test_results_arrive_in_a_later_batch",
+   "athlete edit: each change is recorded with who, when and old to new"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.5 per the map. The server upserts attempts by attempt id and is idempotent (tested), but a corrected value for the same attempt id replaces the old one, so no revision history is kept. Update 2 Dec: LLD section F and J say so plainly (planned, not met); an old batch replayed with the same attempt ids rewrites those attempts. Edits to an athlete's details are kept on the phone with an audit trail (who, when, old to new; src/core/athleteEdit.js, tested); they are not yet sent to the server or exported."
  },
  {
   "id": "FSR-4.2.8",
@@ -5498,10 +5730,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "has a row for"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. The page handles several of these cases (out of frame, wrong person, camera permission) and the LLD names some; storage-full and crash recovery are not handled or fully listed."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 4.2.8 per the map and the project owner's checklist. LLD section I has a row for each case (crash, storage full before and during, camera and location permission denied, athlete leaving the frame, dark or bright video, more than one person, low frame rate, moved camera, phone rotated, failed signature, failed sync, altered stored file and others) with how it is detected, what the assessor sees, what is logged and its status; a test fails if a case has no row or an empty cell. Partly, not Done: the test checks that a row exists, not that its content is right (the first version of the section had wrong statements that the test did not catch); the section has not been reviewed against the FSR; and several cases are listed as gaps in the product (dark or bright video has no detector, the log is in memory only, nothing on the phone detects an altered stored file)."
  },
  {
   "id": "FSR-4.2.API",
@@ -5510,12 +5744,16 @@
   "text": "LLD describes the API",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:59"
+   "docs/LLD.md",
+   "backend/app/main.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_lld_names_every_route_of_the_api"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has a backend section; the API detail is in openapi.json; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as a gap: the legacy POST /v1/media checks no declaration and no device binding (KI-017).",
   "see": [
    "FSR-4.2"
   ]
@@ -5527,12 +5765,16 @@
   "text": "LLD contains an ER diagram",
   "secondHand": true,
   "code": [
-   "backend/schema.sql"
+   "docs/LLD.md",
+   "backend/app/models.py",
+   "backend/tests/test_er_diagram.py"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "test_er_diagram_matches_the_models"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No ER diagram in the LLD (backend/schema.sql exists); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H has a Mermaid erDiagram of all twelve tables (identified and de-identified zones) with keys, nullability, foreign keys and cascades; a pytest compares it with the SQLAlchemy models, so it cannot drift. Two links that are values, not foreign keys, are stated in the text.",
   "see": [
    "FSR-4.2"
   ]
@@ -5544,12 +5786,14 @@
   "text": "LLD describes the per-test model integration",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:24"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. The LLD has per-test sections; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section C has a table of the ten tests (input, where the logic is, output and units, confidence rules) and the shared analyser and phone-limit rules; every function and constant it cites is checked to exist. Partly, not Done: the pose evaluators and the ball analyser are still inside index.html and are cited by name only; thresholds are engineering values, none validated; the table has not been reviewed against the FSR.",
   "see": [
    "FSR-4.2"
   ]
@@ -5561,12 +5805,14 @@
   "text": "LLD describes report generation",
   "secondHand": true,
   "code": [
-   "docs/LLD.md:55"
+   "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. A Report and PDF section exists; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section G describes the card, the shuttle legs, the PDF through the print service, the pilot CSV and the consent page, from the code. Partly: the 10 s budget is not measured (see CN-6.1.RC-1, U-RPT.2), and the card text is being reworked with the structured results, so the section describes layout and flow, not wording.",
   "see": [
    "FSR-4.2"
   ]
@@ -5583,7 +5829,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No state-machine diagrams in the LLD; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B has Mermaid state diagrams for the battery and session, one generic capture machine used by every camera test (with each test's stop conditions in text), sit-up counting (from situpCounter.js), shuttle turns (from shuttleAnalyze) and the upload queue. Partly, not Done: there is no separate diagram for each of the ten tests, only the generic capture machine and the per-test stop rules in text, and the diagrams are checked by reading, not by a test.",
   "see": [
    "FSR-4.2"
   ]
@@ -5595,12 +5841,15 @@
   "text": "LLD describes the sync queue",
   "secondHand": true,
   "code": [
-   "docs/LLD.md"
+   "docs/LLD.md",
+   "ios/iphone-pwa/src/sync/queue.js"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. No sync queue exists to describe (see CN-6.4.2); the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section B5 and F describe the queue (states, backoff, Retry-After, reconnection, the C42 upload set, the resumable chunked upload with a sequence diagram, delete only on confirmation). Partly: the page does not use the queue or the uploader yet (it has its own manual sender), and corrections that append are not built (FSR-4.2.5); the LLD says both plainly.",
   "see": [
    "FSR-4.2"
   ]
@@ -5614,10 +5863,12 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. Capture is described only in passing; the LLD is short and unreviewed against the FSR.",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section D describes the camera request, the 1280 by 720 and 27 fps rule, room to store, the declaration, limits and countdown, recording, the journalled IndexedDB storage with quota handling and recovery, SHA-256 in pieces, and the delete-after-confirmation rule (planned: the page does not delete after a sync). Partly: no run on a phone of the kill-and-recover path; thresholds not checked on real phones (KI-003).",
   "see": [
    "FSR-4.2"
   ]
@@ -5975,10 +6226,12 @@
   "code": [
    "docs/HLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is 78 lines of markdown, not the required size."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/HLD.md is now a filled document of about 4,400 words (see FSR-4.1). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.2",
@@ -5989,10 +6242,13 @@
   "code": [
    "docs/LLD.md"
   ],
-  "tests": [],
+  "tests": [
+   "test_er_diagram_matches_the_models",
+   "cites only what exists"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is 71 lines, not the required size and without the ER diagram and state machines."
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR section 12 folder structure and section 13 checklist per the 9 Aug notes and the project owner's package list. docs/LLD.md is now about 9,400 words with an ER diagram and the state machines (see FSR-4.2). Size, from a rough local render (no pandoc here; a crude HTML conversion printed to A4 by headless Chromium): HLD 8, LLD 11 pages at a dense setting and 11, 13 at a roomy one. These are estimates, not a render of the final layout; the LLD's diagrams are Mermaid blocks that this render sizes by guess. Partly, not Done: the page count is an estimate, the document has not been reviewed, and the FSR's required contents list is second-hand."
  },
  {
   "id": "FSR-12.3",
@@ -6314,8 +6570,8 @@
   "text": "The app shows what the AI detected (pose or marks drawn over the video).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4727",
-   "ios/iphone-pwa/index.html:4751"
+   "ios/iphone-pwa/index.html:4778",
+   "ios/iphone-pwa/index.html:4802"
   ],
   "tests": [],
   "status": "Partly",
@@ -6421,13 +6677,18 @@
   "text": "Height can be re-measured.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3079",
-   "ios/iphone-pwa/index.html:5196"
+   "ios/iphone-pwa/index.html:5247",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/src/measure/best.js",
+   "ios/iphone-pwa/index.html:3731"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "owner decision 8 Dec: Height and Weight: \"the LATEST value stands\", no retake reason needed, every earlier value stays",
+   "Height: an earlier reading goes as not valid (ATTEMPT_SUPERSEDED) with an audit line holding its value and time, so the server sees only the latest"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "A new recording is appended to the attempt history and the latest valid height counts; a re-test hint is shown when the band is amber; built, no test yet."
+  "evidence": "Height has no limit on readings (owner decision 8 Dec): any number may be recorded, the latest valid reading stands, every earlier reading stays in the history and the audit with its time, marked Replaced; the same for Weight. Tested in unit and e2e."
  },
  {
   "id": "U-AI.9",
@@ -6436,8 +6697,8 @@
   "text": "BMI is derived from height and weight, using age and gender (universal scale, C44).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5299",
-   "ios/iphone-pwa/index.html:5306"
+   "ios/iphone-pwa/index.html:5350",
+   "ios/iphone-pwa/index.html:5357"
   ],
   "tests": [],
   "status": "Partly",
@@ -6451,8 +6712,8 @@
   "text": "Weight is typed in by the assessor.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3869",
-   "ios/iphone-pwa/index.html:3573"
+   "ios/iphone-pwa/index.html:3573",
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [
    "weight is shown to the nearest kg"
@@ -6471,7 +6732,7 @@
   "text": "Weight can be read by optional OCR of the scale display.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3858"
+   "ios/iphone-pwa/index.html:3909"
   ],
   "tests": [],
   "status": "Missing",
@@ -6488,8 +6749,8 @@
   "text": "One photo of the scale display is stored with the weight.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3858",
-   "ios/iphone-pwa/index.html:3556"
+   "ios/iphone-pwa/index.html:3556",
+   "ios/iphone-pwa/index.html:3909"
   ],
   "tests": [],
   "status": "Partly",
@@ -6525,16 +6786,19 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/best.js",
-   "ios/iphone-pwa/index.html:5149"
+   "ios/iphone-pwa/index.html:5200",
+   "ios/iphone-pwa/src/measure/attempts.js",
+   "ios/iphone-pwa/index.html:5322"
   ],
   "tests": [
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)",
    "an invalid attempt never wins, even with a better number",
-   "the page uses bestAttempt and keeps no copy of the rule"
+   "a fourth, better attempt does not count",
+   "the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule"
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "The highest valid attempt is the score; invalid and number-less attempts never win; ties keep the earlier one (tested). The page uses this one rule."
+  "evidence": "The score is the best of the PERMITTED attempts: only the first N count (3, 3, 3, 3, 2, 1, 1, 1), an attempt the assessor set aside never counts, a fouled attempt still uses its attempt (tested, src/measure/attempts.js bestOfPermitted). The page takes the stored result from cellResult."
  },
  {
   "id": "U-AI.15",
@@ -6633,7 +6897,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5173"
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "the endurance run warns 102 s before the 17 minute stop and stops at 1020 s",
@@ -6756,8 +7020,8 @@
   "text": "Each attempt's video is kept on the device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5171",
-   "ios/iphone-pwa/index.html:3205"
+   "ios/iphone-pwa/index.html:3205",
+   "ios/iphone-pwa/index.html:5222"
   ],
   "tests": [],
   "status": "Partly",
@@ -6791,7 +7055,7 @@
   "text": "GPS is a sidecar record bound to the video by its hash.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -6809,7 +7073,7 @@
   "text": "The GPS sidecar is covered by the declaration signature.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5237"
+   "ios/iphone-pwa/index.html:5288"
   ],
   "tests": [],
   "status": "Partly",
@@ -6827,7 +7091,7 @@
   "text": "When GPS is unavailable the record says 'no fix' with the reason.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -6842,8 +7106,8 @@
   "text": "The consent text names the location with its purpose and retention.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5485",
-   "backend/app/schemas.py"
+   "backend/app/schemas.py",
+   "ios/iphone-pwa/index.html:5536"
   ],
   "tests": [
    "the consent names the location, its purpose and its retention, in both languages, and the version was raised",
@@ -6862,7 +7126,7 @@
   "text": "The declaration is signed over the SHA-256 of the video plus its metadata.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5237"
+   "ios/iphone-pwa/index.html:5288"
   ],
   "tests": [],
   "status": "Partly",
@@ -7057,8 +7321,8 @@
   "text": "Sit-ups have a visible Start button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4242",
-   "ios/iphone-pwa/index.html:5015"
+   "ios/iphone-pwa/index.html:4293",
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "the Start button names the sit-up start in both languages"
@@ -7075,8 +7339,8 @@
   "text": "Sit-ups start with an audible 'ready, go' countdown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5015",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "plays the beeps at the scheduled times and says the word in English",
@@ -7095,7 +7359,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/index.html:5015"
+   "ios/iphone-pwa/index.html:5066"
   ],
   "tests": [
    "counts nothing from reps done before 'go'",
@@ -7114,7 +7378,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/situpCounter.js:121",
-   "ios/iphone-pwa/index.html:5005"
+   "ios/iphone-pwa/index.html:5056"
   ],
   "tests": [
    "emits one time_up at the first frame after the window and counts nothing afterwards",
@@ -7133,8 +7397,8 @@
   "text": "An audible cue sounds at the end of the window.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5005",
-   "ios/iphone-pwa/src/core/cues.js"
+   "ios/iphone-pwa/src/core/cues.js",
+   "ios/iphone-pwa/index.html:5056"
   ],
   "tests": [
    "sounds 'stop' and finishes the recording when the counter reports that time is up",
@@ -7200,8 +7464,8 @@
   "text": "Sync works by the 16 Dec freeze so the demo can show reconnection (FSR 7.2).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5652",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5708"
   ],
   "tests": [
    "test_sync_stores_athlete_consent_and_results",
@@ -7222,8 +7486,8 @@
   "text": "Withdrawal is wired to an in-app button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5567",
-   "ios/iphone-pwa/index.html:5579"
+   "ios/iphone-pwa/index.html:5618",
+   "ios/iphone-pwa/index.html:5630"
   ],
   "tests": [],
   "status": "Missing",
@@ -7247,7 +7511,7 @@
   ],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation."
+  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation. Update 2 Dec: per-device tokens (bound to one device, stored as a SHA-256, revocable) exist and are tested; the legacy POST /v1/media route does not enforce the binding (KI-017)."
  },
  {
   "id": "U-ANS.30",
@@ -7319,17 +7583,32 @@
   "text": "Consent gate: an adult gives informed consent before recording (DPDP Act 2023).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5474",
-   "ios/iphone-pwa/index.html:5510",
-   "ios/iphone-pwa/index.html:5609",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:3599",
+   "ios/iphone-pwa/index.html:3601",
+   "ios/iphone-pwa/index.html:3603",
+   "ios/iphone-pwa/index.html:3606",
+   "ios/iphone-pwa/index.html:3733",
+   "ios/iphone-pwa/index.html:3748",
+   "ios/iphone-pwa/index.html:5618",
+   "ios/iphone-pwa/index.html:5693",
+   "ios/iphone-pwa/index.html:5762",
+   "ios/iphone-pwa/index.html:5763",
+   "ios/iphone-pwa/index.html:5774"
   ],
   "tests": [
-   "test_incomplete_consent_is_rejected_and_nothing_is_stored"
+   "test_incomplete_consent_is_rejected_and_nothing_is_stored",
+   "registerAthlete: a full storage takes the athlete out again",
+   "recordConsent: a full storage puts the athlete back as it was",
+   "an athlete registered from the setup screen and not yet consented is not picked, not counted, not in the stored session ids",
+   "after a consent that could not be saved: it cannot be picked, started, or sent to the server",
+   "consentBlocks: the cell, manual and capture screens refuse an athlete without a consent",
+   "an athlete registered from the setup screen who backs out of the consent is not counted and not started in the session",
+   "a screen that records a result refuses an athlete without a consent"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): CN-7-C3. The app will not add an athlete to a session without a signed consent (three required statements, name, drawn signature); the server rejects an incomplete consent and stores nothing (tested); the app gate itself is untested."
+  "evidence": "SECOND-HAND (document not available): CN-7-C3. The app will not add an athlete to a session without a signed consent (three required statements, name, drawn signature); the server rejects an incomplete consent and stores nothing (tested); the app gate itself is untested. Job consent-save (3 and 7 Dec): registering an athlete and recording a consent now check that the save worked. With a storage that refuses the state (QuotaExceeded) the athlete is not registered (form kept, message in both languages) and the consent is not recorded (no 'Consent recorded', the athlete keeps no consent, the stored signature image is removed, the pad is drawn again). An athlete with no saved consent is not picked, not counted on the Start button and not in the stored session's athleteIds (eligibleAthletes, used by the setup count and startsession; registering no longer picks the athlete; the pick handler sends it to the consent screen; the sync list is athletesToSync), and render() refuses the cell, manual and capture screens for it (consentBlocks: back to the setup screen with a bilingual message, CONSENT_MISSING_BLOCKED logged). Tested on the page's own functions (tests/consent_save.test.js) and in the real UI with a storage that refuses writes: registering a second athlete from the setup screen then backing out, or failing the consent, leaves the Start button at the consented count and session.athleteIds without the new athlete (e2e/tests/consent-save-failed.spec.mjs); a saved route on the cell screen for an athlete without consent opens the setup screen instead. The e2e files run in a headless browser on a Mac with synthetic data, not on a phone. Limit: a signature image stored for a consent that then failed to save is deleted, and if that delete also fails it stays on the phone until the athlete is removed (logged as CONSENT_SIGNATURE_CLEANUP_FAILED). The consent gate on the page itself is otherwise untested for the form's three statements and the under-18 guardian rule."
  },
  {
   "id": "U-DP.2",
@@ -7338,15 +7617,32 @@
   "text": "Consent gate: written consent of a parent or guardian before recording anyone under 18.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5510",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:3599",
+   "ios/iphone-pwa/index.html:3601",
+   "ios/iphone-pwa/index.html:3603",
+   "ios/iphone-pwa/index.html:3606",
+   "ios/iphone-pwa/index.html:3733",
+   "ios/iphone-pwa/index.html:3748",
+   "ios/iphone-pwa/index.html:5618",
+   "ios/iphone-pwa/index.html:5693",
+   "ios/iphone-pwa/index.html:5762",
+   "ios/iphone-pwa/index.html:5763",
+   "ios/iphone-pwa/index.html:5774"
   ],
   "tests": [
-   "test_minor_needs_a_guardian"
+   "test_minor_needs_a_guardian",
+   "registerAthlete: a full storage takes the athlete out again",
+   "recordConsent: a full storage puts the athlete back as it was",
+   "an athlete registered from the setup screen and not yet consented is not picked, not counted, not in the stored session ids",
+   "after a consent that could not be saved: it cannot be picked, started, or sent to the server",
+   "consentBlocks: the cell, manual and capture screens refuse an athlete without a consent",
+   "an athlete registered from the setup screen who backs out of the consent is not counted and not started in the session",
+   "a screen that records a result refuses an athlete without a consent"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): CN-7-C3. For under 18 the form requires a parent or guardian name, relationship and signature; the server refuses a minor signed 'self' (tested); the app form is untested."
+  "evidence": "SECOND-HAND (document not available): CN-7-C3. For under 18 the form requires a parent or guardian name, relationship and signature; the server refuses a minor signed 'self' (tested); the app form is untested. Job consent-save (3 and 7 Dec): registering an athlete and recording a consent now check that the save worked. With a storage that refuses the state (QuotaExceeded) the athlete is not registered (form kept, message in both languages) and the consent is not recorded (no 'Consent recorded', the athlete keeps no consent, the stored signature image is removed, the pad is drawn again). An athlete with no saved consent is not picked, not counted on the Start button and not in the stored session's athleteIds (eligibleAthletes, used by the setup count and startsession; registering no longer picks the athlete; the pick handler sends it to the consent screen; the sync list is athletesToSync), and render() refuses the cell, manual and capture screens for it (consentBlocks: back to the setup screen with a bilingual message, CONSENT_MISSING_BLOCKED logged). Tested on the page's own functions (tests/consent_save.test.js) and in the real UI with a storage that refuses writes: registering a second athlete from the setup screen then backing out, or failing the consent, leaves the Start button at the consented count and session.athleteIds without the new athlete (e2e/tests/consent-save-failed.spec.mjs); a saved route on the cell screen for an athlete without consent opens the setup screen instead. The e2e files run in a headless browser on a Mac with synthetic data, not on a phone. Limit: a signature image stored for a consent that then failed to save is deleted, and if that delete also fails it stays on the phone until the athlete is removed (logged as CONSENT_SIGNATURE_CLEANUP_FAILED). The consent gate on the page itself is otherwise untested for the form's three statements and the under-18 guardian rule."
  },
  {
   "id": "U-DP.3",
@@ -7355,9 +7651,9 @@
   "text": "Withdrawal of consent deletes everything about the athlete.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5660",
    "ios/iphone-pwa/src/storage/stateSave.js",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5716"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -7398,7 +7694,7 @@
   "text": "The app shows during the demo that no video leaves the device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3716"
+   "ios/iphone-pwa/index.html:3767"
   ],
   "tests": [
    "the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload"
@@ -7475,7 +7771,7 @@
   "text": "app/: two test accounts (also answered on 30 Nov).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3723"
+   "ios/iphone-pwa/index.html:3774"
   ],
   "tests": [],
   "status": "Missing",
@@ -7979,7 +8275,7 @@
   "text": "compliance/: anonymised consent forms.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5507"
+   "ios/iphone-pwa/index.html:5558"
   ],
   "tests": [],
   "status": "Missing",
@@ -8082,7 +8378,7 @@
   "text": "Uses the rear camera at 30 fps.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4680"
+   "ios/iphone-pwa/index.html:4731"
   ],
   "tests": [],
   "status": "Partly",
@@ -8126,9 +8422,9 @@
   "text": "An About screen shows the app version.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5432",
    "version.json",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source",
@@ -8146,8 +8442,8 @@
   "text": "The About screen shows the build date.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5432",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -8167,8 +8463,8 @@
   "text": "The About screen shows the team name 'DSeT Consulting (AthleteIQ)'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5432",
-   "ios/iphone-pwa/src/about/about.js"
+   "ios/iphone-pwa/src/about/about.js",
+   "ios/iphone-pwa/index.html:5483"
   ],
   "tests": [
    "shows the version, the build date and the team name from the one version source"
@@ -8203,9 +8499,9 @@
   "text": "The UI is in Hindi and English, switchable in the app.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5591",
    "ios/iphone-pwa/src/core/i18n.js",
-   "app/webapp/src/main/res/values-hi/strings.xml"
+   "app/webapp/src/main/res/values-hi/strings.xml",
+   "ios/iphone-pwa/index.html:5642"
   ],
   "tests": [],
   "status": "Partly",
@@ -8223,8 +8519,8 @@
   "text": "The app launches in under 3 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5678",
-   "ios/iphone-pwa/sw.js:12"
+   "ios/iphone-pwa/sw.js:12",
+   "ios/iphone-pwa/index.html:5734"
   ],
   "tests": [],
   "status": "Partly",
@@ -8241,7 +8537,7 @@
   "text": "A test screen opens in under 1 second.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4070"
+   "ios/iphone-pwa/index.html:4121"
   ],
   "tests": [],
   "status": "Partly",
@@ -8258,8 +8554,8 @@
   "text": "Individual mode (one athlete runs the whole battery).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5607",
-   "ios/iphone-pwa/index.html:5612"
+   "ios/iphone-pwa/index.html:5658",
+   "ios/iphone-pwa/index.html:5663"
   ],
   "tests": [],
   "status": "Partly",
@@ -8273,8 +8569,8 @@
   "text": "Coach mode (one assessor runs several athletes).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5607",
-   "ios/iphone-pwa/index.html:606"
+   "ios/iphone-pwa/index.html:606",
+   "ios/iphone-pwa/index.html:5658"
   ],
   "tests": [],
   "status": "Partly",
@@ -8366,7 +8662,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:487",
-   "ios/iphone-pwa/index.html:3836"
+   "ios/iphone-pwa/index.html:3887"
   ],
   "tests": [],
   "status": "Partly",
@@ -8383,8 +8679,8 @@
   "text": "Each test shows capture guidance (phone position, framing).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4070",
-   "ios/iphone-pwa/index.html:4137"
+   "ios/iphone-pwa/index.html:4121",
+   "ios/iphone-pwa/index.html:4188"
   ],
   "tests": [],
   "status": "Partly",
@@ -8437,7 +8733,7 @@
   "text": "Results sync automatically when the phone is connected.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5652"
+   "ios/iphone-pwa/index.html:5708"
   ],
   "tests": [],
   "status": "Missing",
@@ -8473,8 +8769,8 @@
   "text": "The report card is produced on the device.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5354",
-   "ios/iphone-pwa/index.html:5445"
+   "ios/iphone-pwa/index.html:5405",
+   "ios/iphone-pwa/index.html:5496"
   ],
   "tests": [],
   "status": "Partly",
@@ -8488,7 +8784,7 @@
   "text": "The report card appears within 10 seconds.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5354"
+   "ios/iphone-pwa/index.html:5405"
   ],
   "tests": [],
   "status": "Missing",
@@ -8520,8 +8816,8 @@
   "text": "The report card is in Hindi and English.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5445",
-   "ios/iphone-pwa/index.html:5354"
+   "ios/iphone-pwa/index.html:5496",
+   "ios/iphone-pwa/index.html:5405"
   ],
   "tests": [],
   "status": "Partly",
@@ -8538,8 +8834,8 @@
   "text": "Raw scores for all 10 tests are shown.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5354",
-   "ios/iphone-pwa/index.html:3584"
+   "ios/iphone-pwa/index.html:3584",
+   "ios/iphone-pwa/index.html:5405"
   ],
   "tests": [],
   "status": "Partly",
@@ -8553,7 +8849,7 @@
   "text": "Percentiles appear only if labelled 'illustrative'.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5377"
+   "ios/iphone-pwa/index.html:5428"
   ],
   "tests": [],
   "status": "Partly",
@@ -8635,9 +8931,9 @@
   "text": "No 'never stored' wording that contradicts the audit-retention text.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5514",
-   "ios/iphone-pwa/index.html:5538",
-   "ios/iphone-pwa/index.html:5561"
+   "ios/iphone-pwa/index.html:5565",
+   "ios/iphone-pwa/index.html:5589",
+   "ios/iphone-pwa/index.html:5612"
   ],
   "tests": [
    "no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists",
@@ -8683,7 +8979,7 @@
   "text": "A retry queue drains on reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5652"
+   "ios/iphone-pwa/index.html:5708"
   ],
   "tests": [],
   "status": "Partly",
@@ -8803,13 +9099,15 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
    "backend/README.md",
-   "backend/app/db.py"
+   "backend/app/db.py",
+   "docs/HLD.md"
   ],
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Pool settings, stateless design and a load-test script exist; the only run was on SQLite and nothing documents capacity for 10,000 sessions."
+  "evidence": "The design for scale is written (HLD section 7: stateless API, pool of 10 plus 20 overflow per worker, replicas behind a load balancer, PgBouncer, object storage, a database role per zone) and marked planned; the load test and its procedure exist (backend/LOAD_TEST.md, with an empty results table). Nothing has been run on PostgreSQL and fifty concurrent phones is far below 10,000 sessions, so no capacity is claimed."
  },
  {
   "id": "U-SYNC.11",
@@ -8818,12 +9116,19 @@
   "text": "API response under 500 ms.",
   "secondHand": false,
   "code": [
-   "backend/scripts/load_test.py"
+   "backend/scripts/load_test.py",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_load_test.py"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_p95_equal_to_the_budget_passes_and_over_it_fails",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server",
+   "test_error_rate_over_a_tenth_of_a_percent_fails_even_when_fast",
+   "test_the_error_limit_is_judged_on_sync_not_diluted_by_clean_reads"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The script reports p50 and p95 batch latency, but no run is recorded and no test asserts a budget.",
+  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate of the sync requests is over 0.1 percent (the rate over all requests is reported too); pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). The 500 ms is the requirement's number; p95 and 0.1 percent are the team's own choices (docs/TUNABLES.md, Load test). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
   "see": [
    "U-ANS.32"
   ]
@@ -8835,7 +9140,7 @@
   "text": "The offline queue syncs within 30 s of reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5652"
+   "ios/iphone-pwa/index.html:5708"
   ],
   "tests": [],
   "status": "Partly",
@@ -8854,12 +9159,17 @@
   "secondHand": false,
   "code": [
    "backend/scripts/load_test.py",
-   "backend/docker-compose.yml"
+   "backend/docker-compose.yml",
+   "backend/LOAD_TEST.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_compose_follows_the_rules",
+   "test_main_exits_0_within_budget_and_1_over_it_with_a_fake_server"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Script and a PostgreSQL compose stack exist; no run on PostgreSQL is recorded (docs/VALIDATION.md: 'the only run so far was on SQLite').",
+  "evidence": "The PostgreSQL stack (db, a migrate step, api) and the commands to run the load test against it (500 athletes in batches, 50 concurrent phones, what to record, an empty results table) are written, and the compose file is checked statically. Docker and PostgreSQL are not installed on the development machine, so the stack has never been started and no run exists. Done needs a recorded run on a machine with Docker.",
   "see": [
    "S-TEST.13",
    "U-ANS.32"
@@ -8924,12 +9234,21 @@
   "code": [
    "backend/Dockerfile",
    "backend/docker-compose.yml",
-   "backend/README.md"
+   "backend/.dockerignore",
+   "backend/README.md",
+   "backend/tests/test_deploy_files.py"
   ],
-  "tests": [],
+  "tests": [
+   "test_dockerfile_follows_the_rules",
+   "test_compose_follows_the_rules",
+   "test_compose_secrets_have_no_default_and_the_variables_are_required",
+   "test_service_creates_tables_on_sqlite_only",
+   "test_healthz_answers_503_when_the_schema_is_missing_and_ok_when_it_is_there",
+   "test_the_api_port_is_published_on_the_loopback_only_by_default"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Image runs as an unprivileged user with a health check; compose adds PostgreSQL; there is no record that the image was built and run, and no TLS or production deployment steps.",
+  "evidence": "Dockerfile reviewed and fixed (base image pinned to python:3.11.9-slim-bookworm, numeric non-root user, HEALTHCHECK with a start period, VOLUME for media, no secret in the image, .dockerignore keeps keys and data out); compose now has PostgreSQL 16.4 pinned, healthchecks, a migrate step that runs alembic upgrade head before the api, volumes for the database and media, and no secret with a default. A bug was fixed: the service created tables on PostgreSQL itself, which would make a later alembic upgrade fail; it now creates tables on SQLite only. the API port is bound to 127.0.0.1 (a TLS proxy must sit in front), and /healthz now answers 503 when the database has no schema. pytest parses the files and asserts these rules. The image tags are unconfirmed and carry no digest (KI-019). Still missing: the image was never built and the stack never started (no Docker here); no TLS or production deployment steps beyond the README.",
   "see": [
    "U-ANS.33"
   ]
@@ -9092,8 +9411,8 @@
   "text": "One video per test per athlete (C23).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5171",
-   "ios/iphone-pwa/index.html:3205"
+   "ios/iphone-pwa/index.html:3205",
+   "ios/iphone-pwa/index.html:5222"
   ],
   "tests": [],
   "status": "Partly",
@@ -9110,12 +9429,16 @@
   "text": "Retakes are allowed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5188"
+   "ios/iphone-pwa/index.html:5239",
+   "ios/iphone-pwa/src/measure/attempts.js"
   ],
-  "tests": [],
+  "tests": [
+   "a retake frees the slot, and the new attempt replaces the set-aside one",
+   "the audit names the replaced attempt, with the reason, on both attempts, and keeps every recording"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): A new attempt is appended to attemptsHistory; the attempt limit per test is not enforced on the recorder; built, no test yet."
+  "evidence": "SECOND-HAND (document not available): A new attempt is appended to attemptsHistory; the attempt limit per test is not enforced on the recorder; built, no test yet. Retakes: the assessor sets an attempt aside with a reason, a new video is recorded for the next attempt, and the earlier video is kept (C23)."
  },
  {
   "id": "U-VID.3",
@@ -9141,7 +9464,7 @@
   "text": "Metadata is stored automatically: test name.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -9155,7 +9478,7 @@
   "text": "Metadata is stored automatically: athlete ID.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -9169,7 +9492,7 @@
   "text": "Metadata is stored automatically: timestamp.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -9183,7 +9506,7 @@
   "text": "Metadata is stored automatically: GPS.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5179"
+   "ios/iphone-pwa/index.html:5230"
   ],
   "tests": [],
   "status": "Partly",
@@ -9242,7 +9565,7 @@
   "text": "Video is MP4 (H.264).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5157"
+   "ios/iphone-pwa/index.html:5208"
   ],
   "tests": [],
   "status": "Partly",
@@ -9300,7 +9623,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5181"
+   "ios/iphone-pwa/index.html:5232"
   ],
   "tests": [
    "size is advisory: oversize and undersize are reported but nothing rejects"
@@ -9317,7 +9640,7 @@
   "secondHand": true,
   "code": [
    "ios/iphone-pwa/src/protocol/limits.js",
-   "ios/iphone-pwa/index.html:5122"
+   "ios/iphone-pwa/index.html:5173"
   ],
   "tests": [
    "caps a green result from a short clip at amber",
@@ -9337,8 +9660,8 @@
   "text": "The app warns near the maximum duration.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5173",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -9356,8 +9679,8 @@
   "text": "Recording stops automatically at the maximum duration (C27).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5173",
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/protocol/limits.js",
+   "ios/iphone-pwa/index.html:5224"
   ],
   "tests": [
    "warns before the maximum, by a share of it (10 percent, at least 5 s), and stops at the maximum",
@@ -9375,7 +9698,7 @@
   "text": "An oversized clip is compressed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5181"
+   "ios/iphone-pwa/index.html:5232"
   ],
   "tests": [],
   "status": "Missing",
@@ -9412,7 +9735,7 @@
   "text": "Screen-recording detection (bonus).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5157"
+   "ios/iphone-pwa/index.html:5208"
   ],
   "tests": [],
   "status": "Missing",
@@ -9426,8 +9749,8 @@
   "text": "The athlete (or guardian) confirms an authenticity declaration before each recording.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4230",
-   "ios/iphone-pwa/index.html:5237"
+   "ios/iphone-pwa/index.html:4281",
+   "ios/iphone-pwa/index.html:5288"
   ],
   "tests": [],
   "status": "Partly",
@@ -9444,7 +9767,7 @@
   "text": "The coach confirms the authenticity declaration before each recording.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:4231"
+   "ios/iphone-pwa/index.html:4282"
   ],
   "tests": [],
   "status": "Partly",
@@ -9461,7 +9784,7 @@
   "text": "The declaration on each video is digitally signed (C43).",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5237"
+   "ios/iphone-pwa/index.html:5288"
   ],
   "tests": [],
   "status": "Partly",
@@ -9708,17 +10031,17 @@
   "text": "User-facing error messages are in both languages.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5758",
-   "ios/iphone-pwa/index.html:5781",
    "ios/iphone-pwa/index.html:672",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5817",
+   "ios/iphone-pwa/index.html:5840"
   ],
   "tests": [
    "gives every code a known kind and non-empty English AND Hindi, the Hindi in Devanagari"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Toasts and most screens use t(en, hi). Every reason, method, rejection and audit line of a result is now a catalogue entry with English and Hindi (src/core/reasons.js), so the earlier English-only audit 'detail:' strings are gone. Still short of the standard: the sync error text appends e.message (index.html:5696 and :5719, the message of the browser is not translated); the short-clip toast (index.html:5185) is written inline with t(en, hi) and not from the catalogue; parts of situps.js were not re-checked in this job.",
+  "evidence": "Toasts and most screens use t(en, hi). Every reason, method, rejection and audit line of a result is now a catalogue entry with English and Hindi (src/core/reasons.js), so the earlier English-only audit 'detail:' strings are gone. Still short of the standard: the sync error text appends e.message (index.html:5752 and :5719, the message of the browser is not translated); the short-clip toast (index.html:5236) is written inline with t(en, hi) and not from the catalogue; parts of situps.js were not re-checked in this job.",
   "see": [
    "S-I18N.1"
   ]
@@ -9744,11 +10067,14 @@
    "a failed save puts the state back as it was: a NEW key is not left in memory",
    "start-up recovery whose save fails keeps the journal",
    "finishRecording counts the attempt with `await countAttempt(...)`",
-   "a manual entry whose save failed is put back as it was"
+   "a manual entry whose save failed is put back as it was",
+   "registerAthlete: a full storage takes the athlete out again",
+   "recordConsent: a full storage puts the athlete back as it was",
+   "discardUnsavedSignature: a delete that fails is logged once as CONSENT_SIGNATURE_CLEANUP_FAILED"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A logEvent ring buffer exists (src/core/log.js, tests/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a manual entry whose save failed is put back and reported as not saved; the capture-handler decision (cell screen and message, nothing counted, journal and video kept, recovered after a restart) is proved end to end by e2e/tests/save-failed.spec.mjs; a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/core_migrate.test.js, tests/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging."
+  "evidence": "A logEvent ring buffer exists (src/core/log.js, tests/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a manual entry whose save failed is put back and reported as not saved; the capture-handler decision (cell screen and message, nothing counted, journal and video kept, recovered after a restart) is proved end to end by e2e/tests/save-failed.spec.mjs; a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/core_migrate.test.js, tests/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging. Job consent-save adds two more failure paths with a bilingual message and a log entry without personal data: ATHLETE_NOT_SAVED and CONSENT_NOT_SAVED (and CONSENT_SIGNATURE_CLEANUP_FAILED when the stored signature cannot be removed; tested with a media store whose delete fails), and the refusal of a result screen for an athlete without a consent logs CONSENT_MISSING_BLOCKED."
  },
  {
   "id": "S-ERR.4",
@@ -9757,8 +10083,8 @@
   "text": "Consent fails closed: no consent, no recording and no sync.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5609",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/index.html:5660"
   ],
   "tests": [
    "test_incomplete_consent_is_rejected_and_nothing_is_stored",
@@ -9799,7 +10125,7 @@
   "text": "Signing fails closed.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5237"
+   "ios/iphone-pwa/index.html:5288"
   ],
   "tests": [],
   "status": "Partly",
@@ -9943,8 +10269,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:470",
-   "ios/iphone-pwa/index.html:5537",
-   "ios/iphone-pwa/src/core/reasons.js"
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/index.html:5588"
   ],
   "tests": [],
   "status": "Partly",
@@ -10017,9 +10343,9 @@
   "text": "The app validates registration, manual entry, the server address and the signature before use.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3741",
-   "ios/iphone-pwa/index.html:3869",
-   "ios/iphone-pwa/index.html:3139"
+   "ios/iphone-pwa/index.html:3139",
+   "ios/iphone-pwa/index.html:3792",
+   "ios/iphone-pwa/index.html:3920"
   ],
   "tests": [],
   "status": "Partly",
@@ -10053,7 +10379,7 @@
   "text": "Budget: launch under 3 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5678"
+   "ios/iphone-pwa/index.html:5734"
   ],
   "tests": [],
   "status": "Missing",
@@ -10070,7 +10396,7 @@
   "text": "Budget: test screen under 1 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4070"
+   "ios/iphone-pwa/index.html:4121"
   ],
   "tests": [],
   "status": "Missing",
@@ -10087,7 +10413,7 @@
   "text": "Budget: report card under 10 s, measured on a device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5354"
+   "ios/iphone-pwa/index.html:5405"
   ],
   "tests": [],
   "status": "Missing",
@@ -10104,8 +10430,8 @@
   "text": "Pose processing time per frame is recorded per device.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5004",
-   "ios/iphone-pwa/src/measure/confidence.js"
+   "ios/iphone-pwa/src/measure/confidence.js",
+   "ios/iphone-pwa/index.html:5055"
   ],
   "tests": [
    "carries the frame rate the analysis saw, the device tier and the pose time per frame"
@@ -10646,8 +10972,8 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/pilotCsv.js",
-   "ios/iphone-pwa/index.html:5735",
-   "ios/iphone-pwa/index.html:3401"
+   "ios/iphone-pwa/index.html:3401",
+   "ios/iphone-pwa/index.html:5794"
   ],
   "tests": [
    "has one row per attempt: two sit-up attempts and one sprint",
@@ -10713,7 +11039,7 @@
   "text": "The capture screen tells the assessor when a saved reference has expired.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:4189"
+   "ios/iphone-pwa/index.html:4240"
   ],
   "tests": [
    "an expired reference is shown as expired on the status line"
