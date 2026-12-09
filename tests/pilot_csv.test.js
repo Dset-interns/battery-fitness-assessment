@@ -206,6 +206,18 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const neg = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "GREEN", reasons: [], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2.5 }, valid: true }] }]))[0];
     expect(neg.toe_over_line_cm).toBe(-2.5);
   });
+  it("broad jump foul: a rejected attempt has no audit, so the cm over the line comes from the BJ_TOE_OVER_LINE reason; a far toe over the line has its own column", () => {
+    const foul = resultRows(mk("broad_jump", [{ valid: false, value: null, unit: "cm", confidence: "RED", reasons: [{ code: "BJ_TOE_OVER_LINE", params: { cm: 10 } }], audit: [{ code: "BJ_TOE_OVER_LINE", params: { cm: 10 }, valid: false }] }]))[0];
+    expect([foul.toe_over_line_cm, foul.far_toe_over_line_cm, foul.valid]).toEqual([10, "", "no"]);
+    const far = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "AMBER", reasons: [{ code: "BJ_FAR_TOE_OVER_LINE", params: { cm: 5 } }], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2 }, valid: true }] }]))[0];
+    expect([far.toe_over_line_cm, far.far_toe_over_line_cm]).toEqual([-2, 5]);
+    const none = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "GREEN", reasons: [], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2 }, valid: true }] }]))[0];
+    expect(none.far_toe_over_line_cm).toBe("");
+  });
+  it("vertical jump: a rejected attempt for raised heels (technical) still carries the heel raise", () => {
+    const r = resultRows(mk("vertical_jump", [{ valid: false, value: null, unit: "cm", confidence: "RED", reasons: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 } }], audit: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 }, valid: false }] }]))[0];
+    expect([r.attempt_status, r.vj_heel_raise_cm, r.valid]).toEqual(["technical", 10, "no"]);
+  });
   it("vertical jump: the heel raise from the VJ_HEELS_RAISED reason", () => {
     const r = resultRows(mk("vertical_jump", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 } }] }]))[0];
     expect(r.vj_heel_raise_cm).toBe(10);
@@ -225,6 +237,7 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     expect([none.toe_over_line_cm, none.vj_heel_raise_cm, none.sr_foot_deg, none.sr_setup_confirmed]).toEqual(["", "", "", ""]);
   });
   it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
-    expect(RESULT_COLUMNS.slice(-9)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed"]);
+    expect(RESULT_COLUMNS.slice(-10)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
+    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 11);      // the earlier pilot's last column is still where it was
   });
 });

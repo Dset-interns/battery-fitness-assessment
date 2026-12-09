@@ -13,7 +13,18 @@ const ATH = { id: 1, age: 16, gender: "M" };
 const CALIB = { cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 1000 };
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+/** The same page code with the profile switch for the heel check turned off (no profile today does; this is the gate). @type {ReturnType<typeof loadLegacy>} */
+let LOff;
+beforeAll(async () => {
+  const g = await moduleGlobals();
+  L = loadLegacy({ ...g, t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } });
+  LOff = loadLegacy({ ...g, jumpRules: () => ({ ...g.jumpRules(), verticalHeelsDownChecked: false }), t: tEn, Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } });
+});
+/** Two jumps in one recording: the first with `first` options, the second (later in time) with `second`. */
+const twoJumps = (/** @type {Record<string, unknown>} */ first, /** @type {Record<string, unknown>} */ second) => {
+  const a = jumpFrames(first), b = jumpFrames(second), off = /** @type {number} */ (a[a.length - 1].t) + 1000 / 30;
+  return [...a, ...b.map(f => ({ ...f, t: /** @type {number} */ (f.t) + off }))];
+};
 const score = (/** @type {Record<string, unknown>} */ o = {}, /** @type {any} */ calib = CALIB) => L.computeAttemptResult(TEST, ATH, jumpFrames(o), 30, calib);
 const codes = (/** @type {any} */ r) => r.reasons.map((/** @type {{code: string}} */ x) => x.code);
 
@@ -34,6 +45,19 @@ describe('KHOJ Test 4: "touch the marked scale on the wall with the tip of the m
   it("heels raised and the ankle lifted with them (a real tip-toe): rejected VJ_HEELS_RAISED, not 'no standing reach' (senior review M1, owner decision 9 Dec)", () => {
     const r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true });
     expect([r.valid, codes(r)]).toEqual([false, ["VJ_HEELS_RAISED"]]);
+  });
+  it("two jumps in one recording: the one with raised heels is skipped when the other has heels down, and the score is the one that counts", () => {
+    const base = score().value, r = L.computeAttemptResult(TEST, ATH, twoJumps({ heelRaiseCm: 10, flightSec: 0.6 }, {}), 30, CALIB);
+    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "GREEN", [], base]);
+  });
+  it("two jumps, both with raised heels: rejected with the larger raise of the two", () => {
+    const r = L.computeAttemptResult(TEST, ATH, twoJumps({ heelRaiseCm: 7 }, { heelRaiseCm: 12 }), 30, CALIB);
+    expect([r.valid, codes(r)]).toEqual([false, ["VJ_HEELS_RAISED"]]);
+    expect(r.reasons[0].params).toEqual({ cm: 12, maxCm: 4 });
+  });
+  it("with the profile's heel check off, raised heels are neither rejected nor amber (the gate)", () => {
+    const r = LOff.computeAttemptResult(TEST, ATH, jumpFrames({ heelRaiseCm: 10 }), 30, CALIB);
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
   });
   it("the heel rejection is technical, so it uses no attempt (the owner decided so; a foul would use one)", () => {
     expect(rejectionClass("VJ_HEELS_RAISED")).toEqual({ class: "technical", known: true });

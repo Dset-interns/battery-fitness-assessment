@@ -16,6 +16,8 @@ export const RESULT_COLUMNS = Object.freeze([
   "fps", "fps_effective", "camera_w", "camera_h", "camera_fps", "tier", "pose_ms", "frames", "usable_frames", "clip_seconds", "go_ms", "legs_s", "build", "protocol_profile", "session_date",
   // The numbers behind the checks of the jumps and Sit and Reach (CTO gate freeze2, T-F9): field validation computes false-foul and amber rates from them.
   "toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed",
+  // Broad jump: the far foot's toe over the line (amber, never a foul; owner decision 9 Dec). Appended at the end so the earlier columns keep their place.
+  "far_toe_over_line_cm",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -37,6 +39,17 @@ function heelRaiseCm(at) {
   const r = (Array.isArray(at.reasons) ? at.reasons : []).find(x => x && x.code === "VJ_HEELS_RAISED");
   const v = r && r.params ? r.params.cm : undefined;
   return typeof v === "number" && Number.isFinite(v) ? v : "";
+}
+/** The cm from a reason of the given code, or "". @param {{reasons?: Array<{code: string, params?: Record<string, unknown>}>}} at @param {string} code @returns {unknown} */
+function reasonCm(at, code) {
+  const r = (Array.isArray(at.reasons) ? at.reasons : []).find(x => x && x.code === code);
+  const v = r && r.params ? r.params.cm : undefined;
+  return typeof v === "number" && Number.isFinite(v) ? v : "";
+}
+/** The camera-side toe over the take-off line (cm): from the audit of a scored attempt, from the foul's reason when the attempt was rejected for it. @param {any} at @returns {unknown} */
+function toeOverLineCm(at) {
+  const a = auditNumber(at, "AUDIT_BJUMP_LINE", "toeOverLineCm");
+  return a !== "" ? a : reasonCm(at, "BJ_TOE_OVER_LINE");
 }
 /** "yes" when the assessor confirmed the Sit and Reach set-up for this attempt, "no" for a Sit and Reach attempt without it, "" for other tests. @param {{audit?: Array<{code: string}>}} at @param {string} testKey @returns {string} */
 function setupConfirmed(at, testKey) {
@@ -140,11 +153,11 @@ export function resultRows(x) {
       reason_codes: reasonCodes(at), reason_labels: reasonLabels(at),
       fps: meta.fps ?? "", fps_effective: meta.fpsEffective ?? "", camera_w: meta.camW ?? "", camera_h: meta.camH ?? "", camera_fps: meta.camFps ?? "", tier: meta.tier ?? "", pose_ms: meta.poseMs ?? "", frames: meta.frames ?? "", usable_frames: meta.usableFrames ?? "", clip_seconds: meta.clipSec ?? "", go_ms: meta.goMs ?? "",
       legs_s: legsCell(at.legs), build: meta.build || x.build, protocol_profile: x.profileId, session_date: x.sessionDate,
-      toe_over_line_cm: auditNumber(at, "AUDIT_BJUMP_LINE", "toeOverLineCm"), vj_heel_raise_cm: heelRaiseCm(at),
+      toe_over_line_cm: toeOverLineCm(at), vj_heel_raise_cm: heelRaiseCm(at),
       sr_foot_deg: auditNumber(at, "AUDIT_SITREACH_CHECKS", "footDeg"), sr_heel_gap_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "heelGapCm"),
       sr_fingertip_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "fingertipCm"), sr_palm_tilt: auditNumber(at, "AUDIT_SITREACH_CHECKS", "palmTilt"),
       sr_bounce_cycles: auditNumber(at, "AUDIT_SITREACH_CHECKS", "bounceCycles"), sr_peak_speed: auditNumber(at, "AUDIT_SITREACH_CHECKS", "peakSpeed"),
-      sr_setup_confirmed: setupConfirmed(at, testKey),
+      sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"),
     });
   }
   return out;

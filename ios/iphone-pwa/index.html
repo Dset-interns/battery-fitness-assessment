@@ -5944,7 +5944,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         if (!card || !chk) return;
         card.hidden = false;
         chk.onchange = () => { const r = setSitTraceSetting(localStorage, chk.checked); if (!r.ok) { chk.checked = sitTraceSettingOn(localStorage); logEvent("warn", "SITUP_TRACE_SETTING_NOT_SAVED", { message: r.message }); } };
-      }, () => { /* a release build: the switch stays hidden (nothing to log, this is the normal case) */ });
+      }, e => logOnce("info", "SITUP_TRACE_SWITCH_HIDDEN", { detail: errText(e) }));      // a release build: no debug module, the switch stays hidden (logged once)
     }
     // Removes an athlete and everything held for them on this phone: results, the signed consent (part of the athlete),
     // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.

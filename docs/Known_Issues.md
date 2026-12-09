@@ -98,6 +98,7 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 ## KI-016: Vertical jump: a raised-heel standing reach is rejected as a technical rejection
 - **Status:** decided 9 Dec 2026 (owner), built on dev-hemanth. Replaces the 8 Dec "amber" behaviour.
 - **What is true:** an athlete who reaches on the toes touches the scale higher, so the stored jump (jump reach minus standing reach) would read low. A heel raise over `VJ_HEEL_RAISE_MAX_CM` (4 cm) at the standing reach is now a rejection `VJ_HEELS_RAISED`, classified technical in `REJECTION_CLASS` (no attempt used), with the cue "Keep heels down for the standing reach" in English and Hindi. Heels not seen (`VJ_HEELS_NOT_SEEN`) stays amber. The standing reach is still found by a second try without the ankle-on-the-floor filter so that a tip-toe reads as raised heels and not as "no standing reach".
+- **Old results:** an attempt stored on 8 Dec with `VJ_HEELS_RAISED` as an amber reason keeps that reason; it is now catalogued as a rejection code, so such an old row shows as a score with a rejection-type reason (field-test data from before 9 Dec only; re-record those).
 - **Not known:** the floor level used to judge the take-off (`preFloor`) may be wrong when the ankles are up on a real athlete; the 4 cm is invented (TUNABLES). Field validation checks the tip-toe cases and a flat-footed reach that must not be rejected (FIELD_TEST_BRIEF freeze2).
 
 ## KI-017: `POST /v1/media` does not check the device binding or a signed declaration
