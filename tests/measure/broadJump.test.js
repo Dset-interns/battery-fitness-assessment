@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import {
-  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine,
+  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff,
 } from "@src/measure/broadJump.js";
 import { CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
 
@@ -12,7 +12,7 @@ const CM = 0.25;                                   // cm per pixel
 const codes = (/** @type {{reasons: Array<{code: string}>}} */ a) => a.reasons.map(r => r.code);
 /** A line at x = 400 px, an athlete jumping to the right (dir +1), toe `toeBehind` cm behind the line, heel landing at 1000 px. */
 const base = (/** @type {Record<string, unknown>} */ o = {}) => assessTakeOffLine({
-  line: { status: "ok", xPx: 400 }, dir: 1, startToeX: 400 - 8 / CM, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true, ...o,
+  line: { status: "ok", xPx: 400 }, dir: 1, startToeX: 400 - 8 / CM, nearToeX: ("startToeX" in o ? /** @type {number} */ (o.startToeX) : 400 - 8 / CM), landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true, ...o,
 });
 
 describe('KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)"', () => {
@@ -52,7 +52,7 @@ describe('KHOJ Test 5: "The athlete stands behind a line marked on the ground": 
   });
   it("just past that allowance it is a foul", () => { expect(base({ startToeX: 400 + (BJ_TOE_OVER_LINE_REJECT_CM + 0.5) / CM }).foul?.code).toBe("BJ_TOE_OVER_LINE"); });
   it("works to the left as well (the lead toe is the leftmost)", () => {
-    const a = assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX: 600 - 10 / CM, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    const a = assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX: 600 - 10 / CM, nearToeX: 600 - 10 / CM, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true });
     expect(a.foul?.code).toBe("BJ_TOE_OVER_LINE");
   });
   it("a line that is far from the athlete (over the allowed offset either way) is not a take-off line for this athlete: amber, measured from the toe, never a foul", () => {
@@ -60,6 +60,55 @@ describe('KHOJ Test 5: "The athlete stands behind a line marked on the ground": 
       const a = base({ startToeX });
       expect([a.foul, a.measuredFrom, codes(a)]).toEqual([null, "toe", ["TAKEOFF_LINE_UNVERIFIED"]]);
     }
+  });
+});
+
+describe("the foul is judged on the camera-side toe only: the far foot is further from the lens, so its toe is displaced along the picture", () => {
+  const farOver = (/** @type {number} */ cm) => 400 + cm / CM;
+  it("the camera-side toe behind the line and the far toe 10 cm over it on the picture: no foul, amber BJ_FAR_TOE_OVER_LINE with the distance", () => {
+    const a = base({ startToeX: farOver(10), nearToeX: 400 - 8 / CM });
+    expect([a.foul, codes(a), a.reasons[0].params, a.measuredFrom]).toEqual([null, ["BJ_FAR_TOE_OVER_LINE"], { cm: 10 }, "line"]);
+  });
+  it("the camera-side toe 10 cm over the line is the foul, whatever the far toe reads", () => {
+    for (const startToeX of [farOver(10), farOver(30), 400 - 8 / CM]) {
+      expect(base({ startToeX, nearToeX: farOver(10) }).foul).toEqual({ code: "BJ_TOE_OVER_LINE", params: { cm: 10 } });
+    }
+  });
+  it("the camera-side toe not seen (only the far toe read): never a foul, amber BJ_TOE_NOT_SEEN, and the far toe over the line is said too", () => {
+    const a = base({ startToeX: farOver(50), nearToeX: null });
+    expect([a.foul, codes(a)]).toEqual([null, ["BJ_FAR_TOE_OVER_LINE", "BJ_TOE_NOT_SEEN"]]);
+  });
+  it("no camera-side toe given at all is the same as not seen: a missing value never makes a foul", () => {
+    const a = assessTakeOffLine({ line: { status: "ok", xPx: 400 }, dir: 1, startToeX: farOver(50), landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect(a.foul).toBeNull();
+  });
+  it("the camera-side toe within the pose allowance and the far toe also over: one amber reason, the near-line one", () => {
+    expect(codes(base({ startToeX: farOver(2), nearToeX: farOver(2) }))).toEqual(["BJ_TOE_NEAR_LINE"]);
+  });
+  it("mirrored, jumping to the left: the far toe over the line is amber, the camera-side toe over it is the foul", () => {
+    const mk = (/** @type {number} */ startToeX, /** @type {number} */ nearToeX) => assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX, nearToeX, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect([mk(600 - 10 / CM, 600 + 8 / CM).foul, codes(mk(600 - 10 / CM, 600 + 8 / CM))]).toEqual([null, ["BJ_FAR_TOE_OVER_LINE"]]);
+    expect(mk(600 - 10 / CM, 600 - 10 / CM).foul?.code).toBe("BJ_TOE_OVER_LINE");
+  });
+  it("property: with the camera-side toe on or behind the line there is never a foul, wherever the far toe reads", () => {
+    fc.assert(fc.property(fc.double({ min: -60, max: 0, noNaN: true }), fc.double({ min: -60, max: 60, noNaN: true }), (nearCm, farCm) => {
+      return base({ startToeX: Math.max(400 + nearCm / CM, 400 + farCm / CM), nearToeX: 400 + nearCm / CM }).foul === null;
+    }));
+  });
+});
+
+describe("the camera-side toe at take-off, from the frames before it", () => {
+  const fr = (/** @type {Array<number|null|undefined>} */ xs) => xs.map(x => (x === undefined ? {} : { toeNearX: x }));
+  it("is the median of the camera-side toe over the frames that carry it", () => {
+    expect(nearToeAtTakeOff(fr([100, 102, 101, 300]))).toEqual({ x: 101.5, seen: true });
+  });
+  it("needs it in at least half of the frames, else not seen and no value", () => {
+    expect(nearToeAtTakeOff(fr([100, null, null, 102]))).toEqual({ x: 101, seen: true });
+    expect(nearToeAtTakeOff(fr([100, null, null, null]))).toEqual({ x: null, seen: false });
+  });
+  it("frames from an older build, with no camera-side value, are not taken as seen; no frames either", () => {
+    expect(nearToeAtTakeOff(fr([undefined, undefined]))).toEqual({ x: null, seen: false });
+    expect(nearToeAtTakeOff([])).toEqual({ x: null, seen: false });
   });
 });
 

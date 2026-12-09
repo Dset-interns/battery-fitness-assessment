@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 import { jumpFrames, pose } from "./helpers/gen.js";
 import { renderReason } from "@src/core/reasons.js";
+import { rejectionClass, attemptUsesSlot } from "@src/protocol/rejections.js";
 
 const NOW = 1_800_000_000_000;
 const TEST = { key: "vertical_jump", number: 4, attempts: 3, unit: "cm", mode: "AI" };
@@ -21,14 +22,23 @@ describe('KHOJ Test 4: "touch the marked scale on the wall with the tip of the m
     const r = score();
     expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
   });
-  it("heels raised at the standing reach: the score stands, amber, VJ_HEELS_RAISED with the height", () => {
-    const base = score().value, r = score({ heelRaiseCm: 10 });
-    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["VJ_HEELS_RAISED"], base]);
+  it("heels clearly raised at the standing reach (10 cm, over the 4 cm allowed): rejected, VJ_HEELS_RAISED with the height, nothing is scored", () => {
+    const r = score({ heelRaiseCm: 10 });
+    expect([r.valid, r.value, r.confidence, r.rejectKind, codes(r)]).toEqual([false, null, "RED", "nothing", ["VJ_HEELS_RAISED"]]);
     expect(r.reasons[0].params).toEqual({ cm: 10, maxCm: 4 });
   });
-  it("heels raised and the ankle lifted with them (a real tip-toe): amber VJ_HEELS_RAISED, not rejected as 'no standing reach' (senior review M1)", () => {
-    const base = score().value, r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true });
-    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["VJ_HEELS_RAISED"], base]);
+  it("a heel raise within the allowance is not rejected (3.5 cm: green, no reason)", () => {
+    const r = score({ heelRaiseCm: 3.5 });
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("heels raised and the ankle lifted with them (a real tip-toe): rejected VJ_HEELS_RAISED, not 'no standing reach' (senior review M1, owner decision 9 Dec)", () => {
+    const r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true });
+    expect([r.valid, codes(r)]).toEqual([false, ["VJ_HEELS_RAISED"]]);
+  });
+  it("the heel rejection is technical, so it uses no attempt (the owner decided so; a foul would use one)", () => {
+    expect(rejectionClass("VJ_HEELS_RAISED")).toEqual({ class: "technical", known: true });
+    expect(rejectionClass("VJ_NO_STANDING_REACH").class).toBe("athlete_foul");
+    expect(attemptUsesSlot(score({ heelRaiseCm: 10 }))).toBe(false);
   });
   it("ankles up at the standing reach and the heels not seen: amber VJ_HEELS_NOT_SEEN, still not a foul", () => {
     const r = score({ heelRaiseCm: 10, ankleLiftsWithHeels: true, heelsSeen: false });
@@ -47,9 +57,8 @@ describe('KHOJ Test 4: "touch the marked scale on the wall with the tip of the m
     const fr = jumpFrames({}).map(f => { const rest = /** @type {Record<string, unknown>} */ ({ ...f }); delete rest.heelRaisePx; delete rest.elbowSeen; return rest; });
     expect(codes(L.computeAttemptResult(TEST, ATH, fr, 30, CALIB))).toEqual(["VJ_HEELS_NOT_SEEN", "VJ_ARM_NOT_VERIFIED"]);
   });
-  it("heels raised is not a foul: the athlete is not rejected, no attempt is lost", () => { expect(score({ heelRaiseCm: 10 }).valid).toBe(true); });
-  it("goes after the other amber reasons: no scale reference, then heels", () => {
-    expect(codes(score({ heelRaiseCm: 10 }, null))).toEqual(["NO_TAPE_REFERENCE_AGE", "VJ_HEELS_RAISED"]);
+  it("a rejection for raised heels comes even with no scale reference (the raise is measured against the athlete's height then)", () => {
+    expect(codes(score({ heelRaiseCm: 10 }, null))).toEqual(["VJ_HEELS_RAISED"]);
   });
 });
 
@@ -64,6 +73,8 @@ describe("the new reasons read in English and Hindi", () => {
   it("each carries its numbers and has Devanagari text", () => {
     /** @type {Array<[string, Record<string, unknown>]>} */
     const items = [["VJ_HEELS_RAISED", { cm: 7.2, maxCm: 4 }], ["VJ_HEELS_NOT_SEEN", {}], ["VJ_ARM_NOT_VERIFIED", {}]];
+    expect(renderReason({ code: "VJ_HEELS_RAISED", params: { cm: 7.2, maxCm: 4 } }, "en")).toContain("Keep heels down for the standing reach");
+    expect(renderReason({ code: "VJ_HEELS_RAISED", params: { cm: 7.2, maxCm: 4 } }, "hi")).toContain("स्टैंडिंग रीच के दौरान एड़ियाँ ज़मीन पर रखें");
     for (const [code, params] of items) {
       expect(renderReason({ code, params }, "en"), code).not.toMatch(/\{|undefined|NaN/);
       expect(renderReason({ code, params }, "hi"), code).toMatch(/[ऀ-ॿ]/);

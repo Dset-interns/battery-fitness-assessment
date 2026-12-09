@@ -1987,16 +1987,16 @@
    "ios/iphone-pwa/index.html:2831"
   ],
   "tests": [
-   "heels raised at the standing reach: the score stands, amber, VJ_HEELS_RAISED with the height",
    "can't verify: the heel landmarks not seen at the standing reach is amber with VJ_HEELS_NOT_SEEN",
    "heels flat (1 cm above the toes, which is how a flat foot reads) are down",
    "heels clearly up (10 cm above the toes) are raised, with the height",
-   "heels raised and the ankle lifted with them (a real tip-toe): amber VJ_HEELS_RAISED",
-   "ankles up at the standing reach and the heels not seen"
+   "ankles up at the standing reach and the heels not seen",
+   "heels clearly raised at the standing reach (10 cm, over the 4 cm allowed): rejected, VJ_HEELS_RAISED with the height, nothing is scored",
+   "the heel rejection is technical, so it uses no attempt (the owner decided so; a foul would use one)"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The heels are checked on the frames of the standing reach: the heel landmark more than 4 cm above the toe (median over the frames, VJ_HEEL_RAISE_MAX_CM, invented, tune from validation) caps the result at amber with VJ_HEELS_RAISED and the height; heel landmarks seen in under half of those frames cap it with VJ_HEELS_NOT_SEEN; neither rejects the attempt (job jumps). Not validated on real jumps. The pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels). One heel up with the other down is not flagged (the smaller of the two readings is used). An athlete standing on the toes has the ankles up too: the standing reach is then found without the ankle-on-the-floor filter (second try), and the result is amber VJ_HEELS_RAISED (or VJ_HEELS_NOT_SEEN), not rejected as no standing reach; a heel reading of down with the ankles up is not trusted (amber)."
+  "evidence": "The heels are checked on the frames of the standing reach: the heel landmark more than 4 cm above the toe (median over the frames, VJ_HEEL_RAISE_MAX_CM, invented, tune from validation) is a technical rejection VJ_HEELS_RAISED with the height and the cue \"Keep heels down for the standing reach\" (owner decision 9 Dec; uses no attempt); heel landmarks seen in under half of those frames cap the result at amber with VJ_HEELS_NOT_SEEN (job jumps). Not validated on real jumps. The pose model has an index fingertip, not a middle one (same point used for both readings, so it cancels). One heel up with the other down is not flagged (the smaller of the two readings is used). An athlete standing on the toes has the ankles up too: the standing reach is then found without the ankle-on-the-floor filter (second try), and the result is amber VJ_HEELS_RAISED (or VJ_HEELS_NOT_SEEN), not rejected as no standing reach; a heel reading of down with the ankles up is not trusted (amber)."
  },
  {
   "id": "K-4.4",
@@ -2166,11 +2166,12 @@
    "the lead toe 10 cm over the line (line at 180 px, toe at 220 px): rejected as a foul that uses an attempt, with the distance",
    "a lead toe clearly over the line is a foul with the distance it was over",
    "the toe 2 cm over the line is within the pose error: scored from the line, amber with BJ_TOE_NEAR_LINE",
-   "the toes not seen before take-off: the foul check cannot be done, amber with BJ_TOE_NOT_SEEN, not rejected"
+   "the toes not seen before take-off: the foul check cannot be done, amber with BJ_TOE_NOT_SEEN, not rejected",
+   "the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). A lead toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); toes not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
+  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). The camera-side toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); the far foot never causes a foul, its toe over the line is amber BJ_FAR_TOE_OVER_LINE (owner decision 9 Dec); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); the camera-side toe not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
  },
  {
   "id": "K-5.3",
@@ -2266,7 +2267,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Under KHOJ_2026 (src/protocol/jumpRules.js) the score is the distance from the tapped take-off line to the rear-most heel at landing (median of the 12 frames after), not from the athlete's toe. With no usable line it falls back to the toe and is amber with the reason; a heel or toe that was not seen (the ankle stood in) is amber with BJ_HEEL_NOT_SEEN or BJ_TOE_NOT_SEEN. The result is stored as METHOD_BJUMP_LINE and AUDIT_BJUMP_LINE with the numbers. The travel sanity check still reads the toe-to-heel distance. Not validated on real jumps."
+  "evidence": "Under KHOJ_2026 (src/protocol/jumpRules.js) the score is the distance from the tapped take-off line to the rear-most heel at landing (median of the 12 frames after), not from the athlete's toe. With no usable line it falls back to the toe and is amber with the reason; a heel or toe that was not seen (the ankle stood in) is amber with BJ_HEEL_NOT_SEEN or BJ_TOE_NOT_SEEN. The result is stored as METHOD_BJUMP_LINE and AUDIT_BJUMP_LINE with the numbers. The travel sanity check still reads the toe-to-heel distance. Not validated on real jumps. The foul check uses the camera-side toe only (nearToeAtTakeOff)."
  },
  {
   "id": "K-5.8",

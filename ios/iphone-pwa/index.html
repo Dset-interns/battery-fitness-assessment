@@ -504,7 +504,8 @@ body.cam .rotate{display:none!important}
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine } from "./src/measure/broadJump.js";
+    import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -931,7 +932,7 @@ body.cam .rotate{display:none!important}
     function alignPose(rec, G, W, H, w, h) {
       if (!G) return rec;
       const dx = G.x * W / w, dy = G.y * H / h;
-      if (G.okx && dx) for (const k of ["toeX", "heelX", "toeLX", "toeRX", "heelLX", "heelRX", "hipX", "ankX", "tipX"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dx;
+      if (G.okx && dx) for (const k of ["toeX", "toeNearX", "heelX", "toeLX", "toeRX", "heelLX", "heelRX", "hipX", "ankX", "tipX"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dx;
       if (G.oky && dy) for (const k of ["tipY", "shY", "hipY", "footY", "ankleMidY"]) if (rec[k] != null && isFinite(rec[k])) rec[k] -= dy;
       rec.camShift = { x: dx, y: dy };
       return rec;
@@ -2314,6 +2315,8 @@ body.cam .rotate{display:none!important}
         // Both feet, so landing can use the rear-most heel ("back of the heels", Handbook Test V)
         toeLX: vis(lm, 31, 0.35) ? p(31).x : toeX,
         toeRX: vis(lm, 32, 0.35) ? p(32).x : toeX,
+        // The toe of the foot nearer the camera (the better-seen side), null when it was not read: the only toe a foul is judged on (src/measure/broadJump.js)
+        toeNearX: vis(lm, s.ft, 0.35) ? p(s.ft).x : null,
         heelLX: vis(lm, 29, 0.35) ? p(29).x : heelX,
         heelRX: vis(lm, 30, 0.35) ? p(30).x : heelX,
         hasToes,
@@ -2837,7 +2840,15 @@ body.cam .rotate{display:none!important}
           return rejected(test, "VJ_NO_JUMP");
         }
 
-        const best = candidates.reduce((a, b) => (b.jumpCm > a.jumpCm ? b : a), candidates[0]);
+        // KHOJ Test 4, "without raising heels": a candidate whose standing reach was taken with the heels clearly raised (over VJ_HEEL_RAISE_MAX_CM) is not counted.
+        // The attempt is then a technical rejection VJ_HEELS_RAISED (no attempt used, owner decision 9 Dec). Heels not seen stays amber (VJ_HEELS_NOT_SEEN).
+        const heelsChecked = jumpRules().verticalHeelsDownChecked;
+        const eligible = heelsChecked ? candidates.filter(c => c.heels.status !== "raised") : candidates;
+        if (!eligible.length) {
+          const worst = candidates.reduce((a, b) => (b.heels.raiseCm > a.heels.raiseCm ? b : a), candidates[0]);
+          return rejected(test, "VJ_HEELS_RAISED", { cm: Number(worst.heels.raiseCm.toFixed(1)), maxCm: VJ_HEEL_RAISE_MAX_CM });
+        }
+        const best = eligible.reduce((a, b) => (b.jumpCm > a.jumpCm ? b : a), eligible[0]);
         // Engineering guard (not a handbook rule): if the fingertip rise and the ankle lift disagree a lot, a landmark is likely off.
         const crossOk = crossCheckAgrees(best.crossDiffCm);
         const side = sideOnShare(ok);        // green needs the athlete side-on to the wall for most of the recording
@@ -2847,8 +2858,7 @@ body.cam .rotate{display:none!important}
         if (!crossOk) whyAmber.push(rsn("CROSS_CHECK_DISAGREE"));
         if (!side.ok) whyAmber.push(rsn("NOT_SIDE_ON", { share: side.share }));
         if (jumpRules().verticalHeelsDownChecked) {
-          if (best.heels.status === "raised") whyAmber.push(rsn("VJ_HEELS_RAISED", { cm: Number(best.heels.raiseCm.toFixed(1)), maxCm: VJ_HEEL_RAISE_MAX_CM }));
-          else if (best.heels.status === "unverified") whyAmber.push(rsn("VJ_HEELS_NOT_SEEN"));
+          if (best.heels.status === "unverified") whyAmber.push(rsn("VJ_HEELS_NOT_SEEN"));
         }
         if (!best.arm.verified) whyAmber.push(rsn("VJ_ARM_NOT_VERIFIED"));
         return {
@@ -2979,7 +2989,8 @@ body.cam .rotate{display:none!important}
         const toesSeen = (seenShare(preFrames, "hasToes") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
         const heelsSeen = (seenShare(postFrames, "hasHeels") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
         const byLine = jumpRules().broadJumpMeasuredFrom === "take_off_line";
-        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, landHeelX, cmPerPx, toesSeen, heelsSeen });
+        const nearToe = nearToeAtTakeOff(preFrames);      // the camera-side toe: the foul is judged on it alone
+        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, nearToeX: nearToe.x, landHeelX, cmPerPx, toesSeen, heelsSeen });
         if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt (logged at the capture call site)
         const jumpCm = lineCheck.distanceCm;
         const jumpRounded = Number(jumpCm.toFixed(1));
@@ -4143,7 +4154,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ${isBroad ? `
           <details class="card stack" style="gap:8px" ${(trackL() && trackL().startX != null) ? "" : "open"}>
             <summary>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</summary>
-            <span class="small">${t("Phone fixed to the side of the jump, seeing the take-off line and the landing. Tap the take-off line on the ground in the video: the distance is measured from this line to the back of the heels. Do not move the phone after setting it.", "फ़ोन कूद के किनारे स्थिर रखें, ताकि टेक-ऑफ़ रेखा और उतरने की जगह दिखे। वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें: दूरी इसी रेखा से एड़ियों के पीछे तक नापी जाती है। रेखा तय करने के बाद फ़ोन न हिलाएँ।")}</span>
+            <span class="small">${t("Phone fixed to the side of the jump, seeing the take-off line and the landing. Tap the take-off line on the ground in the video: the distance is measured from this line to the back of the heels. Put the camera square to the take-off line (looking straight across it, not at an angle) with the line near the middle of the picture, so the near and far foot are judged fairly. Do not move the phone after setting it.", "फ़ोन कूद के किनारे स्थिर रखें, ताकि टेक-ऑफ़ रेखा और उतरने की जगह दिखे। वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें: दूरी इसी रेखा से एड़ियों के पीछे तक नापी जाती है। कैमरा टेक-ऑफ़ रेखा के सीधा (समकोण पर) रखें, तिरछा नहीं, और रेखा तस्वीर के बीच के पास रखें, ताकि पास और दूर के पैर का न्याय ठीक से हो। रेखा तय करने के बाद फ़ोन न हिलाएँ।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
             <div class="row" style="justify-content:space-between"><span class="small" id="sprintStatus" style="font-weight:700"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
           </details>
@@ -5130,8 +5141,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // tools/validation/situp_replay.mjs. The module is in the debug assets only: in a release build the import fails, which is logged once and means "no trace".
       function startSitTrace() {
         sitTrace = null;
-        import("./debug/situpTrace.js").then(mod => { if (isRecording) sitTrace = { mod, rows: [] }; },
-          e => logOnce("info", "SITUP_TRACE_OFF", { detail: errText(e) }));
+        // Off unless the debug setting is on (About screen) and the debug module exists (a release build has none: logged once, no trace)
+        openSitTrace({ enabled: sitTraceSettingOn(localStorage), load: () => import("./debug/situpTrace.js"), log: logOnce }).then(tr => { if (tr && isRecording) sitTrace = tr; });
       }
       function writeSitTrace(attemptNo) {
         const tr = sitTrace; sitTrace = null;
@@ -5777,6 +5788,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   <p class="small">${t("Video stays on this phone unless you choose to upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.", "वीडियो इसी फ़ोन पर रहता है, जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें। उसे किसी व्यावसायिक क्लाउड सेवा को कभी नहीं भेजा जाता।")}</p></div>
  <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Recent problems", "हाल की समस्याएँ")}</span>
   ${m.problems.length ? m.problems.map(p => kv(p.code, `${p.level} · ${hhmm(p.at)}`)).join("") : `<p class="small">${t("None since this app was opened.", "ऐप खुलने के बाद से कोई नहीं।")}</p>`}</div>
+ <div class="card stack" id="dbgTraceCard" hidden style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Debug build only", "केवल डिबग बिल्ड")}</span>
+  <label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="chkSitTrace" ${sitTraceSettingOn(localStorage) ? "checked" : ""}> <span>${t("Save a sit-up angle trace (numbers only, no video) after each sit-up attempt, for the team's replay tool. Off by default.", "हर सिट-अप प्रयास के बाद कोण का ट्रेस (केवल संख्याएँ, वीडियो नहीं) सहेजें, टीम के रीप्ले टूल के लिए। डिफ़ॉल्ट रूप से बंद।")}</span></label></div>
 </main></div>`;
     };
     SCR.roster = () => {
@@ -5922,6 +5935,16 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn your phone upright", "फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "consent") bindConsent();
+      if (state.route === "about") bindAbout();
+    }
+    // The sit-up trace switch is shown only when the debug module can be loaded (a debug build); a release build never shows it.
+    function bindAbout() {
+      import("./debug/situpTrace.js").then(() => {
+        const card = document.getElementById("dbgTraceCard"), chk = document.getElementById("chkSitTrace");
+        if (!card || !chk) return;
+        card.hidden = false;
+        chk.onchange = () => { const r = setSitTraceSetting(localStorage, chk.checked); if (!r.ok) { chk.checked = sitTraceSettingOn(localStorage); logEvent("warn", "SITUP_TRACE_SETTING_NOT_SAVED", { message: r.message }); } };
+      }, () => { /* a release build: the switch stays hidden (nothing to log, this is the normal case) */ });
     }
     // Removes an athlete and everything held for them on this phone: results, the signed consent (part of the athlete),
     // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.

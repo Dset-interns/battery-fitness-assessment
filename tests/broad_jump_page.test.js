@@ -17,11 +17,12 @@ beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUI
 
 /**
  * The athlete stands at x = 200 (toe 20 px ahead of the ankle), jumps 600 px to the right at about 2.5 s and lands with the heel `heelBack` px behind the ankle.
- * @param {{toeAhead?: number, heelBack?: number, hasToes?: boolean, hasHeels?: boolean}} o
+ * @param {{toeAhead?: number, heelBack?: number, hasToes?: boolean, hasHeels?: boolean, farToeAhead?: number, nearSeen?: boolean}} o
+ * toeAhead: the camera-side toe; farToeAhead: the far toe (the lead of the two is the toe-to-heel start)
  */
-const frames = ({ toeAhead = 20, heelBack = 15, hasToes = true, hasHeels = true } = {}) => Array.from({ length: 150 }, (_, i) => {
+const frames = ({ toeAhead = 20, heelBack = 15, hasToes = true, hasHeels = true, farToeAhead = toeAhead, nearSeen = hasToes } = {}) => Array.from({ length: 150 }, (_, i) => {
   const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + 600 * u;
-  return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + toeAhead, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes, hasHeels };
+  return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + Math.max(toeAhead, farToeAhead), toeNearX: nearSeen ? x + toeAhead : null, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes, hasHeels };
 });
 const run = (/** @type {unknown[]} */ fr, /** @type {any} */ takeOffLine, /** @type {any} */ calib = TAPE) => L.computeAttemptResult(TEST, ATH, fr, 30, calib, { takeOffLine });
 const codes = (/** @type {any} */ r) => r.reasons.map((/** @type {{code: string}} */ x) => x.code);
@@ -62,6 +63,38 @@ describe('KHOJ Test 5: "The athlete stands behind a line": a toe over the line a
   it("the toe 2 cm over the line is within the pose error: scored from the line, amber with BJ_TOE_NEAR_LINE", () => {
     const r = run(frames(), { status: "ok", xPx: 212 });
     expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_TOE_NEAR_LINE"]]);
+  });
+});
+
+describe("the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)", () => {
+  it("the far toe 10 cm (40 px) ahead of the camera-side toe and over the line, the camera-side toe behind it: not rejected, amber with BJ_FAR_TOE_OVER_LINE", () => {
+    const r = run(frames({ toeAhead: 20, farToeAhead: 60 }), { status: "ok", xPx: 240 });          // camera-side toe at 220, far toe at 260, line at 240
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_FAR_TOE_OVER_LINE"]]);
+    expect(r.reasons[0].params).toEqual({ cm: 5 });
+  });
+  it("the camera-side toe 10 cm over the line is still the foul, with a far toe that is behind it", () => {
+    const r = run(frames({ toeAhead: 20, farToeAhead: 0 }), { status: "ok", xPx: 180 });
+    expect([r.valid, r.rejectKind, codes(r)]).toEqual([false, "foul", ["BJ_TOE_OVER_LINE"]]);
+  });
+  it("the camera-side toe not read in the frames before take-off (only the far toe): never a foul, amber with BJ_TOE_NOT_SEEN", () => {
+    const r = run(frames({ nearSeen: false }), { status: "ok", xPx: 180 });
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_FAR_TOE_OVER_LINE", "BJ_TOE_NOT_SEEN"]]);
+  });
+  it("the reason is in the catalogue as amber, in both languages, with the distance", () => {
+    expect(isFoulCode("BJ_FAR_TOE_OVER_LINE")).toBe(false);
+    const item = { code: "BJ_FAR_TOE_OVER_LINE", params: { cm: 5 } };
+    expect(renderReason(item, "en")).toContain("5");
+    expect(renderReason(item, "hi")).toMatch(/[ऀ-ॿ]/);
+  });
+  it("the page records the camera-side toe per frame and hands it to the scorer", () => {
+    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    expect(page).toMatch(/toeNearX: vis\(lm, s\.ft, 0\.35\) \? p\(s\.ft\)\.x : null/);
+    expect(page).toMatch(/nearToeAtTakeOff\(preFrames\)/);
+  });
+  it("the set-up guide tells the assessor: camera square to the take-off line, line near the middle of the picture (both languages)", () => {
+    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    expect(page).toContain("square to the take-off line");
+    expect(page).toContain("near the middle of the picture");
   });
 });
 
