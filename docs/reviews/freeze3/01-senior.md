@@ -35,4 +35,19 @@ Round 1. Scope: the diff only. `npm run verify` green per orchestrator (not re-r
 2. VJ `best` from `candidates` instead of `eligible`: SURVIVED (see M1a).
 3. VJ `heelsChecked = true` (profile flag ignored): SURVIVED (see M1b).
 
-CHANGES REQUESTED
+(Round 1 verdict: CHANGES REQUESTED.)
+
+## Round 2 (reviewed the diff of e491c1f only; verify not re-run)
+
+- M1 FIXED. tests/vertical_jump_heels.test.js adds: two jumps, the raised-heel one skipped and the heels-down one scored (value equals the single-jump base); two jumps both raised, rejected with the larger raise (cm 12, maxCm 4); profile-off (`verticalHeelsDownChecked:false` via `jumpRules` override) neither rejected nor amber. Both round-1 mutants (best from `candidates`; `heelsChecked = true`) are the cases these assert on; orchestrator reports they now fail (2 tests). Accepted.
+- m1 FIXED. `toeOverLineCm()` falls back to the BJ_TOE_OVER_LINE reason cm; `far_toe_over_line_cm` appended as the last column (earlier columns keep place; test also pins `session_date` at length-11); tests cover foul, far-toe and none.
+- m2 FIXED. Rejected VJ_HEELS_RAISED row test: attempt_status technical, vj_heel_raise_cm 10, valid "no".
+- m4 FIXED. The rejection handler now calls `logOnce("info","SITUP_TRACE_SWITCH_HIDDEN", ...)`.
+- m5 FIXED. Note added to Known_Issues (KI-016).
+- n1 FIXED. hygiene.mjs wording now "guarded import(s)".
+- m3 PARTLY OPEN (MINOR, docs only, does not block). docs/PILOT.md has a new paragraph describing the added columns, but the sentence "The columns of the results file are, in order: ..." still lists the old order (no attempt_status, attempt_at, retake_reason, replaces_attempt, and none of the ten added columns), so it still disagrees with RESULT_COLUMNS. Fix expected in the next docs commit: replace that list with the exact RESULT_COLUMNS order (or delete the list and point to src/export/pilotCsv.js).
+- n2 unchanged (accepted).
+
+No BLOCKER or MAJOR open.
+
+APPROVED
