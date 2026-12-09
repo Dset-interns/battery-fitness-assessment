@@ -14,7 +14,7 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 
 | | |
 |---|---|
-| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843...1023`, full value in `docs/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
+| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023`, also in `docs/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
 | Dry run | Thu 10 Dec, all field phones, every test once |
 | Field days | Sat 12 to Tue 15 Dec |
 | Check on each phone, **before the first subject** | **About** shows the version and build date: write them on the session-conditions sheet. They are the same for both field builds, so also prove the build by its hash: `adb shell pm path com.batteryfitness.app`, `adb pull` that path, `shasum -a 256` the file: it must equal the SHA-256 above (steps in `docs/FIELD_BUILDS.md`), and the athlete row must show the participant code. Write "SHA checked" on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
@@ -207,6 +207,32 @@ Write every message on the screen (time and words) on the reference sheet notes.
 - Consent: "Consent recorded" shown while storage is full, a recording possible without a saved consent, or a consent missing after a good save.
 
 **Report, numbers only** (no pass mark yet; the owner sets limits from these): participants and attempts per test; technical rejections per test; false and missed fouls; false heel rejections; the share of tip-toe and of flat attempts that show `VJ_HEELS_RAISED`; green rate per test with the count of each amber reason; `pose` against `motion` finish counts; the app value against the reference as a difference. **Do not work out or claim any accuracy figure from the field test.** State the method and the sample size.
+
+## 10b. 15 Dec re-check: medicine ball (from the release point) and two-athlete shuttle (separate build)
+
+**Draft until the build exists.** The ball and the shuttle are changed after the measurement freeze (owner order of 9 Dec) and are **not in the field build** `measurement-freeze-2026-12-10`. They go into a separate build `measurement-2026-12-15` (to be tagged, hashed and recorded in `docs/FIELD_BUILDS.md` before the session; prove each phone has it as in section 1). The session is short: **only these two tests**, on phones with the new build. **Report these numbers separately from the frozen build's numbers** (separate files, separate agreement run, separate table): the two builds measure the ball and the shuttle differently.
+
+Everything in sections 4, 6, 7 and 8 applies (consent first, IDs, end of day). Consent forms already signed on 12 to 14 Dec stay valid for the same participants; a new participant signs first.
+
+### 10b.1 Medicine ball, from the release point (3 attempts)
+- **What changed:** the handbook scores "from the point of release to the nearest breaking point on the ground". The old build scored from the throw line. The new build finds the release point from the ball's flight and scores from it. **The release height is an assumption** (it cannot be seen): every ball result is amber with a reason for that. The numbers below are what you record to find out how far off it is.
+- **Camera, markings, ball weight:** as section 5.6 (2 kg males, 1 kg females; side-on, 12 to 15 m back as the starting value, confirmed in the dry run; throw line and the marker set in the app).
+- **Reference 1 (the landing, measurable):** steel tape from the throw line to the first contact of the ball, to **1 cm**, `reference_value` in cm, and write "from line" in the notes. This is how the old build was checked too, so the two builds can be compared on the landing point.
+- **Reference 2 (the release point, cannot be measured by eye):** do **not** try to read it from video. A second person stands beside the lane, out of the picture, and with a stick or a plumb line marks on the ground where the ball leaves the hands (the point straight below it), on each attempt; the tape then measures from that mark to the first contact, to **1 cm**, written in `reference_value_b` with "from release" in the notes. If the spotter cannot mark it on an attempt, write "release not marked": that attempt only has reference 1.
+- **Plan:** at least 10 participants, 3 attempts each. Mix of strong and weak throws, and at least 3 throws that land away from the tape line.
+- **Record per attempt:** the app's value, `confidence`, `reason_codes` (including the release-height reason), the throw-line offset if the app shows one (write it in the notes), screen messages (time and words).
+
+### 10b.2 Two-athlete shuttle, with line touches (1 attempt each)
+- **What changed:** the handbook has **two athletes at the start together**. The new build separates the two athletes in one recording and checks the line touches. Each athlete gets their own time.
+- **Camera:** as section 5.8 (landscape, both lines in view; starting value 8 to 10 m back, level with the middle). Both athletes in the picture the whole time; nobody else on the course.
+- **Markings:** start line and far line 10 m apart; the two parallel lines of the handbook (5 m each) if the course allows (write which).
+- **Plan:** at least 8 pairs (16 participants if possible; pairs of similar and of different speed; at least 2 pairs where one athlete **misses the far line** (does not touch it) on purpose and at least 2 pairs where they **cross paths** or start side by side very close).
+- **Reference (per athlete):** two stopwatches, two timers **per athlete**, start on "GO", stop when the torso crosses the start line on the fourth run (write both, use the average, and write which athlete started in which position: near or far lane). A **spotter per athlete** writes, for each of the four lines, "touched" or "missed" (the old build could not see touches). Gates if available.
+- **Record per athlete:** the app's time for that athlete, whether the app matched the athlete to the right lane (yes or no; the app's lane label against your note), the touches the app saw, `confidence`, `reason_codes`.
+
+### 10b.3 What counts as a fail, and what to report (15 Dec)
+- **Fail:** a ball distance that is below the landing-from-line reference by more than the release offset could explain (report every case with its notes); the two athletes swapped (one athlete's time given to the other); a missed far line that the app counts as touched with no amber; a time with no reason when it is amber.
+- **Report, numbers only, separately from the frozen build:** n participants and attempts per test; for the ball, the app value against reference 1 and reference 2 as differences in cm; for the shuttle, the app time against the stopwatch average per athlete, the number of swapped or lost athletes, and the number of missed touches seen against noted. State the method and the sample size; **do not work out or claim an accuracy figure.**
 
 ## 11. Hindi: मुख्य बातें (मूल अंग्रेज़ी ऊपर है; छपाई से पहले हिंदी की जाँच ज़रूरी है)
 
