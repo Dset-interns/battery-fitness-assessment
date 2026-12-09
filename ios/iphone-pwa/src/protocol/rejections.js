@@ -50,7 +50,7 @@ const TABLE = {
   GATE_SITREACH_SIDE_PROFILE: "technical", GATE_SITUP_SIDE_PROFILE: "technical", GATE_TURN_SIDEWAYS: "technical", GATE_FACE_CAMERA: "technical",
   // the wall reference, the marker, the phone moved (my reading, to be confirmed: a posture or stance gate stops the measurement before an attempt exists, so it is technical too)
   GATE_A4_MARKER: "technical", GATE_WALL_MARK_MOVED_PHOTO: "technical", GATE_WALL_MARK_MOVED: "technical", GATE_PHONE_MOVED_MARK: "technical",
-  GATE_MARK_NOT_CONFIRMED: "technical", GATE_HEIGHT_OUT_OF_RANGE: "technical", PHONE_NOT_STEADY: "technical", VJ_PHONE_MOVED: "technical",
+  GATE_MARK_NOT_CONFIRMED: "technical", GATE_HEIGHT_OUT_OF_RANGE: "technical", PHONE_NOT_STEADY: "technical", VJ_PHONE_MOVED: "technical", VJ_HEELS_RAISED: "technical",   // Test 4: a gross heel raise at the standing reach (owner decision 9 Dec: technical, no attempt used)
   SCENE_CHANGED: "technical",               // the phone or the lighting changed
   GATE_NOT_UPRIGHT: "technical", GATE_HOLD_STILL: "technical", GATE_STAND_AT_MARK: "technical", GATE_LEANING: "technical", GATE_NOT_SEATED: "technical",
   GATE_LYING_FLAT: "technical", GATE_BJ_NOT_UPRIGHT: "technical", GATE_SITUP_STANDING: "technical",

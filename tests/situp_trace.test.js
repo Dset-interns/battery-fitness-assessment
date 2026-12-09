@@ -178,7 +178,7 @@ describe("the page reaches the trace only through the debug module", () => {
   const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
   it("loads it with a dynamic import that can fail (the module is not in a release build) and logs that, never an empty catch", () => {
     expect(page).toMatch(/import\("\.\/debug\/situpTrace\.js"\)/);
-    expect(page).toMatch(/SITUP_TRACE_OFF/);
+    expect(page).toMatch(/openSitTrace\(/);      // the gate logs SITUP_TRACE_OFF when the import fails (tests/core/sitTraceGate.test.js)
     expect(page).not.toContain(TRACE_MAGIC);
   });
 });

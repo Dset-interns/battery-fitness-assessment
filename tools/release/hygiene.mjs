@@ -162,7 +162,7 @@ export function apkTestHookProblems(entries, readText) {
  */
 export function debugReferenceProblems(file, text) {
   const allowed = file.endsWith("index.html") ? text.replace(/import\("\.\/debug\/situpTrace\.js"\)/g, "") : text;
-  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through the one guarded import in index.html`] : [];
+  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through a guarded import in index.html`] : [];
 }
 
 /**
@@ -263,7 +263,7 @@ function runAll(opt = {}) {
     results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
   }
   results.push(["no test hook in the shipped web code", web.flatMap(f => testHookProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
-  results.push(["debug-only code is not reachable from shipped web code (only the one guarded import)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["debug-only code is not reachable from shipped web code (only the guarded imports in index.html)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
   results.push(["the release Gradle copy leaves out the debug folder", releaseCopyProblems(fs.readFileSync(path.join(ROOT, "app/webapp/build.gradle.kts"), "utf8"))]);
   // The release APK, when there is one (or when one is required, as for a submission build).
   let apk = opt.apk || null;

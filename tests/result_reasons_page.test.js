@@ -255,7 +255,7 @@ describe("standing broad jump", () => {
   /** @param {{dist?: number, spread?: number, heelBack?: number, walk?: number, back?: number}} o */
   const frames = ({ dist = 600, spread = 10, heelBack = 15, walk = 0, back = 0 } = {}) => Array.from({ length: 150 }, (_, i) => {
     const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + (t < 1.2 ? walk * (t / 1.2) : walk) + dist * u - (t > 4 ? back * Math.min(1, (t - 4) / 0.3) : 0);
-    return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
+    return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, toeLX: x + 20, toeRX: x + 20, toeLSeen: true, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
   });
   // The take-off line the page resolves from the tap (KHOJ Test 5): the toe stands at 220 px at take-off, the line is 8 cm (32 px) ahead of it.
   const LINE = { status: "ok", xPx: 252 };
@@ -508,7 +508,7 @@ describe("on the limit is green with no reason; just past it is amber with exact
     // frames({heelBack}) as in the broad-jump block above: the toe-heel distance grows with heelBack while the body travel stays the same
     const frames = (/** @type {number} */ heelBack) => Array.from({ length: 150 }, (_, i) => {
       const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + 600 * u;
-      return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
+      return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, toeLX: x + 20, toeRX: x + 20, toeLSeen: true, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: 10, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
     });
     const takeOffLine = { status: "ok", xPx: 252 };      // 8 cm ahead of the toe (220 px) at 0.25 cm per px: the travel rule reads the toe-to-heel distance whatever the line
     expect(explained(run("broad_jump", frames(15), TAPE, ATH, { takeOffLine }), "bj in")).toEqual([]);

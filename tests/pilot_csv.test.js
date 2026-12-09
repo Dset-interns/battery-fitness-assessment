@@ -88,12 +88,11 @@ describe("the results file", () => {
       expect([r.take_continuous, r.take_breaks, r.max_frame_gap_ms, r.file_missing_ms], JSON.stringify(meta)).toEqual(["", "", "", ""]);
     }
   });
-  it("puts the four continuity columns right after session_date and before the jump and Sit and Reach numbers, so the columns before them keep their places", () => {
-    const at = RESULT_COLUMNS.indexOf("session_date");
-    expect(RESULT_COLUMNS.slice(at + 1, at + 5)).toEqual(["take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms"]);
-    expect(RESULT_COLUMNS[at + 5]).toBe("toe_over_line_cm");      // the nine numbers of the jump and Sit and Reach checks are the last columns (tested below)
-    const text = toCsv(RESULT_COLUMNS, rows), head = text.replace(/^\uFEFF/, "").split("\r\n")[0];
-    expect(head).toContain(",session_date,take_continuous,take_breaks,max_frame_gap_ms,file_missing_ms,toe_over_line_cm,");
+  it("puts the four continuity columns last, after finish_source, so every column of the earlier files keeps its place", () => {
+    expect(RESULT_COLUMNS.slice(-4)).toEqual(["take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms"]);
+    expect(RESULT_COLUMNS.at(-5)).toBe("finish_source");
+    const text = toCsv(RESULT_COLUMNS, rows), head = text.replace(/^﻿/, "").split("\r\n")[0];
+    expect(head).toContain(",finish_source,take_continuous,take_breaks,max_frame_gap_ms,file_missing_ms");
     expect(parseCsv(text)[0]).toMatchObject({ take_continuous: "", take_breaks: "", max_frame_gap_ms: "", file_missing_ms: "" });      // the fixtures above were recorded without the check
   });
   it("carries what the camera delivered: size and frame rate, empty when not known", () => {
@@ -230,6 +229,18 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const neg = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "GREEN", reasons: [], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2.5 }, valid: true }] }]))[0];
     expect(neg.toe_over_line_cm).toBe(-2.5);
   });
+  it("broad jump foul: a rejected attempt has no audit, so the cm over the line comes from the BJ_TOE_OVER_LINE reason; a far toe over the line has its own column", () => {
+    const foul = resultRows(mk("broad_jump", [{ valid: false, value: null, unit: "cm", confidence: "RED", reasons: [{ code: "BJ_TOE_OVER_LINE", params: { cm: 10 } }], audit: [{ code: "BJ_TOE_OVER_LINE", params: { cm: 10 }, valid: false }] }]))[0];
+    expect([foul.toe_over_line_cm, foul.far_toe_over_line_cm, foul.valid]).toEqual([10, "", "no"]);
+    const far = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "AMBER", reasons: [{ code: "BJ_FAR_TOE_OVER_LINE", params: { cm: 5 } }], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2 }, valid: true }] }]))[0];
+    expect([far.toe_over_line_cm, far.far_toe_over_line_cm]).toEqual([-2, 5]);
+    const none = resultRows(mk("broad_jump", [{ valid: true, value: 190, unit: "cm", confidence: "GREEN", reasons: [], audit: [{ code: "AUDIT_BJUMP_LINE", params: { toeOverLineCm: -2 }, valid: true }] }]))[0];
+    expect(none.far_toe_over_line_cm).toBe("");
+  });
+  it("vertical jump: a rejected attempt for raised heels (technical) still carries the heel raise", () => {
+    const r = resultRows(mk("vertical_jump", [{ valid: false, value: null, unit: "cm", confidence: "RED", reasons: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 } }], audit: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 }, valid: false }] }]))[0];
+    expect([r.attempt_status, r.vj_heel_raise_cm, r.valid]).toEqual(["technical", 10, "no"]);
+  });
   it("vertical jump: the heel raise from the VJ_HEELS_RAISED reason", () => {
     const r = resultRows(mk("vertical_jump", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "VJ_HEELS_RAISED", params: { cm: 10, maxCm: 4 } }] }]))[0];
     expect(r.vj_heel_raise_cm).toBe(10);
@@ -248,7 +259,17 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const none = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [] }]))[0];
     expect([none.toe_over_line_cm, none.vj_heel_raise_cm, none.sr_foot_deg, none.sr_setup_confirmed]).toEqual(["", "", "", ""]);
   });
+  it("30 m run and shuttle: which way the finish was read (pose torso or the motion fallback), so the field team can count both", () => {
+    const mkS = (/** @type {string} */ key, /** @type {string} */ code) => resultRows(mk(key, [{ valid: true, value: 5.4, unit: "s", confidence: "AMBER", reasons: [], method: { code }, audit: [] }]))[0];
+    expect([mkS("sprint_30m", "METHOD_SPRINT_TORSO").finish_source, mkS("sprint_30m", "METHOD_SPRINT_MOTION").finish_source]).toEqual(["pose", "motion"]);
+    expect([mkS("shuttle_run", "METHOD_SHUTTLE_TORSO").finish_source, mkS("shuttle_run", "METHOD_SHUTTLE_MOTION").finish_source]).toEqual(["pose", "motion"]);
+    expect(mkS("sprint_30m", "METHOD_ENDURANCE").finish_source).toBe("");
+    const none = resultRows(mk("sprint_30m", [{ valid: false, value: null, unit: "s", confidence: "RED", reasons: [{ code: "LINES_NOT_SET_SPRINT" }], method: null, audit: [] }]))[0];
+    expect(none.finish_source).toBe("");
+  });
   it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
-    expect(RESULT_COLUMNS.slice(-9)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed"]);
+    const after = RESULT_COLUMNS.slice(RESULT_COLUMNS.indexOf("session_date") + 1);      // the earlier pilot's last column is session_date: everything added since comes after it, oldest first
+    expect(after).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm", "finish_source",
+      "take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms"]);
   });
 });
