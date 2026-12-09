@@ -24,13 +24,15 @@ const WORDS = { en: { reps: "REPS", knees: "Knees", cues: ["Ready", "Go", "Stop"
  * @param {import("@playwright/test").Page} page
  * @param {"en"|"hi"} lang
  * @param {import("../helpers/fakePose.mjs").SitUpScenario} scenario
+ * @param {boolean} [traceOn] the debug setting of the About screen (stored on the phone); off by default in the app, switched on here to test the trace
  * @returns {Promise<{traces: import("@playwright/test").Download[]}>}  the files the app offered for download during the set (the debug angle trace)
  */
-async function playSet(page, lang, scenario) {
+async function playSet(page, lang, scenario, traceOn = true) {
   /** @type {import("@playwright/test").Download[]} */
   const traces = [];
   page.on("download", d => traces.push(d));
   await installFakePose(page, scenario, { repsLabel: WORDS[lang].reps });
+  if (traceOn) await page.addInitScript(() => { try { localStorage.setItem("bfa_debug_situp_trace", "1"); } catch { /* storage blocked: the trace stays off and the test says so */ } });
   // The athlete's camera-measured height (Test 1, this session) is the scale for the heel check of the sit-ups; without it that check is amber.
   await loadState(page, seedState({ lang, testKey: "sit_ups", results: measuredHeightResult(170) }));
   await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
@@ -68,6 +70,14 @@ function expectLiveCount(seen, sc) {
     expect(at, `rep ${i + 1} shows up when the athlete is flat again`).toBeLessThan(r.start + r.dur + 0.5);
   });
 }
+
+test("sit-ups: with the debug trace setting off (the default), no trace file is offered after the set", async ({ page }) => {
+  const sc = sitUpScenario({ reps: 4 });
+  const { traces } = await playSet(page, "en", sc, false);
+  const r = await storedSitUps(page);
+  expect(r.valid, "the attempt is scored as usual").toBe(true);
+  expect(traces, "no angle trace without the setting").toHaveLength(0);
+});
 
 for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`sit-ups: ${lang === "en" ? 10 : 7} clean reps are counted exactly, live and in the result (${lang})`, async ({ page, watch }) => {
