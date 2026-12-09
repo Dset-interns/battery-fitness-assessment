@@ -495,7 +495,7 @@ body.cam .rotate{display:none!important}
     import { legRows, validLegs } from "./src/export/legs.js";
     import { bmiScale, BMI_AXIS } from "./src/core/bmiScale.js";
     import { buildPdf, PdfError } from "./src/export/pdf.js";
-    import { pageSvg, pageFitScale, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY } from "./src/export/pageSvg.js";
+    import { pageSvg, pageFitScale, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, inkFraction, MIN_INK_FRACTION, withTimeout } from "./src/export/pageSvg.js";
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
@@ -5645,7 +5645,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const X = f => 6 + f * 288, axis = BMI_AXIS.max - BMI_AXIS.min, at = q => X((Math.min(BMI_AXIS.max, Math.max(BMI_AXIS.min, q)) - BMI_AXIS.min) / axis);
       const lo = x => x.from === null ? BMI_AXIS.min : x.from, hi = x => x.to === null ? BMI_AXIS.max : x.to;
       const scale = `<svg viewBox="0 0 300 40" role="img" aria-label="BMI ${v} ${name[sc.current]}">${sc.bands.map(x => `<rect x="${at(lo(x)).toFixed(1)}" y="16" width="${(at(hi(x)) - at(lo(x))).toFixed(1)}" height="9" fill="${x.current ? "var(--primary)" : "var(--surface-2)"}" stroke="var(--line-strong)" stroke-width=".6"/><text x="${((at(lo(x)) + at(hi(x))) / 2).toFixed(1)}" y="36" text-anchor="middle" font-size="7" fill="var(--ink-2)">${name[x.key]}</text>`).join("")}${sc.bands.slice(1).map(x => `<text x="${at(x.from).toFixed(1)}" y="13" text-anchor="middle" font-size="6.5" fill="var(--muted)">${x.from}</text>`).join("")}<path d="M${X(sc.markerFraction).toFixed(1)} 26 l-4 -7 h8 z" fill="var(--ink)"/></svg>`;
-      const note = t("Universal BMI scale (ruling C44). Indicative only, not a diagnosis.", "सार्वभौमिक BMI पैमाना (नियम C44)। केवल संकेतात्मक, निदान नहीं।");
+      const note = t("Universal BMI scale. Indicative only, not a diagnosis.", "सार्वभौमिक BMI पैमाना। केवल संकेतात्मक, निदान नहीं।");
       const young = sc.ageReferenceNotApplied
         ? " " + t("For athletes under 18 an age- and sex-specific reference is not applied; read the band with care.", "18 वर्ष से कम के एथलीट के लिए आयु और लिंग आधारित संदर्भ लागू नहीं है; श्रेणी को सावधानी से पढ़ें।")
         : "";
@@ -5950,6 +5950,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const { width, height } = rasterSize(REPORT_DPI), cv = document.createElement("canvas");
       cv.width = width; cv.height = height;
       const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, width, height); g.drawImage(img, 0, 0, width, height);
+      // A white canvas must never be saved as a report: some WebViews draw nothing for an SVG foreignObject. Refused, so the print screen opens instead.
+      if (inkFraction(g.getImageData(0, 0, width, height).data) < MIN_INK_FRACTION) throw new PdfError("PDF_PAGE_BLANK", "the page image came out blank");
       const blob = await new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error("the canvas gave no image"))), "image/jpeg", REPORT_JPEG_QUALITY));
       return { jpeg: new Uint8Array(await blob.arrayBuffer()), scale };
     }
@@ -5963,6 +5965,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const url = URL.createObjectURL(new Blob([bytes], { type: mime })), a = document.createElement("a");
       a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
+    const PDF_STAGE_TIMEOUT_MS = 10000;      // one page draw; the whole report is 10 s for one athlete (owner order), so a single stage past it is a failure. Tune from the phones
     let pdfBusy = false;
     // k: "athlete" (the report on screen), "all" (every athlete and the roster page) or "roster". File names carry the participant code and the date, never a name.
     async function exportPdf(k) {
@@ -5977,15 +5980,17 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         const title = k === "roster" ? t("Roster summary", "सूची सारांश") : t("Battery Fitness Report Card", "बैटरी फिटनेस रिपोर्ट कार्ड");
         toast(t("Making the PDF…", "PDF बन रही है…"));
         const css = Array.from(document.querySelectorAll("style")).map(x => x.textContent).join("\n"), imgs = [];
-        stage = "draw"; for (const h of pages) imgs.push(await rasterPage(h, css));
+        stage = "draw"; for (const h of pages) imgs.push(await withTimeout(rasterPage(h, css), PDF_STAGE_TIMEOUT_MS, "PDF_STAGE_TIMEOUT"));
         stage = "pdf"; const bytes = buildPdf(imgs, { title });
         stage = "save"; saveBinaryFile(fname, "application/pdf", bytes);
         const ms = Math.round(performance.now() - t0);
         logEvent("info", "PDF_REPORT_SAVED", { pages: pages.length, bytes: bytes.length, ms, lang: state.lang, scales: imgs.map(x => x.scale) });
-        toast(`${t("PDF saved", "PDF सहेजी गई")}: ${fname}`);
+        const shrunk = imgs.filter(x => x.scale < 1);
+        if (shrunk.length) logEvent("warn", "PDF_PAGE_SHRUNK", { pages: shrunk.length, scales: shrunk.map(x => x.scale) });
+        toast(`${t("PDF saved", "PDF सहेजी गई")}: ${fname}${shrunk.length ? ` (${t("page reduced to fit", "पृष्ठ छोटा करके समाया गया")})` : ""}`);
       } catch (e) {
         logEvent("error", "PDF_REPORT_FAILED", { stage, reason: e && e.code ? e.code : errText(e), ms: Math.round(performance.now() - t0) });
-        toast(t("Could not make the PDF. The print screen opens instead: choose Save as PDF.", "PDF नहीं बन सकी। प्रिंट स्क्रीन खुलेगी: PDF के रूप में सहेजें चुनें।"));
+        toast(pages.length ? t("Could not make the PDF. The print screen opens instead: choose Save as PDF.", "PDF नहीं बन सकी। प्रिंट स्क्रीन खुलेगी: PDF के रूप में सहेजें चुनें।") : t("Could not make the PDF.", "PDF नहीं बन सकी।"));
         if (pages.length) { document.getElementById("print-root").innerHTML = pages.join(""); setTimeout(printPage, 50); }
       } finally { pdfBusy = false; }
     }

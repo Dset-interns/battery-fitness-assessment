@@ -49,3 +49,37 @@ export function pageSvg(xhtml, css, scale = 1) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
     `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;background:#fff;overflow:hidden"><style><![CDATA[${safeCss}]]></style>${xhtml}</div></foreignObject></svg>`;
 }
+
+/**
+ * The least share of a page image that must be ink (pixels that are not near white) for the page to be saved. A drawn page measured about 10 percent;
+ * a blank canvas (a WebView that cannot draw the SVG foreignObject) has none. The floor is a judgement, low so that a short, mostly empty page is not
+ * refused: docs/TUNABLES.md "Report PDF: smallest ink share", tune from the phones.
+ */
+export const MIN_INK_FRACTION = 0.01;
+/** A pixel is ink when any of its red, green or blue is below this (the page's own light tints are above it). */
+const INK_BELOW = 245;
+
+/**
+ * The share of pixels that are not near white.
+ * @param {Uint8ClampedArray | Uint8Array} rgba  canvas pixels, four bytes each
+ * @returns {number}  0 to 1; 0 with no pixels
+ */
+export function inkFraction(rgba) {
+  const n = rgba.length >> 2; if (!n) return 0;
+  let ink = 0;
+  for (let i = 0; i < n; i++) if (rgba[i * 4] < INK_BELOW || rgba[i * 4 + 1] < INK_BELOW || rgba[i * 4 + 2] < INK_BELOW) ink++;
+  return ink / n;
+}
+
+/**
+ * Runs a promise with a time limit, so that a stage that never finishes (an image that never decodes) cannot hold the Download button for ever.
+ * @template T
+ * @param {Promise<T>} promise @param {number} ms @param {string} code the code of the error when the time is up
+ * @returns {Promise<T>}
+ */
+export function withTimeout(promise, ms, code) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error(code), { code })), ms);
+    promise.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+  });
+}

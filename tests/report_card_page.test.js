@@ -125,3 +125,21 @@ describe("saving the report as a PDF file (page wiring)", () => {
     expect(m).not.toMatch(/The print screen opens next/);
   });
 });
+
+describe("the Download PDF wiring tells the assessor the truth (senior review M1, m1, m2, m3)", () => {
+  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+  it("a blank page image is refused with its own code, so the print fallback opens (nothing blank is saved)", () => {
+    expect(page).toMatch(/inkFraction\(/);
+    expect(page).toContain('"PDF_PAGE_BLANK"');
+  });
+  it("each page draw has a time limit", () => { expect(page).toMatch(/withTimeout\(rasterPage\(h, css\), PDF_STAGE_TIMEOUT_MS, "PDF_STAGE_TIMEOUT"\)/); });
+  it("a page shrunk to fit is logged and the assessor is told (a smaller page is not silent)", () => {
+    expect(page).toContain("PDF_PAGE_SHRUNK");
+    expect(page).toMatch(/page reduced to fit/);
+  });
+  it("when there is no page to print (the markup stage failed) the message does not promise a print screen", () => {
+    expect(page).toMatch(/if \(pages\.length\)[^;]*print-root/);
+    expect(page).toContain("Could not make the PDF.\"");
+  });
+  it("the athlete-facing BMI note does not quote the ruling number", () => { expect(page).not.toContain("Universal BMI scale (ruling C44)"); });
+});

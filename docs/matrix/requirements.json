@@ -916,9 +916,9 @@
    "the score, all four bands, the edges 18.5, 25 and 30, a marker and the word 'indicative'",
    "the note about the age-and-sex reference is there under 18 and only then"
   ],
-  "status": "Done",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/core/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/core/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022).",
+  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/core/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/core/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
   "see": []
  },
  {
@@ -3849,7 +3849,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card exist in the page; built, no test yet on the page code. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist; sub-clause number not stated. Height analyser, re-measure flow and a BMI card with the universal scale for every age (C44, tested) exist in the page; the height analyser is covered by its own rows. Re-measure: the latest valid reading stands, earlier ones stay with their time (tested).",
   "see": [
    "CN-2.ACC-HEIGHT"
   ]
@@ -6713,7 +6713,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "BMI = kg / m^2 with adult bands from age 18; under 18 only the number is shown, and gender is not used. The universal scale of C44 is not implemented; no test."
+  "evidence": "BMI = kg / m^2 shown with the universal scale bands (under 18.5, 18.5 to 25, 25 to 30, over 30) for every age (ruling C44, src/core/bmiScale.js, tested). Under 18 the band is shown with a note that an age- and sex-specific reference is not applied (organiser question c still open), and gender is not used: Partly until the organisers answer."
  },
  {
   "id": "U-AI.10",

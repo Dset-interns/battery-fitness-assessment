@@ -1,8 +1,8 @@
 // pageSvg: the SVG document the page draws on the canvas to make one A4 page image of the report (foreignObject, so the engine's own fonts draw Hindi).
 // Pure string work; the drawing itself is covered by the Playwright test (e2e/tests/report-pdf.spec.mjs).
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
-import { pageSvg, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, A4_CSS_PX, MIN_FIT_SCALE, pageFitScale } from "@src/export/pageSvg.js";
+import { pageSvg, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, A4_CSS_PX, MIN_FIT_SCALE, pageFitScale, inkFraction, MIN_INK_FRACTION, withTimeout } from "@src/export/pageSvg.js";
 
 describe("raster size", () => {
   it("is A4 at 150 dpi: 1240 x 1754 pixels", () => {
@@ -72,5 +72,38 @@ describe("pageSvg with a scale", () => {
     const s = pageSvg("<p/>", "a{}", 0.8);
     expect(s).toContain(".page{transform:scale(0.8);transform-origin:0 0;width:calc(210mm / 0.8);height:calc(297mm / 0.8)}");
     expect(s.indexOf("a{}")).toBeLessThan(s.indexOf("transform:scale"));       // after the page's own rules, so it wins
+  });
+});
+
+describe("a page image that came out blank is never saved (senior review M1: a WebKit foreignObject draw can give a white canvas)", () => {
+  /** RGBA pixels, `inked` of `n` non-white */
+  const px = (/** @type {number} */ n, /** @type {number} */ inked) => { const a = new Uint8ClampedArray(n * 4).fill(255); for (let i = 0; i < inked; i++) { a[i * 4] = 0; a[i * 4 + 1] = 0; a[i * 4 + 2] = 0; } return a; };
+  it("inkFraction is the share of pixels that are not near white", () => {
+    expect(inkFraction(px(100, 0))).toBe(0);
+    expect(inkFraction(px(100, 25))).toBe(0.25);
+    expect(inkFraction(px(100, 100))).toBe(1);
+  });
+  it("light grey (the page's own tints) is not ink, a dark grey is", () => {
+    const a = new Uint8ClampedArray(8).fill(255); a[0] = a[1] = a[2] = 250;       // pixel 0: very light
+    a[4] = a[5] = a[6] = 120;                                                      // pixel 1: dark grey
+    expect(inkFraction(a)).toBe(0.5);
+  });
+  it("no pixels is no ink (never a division by zero)", () => { expect(inkFraction(new Uint8ClampedArray(0))).toBe(0); });
+  it("the floor is a stated constant, far below a real page (about 10 percent was measured) and above zero", () => {
+    expect(MIN_INK_FRACTION).toBeGreaterThan(0);
+    expect(MIN_INK_FRACTION).toBeLessThanOrEqual(0.02);
+  });
+});
+
+describe("a stage that never finishes cannot hold the Download button for ever (senior review m3)", () => {
+  it("withTimeout passes a result through, passes an error through, and rejects with its code when the time is up", async () => {
+    await expect(withTimeout(Promise.resolve(7), 50, "X")).resolves.toBe(7);
+    await expect(withTimeout(Promise.reject(new Error("boom")), 50, "X")).rejects.toThrow("boom");
+    vi.useFakeTimers();
+    const p = withTimeout(new Promise(() => {}), 1000, "PDF_STAGE_TIMEOUT");
+    const caught = p.catch(e => e);
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(/** @type {any} */ (await caught).code).toBe("PDF_STAGE_TIMEOUT");
+    vi.useRealTimers();
   });
 });
