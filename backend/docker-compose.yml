@@ -1,5 +1,5 @@
 # Local production-like stack: PostgreSQL, a one-off migration step, and the API.
-#   export POSTGRES_PASSWORD=... BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=...
+#   export POSTGRES_PASSWORD=... BFA_DEVICE_KEY=... BFA_EXPORT_KEY=... BFA_ADMIN_KEY=... BFA_PSEUDONYM_SECRET=... BFA_DATA_KEY=...
 #   docker compose up --build
 # POSTGRES_PASSWORD is placed inside DATABASE_URL below, so it must be URL-safe (letters, digits, - . _ ~ only): `openssl rand -hex 16` is. A password with @ / : or %
 # breaks the URL and the failure message is unhelpful.
@@ -40,6 +40,8 @@ services:
       DATABASE_URL: postgresql+psycopg://bfa:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/bfa
       BFA_KEYS: "${BFA_DEVICE_KEY:?set BFA_DEVICE_KEY}:device,${BFA_EXPORT_KEY:?set BFA_EXPORT_KEY}:export,${BFA_ADMIN_KEY:?set BFA_ADMIN_KEY}:admin"
       BFA_PSEUDONYM_SECRET: ${BFA_PSEUDONYM_SECRET:?set BFA_PSEUDONYM_SECRET}
+      # Encrypts the identity number of every athlete before it is stored: `openssl rand -hex 32`. Lose it and the stored numbers cannot be read; see app/crypto.py.
+      BFA_DATA_KEY: ${BFA_DATA_KEY:?set BFA_DATA_KEY}
       BFA_RETENTION_DAYS: ${BFA_RETENTION_DAYS:-0}
       BFA_CORS_ORIGINS: ${BFA_CORS_ORIGINS:-*}
     volumes: [media:/data/media]

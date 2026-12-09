@@ -238,7 +238,7 @@ load-test script exits non-zero when the sync p95 is over a budget (500 ms by de
   must not change once data exists. No secret is baked into the container image, and compose has no default for any of them.
 - **Two zones.** The export scope reads only de-identified data; identity needs the admin scope; withdrawal erases everywhere.
 - **Container.** The image runs as a non-root user, has a health check, and keeps media in a volume (checked as files, not yet run).
-- **What is not done.** Encryption of data on the phone (the sealing is not wired); TLS termination and rate limiting in the stack (to be done at
+- **What is not done.** Encryption of data on the phone (the sealing is not wired); TLS termination by a proxy and rate limiting in the stack (the service can serve HTTPS itself when given a certificate, and encrypts the identity number at rest; both tested, neither run on a deployed host) (to be done at
   the proxy); a retention period (SAI's to set; the default keeps data until purged); a data-protection impact assessment and a breach procedure
   (the programme's); certificate pinning. The threat model, with what is and is not defended, is in [LLD.md](LLD.md) section J, and the data
   inventory is in [DATA_PROTECTION.md](DATA_PROTECTION.md).

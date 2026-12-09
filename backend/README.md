@@ -69,9 +69,9 @@ With PostgreSQL:
 ```bash
 cd backend
 export BFA_DEVICE_KEY=$(openssl rand -hex 24) BFA_EXPORT_KEY=$(openssl rand -hex 24) BFA_ADMIN_KEY=$(openssl rand -hex 24)
-export BFA_PSEUDONYM_SECRET=$(openssl rand -hex 32)
+export BFA_PSEUDONYM_SECRET=$(openssl rand -hex 32) BFA_DATA_KEY=$(openssl rand -hex 32)
 export POSTGRES_PASSWORD=$(openssl rand -hex 16)
-docker compose up --build        # db -> migrate (alembic upgrade head, exits) -> api; none of the five variables has a default
+docker compose up --build        # db -> migrate (alembic upgrade head, exits) -> api; none of the variables has a default
 ```
 
 **The compose stack has not been started** on the development machine (no Docker there). `tests/test_deploy_files.py` checks the files statically (pinned
@@ -80,8 +80,17 @@ The first start, and the load test on it, are described in [`LOAD_TEST.md`](LOAD
 
 **The image tags are unconfirmed.** `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20` were written from memory of published tags and could not be pulled here; both are old patch releases and no digest is recorded. On the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and record the digests (KI-019 in `docs/Known_Issues.md`). `POSTGRES_PASSWORD` goes into the database URL, so it must be URL-safe (`openssl rand -hex 16` is). The API is published on `127.0.0.1:8000` only; put a TLS proxy in front before exposing it.
 
-Keep those four values somewhere safe. Put the service behind HTTPS (a reverse proxy or load balancer): the phone app
+Keep those values somewhere safe (`BFA_DATA_KEY` above all: without it the stored identity numbers cannot be read). Put the service behind HTTPS (a reverse proxy or load balancer): the phone app
 refuses to send to a plain `http://` server from an `https://` page.
+
+### Encryption in transit and at rest
+
+* **In transit (TLS).** Either terminate TLS in front of the service, or give the service its own certificate: `BFA_TLS_CERT` and `BFA_TLS_KEY` (PEM paths, mounted at run time, never in the
+  image). `python -m app.serve` (the image's command) then speaks HTTPS. Giving only one of the two, or a path that does not exist, stops the start with a message; it never falls back
+  to plain HTTP. `tests/test_serve.py` starts the service with a throw-away certificate and checks a real HTTPS request (and that plain HTTP is refused).
+* **At rest.** The identity number (APAAR, Aadhaar-linked or NSRS number) is encrypted with AES-256-GCM before it is stored; `BFA_DATA_KEY` is the key (64 hexadecimal characters, or
+  base64 of 32 bytes). Videos and photos are files in `BFA_MEDIA_DIR`: use an encrypted volume for them. With no key the number is stored as plain text and the service warns when it starts.
+  A malformed key stops the start. See `app/crypto.py` for the format and `migrations/versions/0002_id_number_width.py` for the wider column.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -93,6 +102,9 @@ refuses to send to a plain `http://` server from an `https://` page.
 | `BFA_RETENTION_DAYS` | 0 | Audit retention for media; the real period is SAI's SLA (rulings C14, C36). 0 keeps until purged |
 | `BFA_CORS_ORIGINS` | `*` | Restrict to the app's origin in production |
 | `BFA_MAX_BATCH_ATHLETES` | 500 | Per sync request |
+| `BFA_DATA_KEY` | none | Encrypts the identity number at rest (AES-256-GCM). 64 hexadecimal characters or base64 of 32 bytes |
+| `BFA_TLS_CERT`, `BFA_TLS_KEY` | none | Serve HTTPS directly (both or neither) |
+| `BFA_HOST`, `BFA_PORT`, `BFA_WORKERS` | `0.0.0.0`, 8000, 2 | Read by `python -m app.serve` |
 
 ## Database migrations
 

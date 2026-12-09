@@ -8,6 +8,7 @@ import csv
 import datetime as dt
 import hashlib
 import io
+import logging
 import os
 import re
 import time
@@ -21,16 +22,18 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import Select, func, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from . import __version__, schemas
 from .config import Settings, get_settings
+from .crypto import has_data_key, parse_data_key, set_data_key
 from .db import Database
 from .declaration import check_attempt_declaration
 from .deid import best_attempt, deidentify_subject, pseudonym
 from .devices import active_keys, check_bound
 from .devices import router as devices_router
 from .uploads import router as uploads_router
-from .models import (Athlete, Attempt, Consent, DeidResult, DeidSubject, Device, DeviceKey, Media, Result, SyncLog, utcnow)
+from .models import (Athlete, Attempt, Consent, DeidResult, DeidSubject, Device, DeviceKey, Media, Result, SyncLog, Upload, utcnow)
 from .openapi_security import BfaApi
 from .security import require
 
@@ -62,6 +65,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_tags=TAGS,
     )
     app.state.settings = settings
+    # The identity number is encrypted before it is stored once a key is set (crypto.py). A key that cannot be read stops the service: it never starts half-protected.
+    set_data_key(parse_data_key(settings.data_key))
+    if settings.api_keys and not settings.data_key:
+        logging.getLogger("bfa").warning("BFA_DATA_KEY is not set: identity numbers are stored as plain text. Set it before real data is sent.")
     app.state.db = Database(settings)
     origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -157,6 +164,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             row.pseudonym = pseud
             row.name, row.age_years, row.gender, row.school = a.name, a.age_years, a.gender, a.school
             row.id_type, row.id_number, row.assessment_date = a.id_type, a.id_number, a.assessment_date
+            if has_data_key() and a.id_number:
+                flag_modified(row, "id_number")      # an unchanged number would not be written again, so a row stored in plain text before the key was set would stay plain
             share = c.items.parent_height
             row.mother_cm, row.mother_source = (a.mother_cm, a.mother_source) if share else (None, "")
             row.father_cm, row.father_source = (a.father_cm, a.father_source) if share else (None, "")
@@ -342,18 +351,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                               "has_signature": bool(c.signature_png)} for c in cons],
                 "media": [{"key": m.key, "kind": m.kind, "size_bytes": m.size_bytes, "retain_until": m.retain_until.isoformat() if m.retain_until else None} for m in media]}
 
-    @app.delete("/v1/athletes/{athlete_uid}", tags=["admin"], dependencies=[require()], summary="Withdraw consent: erase the athlete everywhere")
-    def withdraw(athlete_uid: str, s: Session = Depends(get_session)) -> dict[str, Any]:
-        """Removes the identified record, signed consent, attempts, media files and the de-identified subject."""
-        a = s.get(Athlete, athlete_uid)
-        if a is None:
-            raise HTTPException(404, "Unknown athlete")
+    def erase_athlete(s: Session, a: Athlete) -> dict[str, Any]:
+        """Removes the identified record, signed consent, attempts, media files, half-received uploads and the de-identified subject."""
+        athlete_uid = a.uid
         files = 0
         for m in s.scalars(select(Media).where(Media.athlete_uid == athlete_uid)):
             try:
                 os.remove(m.path); files += 1
             except OSError:
                 pass
+        for u in s.scalars(select(Upload).where(Upload.athlete_uid == athlete_uid)):      # a half-received upload is the athlete's video too
+            if u.part_path:
+                try:
+                    os.remove(u.part_path)
+                except OSError:
+                    pass
+            s.delete(u)
         pseud = a.pseudonym
         s.delete(a)
         s.flush()
@@ -364,6 +377,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 s.delete(sub)
         s.commit()
         return {"erased": True, "media_files_removed": files}
+
+    @app.delete("/v1/athletes/{athlete_uid}", tags=["admin"], dependencies=[require()], summary="Withdraw consent: erase the athlete everywhere")
+    def withdraw(athlete_uid: str, s: Session = Depends(get_session)) -> dict[str, Any]:
+        a = s.get(Athlete, athlete_uid)
+        if a is None:
+            raise HTTPException(404, "Unknown athlete")
+        return erase_athlete(s, a)
+
+    @app.post("/v1/athletes/{athlete_uid}/withdraw", response_model=schemas.Erased, tags=["sync"], dependencies=[require("device")],
+              summary="The phone withdraws an athlete's consent: erase the athlete everywhere",
+              responses={403: {"description": "Another device sent this athlete, or the token belongs to another device"}, 404: {"description": "Unknown athlete (already erased)"}})
+    def withdraw_from_phone(athlete_uid: str, body: schemas.WithdrawIn, request: Request, s: Session = Depends(get_session)) -> dict[str, Any]:
+        """Withdrawal of consent from the app (DPDP Act 2023: withdrawing must be as easy as giving). Only the phone that sent the athlete may ask: the device id in the
+        body must be the athlete's own, and a per-device token must be that device's. Erases exactly what the administrator's DELETE erases."""
+        a = s.get(Athlete, athlete_uid)
+        if a is None:
+            raise HTTPException(404, "Unknown athlete")
+        check_bound(request, body.device_id)
+        if body.device_id != a.device_id:
+            raise HTTPException(403, "This athlete was not sent by this device")
+        return erase_athlete(s, a)
 
     @app.post("/v1/admin/purge-expired", tags=["admin"], dependencies=[require()], summary="Delete videos and photos past their retention date")
     def purge(s: Session = Depends(get_session)) -> dict[str, int]:

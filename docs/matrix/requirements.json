@@ -7504,14 +7504,19 @@
   "text": "Server hardening: per-device keys.",
   "secondHand": false,
   "code": [
-   "backend/app/security.py"
+   "backend/app/security.py",
+   "backend/app/devices.py",
+   "backend/app/main.py"
   ],
   "tests": [
-   "test_authentication_and_scopes"
+   "test_the_admin_issues_a_token_that_works_only_for_its_device_and_is_stored_hashed",
+   "test_a_revoked_token_stops_working",
+   "test_a_device_token_works_only_for_its_own_device",
+   "test_a_token_registers_only_its_own_devices_key"
   ],
-  "status": "Missing",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation. Update 2 Dec: per-device tokens (bound to one device, stored as a SHA-256, revocable) exist and are tested; the legacy POST /v1/media route does not enforce the binding (KI-017)."
+  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the legacy POST /v1/media route does not enforce the binding (KI-017); the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL."
  },
  {
   "id": "U-ANS.30",
@@ -7520,13 +7525,18 @@
   "text": "Server hardening: TLS.",
   "secondHand": false,
   "code": [
+   "backend/app/serve.py",
    "backend/Dockerfile",
-   "backend/docker-compose.yml"
+   "backend/README.md"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_the_service_answers_https_with_the_certificate_and_refuses_plain_http",
+   "test_only_one_of_the_two_is_refused_because_it_would_silently_serve_plain_http",
+   "test_a_certificate_and_a_key_turn_tls_on"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Plain HTTP on port 8000 (--proxy-headers assumes a front proxy); no TLS configuration or steps."
+  "evidence": "The service can serve HTTPS itself: python -m app.serve (the image command) uses BFA_TLS_CERT and BFA_TLS_KEY when both are given, refuses to start with only one or a missing file, and never falls back to plain HTTP by itself. Tested by starting it with a throw-away certificate and sending a real HTTPS request (plain HTTP to the same port and a client that does not trust the certificate are both refused). Not done: not run in Docker or on a deployed host; certificates are not issued or renewed here; the usual layout (a TLS proxy or load balancer in front) is documented, not built; certificate pinning on the phone is not built."
  },
  {
   "id": "U-ANS.31",
@@ -7535,12 +7545,19 @@
   "text": "Server hardening: ID numbers encrypted at rest.",
   "secondHand": false,
   "code": [
-   "backend/app/models.py"
+   "backend/app/crypto.py",
+   "backend/app/models.py",
+   "backend/migrations/versions/0002_id_number_width.py",
+   "backend/docker-compose.yml"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_with_a_key_the_number_is_encrypted_in_the_database_and_read_back_in_the_clear",
+   "test_a_value_does_not_open_with_another_key_another_column_or_after_a_change",
+   "test_a_row_written_before_the_key_was_set_is_still_read_and_the_next_sync_encrypts_it"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "athletes.id_number is a plain string column."
+  "evidence": "The identity number (APAAR, Aadhaar-linked or NSRS) is encrypted with AES-256-GCM before it is stored (a fresh nonce per value, the column name as authenticated data, so a value cannot be moved or altered unseen); the key is BFA_DATA_KEY, which docker-compose.yml requires. Tested on SQLite: the raw column holds enc1:... and not the number, a different key, column or one changed bit is refused, a row written before the key was set is still read and is encrypted by the next sync of that athlete. Migration 0002 widens the column. Conditions: with no key the number is stored as plain text and the service warns when it starts; there is no key rotation; not run on PostgreSQL; videos and photos are files and are not encrypted by the service (use an encrypted volume)."
  },
  {
   "id": "U-ANS.32",

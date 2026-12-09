@@ -21,6 +21,8 @@ from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Index,
                         Text, UniqueConstraint)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from .crypto import EncryptedString
+
 
 def utcnow() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
@@ -96,7 +98,8 @@ class Athlete(Base):
     gender: Mapped[str] = mapped_column(String(1))
     school: Mapped[str] = mapped_column(String(200), default="")
     id_type: Mapped[str] = mapped_column(String(10), default="LOCAL")
-    id_number: Mapped[str] = mapped_column(String(40), default="")
+    # Encrypted at rest (crypto.py): up to 40 characters in, enc1: + base64 of nonce, text and tag out, so the column is wider than the number.
+    id_number: Mapped[str] = mapped_column(EncryptedString(120, "athletes.id_number"), default="")
     assessment_date: Mapped[dt.date] = mapped_column(Date)
     mother_cm: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mother_source: Mapped[str] = mapped_column(String(16), default="")

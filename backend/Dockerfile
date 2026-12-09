@@ -25,5 +25,7 @@ VOLUME ["/data/media"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
 
-# One container, two worker processes; scale out by running more replicas behind a load balancer.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]
+# One container, two worker processes (BFA_WORKERS); scale out by running more replicas behind a load balancer. app/serve.py starts it, and serves HTTPS itself when
+# BFA_TLS_CERT and BFA_TLS_KEY name a certificate and key (mounted at run time; neither is baked into the image). Without them it speaks plain HTTP and a
+# TLS-terminating proxy must sit in front of it.
+CMD ["python", "-m", "app.serve"]
