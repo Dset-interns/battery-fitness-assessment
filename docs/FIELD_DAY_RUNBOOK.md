@@ -6,7 +6,7 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 
 ## 0. Decisions of 9 Dec (owner) built into this runbook
 
-1. **Participant IDs.** The app shows its participant code (`P` + six digits, for example `P482913`) on every athlete row (set-up and session screens) and in the header of the consent screen. This needs the **Thursday rebuild** (`measurement-freeze-2026-12-10`); the first build (`measurement-freeze-2026-12-09`) does not show it. The daily participant log records **P001 = code on phone A = code on phone B**, and the laptop script `tools/validation/field_ids.mjs` uses that map and **cross-checks** the files against the log (unknown codes, a code on two IDs, a different age or sex). The order of registration is never used.
+1. **Participant IDs.** The app shows its participant code (`P` + six digits, for example `P482913`) on every athlete row (set-up and session screens) and in the header of the consent screen. This is in the build `measurement-freeze-2026-12-10`; the first build (`measurement-freeze-2026-12-09`) does not show it. The daily participant log records **P001 = code on phone A = code on phone B**, and the laptop script `tools/validation/field_ids.mjs` uses that map and **cross-checks** the files against the log (unknown codes, a code on two IDs, a different age or sex). The order of registration is never used.
 2. **Under-18s may be recorded on the debug APK** under the conditions in section 4, point 2.
 3. **Camera distances** below are **starting values to confirm in the Thursday dry run** (estimates for a field of view of about 70 degrees, not measured). Write the distances you end up using on the session-conditions sheet.
 
@@ -14,10 +14,10 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 
 | | |
 |---|---|
-| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag `measurement-freeze-2026-12-09`; SHA-256 in `docs/FIELD_BUILDS.md`. Thu 10 Dec may produce `measurement-freeze-2026-12-10` (blocker fixes only); then use the newer row of that file on every phone |
+| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843...1023`, full value in `docs/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
 | Dry run | Thu 10 Dec, all field phones, every test once |
 | Field days | Sat 12 to Tue 15 Dec |
-| Check on each phone | **About** shows the version and build date: write them on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
+| Check on each phone, **before the first subject** | **About** shows the version and build date: write them on the session-conditions sheet. They are the same for both field builds, so also prove the build by its hash: `adb shell pm path com.batteryfitness.app`, `adb pull` that path, `shasum -a 256` the file: it must equal the SHA-256 above (steps in `docs/FIELD_BUILDS.md`), and the athlete row must show the participant code. Write "SHA checked" on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
 | Never | change a setting "to make it pass"; install another build without exporting both CSV files first (uninstalling deletes the phone's data) |
 | Sit-up trace | **off** (default). Switch on only on the About screen for the sit-up trace recordings the team has planned (`docs/validation/SITUP_TRACE_PLAN.md`); the trace files hold body numbers: keep them off shared drives and out of git |
 
@@ -182,7 +182,7 @@ Write every message on the screen (time and words) on the reference sheet notes.
 
 ## 9. Go / no-go checklist (Friday 11 Dec evening, lead signs)
 
-- [ ] The tagged build is installed on **every** field phone; About shows the same version and build date; the APK SHA-256 on the laptop matches `docs/FIELD_BUILDS.md`.
+- [ ] The tagged build is installed on **every** field phone; About shows the same version and build date; the hash of the **installed** APK pulled from each phone (`adb pull`, section 1) equals the SHA-256 in `docs/FIELD_BUILDS.md`; the athlete row shows the participant code.
 - [ ] Every phone: aeroplane mode on, the app starts and records one test with no network; Results and Reference CSV each exported once and found in Downloads; free space written down and no storage warning; fully charged; a power bank each.
 - [ ] Sit-ups: Start gives "ready", "go", "stop" on every phone, volume up; trace switch **off** in About, and after a test sit-up attempt **no** `situp_trace_*.csv` appears in Downloads.
 - [ ] Every phone shows the **participant code** on the athlete row and the consent screen (Thursday build), and the code on the phone is the one in its CSV.

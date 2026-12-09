@@ -7,6 +7,7 @@ on the team's laptop outside the repository.
 | Tag | Commit | File | SHA-256 | Built |
 |---|---|---|---|---|
 | `measurement-freeze-2026-12-09` | ab31c44 | `DSeT_BatteryTest_v0.2.0-debug.apk` (37,271,417 bytes) | `f4b6b03fc2623f9bcac8d91bb46ec7670f108edec895162b497e215012310274` | Wed 9 Dec 2026 |
+| `measurement-freeze-2026-12-10` | 056c26f | `DSeT_BatteryTest_v0.2.0-debug.apk` (37,271,729 bytes) | `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023` | Wed 9 Dec 2026 (**the field build**: the 9 Dec freeze plus the participant code on screen and the `finish_source` column) |
 
 Check on each phone's laptop copy before installing: `shasum -a 256 <file>`.
 
@@ -14,3 +15,13 @@ Check on each phone's laptop copy before installing: `shasum -a 256 <file>`.
 - Thursday 10 Dec is the blocker lane only: crashes, data loss or a clearly wrong measurement, each with the owner's OK, as a small change with a test. Then rebuild, re-tag `measurement-freeze-2026-12-10` and add the new row above. Nothing else changes in the field build.
 - Installing a different build over an installed one can fail (a debug build is signed with the machine's own debug key) and uninstalling deletes the phone's data: **export both CSV files from the phone before any reinstall or build switch** (pilot rule).
 - `hygiene.mjs --apk` on a debug APK reports the sit-up trace module and its marker on purpose; the hygiene check is for the release APK only.
+
+## The build used on the field (10 Dec): `measurement-freeze-2026-12-10`
+- Built from the tag in a clean checkout. `npm run verify` green there (1532 tests, hygiene, matrix check, backend pytest 160). Full Playwright set run once on the tag: 50 passed, 5 failed; the 5 were test faults, not app faults, and are fixed in the tests after the tag (the app code is identical): the broad-jump take-off tap needed the picture scrolled into view (the set-up card is taller since the camera sentence was added), the two sit-up trace tests need the debug setting switched on (the trace is off by default since 9 Dec), and one 30 m retake test passed on its own re-run (a timing flake on a loaded machine). After the fixes: attempts-camera, camera-takeoff-line (2) and pose-situps (4, one new case: no trace file by default) pass.
+- **How to prove a phone has this build:** the About screen shows only the version and build date (`0.2.0`, `2026-11-30`), which are the same for the 9 Dec and the 10 Dec builds, so About cannot tell them apart. The proof is the file hash. Before the first subject, for every phone (USB debugging on, one phone connected at a time):
+  ```
+  adb shell pm path com.batteryfitness.app            # prints package:/data/app/.../base.apk
+  adb pull <that path> /tmp/installed.apk
+  shasum -a 256 /tmp/installed.apk                    # must equal the SHA-256 in the table above
+  ```
+  Also check the athlete row shows the participant code (`P` + six digits): the 9 Dec build does not. The build date on About can be bumped in a blocker rebuild (`b`) so that About tells builds apart.
