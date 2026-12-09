@@ -45,7 +45,8 @@ const finiteOf = (frames, key) => frames.map(f => f[key]).filter(/** @returns {v
  */
 export function nearToeAtTakeOff(frames) {
   if (!frames.length) return { x: null, seen: false, side: null };
-  const zL = medianOf(finiteOf(frames, "footZL")), zR = medianOf(finiteOf(frames, "footZR"));
+  // A depth is only trusted in frames where that foot's toe was read: an occluded foot has a guessed depth.
+  const zL = medianOf(finiteOf(frames.filter(f => f.toeLSeen === true), "footZL")), zR = medianOf(finiteOf(frames.filter(f => f.toeRSeen === true), "footZR"));
   const meanL = finiteOf(frames, "footVisL").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisL").length);
   const meanR = finiteOf(frames, "footVisR").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisR").length);
   /** @type {"L"|"R"} */

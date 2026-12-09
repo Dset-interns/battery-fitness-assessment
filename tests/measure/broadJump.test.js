@@ -113,6 +113,19 @@ describe("the camera-side foot at take-off: chosen once for the attempt by depth
     const r = assessTakeOffLine({ line: { status: "ok", xPx: 120 }, dir: 1, startToeX: 130, nearToeX: a.x, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true });
     expect([r.foul, r.reasons.map(x => x.code)]).toEqual([null, ["BJ_FAR_TOE_OVER_LINE"]]);
   });
+  it("the same, on the tie path: depths 0.02 apart (under the limit) and the visibility alternating in runs: one foot, the better seen over the window, wherever the runs fall", () => {
+    const mk = (/** @type {number} */ shift) => many(12, i => ({ footZL: 0.0, footZR: 0.02, footVisL: (i + shift) % 3 ? 0.95 : 0.3, footVisR: (i + shift) % 3 ? 0.3 : 0.95 }));
+    expect([0, 1, 2].map(k => nearToeAtTakeOff(mk(k)).side)).toEqual(["L", "L", "L"]);
+  });
+  it("the limit itself: a gap of exactly BJ_NEAR_FOOT_MIN_Z_GAP is told by depth, a gap just under it by visibility", () => {
+    const at = (/** @type {number} */ gap) => nearToeAtTakeOff(many(12, () => ({ footZL: 0, footZR: gap, footVisL: 0.3, footVisR: 0.95 }))).side;
+    expect([at(BJ_NEAR_FOOT_MIN_Z_GAP), at(BJ_NEAR_FOOT_MIN_Z_GAP - 0.001)]).toEqual(["L", "R"]);
+  });
+  it("a depth read in frames where that toe was not seen is not used (an occluded foot has a guessed depth)", () => {
+    // R is the nearer foot by its guessed depth, but R's toe is seen in none of the frames: depth of L alone cannot decide, so visibility does (L)
+    const a = nearToeAtTakeOff(many(12, () => ({ toeRSeen: false, footZR: -0.5, footVisL: 0.9, footVisR: 0.4 })));
+    expect(a.side).toBe("L");
+  });
   it("depths too close to tell (within the tie limit): the better-seen foot over the frames, once, not frame by frame", () => {
     const frames = many(12, i => ({ footZL: 0.0, footZR: BJ_NEAR_FOOT_MIN_Z_GAP / 2, footVisL: i < 4 ? 0.95 : 0.5, footVisR: i < 4 ? 0.5 : 0.95 }));
     expect(nearToeAtTakeOff(frames).side).toBe("R");
@@ -130,7 +143,7 @@ describe("the camera-side foot at take-off: chosen once for the attempt by depth
     expect(nearToeAtTakeOff(many(12, i => ({ toeLSeen: i < 5 })))).toEqual({ x: null, seen: false, side: "L" });
   });
   it("frames from an older build, with none of these fields, and no frames: not seen, never a value", () => {
-    expect(nearToeAtTakeOff([{}, {}]).x).toBeNull();
+    expect(nearToeAtTakeOff([{}, {}])).toEqual({ x: null, seen: false, side: "L" });
     expect(nearToeAtTakeOff([])).toEqual({ x: null, seen: false, side: null });
   });
   it("property: whatever the visibility does, the side depends only on depth when the depths differ by more than the tie limit", () => {
