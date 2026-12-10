@@ -513,7 +513,7 @@ body.cam .rotate{display:none!important}
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
-    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
+    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets } from "./src/core/guideBullets.js";
@@ -5489,7 +5489,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!window.MediaRecorder || !mediaStream) return false;
         try {
           recMime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "video/webm";
-          const bps = isEndurance ? 700000 : Math.max(600000, Math.min(2500000, Math.floor(test.maxMB * 8e6 * 0.9 / Math.max(test.maxSec, 1))));
+          const bps = recordingBitrate(test.key);
           recorder = new MediaRecorder(mediaStream, { mimeType: recMime, videoBitsPerSecond: bps });
           recorder.ondataavailable = e => {
             if (!e.data || !e.data.size) return;

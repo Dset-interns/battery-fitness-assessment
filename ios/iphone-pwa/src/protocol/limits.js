@@ -153,6 +153,34 @@ export function captureLimits(testKey) {
   return { minSec: d[0], maxSec: /** @type {number} */ (maxSeconds(testKey)), minMB: v[0], maxMB: v[1] };
 }
 
+/** Bits per second the recorder is asked for, the same everywhere (the page keeps no copy). The endurance run is fixed low: it is the longest clip. */
+export const ENDURANCE_BPS = 700000;
+export const MIN_BPS = 600000;
+export const MAX_BPS = 2500000;
+
+/**
+ * The video bitrate for a test: 90 percent of its size limit spread over its longest recording, kept between MIN_BPS and MAX_BPS.
+ * This is how an oversized clip is kept inside the limit (C27, C37): the recording is made small, since a finished clip is not re-encoded.
+ * @param {string} testKey
+ * @returns {number} bits per second
+ */
+export function recordingBitrate(testKey) {
+  const lim = captureLimits(testKey);
+  if (!lim) throw new Error(`Unknown test "${testKey}"`);
+  if (testKey === "endurance_run") return ENDURANCE_BPS;
+  return Math.max(MIN_BPS, Math.min(MAX_BPS, Math.floor(lim.maxMB * 8e6 * 0.9 / Math.max(lim.maxSec, 1))));
+}
+
+/**
+ * The most a recording can grow to at its bitrate, in megabytes (1048576 bytes), if it runs to its maximum length.
+ * @param {string} testKey
+ * @returns {number}
+ */
+export function worstCaseMB(testKey) {
+  const lim = /** @type {NonNullable<ReturnType<typeof captureLimits>>} */ (captureLimits(testKey));
+  return recordingBitrate(testKey) / 8 * lim.maxSec / 1048576;
+}
+
 /**
  * A recording shorter than the minimum is still analysed (C27) but its confidence is capped at amber, with the reason shown.
  * @param {string} testKey

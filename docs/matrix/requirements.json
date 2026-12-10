@@ -556,11 +556,12 @@
    "the page keeps no limits of its own",
    "caps a green result from a short clip at amber",
    "applyShortClip: the rule applied to an attempt result",
-   "each cap turns a green result amber with its own reason and numbers"
+   "each cap turns a green result amber with its own reason and numbers",
+   "a recording that runs to its maximum length stays under the size limit, for every test"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason SHORT_CLIP (the seconds recorded, rounded down, and the minimum, in its numbers; tested on the pure rule); the page's limits all come from limits.js. Not Done: an oversized clip is kept under the size limit by a bitrate budget while recording, not compressed afterwards, and the page only flags a clip over 1.5 times the limit.",
+  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason SHORT_CLIP (the seconds recorded, rounded down, and the minimum, in its numbers; tested on the pure rule); the page's limits all come from limits.js. The size limit is met by recording small, not by compressing afterwards: recordingBitrate() in limits.js sets the bitrate so a clip that runs to its maximum length stays under the limit for every test (tested). Not Done: a finished clip is never re-encoded, so a phone whose recorder ignores the requested bitrate could still make an oversized clip; the page only flags a clip over 1.5 times the limit.",
   "see": [
    "R-C37",
    "R-C38",
@@ -4434,14 +4435,16 @@
   "text": "Oversized clips are compressed; size never rejects a clip (ruling C37)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5261"
+   "ios/iphone-pwa/index.html:5261",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
-   "size is advisory: oversize and undersize are reported but nothing rejects"
+   "size is advisory: oversize and undersize are reported but nothing rejects",
+   "a recording that runs to its maximum length stays under the size limit, for every test"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's note. Size is advisory in the tested policy; the page caps the recording bitrate so clips stay under the maximum, but there is no after-the-fact compression of an oversized clip."
+  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's note. Size is advisory in the tested policy; the page caps the recording bitrate so clips stay under the maximum, but there is no after-the-fact compression of an oversized clip. Update: the bitrate rule now lives in limits.js and is tested; the clip is still not re-encoded afterwards."
  },
  {
   "id": "CN-6.3.1-ENFORCE-MAX",
@@ -9797,12 +9800,15 @@
   "text": "An oversized clip is compressed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5232"
+   "ios/iphone-pwa/index.html:5232",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
-  "tests": [],
+  "tests": [
+   "a recording that runs to its maximum length stays under the size limit, for every test"
+  ],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Oversize is only flagged; no re-encode or compress step exists (the recorder bitrate is merely set low in advance)."
+  "evidence": "SECOND-HAND (document not available): Oversize is only flagged; no re-encode or compress step exists (the recorder bitrate is merely set low in advance). Update: the bitrate rule now lives in limits.js and is tested; the clip is still not re-encoded afterwards."
  },
  {
   "id": "U-VID.18",

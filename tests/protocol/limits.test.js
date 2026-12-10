@@ -134,3 +134,18 @@ describe("the still-hold is not the recording minimum (Height)", () => {
     expect(present(L.holdProgress("height", { elapsedSec: 20, validSec: 3, validFrames: 30 })).holdMet).toBe(true);
   });
 });
+
+describe("recording bitrate (C27, C37: an oversized clip is kept inside the limit by recording it small)", () => {
+  const KEYS = Object.keys(L.DURATION_SEC);
+  it("a recording that runs to its maximum length stays under the size limit, for every test", () => {
+    for (const k of KEYS) expect(L.worstCaseMB(k), k).toBeLessThanOrEqual(present(L.captureLimits(k)).maxMB);
+  });
+  it("stays between the floor and the ceiling, and the endurance run is fixed low", () => {
+    for (const k of KEYS) expect(L.recordingBitrate(k)).toBeGreaterThanOrEqual(L.MIN_BPS);
+    for (const k of KEYS.filter(x => x !== "endurance_run")) expect(L.recordingBitrate(k)).toBeLessThanOrEqual(L.MAX_BPS);
+    expect(L.recordingBitrate("endurance_run")).toBe(L.ENDURANCE_BPS);
+  });
+  it("refuses an unknown test", () => {
+    expect(() => L.recordingBitrate("nope")).toThrow(/Unknown test/);
+  });
+});
