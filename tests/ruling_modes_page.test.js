@@ -10,30 +10,35 @@ const ATH = [{ id: "a1", age: 20 }, { id: "a2", age: 20 }, { id: "a3", age: 20 }
 /** @param {Record<string, unknown>} state */
 const make = async state => loadLegacy({ ...(await moduleGlobals()), t: tEn, BATTERY_TESTS, dT: () => ({ m: "ai" }), state: { lang: "en", athletes: ATH, results: {}, calib: {}, ...state } });
 
+/** @typedef {{ athleteId: string, testKey: string }} Cell */
+/** @param {Record<string, any>} L @returns {Cell[]} */
+const cells = L => L.getTraversal();
+
 describe("sequencing: both orders cover every athlete and every test exactly once (C26, C28, C52)", () => {
-  /** @type {Record<string, any>} */ let ath, tst;
+  /** @type {Record<string, any>} */ let ath;
+  /** @type {Record<string, any>} */ let tst;
   beforeAll(async () => { ath = await make({ sequencing: "ATHLETE_WISE" }); tst = await make({ sequencing: "TEST_WISE" }); });
   it("athlete-wise: one athlete finishes all ten tests before the next starts", () => {
-    const c = ath.getTraversal();
+    const c = cells(ath);
     expect(c).toHaveLength(30);
     expect(c.slice(0, 10).every(x => x.athleteId === "a1")).toBe(true);
     expect(c.slice(10, 20).every(x => x.athleteId === "a2")).toBe(true);
     expect(c.slice(0, 10).map(x => x.testKey)).toEqual(KEYS);
   });
   it("test-wise: one test is done for the whole roster before the next test starts", () => {
-    const c = tst.getTraversal();
+    const c = cells(tst);
     expect(c).toHaveLength(30);
     expect(c.slice(0, 3).map(x => x.athleteId)).toEqual(["a1", "a2", "a3"]);
     expect(c.slice(0, 3).every(x => x.testKey === "height")).toBe(true);
     expect(c.slice(3, 6).every(x => x.testKey === "weight")).toBe(true);
   });
   it("both orders give the same set of athlete and test pairs", () => {
-    const set = /** @type {(c: any[]) => string[]} */ c => c.map(x => x.athleteId + "|" + x.testKey).sort();
-    expect(set(ath.getTraversal())).toEqual(set(tst.getTraversal()));
+    const set = (/** @type {Cell[]} */ c) => c.map(x => x.athleteId + "|" + x.testKey).sort();
+    expect(set(cells(ath))).toEqual(set(cells(tst)));
   });
   it("a session roster limits both orders to the chosen athletes", async () => {
     const s = await make({ sequencing: "TEST_WISE", session: { athleteIds: ["a2"] } });
-    expect(s.getTraversal().map(x => x.athleteId)).toEqual(Array(10).fill("a2"));
+    expect(cells(s).map(x => x.athleteId)).toEqual(Array(10).fill("a2"));
   });
 });
 
@@ -49,8 +54,8 @@ describe("typed entry is for height and weight only (C39)", () => {
 });
 
 describe("BMI with its scale (C44)", () => {
-  const rec = (best) => ({ status: "rec", best });
-  const ath = age => ({ id: "x", age, r: { height: rec(170), weight: rec(70) } });
+  const rec = (/** @type {number} */ best) => ({ status: "rec", best });
+  const ath = (/** @type {number} */ age) => ({ id: "x", age, r: { height: rec(170), weight: rec(70) } });
   it("an adult gets the number and the band scale", async () => {
     const L = await make({});
     const html = L.bmiH(ath(25));
