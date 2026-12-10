@@ -30,6 +30,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     // arm the tap and tap the picture
     await page.locator("#btnSetStart").click();
     await expect(status).toContainText(lang === "en" ? /Tap the TAKE-OFF line/ : /टेक-ऑफ़ रेखा पर टैप करें/);
+    await page.locator("#camCanvas").scrollIntoViewIfNeeded();      // the set-up card above the picture is taller since the camera-square sentence was added (9 Dec): scroll before clicking by page coordinates
     const box = await page.locator("#camCanvas").boundingBox();
     if (!box) throw new Error("the camera canvas has no box");
     await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.5);

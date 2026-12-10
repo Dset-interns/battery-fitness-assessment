@@ -115,3 +115,27 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 ## KI-019: The container images have never been pulled or built, and their tags are not confirmed
 - **Status:** open (2 Dec). `backend/Dockerfile` and `backend/docker-compose.yml` name `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20`. There is no Docker on the development machine, so neither tag was pulled to confirm it exists, and both are old patch releases. No digest is recorded (none was guessed).
 - **What we do:** on the first machine with Docker run `docker compose config` and a build, move to the current patch release of each, and write the digests into the files. Until then every statement about the deployment says "not built".
+
+## KI-020: The PDF report card is a picture: its text cannot be selected, searched or read aloud
+- **Status:** accepted (design decision of 9 Dec 2026: a pure-JS PDF with no library and no native change, one JPEG per A4 page).
+- **Found:** 9 Dec 2026, by design.
+- **What is seen:** the file looks like the report card, in English and in Hindi, but the text in it is pixels. It cannot be copied, searched or read by a screen reader, and zooming in shows the 150 dpi pixels (A4 is 1240 x 1754 pixels, JPEG quality 0.85). A page is about 250 to 300 KB on the laptop (`e2e/tests/report-pdf.spec.mjs` prints the size); a report for the whole roster is that many times larger. The Info dictionary holds the title only.
+- **Cause:** drawing Devanagari into a PDF as text needs an embedded font and shaping, which the no-library design avoids; the engine's own fonts draw the page, and the page is saved as an image.
+- **What we do:** nothing for now. The results are also in the pilot CSV (`src/export/pilotCsv.js`), which is text. If the organisers need selectable text, the options are a bundled Devanagari font with a PDF text layer, or a native PDF writer in the apps.
+
+## KI-021: The time to make the PDF has not been measured on a phone
+- **Status:** open (9 Dec 2026).
+- **What is known:** on the development laptop (Chrome, synthetic data, 3 runs per language, `e2e/tests/report-pdf.spec.mjs`) one athlete's PDF is made in well under 10 s, and that test fails above 10 000 ms. The target is 10 s (Concept Note 6.1, second-hand). **Nothing is claimed about a phone**: the laptop is far faster than the Narzo.
+- **What we do:** each save writes a log entry `PDF_REPORT_SAVED` with `pages`, `bytes`, `ms` and `scales` (no personal data). The field team makes one report PDF per phone in English and in Hindi, reads the entry (or times it with a stopwatch from the tap to the "PDF saved" message) and writes the figure into the field record. The iPhone path (a browser download) has not been run at all; an iPhone WebView may refuse to draw an SVG with a `foreignObject` to a canvas, in which case the print screen opens (`PDF_REPORT_FAILED`).
+
+## KI-022: The BMI scale under 18 is the universal one; an age- and sex-specific reference is not applied
+- **Status:** open, waiting for the organisers (`docs/ORGANISER_QUESTIONS.md`, question c).
+- **What is seen:** every report card and PDF shows the universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30) with the score, marked indicative, for every age (ruling C44, owner order of 9 Dec 2026). For an athlete under 18 the card adds a note that an age- and sex-specific reference is not applied. Before 9 Dec the band was withheld for under 18, and only the number was shown.
+- **Cause:** the clinical interpretation of a child's BMI uses an age- and sex-specific reference; which one the organisers want, if any, has not been answered. The Concept Note asks for a scale appropriate to age and gender; ruling C44 (which ranks higher) says the universal scale.
+- **What we do:** show the universal scale as indicative with the note. When the organisers answer, change `src/core/bmiScale.js` (the function is pure and tested for ages 5, 17, 18 and 25).
+
+## KI-023: The report page is taller than A4 with some fonts; the PDF shrinks it to fit, the print screen does not
+- **Status:** open (found 9 Dec 2026).
+- **Found:** while making the PDF: on the development laptop's Chrome (no Roboto Flex installed, so the page's fallback font is used) the report page is 1284 to 1394 px tall in a 1123 px box, so the old print screen cut off the rule-audit and re-test boxes, the signature lines and the footer. The same happens with the code of 7 Dec (commit `937fe13`). Whether a phone's own fonts avoid it is not known.
+- **What is seen:** in the PDF the page is shrunk by `pageFitScale` (`src/export/pageSvg.js`) so that all of it is on the page: 0.80 to 0.81 for an English page and 0.86 to 0.87 for a Hindi page on the laptop, with text about 5 pt at the smallest. If a page would need less than 0.75 the PDF is refused and the print screen opens, which cuts the page as before.
+- **What we do:** the `scales` in the `PDF_REPORT_SAVED` entry tell what each phone needs. If the phones need less than about 0.8, the layout of the report (`.page` rules in `index.html`) should be tightened instead of shrinking the page.

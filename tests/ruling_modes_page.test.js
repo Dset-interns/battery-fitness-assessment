@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 import { pageScript } from "./helpers/legacy.js";
 
-// Rulings C26/C28/C52 (both sequencings), C39 (typed entry only for height and weight), C44 (BMI scale with the score).
+// Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is tested in tests/core/bmiScale.test.js and tests/report_card_page.test.js.
 const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
 const BATTERY_TESTS = KEYS.map((key, i) => ({ number: i + 1, key }));
 const ATH = [{ id: "a1", age: 20 }, { id: "a2", age: 20 }, { id: "a3", age: 20 }];
@@ -72,30 +72,6 @@ describe("typed entry is for height and weight only (C39)", () => {
     for (const [id, m] of [["situps", "ai"], ["shuttle", "ai"], ["sprint", "ai"], ["vjump", "ai"], ["endurance", "ai"]]) expect(canManual({ id, m }), id).toBe(false);
     expect(canManual({ id: "height", m: "ai" })).toBe(true);
     expect(canManual({ id: "weight", m: "manual" })).toBe(true);
-  });
-});
-
-describe("BMI with its scale (C44)", () => {
-  const rec = (/** @type {number} */ best) => ({ status: "rec", best });
-  const ath = (/** @type {number} */ age) => ({ id: "x", age, r: { height: rec(170), weight: rec(70) } });
-  it("an adult gets the number and the band scale", async () => {
-    const L = await make({});
-    const html = L.bmiH(ath(25));
-    expect(html).toContain("24.2");
-    expect(html).toContain("Normal");
-    expect(html).toContain("<svg");
-  });
-  it("under 18 gets the number only, with the reason", async () => {
-    const L = await make({});
-    const html = L.bmiH(ath(15));
-    expect(html).toContain("24.2");
-    expect(html).not.toContain("<svg");
-    expect(html).toContain("age and sex");
-  });
-  it("shows nothing without both a recorded height and weight, and refuses an impossible pair", async () => {
-    const L = await make({});
-    expect(L.bmiH({ id: "x", age: 25, r: { height: { status: "none" }, weight: rec(70) } })).toBe("");
-    expect(L.bmiH({ id: "x", age: 25, r: { height: rec(30), weight: rec(70) } })).toContain("BMI is not shown");
   });
 });
 

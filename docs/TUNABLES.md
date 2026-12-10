@@ -180,6 +180,17 @@ The numbers that come from the handbook are in `src/protocol/sitReach.js` (profi
 | `DEFAULT_BUDGET_MS` | `backend/scripts/load_test.py` | 500 ms at the 95th percentile of `POST /v1/sync` | The 500 ms comes from requirement U-SYNC.11 ("API response under 500 ms", owner checklist, from the Concept Note). It does not say which percentile or which endpoint: **p95 and sync are the team's engineering choice, not a programme figure.** | The first run on PostgreSQL (`backend/LOAD_TEST.md`). Change the default or pass `--budget-ms`. | engineering choice; not measured |
 | `DEFAULT_MAX_ERROR_PCT` | same | 0.1 percent of sync requests | **No source in the programme documents: the team's engineering choice** for "almost no failed syncs"; it is judged on the sync endpoint alone, so clean reads cannot dilute it. | Same. Change the default or pass `--max-error-pct`. | engineering choice; not measured |
 
+## Report PDF and BMI scale (`src/export/pageSvg.js`, `src/core/bmiScale.js`)
+
+| Name | File | Value | Why | What to look at / how to change | Status |
+|---|---|---|---|---|---|
+| `REPORT_DPI` | `src/export/pageSvg.js` | 150 dpi (A4 = 1240 x 1754 px) | Owner order of 9 Dec 2026 ("about 150 dpi"). Text stays crisp when read on a phone or printed, at about 250 to 300 KB a page. | File size and the time on the phones (`PDF_REPORT_SAVED` `ms`, `bytes`). Change the constant; `tests/export/pageSvg.test.js` pins it. | decided |
+| `REPORT_JPEG_QUALITY` | same | 0.85 | Owner order of 9 Dec 2026 ("about 0.85"). | Same. | decided |
+| `MIN_FIT_SCALE` | same | 0.75 | **Developer's judgement, no source.** A page taller than A4 is shrunk to fit; the smallest text is 6.4 pt, so 0.75 gives 4.8 pt, about the least that stays legible at 150 dpi. Below it the PDF is refused (the print screen opens). | The `scales` in the `PDF_REPORT_SAVED` log entry on each phone: on the laptop's fonts an English page needs 0.80 to 0.81, a Hindi one 0.86 to 0.87. If the phones show less than 0.8, the report layout needs tightening, not this number. | tune from pilot |
+| `MIN_INK_FRACTION` | `src/export/pageSvg.js` | 0.01 (1 percent of the pixels) | **Developer/orchestrator judgement, no source.** A page image with less ink than this is not saved as a report (a WebView that draws nothing for the SVG foreignObject gives a white canvas); the print screen opens instead. A drawn page measured about 10 percent on the laptop. | Ink share of real report pages on each field phone model, and of a short report with few results | tune from pilot |
+| `BMI_EDGES` | `src/core/bmiScale.js` | 18.5, 25, 30 kg/m² | Owner order of 9 Dec 2026 (the universal scale of ruling C44: under 18.5, 18.5 to 25, 25 to 30, over 30). A score on an edge is in the band above. | Not ours to tune; changes only if the organisers answer question (c) otherwise. | fixed |
+| `BMI_AXIS` | same | 14 to 36 kg/m² | Display only: where the marker is drawn. A score off the axis is pinned to its end. | n/a | display |
+
 ## Not yet named constants (to do)
 
 These thresholds are in the code from before the standards were set and are not yet named constants with a source comment (matrix row S-CONST.1 is Partly because of them). They are first guesses too and belong on this list once named:

@@ -33,8 +33,13 @@ browser, and as the Android app.
    was not heard), you decide: tap **Retake: not a fair opportunity** on that attempt, choose the reason and confirm. There is no limit on retakes.
    The attempt and its video are kept but it stops counting, and the next attempt replaces it; the report card, the result sheet and the exported
    file show every retake with its reason and the attempt that replaced it.
-7. **Report**: when you have at least one result, **View report** is at the bottom of the session. **Download PDF** opens the
-   print screen: choose **Save as PDF**. **All athletes** makes one page each plus a roster page.
+7. **Report**: when you have at least one result, **View report** is at the bottom of the session. **Download PDF** makes the PDF on the phone and
+   saves it as a file (in Downloads in the Android app; as a download in a browser), named `report_<participant code>_<date>.pdf` (no name in the file name),
+   and says "PDF saved". **All athletes** makes one page each plus a roster page. The report is in the language the app is in. It shows the four legs of the
+   shuttle and the BMI with the universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30), marked indicative, for every age; for an athlete under 18 it adds
+   that an age- and sex-specific reference is not applied. If the PDF cannot be made, the app says so and opens the print screen instead: choose **Save as PDF**
+   there. Things to know: the PDF is a picture of the page, so its text cannot be selected or searched (KI-020); a page that is too tall is shrunk to fit
+   (KI-023); and the time to make it has been measured on a laptop only, so time it on your phone once (KI-021).
 8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**. Type the address and the key once. After that the phone sends by itself whenever it is online
    (and never while you are recording): results first, and, if you ticked it, the video of the attempt that counted in each test and the photo of the weight display. If there is no
    connection nothing is lost: the line under the buttons says how many items are waiting, and they go when the connection returns. **Sync now** tries again at once. If you ticked

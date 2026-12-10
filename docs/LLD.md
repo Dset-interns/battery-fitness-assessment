@@ -428,16 +428,23 @@ The report is made on the phone from the stored results; no server is involved.
 
 - **Card** (`recordBody(athlete, live)` in `index.html`) renders the A4 layout once and is used for the phone view and for the print page.
   It shows each test with its labels in the language chosen on the screen, from the stored results (the stored method and audit text is in the language of the screen it was made on, KI-007, until the structured results arrive), with the confidence band, the
-  attempts and the rule audit, the BMI (`bmiH`; the adult bands 18.5, 25 and 30 only from age 18), the consent and the signature lines.
+  attempts and the rule audit, the BMI (`bmiH`, with the universal scale of `src/core/bmiScale.js`: the bands under 18.5, 18.5 to 25, 25 to 30 and over 30 for every age, as indicative, with a note under 18 that an age-and-sex reference is not applied; ruling C44), the consent and the signature lines.
   Test names and units follow the KHOJ handbook.
 - **Shuttle legs** (`src/export/legs.js`): `validLegs` accepts exactly four positive numbers; `legRows` gives the rows (out, back, out,
   back) and the total, the sum to two decimals, shown beside the shuttle total; `legsCell` is the same for the pilot CSV.
-- **PDF** (`pdfAthlete`, `pdfHead`, `pdfFoot`, `sheetHTML`): the page fills `#print-root` and calls `printPage`, which uses
-  `window.AndroidBridge.print()` in the Android app (the system print service, "save as PDF") and `window.print()` in a browser; `@page A4`
-  sets the paper. The consent page is built the same way (`consentPage`, with the stored signature image).
+- **PDF file** (`exportPdf` in `index.html`; `src/export/pdf.js`, `src/export/pageSvg.js`): the Download button makes a real PDF on the phone, with no library and no
+  native change. Each A4 page (`pdfAthlete`, `pdfRoster`; the same `recordBody` as the card) becomes well-formed XHTML with its logos inlined, goes into an SVG
+  `foreignObject` (`pageSvg`, so the engine's own fonts draw Devanagari), is drawn on a canvas of `rasterSize(REPORT_DPI)` pixels (1240 x 1754 at 150 dpi) and saved as a JPEG
+  at `REPORT_JPEG_QUALITY` (0.85). `buildPdf` writes PDF 1.4: one A4 page per image (`/DCTDecode`), a cross-reference table, and an Info dictionary with the title only (no name, no
+  id, no date). A page whose content is taller than the A4 box is shrunk to fit (`pageFitScale`, never below `MIN_FIT_SCALE`) so that the signature lines and the legs box are
+  not cut off; below that scale the PDF is refused. The file is `report_<participantCode>_<date>.pdf` (no name): `NB.saveFile` in the Android app (Downloads), a download
+  in a browser. Any failure gives a bilingual message, a `PDF_REPORT_FAILED` log entry (stage and reason code, no personal data) and then the old print path (`printPage`:
+  `window.AndroidBridge.print()` in the Android app, `window.print()` in a browser; `@page A4` sets the paper). A save writes `PDF_REPORT_SAVED` with the pages, bytes,
+  milliseconds and scales. The PDF is a picture: its text cannot be selected (KI-020). The consent page still uses the print path (`consentPage`, with the stored signature image).
 - **Pilot CSV** (`src/export/pilotCsv.js`): result rows and an empty reference template, built from the stored attempts.
-- **Time budget.** The target is a card within 10 seconds (Concept Note 6.1). It is **planned, not measured**: no test or device run has
-  timed it (requirements U-RPT.2 and S-PERF.3), so no figure is quoted.
+- **Time budget.** The target is a card within 10 seconds (Concept Note 6.1). On the development laptop (Chrome, synthetic data, `e2e/tests/report-pdf.spec.mjs`) the PDF for
+  one athlete takes well under a second and the test fails above 10 000 ms. **Not measured on a phone**: the field team reads the time on each phone from the `PDF_REPORT_SAVED` entry
+  (`ms`), KI-021; no phone figure is quoted.
 
 ---
 
