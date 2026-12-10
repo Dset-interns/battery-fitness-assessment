@@ -476,6 +476,7 @@ body.cam .rotate{display:none!important}
   <script type="module">
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
+    import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -771,6 +772,7 @@ body.cam .rotate{display:none!important}
     let animFrameId = null;
     let captureToken = 0;
     let lastMpTimestampMs = 0;
+    let lmSmoother = null;      // the landmark smoother of the test on screen
     let deviceTilt = null;
     let tiltListenerOn = false;
 
@@ -5416,7 +5418,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 drawSkeleton(people[1], "#FF4D4F");
                 drawMeasureOverlay(ev);
               } else {
-                const lm = people[0];
+                // Jitter is removed from the landmarks of the tests where the body is held still (src/core/landmarkSmoother.js); the others are read raw.
+                if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
+                const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
                 if (ev.postureOk) latestValidEv = ev;
                 const skelOk = ev.postureOk && ev.kneeOk !== false;

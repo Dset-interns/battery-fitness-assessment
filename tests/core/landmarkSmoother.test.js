@@ -1,0 +1,77 @@
+import { describe, it, expect } from "vitest";
+import * as S from "@src/core/landmarkSmoother.js";
+
+/** A 33-landmark body standing still at (0.5, 0.5 + landmark index * 0.01), plus an offset for the test. */
+const body = (/** @type {number} */ dx = 0, /** @type {number} */ dy = 0) =>
+  Array.from({ length: 33 }, (_, i) => ({ x: 0.5 + dx, y: 0.1 + i * 0.02 + dy, z: 0, visibility: 0.9 }));
+/** A repeatable noise from -1 to 1 (no random numbers in a test). */
+const noise = (/** @type {number} */ k) => Math.sin(k * 12.9898) * 0.5 + Math.sin(k * 78.233) * 0.5;
+const std = (/** @type {number[]} */ a) => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); };
+
+describe("smoothing is only for tests where the body is held still", () => {
+  it("height and sit and reach are smoothed; the timed and jumping tests are not", () => {
+    expect(S.newSmoother("height").params).not.toBeNull();
+    expect(S.newSmoother("sit_and_reach").params).not.toBeNull();
+    for (const k of ["vertical_jump", "broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw", "sit_ups"]) expect(S.newSmoother(k).params, k).toBeNull();
+  });
+  it("a test that is not smoothed gets its own landmarks back", () => {
+    const st = S.newSmoother("sprint_30m"), lm = body();
+    expect(S.smoothLandmarks(st, lm, 0)).toBe(lm);
+  });
+});
+
+describe("smoothLandmarks", () => {
+  it("removes jitter from a still body: the spread of the output is a fraction of the spread of the input", () => {
+    const st = S.newSmoother("height"), raw = [], out = [];
+    for (let k = 0; k < 150; k++) {
+      const j = noise(k) * 0.006, lm = body(j, j);
+      const r = S.smoothLandmarks(st, lm, k * 33.3);
+      if (k >= 30) { raw.push(lm[0].y); out.push(r[0].y); }
+    }
+    expect(std(out)).toBeLessThan(std(raw) * 0.5);
+  });
+  it("follows a real movement: after a step of 0.1 the output is within 0.005 of it within half a second", () => {
+    const st = S.newSmoother("height");
+    for (let k = 0; k < 30; k++) S.smoothLandmarks(st, body(), k * 33.3);
+    let last = 0;
+    for (let k = 30; k < 45; k++) last = S.smoothLandmarks(st, body(0, 0.1), k * 33.3)[0].y;      // 15 frames, 0.5 s
+    expect(Math.abs(last - (0.1 + 0.1))).toBeLessThan(0.005);
+  });
+  it("does not change the input and keeps the visibility as it was", () => {
+    const st = S.newSmoother("height"), lm = body(), copy = JSON.parse(JSON.stringify(lm));
+    S.smoothLandmarks(st, lm, 0); const out = S.smoothLandmarks(st, body(0.01, 0.01), 33);
+    expect(lm).toEqual(copy);
+    expect(out.every(q => q.visibility === 0.9)).toBe(true);
+    expect(out).toHaveLength(33);
+  });
+  it("starts again after a gap, so a stale position does not drag the first new frame", () => {
+    const st = S.newSmoother("height");
+    for (let k = 0; k < 10; k++) S.smoothLandmarks(st, body(), k * 33);
+    const out = S.smoothLandmarks(st, body(0.3, 0.3), 10 * 33 + S.RESET_AFTER_GAP_MS + 100);
+    expect(out[0].x).toBeCloseTo(0.8, 6);
+    expect(st.resets).toBe(1);
+  });
+  it("starts again when the body jumps, which is another person or a lost track", () => {
+    const st = S.newSmoother("height");
+    for (let k = 0; k < 10; k++) S.smoothLandmarks(st, body(), k * 33);
+    const out = S.smoothLandmarks(st, body(0.4, 0), 10 * 33);
+    expect(out[0].x).toBeCloseTo(0.9, 6);
+    expect(st.resets).toBe(1);
+  });
+  it("starts again when the clock does not move forward", () => {
+    const st = S.newSmoother("height");
+    S.smoothLandmarks(st, body(), 100);
+    const out = S.smoothLandmarks(st, body(0.01, 0), 100);
+    expect(out[0].x).toBeCloseTo(0.51, 6);
+  });
+  it("returns an empty list as it is", () => {
+    const st = S.newSmoother("height");
+    expect(S.smoothLandmarks(st, [], 0)).toEqual([]);
+  });
+  it("handles landmarks with no depth", () => {
+    const st = S.newSmoother("height"), lm = body().map(({ x, y }) => ({ x, y }));
+    const out = S.smoothLandmarks(st, lm, 0);
+    expect(out[0]).not.toHaveProperty("z");
+    expect(S.smoothLandmarks(st, lm, 33)[0].x).toBeCloseTo(0.5, 6);
+  });
+});

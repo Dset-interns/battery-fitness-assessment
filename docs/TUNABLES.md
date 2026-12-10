@@ -200,3 +200,10 @@ These thresholds are in the code from before the standards were set and are not 
 - the broad-jump rules and the ball tracker's blob sizes (the Sit and Reach numbers are now named: see "Sit and Reach").
 
 Sit-up thresholds have their own section above ("Sit-ups"); each constant cites its handbook clause or the STEP2 brief, and they are tuned from recorded traces like the rest.
+
+## Landmark smoothing
+
+| Name | File | Value | Why | What to look at / how to change it | Status |
+|---|---|---|---|---|---|
+| `SMOOTHING.height`, `SMOOTHING.sit_and_reach` | `src/core/landmarkSmoother.js` | rest cut-off 1.5 Hz and 2 Hz, speed gain 8 and 10 | The vision model is MediaPipe and cannot be retrained before the 20th, so the landmarks are smoothed after it. A One Euro filter removes jitter while the body is still and follows a real movement with little delay. Only the held-still tests are listed: a smoothed landmark lags a little, which is wrong for a take-off, a landing or a finish line. | Compare the spread of the height and the reach on real footage with and without it, and the delay on a real movement. To smooth another test, add it to the table and add a test for it. | **tune from footage** |
+| `RESET_AFTER_GAP_MS`, `RESET_AFTER_JUMP` | same | 500 ms, 0.2 of the frame | A gap or a jump of the hips means the athlete was lost or is a different person, so the filter starts again instead of dragging the old position into the new one. | Count `resets` on real footage. | tune from footage |
