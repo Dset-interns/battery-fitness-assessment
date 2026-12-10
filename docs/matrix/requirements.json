@@ -534,11 +534,13 @@
    "athlete-wise: one athlete finishes all ten tests before the next starts",
    "test-wise: one test is done for the whole roster before the next test starts",
    "both orders give the same set of athlete and test pairs",
-   "a session roster limits both orders to the chosen athletes"
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
   ],
-  "status": "Partly",
+  "status": "Done",
   "tier": "blocker",
-  "evidence": "Both orders are built and tested: athlete-wise finishes one athlete before the next, test-wise finishes one test for the whole roster, both cover the same athlete and test pairs, and a session roster limits both. Not Done: nothing tests that a part-finished battery resumes where it stopped.",
+  "evidence": "Both orders are built and tested: athlete-wise finishes one athlete before the next, test-wise finishes one test for the whole roster, both cover the same pairs, a session roster limits both, and a part-finished battery resumes with the next pending cell in either order (pendingList). Remaining: tested on the page functions with stand-in data, not on a phone.",
   "see": [
    "R-C28",
    "R-C52"
@@ -588,11 +590,13 @@
    "athlete-wise: one athlete finishes all ten tests before the next starts",
    "test-wise: one test is done for the whole roster before the next test starts",
    "both orders give the same set of athlete and test pairs",
-   "a session roster limits both orders to the chosen athletes"
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
   ],
-  "status": "Partly",
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Both sequencings are built and tested (see C26) and each attempt records its own video. Not Done: resuming a part-finished battery is not tested.",
+  "evidence": "Both sequencings are built and tested (see C26) and each attempt records its own video.",
   "see": [
    "R-C26",
    "R-C52"
@@ -1080,11 +1084,13 @@
    "athlete-wise: one athlete finishes all ten tests before the next starts",
    "test-wise: one test is done for the whole roster before the next test starts",
    "both orders give the same set of athlete and test pairs",
-   "a session roster limits both orders to the chosen athletes"
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
   ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "Both modes and both orders are built and tested, and every roster athlete gets all ten tests in the traversal. Not Done: nothing forces completion (a test can be left Not run today).",
+  "evidence": "Both modes and both orders are built and tested, every roster athlete gets all ten tests in the traversal, and the session screen shows how many tests are left, per athlete and per test. Completion is shown, not forced: a test can be left as Not run today, so an athlete who cannot do one is not blocked. Whether the organisers want a hard block is not stated.",
   "see": [
    "R-C26",
    "R-C28"

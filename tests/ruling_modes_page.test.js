@@ -42,6 +42,28 @@ describe("sequencing: both orders cover every athlete and every test exactly onc
   });
 });
 
+describe("a part-finished battery resumes where it stopped (C26)", () => {
+  const TESTS = KEYS.map((key, i) => ({ id: key, key, n: i + 1, m: "ai" }));
+  const done = new Set(["a1|height", "a1|weight", "a2|height"]);
+  /** @param {string} sequencing */
+  const next = async sequencing => {
+    const bandOf = (/** @type {{ id: string }} */ a, /** @type {string} */ tid) => (done.has(a.id + "|" + tid) ? "G" : "P");
+    const L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BATTERY_TESTS, TESTS, ATH, bandOf, __replace: ["bandOf"], state: { lang: "en", athletes: ATH, results: {}, calib: {}, sequencing } });
+    return L.pendingList().map((/** @type {{ a: { id: string }, te: { key: string } }} */ q) => q.a.id + "|" + q.te.key);
+  };
+  it("athlete-wise carries on with the same athlete's next test, and leaves nothing out", async () => {
+    const q = await next("ATHLETE_WISE");
+    expect(q[0]).toBe("a1|sit_and_reach");
+    expect(q).toHaveLength(27);
+    expect(q.some((/** @type {string} */ x) => done.has(x))).toBe(false);
+  });
+  it("test-wise carries on with the next athlete for the same test", async () => {
+    const q = await next("TEST_WISE");
+    expect(q[0]).toBe("a3|height");
+    expect(q).toHaveLength(27);
+  });
+});
+
 describe("typed entry is for height and weight only (C39)", () => {
   it("sit-ups, shuttle and every other camera test cannot be typed in", () => {
     const line = pageScript().match(/^    const canManual = (.*);/m);
