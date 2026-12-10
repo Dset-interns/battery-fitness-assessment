@@ -1,0 +1,82 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { pageScript } from "./helpers/legacy.js";
+
+// Rulings C26/C28/C52 (both sequencings), C39 (typed entry only for height and weight), C44 (BMI scale with the score).
+const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
+const BATTERY_TESTS = KEYS.map((key, i) => ({ number: i + 1, key }));
+const ATH = [{ id: "a1", age: 20 }, { id: "a2", age: 20 }, { id: "a3", age: 20 }];
+
+/** @param {Record<string, unknown>} state */
+const make = async state => loadLegacy({ ...(await moduleGlobals()), t: tEn, BATTERY_TESTS, dT: () => ({ m: "ai" }), state: { lang: "en", athletes: ATH, results: {}, calib: {}, ...state } });
+
+describe("sequencing: both orders cover every athlete and every test exactly once (C26, C28, C52)", () => {
+  /** @type {Record<string, any>} */ let ath, tst;
+  beforeAll(async () => { ath = await make({ sequencing: "ATHLETE_WISE" }); tst = await make({ sequencing: "TEST_WISE" }); });
+  it("athlete-wise: one athlete finishes all ten tests before the next starts", () => {
+    const c = ath.getTraversal();
+    expect(c).toHaveLength(30);
+    expect(c.slice(0, 10).every(x => x.athleteId === "a1")).toBe(true);
+    expect(c.slice(10, 20).every(x => x.athleteId === "a2")).toBe(true);
+    expect(c.slice(0, 10).map(x => x.testKey)).toEqual(KEYS);
+  });
+  it("test-wise: one test is done for the whole roster before the next test starts", () => {
+    const c = tst.getTraversal();
+    expect(c).toHaveLength(30);
+    expect(c.slice(0, 3).map(x => x.athleteId)).toEqual(["a1", "a2", "a3"]);
+    expect(c.slice(0, 3).every(x => x.testKey === "height")).toBe(true);
+    expect(c.slice(3, 6).every(x => x.testKey === "weight")).toBe(true);
+  });
+  it("both orders give the same set of athlete and test pairs", () => {
+    const set = /** @type {(c: any[]) => string[]} */ c => c.map(x => x.athleteId + "|" + x.testKey).sort();
+    expect(set(ath.getTraversal())).toEqual(set(tst.getTraversal()));
+  });
+  it("a session roster limits both orders to the chosen athletes", async () => {
+    const s = await make({ sequencing: "TEST_WISE", session: { athleteIds: ["a2"] } });
+    expect(s.getTraversal().map(x => x.athleteId)).toEqual(Array(10).fill("a2"));
+  });
+});
+
+describe("typed entry is for height and weight only (C39)", () => {
+  it("sit-ups, shuttle and every other camera test cannot be typed in", () => {
+    const line = pageScript().match(/^    const canManual = (.*);/m);
+    expect(line).not.toBeNull();
+    const canManual = new Function("return (" + (line ? line[1] : "") + ")")();
+    for (const [id, m] of [["situps", "ai"], ["shuttle", "ai"], ["sprint", "ai"], ["vjump", "ai"], ["endurance", "ai"]]) expect(canManual({ id, m }), id).toBe(false);
+    expect(canManual({ id: "height", m: "ai" })).toBe(true);
+    expect(canManual({ id: "weight", m: "manual" })).toBe(true);
+  });
+});
+
+describe("BMI with its scale (C44)", () => {
+  const rec = (best) => ({ status: "rec", best });
+  const ath = age => ({ id: "x", age, r: { height: rec(170), weight: rec(70) } });
+  it("an adult gets the number and the band scale", async () => {
+    const L = await make({});
+    const html = L.bmiH(ath(25));
+    expect(html).toContain("24.2");
+    expect(html).toContain("Normal");
+    expect(html).toContain("<svg");
+  });
+  it("under 18 gets the number only, with the reason", async () => {
+    const L = await make({});
+    const html = L.bmiH(ath(15));
+    expect(html).toContain("24.2");
+    expect(html).not.toContain("<svg");
+    expect(html).toContain("age and sex");
+  });
+  it("shows nothing without both a recorded height and weight, and refuses an impossible pair", async () => {
+    const L = await make({});
+    expect(L.bmiH({ id: "x", age: 25, r: { height: { status: "none" }, weight: rec(70) } })).toBe("");
+    expect(L.bmiH({ id: "x", age: 25, r: { height: rec(30), weight: rec(70) } })).toContain("BMI is not shown");
+  });
+});
+
+describe("the battery list the page uses", () => {
+  it("has the ten tests with distinct keys", () => {
+    const block = pageScript().match(/const BATTERY_TESTS = \[([\s\S]*?)\n    \];/);
+    const keys = [...(block ? block[1] : "").matchAll(/number: \d+, key: "(\w+)"/g)].map(m => m[1]);
+    expect(keys).toHaveLength(10);
+    expect(new Set(keys).size).toBe(10);
+  });
+});

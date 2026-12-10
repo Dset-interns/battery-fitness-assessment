@@ -530,10 +530,15 @@
    "ios/iphone-pwa/index.html:3817",
    "ios/iphone-pwa/index.html:5661"
   ],
-  "tests": [],
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "Built: individual and coach modes, and 'By test' and 'By athlete' ordering over one roster (getTraversal and SCR.setup in index.html). Built, no test yet: nothing checks that results are identical and correctly indexed in either order, or that a part-finished battery resumes.",
+  "evidence": "Both orders are built and tested: athlete-wise finishes one athlete before the next, test-wise finishes one test for the whole roster, both cover the same athlete and test pairs, and a session roster limits both. Not Done: nothing tests that a part-finished battery resumes where it stopped.",
   "see": [
    "R-C28",
    "R-C52"
@@ -579,10 +584,15 @@
    "ios/iphone-pwa/index.html:612",
    "ios/iphone-pwa/index.html:3817"
   ],
-  "tests": [],
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Both sequencings are built (see C26) and each attempt records its own video; built, no test yet.",
+  "evidence": "Both sequencings are built and tested (see C26) and each attempt records its own video. Not Done: resuming a part-finished battery is not tested.",
   "see": [
    "R-C26",
    "R-C52"
@@ -815,10 +825,12 @@
    "ios/iphone-pwa/index.html:3070",
    "ios/iphone-pwa/index.html:3922"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "sit-ups, shuttle and every other camera test cannot be typed in"
+  ],
+  "status": "Done",
   "tier": "blocker",
-  "evidence": "Built: only weight and height can be typed in; every other test says 'measured by the camera only' (canManual and saveManual in index.html). Built, no test yet.",
+  "evidence": "Only height and weight can be typed in; sit-ups, shuttle and every other camera test say they are measured by the camera only (canManual in index.html). Tested on the rule.",
   "see": [
    "R-C03",
    "R-C42"
@@ -909,10 +921,14 @@
    "ios/iphone-pwa/index.html:5350",
    "ios/iphone-pwa/index.html:5357"
   ],
-  "tests": [],
+  "tests": [
+   "an adult gets the number and the band scale",
+   "under 18 gets the number only, with the reason",
+   "shows nothing without both a recorded height and weight, and refuses an impossible pair"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Built: BMI from recorded height and weight with a band scale on the report for adults (18 and over); under 18 shows only the number, because the age-and-sex reference is not confirmed. Built, no test yet.",
+  "evidence": "BMI from the recorded height and weight, with the band scale on the report for adults (18 and over); under 18 shows only the number, because the age-and-sex reference is not confirmed. Tested. Not Done: the under-18 reference.",
   "see": []
  },
  {
@@ -1060,10 +1076,15 @@
    "ios/iphone-pwa/index.html:3817",
    "ios/iphone-pwa/index.html:5661"
   ],
-  "tests": [],
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "Both modes and both orders are built and every roster athlete gets all ten tests in the traversal; nothing forces completion (tests can be left 'Not run today') and there is no test.",
+  "evidence": "Both modes and both orders are built and tested, and every roster athlete gets all ten tests in the traversal. Not Done: nothing forces completion (a test can be left Not run today).",
   "see": [
    "R-C26",
    "R-C28"
