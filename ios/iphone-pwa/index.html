@@ -517,7 +517,7 @@ body.cam .rotate{display:none!important}
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
-    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate } from "./src/protocol/limits.js";
+    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets } from "./src/core/guideBullets.js";
@@ -3526,13 +3526,16 @@ body.cam .rotate{display:none!important}
       a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
     const csvInput = () => ({ athletes: state.athletes, results: state.results, cellKey, testKeys: TESTS.map(x => x.key), sessionDate: sessDate(), profileId: ACTIVE_PROFILE, build: BUILD_ID, permitted: (testKey, ath) => permittedAttempts(rules(ath), testKey).count });
-    // Downscale a photo so the stored evidence stays small (about 150-300 KB).
-    async function shrinkPhoto(file, maxEdge = 1280) {
+    // Downscale a photo so the stored evidence stays inside the size range of the Concept Note (100 KB to 1 MB; src/protocol/limits.js). The best encoding
+    // that is not over the limit is kept; a photo that comes out under the minimum is kept too and the assessor is told.
+    async function shrinkPhoto(file) {
       const bmp = await createImageBitmap(file);
-      const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
-      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-      return await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+      return encodePhotoWithinLimit(({ maxEdge, quality }) => {
+        const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        return new Promise(r => c.toBlob(r, "image/jpeg", quality));
+      });
     }
     const curA = () => ATH.find(a => a.id === state.selectedAthleteId) || ATH[0];
     const ageGrp = a => a.g; // gender label; age no longer changes any test rule
@@ -6358,7 +6361,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (e.target.dataset && e.target.dataset.f5b) { state.sync[e.target.dataset.f5b] = e.target.checked; persist(); return; }
       if (e.target.id !== "inp-photo" || !e.target.files || !e.target.files[0]) return;
       try {
-        const blob = await shrinkPhoto(e.target.files[0]);
+        const { blob, state: photoState } = await shrinkPhoto(e.target.files[0]);
+        if (photoState !== "ok") logEvent("warn", "WEIGHT_PHOTO_SIZE", { state: photoState, bytes: blob.size });
+        if (photoState === "under") toast(t("The photo is small. Check that the number on the scale can be read in it.", "फोटो छोटी है। जाँचें कि तराज़ू का अंक उसमें पढ़ा जा सकता है।"));
         if (VW.entry.photoUrl) URL.revokeObjectURL(VW.entry.photoUrl);
         VW.entry.photoBlob = blob; VW.entry.photoUrl = URL.createObjectURL(blob);
         render();

@@ -37,6 +37,31 @@ export const SIZE_TOLERANCE = 0.5;
 /** The weight photo, in bytes: 100 KB to 1 MB (Concept Note 6.3.1). */
 export const WEIGHT_PHOTO_BYTES = Object.freeze([100 * 1024, 1024 * 1024]);
 
+/** @param {number} bytes @returns {"over"|"under"|"ok"} where a weight photo of this size sits against WEIGHT_PHOTO_BYTES */
+export function photoSizeState(bytes) {
+  if (bytes > WEIGHT_PHOTO_BYTES[1]) return "over";
+  if (bytes < WEIGHT_PHOTO_BYTES[0]) return "under";
+  return "ok";
+}
+
+/** The ways a photo is encoded, from the best to the smallest: the first that is not over the limit is kept. */
+export const PHOTO_STEPS = Object.freeze([
+  Object.freeze({ maxEdge: 1280, quality: 0.8 }), Object.freeze({ maxEdge: 1280, quality: 0.65 }), Object.freeze({ maxEdge: 1024, quality: 0.6 }),
+  Object.freeze({ maxEdge: 800, quality: 0.5 }), Object.freeze({ maxEdge: 640, quality: 0.4 }),
+]);
+
+/**
+ * Encodes a photo with the best step that fits under the size limit. Size is never a reason to refuse a photo (C37): if even the smallest step is
+ * over, that one is returned. A photo under the minimum is returned as it is, with its state, so the page can tell the assessor.
+ * @param {(step: {maxEdge: number, quality: number}) => Promise<Blob>} encode
+ * @returns {Promise<{blob: Blob, state: "over"|"under"|"ok", step: number}>}
+ */
+export async function encodePhotoWithinLimit(encode) {
+  let blob = await encode(PHOTO_STEPS[0]), i = 0;
+  while (photoSizeState(blob.size) === "over" && i < PHOTO_STEPS.length - 1) blob = await encode(PHOTO_STEPS[++i]);
+  return { blob, state: photoSizeState(blob.size), step: i };
+}
+
 /**
  * The warning before the maximum is proportional: this share of the maximum, but never less than the floor below. Own design under C27
  * ("warn near the limit"; the rulings give no number): 3 s of warning on a 30 s clip is too little to act on, and 5 s on a 17 minute

@@ -6848,10 +6848,15 @@
    "ios/iphone-pwa/index.html:3556",
    "ios/iphone-pwa/index.html:3909"
   ],
-  "tests": [],
+  "tests": [
+   "says where a size sits",
+   "keeps the best encoding when it fits, and does not try the others",
+   "steps down until the photo is under the limit",
+   "returns the smallest step when even that is over, and a photo that is too small as it is"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Photo capture, downscale to about 150-300 KB and storage under the athlete exist; the 100 KB-1 MB size limit is tested only as a constant in limits.js, not enforced on the photo; built, no test yet.",
+  "evidence": "Photo capture and storage under the athlete exist. The photo is encoded at the best of five steps that is not over 1 MB (encodePhotoWithinLimit in limits.js, tested); one that is still over at the smallest step is kept (size never refuses, C37); one under 100 KB is kept, logged (WEIGHT_PHOTO_SIZE) and the assessor is told to check the number can be read (the Hindi sentence needs a native-speaker check). Tested on the pure rule with stand-in sizes; not tried with real photos on a phone.",
   "see": [
    "U-VID.10"
   ]
