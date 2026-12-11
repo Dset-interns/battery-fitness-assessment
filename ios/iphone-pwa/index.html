@@ -3018,7 +3018,7 @@ body.cam .rotate{display:none!important}
         const heelsSeen = (seenShare(postFrames, "hasHeels") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
         const byLine = jumpRules().broadJumpMeasuredFrom === "take_off_line";
         const nearToe = nearToeAtTakeOff(preFrames);      // the camera-side toe: the foul is judged on it alone
-        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, nearToeX: nearToe.x, landHeelX, cmPerPx, toesSeen, heelsSeen });
+        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, nearToeX: nearToe.x, nearToeXs: nearToe.xs, nearToeFrames: nearToe.frames, landHeelX, cmPerPx, toesSeen, heelsSeen });
         if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt (logged at the capture call site)
         const jumpCm = lineCheck.distanceCm;
         const jumpRounded = Number(jumpCm.toFixed(1));

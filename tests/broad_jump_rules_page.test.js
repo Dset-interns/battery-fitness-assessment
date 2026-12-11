@@ -55,3 +55,20 @@ describe("B4 BJ_STEPPED_BACK: the walk back after landing is not a foul", () => 
     bothLanguages("BJ_STEPBACK_UNSURE", { cm: 10 });
   });
 });
+
+describe("B5 BJ_TOE_OVER_LINE through the page: a share of the take-off frames, not the median", () => {
+  // The toe stands at 220 px; the line is at 210 px, so the toe is 2.5 cm over; a toe glitch puts it further over in some frames.
+  const toeFrames = (/** @type {(i: number) => number} */ glitch) => frames().map((f, i) => (i >= 108 && i < 120 ? { ...f, toeLX: f.toeLX + glitch(i - 108), toeX: f.toeX + glitch(i - 108) } : f));
+  it("the toe 10 cm over in all the take-off frames: the foul", () => {
+    const r = L.computeAttemptResult(TEST, ATH, toeFrames(() => 0), 30, TAPE, { takeOffLine: { status: "ok", xPx: 180 } });
+    expect([r.valid, r.rejectKind, codes(r)]).toEqual([false, "foul", ["BJ_TOE_OVER_LINE"]]);
+  });
+  it("the toe over the limit in only 7 of the 12 take-off frames (the median is over): valid and amber BJ_TOE_OVER_UNSURE", () => {
+    const r = L.computeAttemptResult(TEST, ATH, toeFrames(j => (j < 5 ? -40 : 0)), 30, TAPE, { takeOffLine: { status: "ok", xPx: 180 } });
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_TOE_OVER_UNSURE"]]);
+  });
+  it("the new reason is an amber reason in both languages", () => {
+    expect(isFoulCode("BJ_TOE_OVER_UNSURE")).toBe(false);
+    bothLanguages("BJ_TOE_OVER_UNSURE", { cm: 10, tolCm: 3 });
+  });
+});

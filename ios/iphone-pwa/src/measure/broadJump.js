@@ -20,6 +20,12 @@ export const BJ_TOE_OVER_LINE_REJECT_CM = 3.0;
  * has moved by more than the picture comparison could see): the line is not trusted, never a foul. Invented, tune from validation.
  */
 export const BJ_LINE_MAX_OFFSET_CM = 60;
+/**
+ * The camera-side toe is a foul only when at least this share of the frames before take-off (the pre-window) has it more than
+ * BJ_TOE_OVER_LINE_REJECT_CM over the line; frames where the toe was not read count as not over. A median over the limit with a smaller share
+ * is amber BJ_TOE_OVER_UNSURE, not a foul (rule 2a, reject audit B5). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_TOE_OVER_SHARE = 0.75;
 /** The share of the take-off frames the toes (and of the landing frames the heels) must have been seen in. Invented, tune from validation. */
 export const BJ_MIN_FOOT_SEEN_SHARE = 0.5;
 
@@ -42,10 +48,11 @@ const finiteOf = (frames, key) => frames.map(f => f[key]).filter(/** @returns {v
  * BJ_MIN_FOOT_SEEN_SHARE of the frames. The far foot is further from the lens, so its toe is displaced along the picture unless the camera is square
  * to the line: only the camera-side toe is trusted for a foul.
  * @param {Array<Record<string, unknown>>} frames the frames before take-off (each with toeLX, toeRX, toeLSeen, toeRSeen, footZL, footZR, footVisL, footVisR)
- * @returns {{x: number|null, seen: boolean, side: "L"|"R"|null}} side: the foot chosen (null with no frames)
+ * @returns {{x: number|null, seen: boolean, side: "L"|"R"|null, xs: number[], frames: number}} side: the foot chosen (null with no frames); xs: that foot's toe
+ *   x in every frame it was read in (empty when not seen); frames: the number of frames given
  */
 export function nearToeAtTakeOff(frames) {
-  if (!frames.length) return { x: null, seen: false, side: null };
+  if (!frames.length) return { x: null, seen: false, side: null, xs: [], frames: 0 };
   // A depth is only trusted in frames where that foot's toe was read: an occluded foot has a guessed depth.
   const zL = medianOf(finiteOf(frames.filter(f => f.toeLSeen === true), "footZL")), zR = medianOf(finiteOf(frames.filter(f => f.toeRSeen === true), "footZR"));
   const meanL = finiteOf(frames, "footVisL").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisL").length);
@@ -56,8 +63,8 @@ export function nearToeAtTakeOff(frames) {
   else if (meanR > meanL) side = "R";
   const seenKey = side === "L" ? "toeLSeen" : "toeRSeen", xKey = side === "L" ? "toeLX" : "toeRX";
   const xs = frames.filter(f => f[seenKey] === true).map(f => f[xKey]).filter(/** @returns {v is number} */ v => typeof v === "number" && Number.isFinite(v));
-  if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side };
-  return { x: /** @type {number} */ (medianOf(xs)), seen: true, side };
+  if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side, xs: [], frames: frames.length };
+  return { x: /** @type {number} */ (medianOf(xs)), seen: true, side, xs, frames: frames.length };
 }
 
 /** @typedef {{status: "ok"|"not_set"|"unverified", xPx: number|null}} TakeOffLine the line on the first recorded frame, in frame pixels */
@@ -91,13 +98,14 @@ export function seenShare(frames, key) {
 
 /**
  * The broad jump distance and what can and cannot be said about the take-off line.
- * @param {{line: TakeOffLine|null|undefined, dir: 1|-1, startToeX: number, nearToeX?: number|null, landHeelX: number, cmPerPx: number, toesSeen: boolean, heelsSeen: boolean}} a
+ * @param {{line: TakeOffLine|null|undefined, dir: 1|-1, startToeX: number, nearToeX?: number|null, nearToeXs?: number[], nearToeFrames?: number, landHeelX: number, cmPerPx: number, toesSeen: boolean, heelsSeen: boolean}} a
  *   dir: the direction of the jump along x; startToeX: the lead toe of the two feet at take-off; nearToeX: the toe of the foot nearer the camera
- *   (null or absent when it was not read: no foul is then possible); landHeelX: the rear heel at landing (frame pixels)
+ *   (null or absent when it was not read: no foul is then possible); nearToeXs, nearToeFrames: that toe in each frame it was read in, and the number of frames
+ *   before take-off (absent: the one value nearToeX stands for the whole window); landHeelX: the rear heel at landing (frame pixels)
  * @returns {{measuredFrom: "line"|"toe", distanceCm: number, toeOverLineCm: number|null, foul: {code: string, params: {cm: number}}|null, reasons: Array<{code: string, params?: Record<string, number>}>}}
  *   reasons: the amber reasons, in order; foul: set when the toe was clearly over the line
  */
-export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, cmPerPx, toesSeen, heelsSeen }) {
+export function assessTakeOffLine({ line, dir, startToeX, nearToeX, nearToeXs, nearToeFrames, landHeelX, cmPerPx, toesSeen, heelsSeen }) {
   /** @type {Array<{code: string, params?: Record<string, number>}>} */
   const reasons = [];
   const fromToe = Math.max(0, (landHeelX - startToeX) * dir * cmPerPx);
@@ -118,8 +126,12 @@ export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, c
       const nearOver = toesSeen && typeof nearToeX === "number" && Number.isFinite(nearToeX) ? (nearToeX - lineX) * dir * cmPerPx : null;
       if (nearOver !== null) {
         toeOverLineCm = nearOver;
-        if (nearOver > BJ_TOE_OVER_LINE_REJECT_CM) foul = { code: "BJ_TOE_OVER_LINE", params: { cm: Number(nearOver.toFixed(1)) } };
-        else if (nearOver > 0) reasons.push({ code: "BJ_TOE_NEAR_LINE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
+        const xs = nearToeXs ?? [/** @type {number} */ (nearToeX)], nFrames = Math.max(nearToeFrames ?? xs.length, xs.length, 1);
+        const overShare = xs.filter(x => (x - lineX) * dir * cmPerPx > BJ_TOE_OVER_LINE_REJECT_CM).length / nFrames;
+        if (nearOver > BJ_TOE_OVER_LINE_REJECT_CM) {
+          if (overShare >= BJ_TOE_OVER_SHARE) foul = { code: "BJ_TOE_OVER_LINE", params: { cm: Number(nearOver.toFixed(1)) } };
+          else reasons.push({ code: "BJ_TOE_OVER_UNSURE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
+        } else if (nearOver > 0) reasons.push({ code: "BJ_TOE_NEAR_LINE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
       }
       if (!foul && toesSeen && over > 0 && (nearOver === null || nearOver <= 0)) reasons.push({ code: "BJ_FAR_TOE_OVER_LINE", params: { cm: Number(over.toFixed(1)) } });
     }

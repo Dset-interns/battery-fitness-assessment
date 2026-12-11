@@ -3,11 +3,13 @@
 // apart", "landing on both feet without falling backward". Pure functions on synthetic numbers; no footage.
 import { describe, it, expect } from "vitest";
 import {
+  BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM, assessTakeOffLine, nearToeAtTakeOff,
   BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT, BJ_STEPBACK_MIN_FRAMES, assessStepBack,
 } from "@src/measure/broadJump.js";
 
 const CM = 0.25;                       // cm per pixel
 const DT = 1000 / 30;                  // 30 fps
+const codes = (/** @type {{reasons: Array<{code: string}>}} */ a) => a.reasons.map(r => r.code);
 
 describe("B4 stepping back after landing: judged only in a window after landing, on a low percentile", () => {
   // Landed at frame 90 (x = 800 px, jumping right), the clip runs 8 s. `mod(i, t)` changes the ankle x px.
@@ -55,5 +57,45 @@ describe("B4 stepping back after landing: judged only in a window after landing,
   it("a clip that ends before enough frames of the window exist cannot be judged: nothing (not a foul)", () => {
     const tMs = Array.from({ length: 90 + BJ_STEPBACK_MIN_FRAMES - 1 }, (_, i) => i * DT), ankX = tMs.map(() => 800 - 40 / CM);
     expect(assessStepBack({ ankX, tMs, landIdx: 90, refX: 800, dir: 1, cmPerPx: CM }).state).toBe("none");
+  });
+});
+
+describe("B5 toe over the take-off line: a foul only when a sustained share of the take-off frames has the camera-side toe over", () => {
+  // Line at 400 px, jumping right. `xs`: the camera-side toe x in each pre-take-off frame. The median is passed as the page does.
+  const med = (/** @type {number[]} */ v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]); };
+  const run = (/** @type {number[]} */ xs) => assessTakeOffLine({ line: { status: "ok", xPx: 400 }, dir: 1, startToeX: med(xs), nearToeX: med(xs), nearToeXs: xs, nearToeFrames: xs.length, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+  const over = (/** @type {number} */ cm) => 400 + cm / CM, behind = 400 - 8 / CM;
+  const mix = (/** @type {number} */ nOver, /** @type {number} */ total, cm = 10) => Array.from({ length: total }, (_, i) => (i < nOver ? over(cm) : behind));
+  it("named constants: share 0.75 (own design, docs/TUNABLES.md), the limit is the existing 3 cm", () => { expect([BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM]).toEqual([0.75, 3]); });
+  it("every frame 10 cm over the line: the foul", () => { expect(run(mix(12, 12)).foul?.code).toBe("BJ_TOE_OVER_LINE"); });
+  it("exactly three quarters of the frames over the limit: the foul (the share is at least)", () => { expect(run(mix(9, 12)).foul?.code).toBe("BJ_TOE_OVER_LINE"); });
+  it("a median over the limit with under three quarters of the frames over (7 of 12): not a foul, amber with a reason and the distance", () => {
+    const a = run(mix(7, 12));
+    expect(a.foul).toBeNull();
+    expect(codes(a)).toEqual(["BJ_TOE_OVER_UNSURE"]);
+    expect(a.reasons[0].params).toEqual({ cm: 10, tolCm: BJ_TOE_OVER_LINE_REJECT_CM });
+  });
+  it("one frame over (a landmark glitch): neither a foul nor a reason", () => { const a = run(mix(1, 12)); expect([a.foul, codes(a)]).toEqual([null, []]); });
+  it("frames 2 cm over (within the pose error) in every frame: amber BJ_TOE_NEAR_LINE as before, not a foul", () => {
+    const a = run(mix(12, 12, 2));
+    expect([a.foul, codes(a)]).toEqual([null, ["BJ_TOE_NEAR_LINE"]]);
+  });
+  it("the limit is strict: frames exactly 3 cm over are not over it", () => { expect(run(mix(12, 12, BJ_TOE_OVER_LINE_REJECT_CM)).foul).toBeNull(); });
+  it("a toe not read in some of the frames counts as not over: 9 over, 3 unread of 12 is the foul, 8 over of 12 is not", () => {
+    const f = (/** @type {number} */ nOver) => assessTakeOffLine({ line: { status: "ok", xPx: 400 }, dir: 1, startToeX: over(10), nearToeX: over(10), nearToeXs: Array(nOver).fill(over(10)), nearToeFrames: 12, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect([f(9).foul?.code, f(8).foul]).toEqual(["BJ_TOE_OVER_LINE", null]);
+  });
+  it("jumping left is the same, mirrored", () => {
+    const xs = Array(12).fill(600 - 10 / CM);
+    expect(assessTakeOffLine({ line: { status: "ok", xPx: 600 }, dir: -1, startToeX: xs[0], nearToeX: xs[0], nearToeXs: xs, nearToeFrames: 12, landHeelX: 0, cmPerPx: CM, toesSeen: true, heelsSeen: true }).foul?.code).toBe("BJ_TOE_OVER_LINE");
+  });
+  it("the far toe never fouls and the not-seen fallback is unchanged", () => {
+    const a = assessTakeOffLine({ line: { status: "ok", xPx: 400 }, dir: 1, startToeX: over(10), nearToeX: null, nearToeXs: [], nearToeFrames: 12, landHeelX: 1000, cmPerPx: CM, toesSeen: true, heelsSeen: true });
+    expect([a.foul, codes(a)]).toEqual([null, ["BJ_FAR_TOE_OVER_LINE", "BJ_TOE_NOT_SEEN"]]);
+  });
+  it("nearToeAtTakeOff hands over the camera-side toe of every frame it was read in, and the number of frames", () => {
+    const fr = Array.from({ length: 6 }, (_, i) => ({ toeLX: 100 + i, toeRX: 500, toeLSeen: i !== 2, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9 }));
+    const r = nearToeAtTakeOff(fr);
+    expect([r.side, r.xs, r.frames]).toEqual(["L", [100, 101, 103, 104, 105], 6]);
   });
 });
