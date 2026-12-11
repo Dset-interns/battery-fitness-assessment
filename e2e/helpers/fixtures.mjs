@@ -32,6 +32,10 @@ export const test = /** @type {import("@playwright/test").TestType<TestArgs, Wor
   watch: [async (/** @type {{context: import("@playwright/test").BrowserContext, page: import("@playwright/test").Page}} */ { context, page }, /** @type {(w: Watch) => Promise<void>} */ use) => {
     /** @type {Watch} */
     const w = { external: [], errors: [], failed: [], tolerate: [] };
+    // The recording-continuity check (src/integrity/continuity.js, page blobDurationMs) asks the stored file for its own duration through a video element. The fake camera's
+    // recording never loads there, so when the 1.5 s limit passes the pending load of that blob address is aborted and the browser logs it (KI-028). Only a blob: address of this
+    // origin with those two outcomes is left out of `errors` and `failed` (so tests that assert them empty still can); any other failed request or console error is kept.
+    const knownBlobProbe = (/** @type {string} */ x) => /blob:http:\/\/127\.0\.0\.1:\d+\/[0-9a-f-]+/.test(x) && /ERR_(ABORTED|FILE_NOT_FOUND)/.test(x);
     /** @param {import("@playwright/test").Request} r  (the same request is seen by the route and by the event; it is listed once) */
     const note = r => { const e = `${r.method()} ${r.url()}`; if (!isLocalUrl(r.url()) && !w.external.includes(e)) w.external.push(e); };
     await context.route("**/*", route => {
@@ -40,9 +44,9 @@ export const test = /** @type {import("@playwright/test").TestType<TestArgs, Wor
       return route.abort("blockedbyclient");
     });
     context.on("request", note);
-    context.on("requestfailed", r => { if (isLocalUrl(r.url())) w.failed.push(`${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`); });
+    context.on("requestfailed", r => { const e = `${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`; if (isLocalUrl(r.url()) && !knownBlobProbe(e)) w.failed.push(e); });
     page.on("pageerror", e => w.errors.push("pageerror: " + e.message));
-    page.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) w.errors.push(`console.error: ${m.text().slice(0, 200)} [${m.location().url}]`); });
+    page.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) { const e = `console.error: ${m.text().slice(0, 200)} [${m.location().url}]`; if (!knownBlobProbe(e)) w.errors.push(e); } });
     await page.addInitScript(() => {
       /** @type {any} */ (window).__printCalls = 0;
       window.print = () => { /** @type {any} */ (window).__printCalls++; };

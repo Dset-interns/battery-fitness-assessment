@@ -61,7 +61,10 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(r.method.code).toBe("METHOD_SPRINT_MOTION");
     expect(r.audit.map((/** @type {{code: string}} */ a) => a.code)).toContain("FINISH_FROM_MOTION_CENTRE");
     expect(typeof r.method, "no display text is stored").toBe("object");
-    expect(JSON.stringify(r)).not.toMatch(/"(label|detail)"/);
+    // no "label" or "detail" sentence anywhere, except the camera's own device name that the interruption check keeps (a "camera" object: data, not a translation)
+    const storedJson = JSON.stringify(r);
+    expect(storedJson).toMatch(/"camera":\{[^}]*"label":"/);
+    expect(storedJson.replace(/"camera":\{[^}]*\}/g, "")).not.toMatch(/"(label|detail)"/);
     expect(state.resultSchema).toBe(2);
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280); expect(r.meta.camFps).toBeGreaterThanOrEqual(27);
     // the video was stored BEFORE the result was counted, and nothing is left half-written
