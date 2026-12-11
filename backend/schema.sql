@@ -45,7 +45,7 @@ CREATE TABLE athletes (
 	gender VARCHAR(1) NOT NULL, 
 	school VARCHAR(200) NOT NULL, 
 	id_type VARCHAR(10) NOT NULL, 
-	id_number VARCHAR(120) NOT NULL, 
+	id_number VARCHAR(300) NOT NULL, 
 	assessment_date DATE NOT NULL, 
 	mother_cm INTEGER, 
 	mother_source VARCHAR(16) NOT NULL, 

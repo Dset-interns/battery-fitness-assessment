@@ -66,7 +66,16 @@ def test_every_value_gets_its_own_nonce_so_the_same_number_is_stored_differently
 def test_text_in_other_scripts_and_the_longest_number_fit_the_column() -> None:
     assert decrypt(encrypt("आधार-९९८८७७", "c", KEY), "c", KEY) == "आधार-९९८८७७"
     longest = "9" * 40
-    assert len(encrypt(longest, "athletes.id_number", KEY)) <= 120      # the width of the column (migration 0002)
+    assert len(encrypt(longest, "athletes.id_number", KEY)) <= 300      # the width of the column (migration 0002); the worst case is in the test below
+
+
+def test_the_longest_number_in_any_script_fits_the_column_40_four_byte_characters_included() -> None:
+    from app.models import Athlete
+    width = Athlete.__table__.c.id_number.type.length
+    for longest in ("9" * 40, "\u0967" * 40, "\U0001d7d8" * 40):      # ASCII, Devanagari (3 bytes each), mathematical digits (4 bytes each)
+        assert len(longest) == 40
+        assert len(encrypt(longest, "athletes.id_number", KEY)) <= width, repr(longest[0])
+    assert width >= 257                                              # 5 + 4 * ceil((12 + 160 + 16) / 3): the worst case of a 40 character field
 
 
 def test_a_value_does_not_open_with_another_key_another_column_or_after_a_change() -> None:

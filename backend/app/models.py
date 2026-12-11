@@ -99,7 +99,7 @@ class Athlete(Base):
     school: Mapped[str] = mapped_column(String(200), default="")
     id_type: Mapped[str] = mapped_column(String(10), default="LOCAL")
     # Encrypted at rest (crypto.py): up to 40 characters in, enc1: + base64 of nonce, text and tag out, so the column is wider than the number.
-    id_number: Mapped[str] = mapped_column(EncryptedString(120, "athletes.id_number"), default="")
+    id_number: Mapped[str] = mapped_column(EncryptedString(300, "athletes.id_number"), default="")
     assessment_date: Mapped[dt.date] = mapped_column(Date)
     mother_cm: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mother_source: Mapped[str] = mapped_column(String(16), default="")
