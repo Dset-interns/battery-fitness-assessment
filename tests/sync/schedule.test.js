@@ -56,7 +56,10 @@ describe("the delay after a run", () => {
   const q = (/** @type {number} */ notBefore) => /** @type {any[]} */ ([{ id: "a", kind: "video", athleteId: "1", state: "waiting", failures: 1, notBefore }]);
   it("is the time to the next item that is due, when that is sooner than the 30 s timer", () => { expect(delayAfterRun({ outcome: "partial", queue: q(1000 + 7000), now: 1000 })).toBe(7000); });
   it("is capped at the 30 s timer: a long backoff is left to the timer", () => { expect(delayAfterRun({ outcome: "partial", queue: q(1000 + 600_000), now: 1000 })).toBe(SYNC_TICK_MS); });
-  it("never starts a run in a tight loop: an item that is due already waits MIN_RERUN_MS", () => { expect(delayAfterRun({ outcome: "partial", queue: q(500), now: 1000 })).toBe(MIN_RERUN_MS); });
+  it("never starts a run in a tight loop: an item that is due already schedules nothing (the 30 s timer takes it); one due very soon waits MIN_RERUN_MS", () => {
+    expect(delayAfterRun({ outcome: "partial", queue: q(500), now: 1000 })).toBeNull();
+    expect(delayAfterRun({ outcome: "partial", queue: q(1200), now: 1000 })).toBe(MIN_RERUN_MS);
+  });
   it("starts nothing when the run is not partial (done, offline, stopped by the camera screen, refused key) or nothing is waiting by time", () => {
     for (const outcome of /** @type {const} */ (["done", "offline", "stopped", "auth"])) expect(delayAfterRun({ outcome, queue: q(2000), now: 1000 }), outcome).toBeNull();
     expect(delayAfterRun({ outcome: "partial", queue: [{ id: "f", kind: "video", athleteId: "1", state: "failed", failures: 12 }], now: 1000 })).toBeNull();
@@ -72,4 +75,18 @@ describe("the delay after a run", () => {
 
 describe("the runs the phone starts when it is online again", () => {
   it("are one a second later and one just after the longest random delay of the reconnection spread", () => { expect(reconnectRuns()).toEqual([1000, RECONNECT_SPREAD_MS + 1000]); });
+});
+
+describe("a past-due item that a run skipped cannot make the phone rerun every second (senior round 2, R2-4)", () => {
+  const item = (/** @type {number} */ notBefore) => /** @type {any} */ ({ id: "video:1", kind: "video", athleteId: "1", testKey: "t", attemptNo: 1, state: "waiting", failures: 1, notBefore });
+  it("only an item whose time is still ahead schedules a follow-up run", () => {
+    expect(delayAfterRun({ outcome: "partial", queue: [item(5_000)], now: 1_000 })).toBe(4_000);
+    expect(delayAfterRun({ outcome: "partial", queue: [item(1_500)], now: 1_000 })).toBe(MIN_RERUN_MS);      // soon: never faster than the floor
+    expect(delayAfterRun({ outcome: "partial", queue: [item(10 * 60_000)], now: 1_000 })).toBe(SYNC_TICK_MS);      // far: the 30 s timer is enough
+  });
+  it("an item already due (its time has passed) and left behind by the run schedules nothing: the 30 s timer picks it up", () => {
+    expect(delayAfterRun({ outcome: "partial", queue: [item(900)], now: 1_000 })).toBeNull();
+    expect(delayAfterRun({ outcome: "partial", queue: [item(1_000)], now: 1_000 })).toBeNull();
+    expect(delayAfterRun({ outcome: "partial", queue: [item(900), item(5_000)], now: 1_000 })).toBe(4_000);      // a future one still counts
+  });
 });

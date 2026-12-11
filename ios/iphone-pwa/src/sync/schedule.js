@@ -5,14 +5,13 @@
 //   - the phone also runs once just after the end of the spread (reconnectRuns), and
 //   - every run that ends "partial" schedules the next one at the moment the next waiting item is due, never later than the 30 s timer (delayAfterRun).
 // So the longest wait after the connection returns is RECONNECT_SPREAD_MS + ONLINE_FIRST_RUN_MS, about 16 s, whatever the phase of the 30 s timer.
-import { nextTryInMs } from "./runner.js";
 import { RECONNECT_SPREAD_MS } from "./queue.js";
 
 /** How often an online phone looks for something unsent. Own design (docs/TUNABLES.md, sync). */
 export const SYNC_TICK_MS = 30_000;
 /** The first run after the online event: a moment for the network to settle. Own design. */
 export const ONLINE_FIRST_RUN_MS = 1_000;
-/** The shortest wait before a follow-up run, so a run that leaves a due item behind cannot loop at full speed. Own design. */
+/** The shortest wait before a follow-up run. Own design. */
 export const MIN_RERUN_MS = 1_000;
 
 /** @typedef {import("./queue.js").Item} Item */
@@ -27,7 +26,9 @@ export function reconnectRuns() { return [ONLINE_FIRST_RUN_MS, RECONNECT_SPREAD_
  */
 export function delayAfterRun({ outcome, queue, now }) {
   if (outcome !== "partial") return null;
-  const wait = nextTryInMs(queue, now);
-  if (wait === null) return null;      // nothing waits for a time (failed items need the assessor): the 30 s timer is enough
-  return Math.min(Math.max(wait, MIN_RERUN_MS), SYNC_TICK_MS);
+  // Only an item whose time is still AHEAD asks for a follow-up. One that is already due and was left behind (for instance a video skipped while the key was refused)
+  // would give a wait of 0 and a rerun every MIN_RERUN_MS for ever: the 30 s timer picks those up.
+  const ahead = queue.filter(i => i.state === "waiting" && typeof i.notBefore === "number" && /** @type {number} */ (i.notBefore) > now).map(i => /** @type {number} */ (i.notBefore) - now);
+  if (!ahead.length) return null;
+  return Math.min(Math.max(Math.min(...ahead), MIN_RERUN_MS), SYNC_TICK_MS);
 }
