@@ -89,7 +89,7 @@ refuses to send to a plain `http://` server from an `https://` page.
   to plain HTTP. `tests/test_serve.py` starts the service with a throw-away certificate and checks a real HTTPS request (and that plain HTTP is refused).
 * **At rest.** The identity number (APAAR, Aadhaar-linked or NSRS number) is encrypted with AES-256-GCM before it is stored; `BFA_DATA_KEY` is the key (64 hexadecimal characters, or
   base64 of 32 bytes). Videos and photos are files in `BFA_MEDIA_DIR`: use an encrypted volume for them. With no key the number is stored as plain text and the service warns when it starts.
-  A malformed key stops the start. See `app/crypto.py` for the format and `migrations/versions/0002_id_number_width.py` for the wider column.
+  A malformed key stops the start. See `app/crypto.py` for the format and `migrations/versions/0002_id_number_width.py` and `0003_id_number_width_300.py` for the wider column.
 
 | Setting | Default | Meaning |
 |---|---|---|

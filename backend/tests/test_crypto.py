@@ -66,7 +66,7 @@ def test_every_value_gets_its_own_nonce_so_the_same_number_is_stored_differently
 def test_text_in_other_scripts_and_the_longest_number_fit_the_column() -> None:
     assert decrypt(encrypt("आधार-९९८८७७", "c", KEY), "c", KEY) == "आधार-९९८८७७"
     longest = "9" * 40
-    assert len(encrypt(longest, "athletes.id_number", KEY)) <= 300      # the width of the column (migration 0002); the worst case is in the test below
+    assert len(encrypt(longest, "athletes.id_number", KEY)) <= 300      # the width of the column (migration 0003); the worst case is in the test below
 
 
 def test_the_longest_number_in_any_script_fits_the_column_40_four_byte_characters_included() -> None:

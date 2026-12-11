@@ -69,8 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     set_data_key(parse_data_key(settings.data_key))
     if not settings.data_key and not settings.allow_plaintext_ids:      # fail closed: a service that would store children's identity numbers in plain text does not start by mistake
         raise DataKeyError("BFA_DATA_KEY is not set. Set it (openssl rand -hex 32), or set BFA_ALLOW_PLAINTEXT_IDS=1 to run on purpose with identity numbers stored as plain text")
-    if settings.api_keys and not settings.data_key:
-        logging.getLogger("bfa").warning("BFA_DATA_KEY is not set: identity numbers are stored as plain text. Set it before real data is sent.")
+    if settings.api_keys and not settings.data_key:      # only reachable with BFA_ALLOW_PLAINTEXT_IDS=1 (the check above): said at every start so that it is never forgotten
+        logging.getLogger("bfa").warning("BFA_DATA_KEY is not set and BFA_ALLOW_PLAINTEXT_IDS=1: identity numbers are stored as plain text. Never use this with real data.")
     app.state.db = Database(settings)
     origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
