@@ -3760,10 +3760,10 @@
  },
  {
   "id": "CN-5.6-ATTEMPTS",
-  "source": "Concept Note v3.0 2, 5.6 (second-hand)",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.6",
   "text": "Medicine ball: best of 2 attempts",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js"
   ],
@@ -3772,14 +3772,14 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Under the Concept Note profile the ball allows 2 attempts (tested in profiles); the active profile is KHOJ (3)."
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Under the Concept Note profile the ball allows 2 attempts (tested in profiles); the active profile is KHOJ (3)."
  },
  {
   "id": "CN-5.6-BALLKG",
-  "source": "Concept Note v3.0 2, 5.6 (second-hand)",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.6",
   "text": "Medicine ball: 1 kg for girls and for boys under 12, 2 kg for boys above 12",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:75"
   ],
@@ -3789,7 +3789,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's quote of 2 and 5.6. Tested behind CONCEPT_NOTE_V3; the active KHOJ profile says male 2 kg and female 1 kg regardless of age, and the page shows a gender-only ball weight (ballWeightHtml), so the shipping app does not apply the under-12 boy rule."
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.6. Tested behind CONCEPT_NOTE_V3; the active KHOJ profile says male 2 kg and female 1 kg regardless of age, and the page shows a gender-only ball weight (ballWeightHtml), so the shipping app does not apply the under-12 boy rule."
  },
  {
   "id": "CN-5.7-ATTEMPTS",
@@ -3810,10 +3810,10 @@
  },
  {
   "id": "CN-5.8-SPLITS",
-  "source": "Concept Note v3.0 5.8 (second-hand)",
+  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "5.8",
   "text": "Shuttle run: per-leg splits for all four legs",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/measure/motionTiming.js:74",
    "ios/iphone-pwa/index.html:2526"
@@ -3828,14 +3828,14 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
  },
  {
   "id": "CN-5.9-WINDOW",
-  "source": "Concept Note v3.0 2, 5.9 (second-hand)",
+  "source": "Concept Note v3.0 5.9 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.9",
   "text": "Sit-ups window: 30 s under age 12, 45 s from age 12",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:73",
    "ios/iphone-pwa/index.html:3009",
@@ -3848,17 +3848,17 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's quote of 2 and 5.9. Implemented and tested behind the CONCEPT_NOTE_V3 profile and wired to the page, but the active profile is KHOJ_2026 (45 s for all, revised handbook wins), so the shipping app does not apply the 30 s rule.",
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.9. Implemented and tested behind the CONCEPT_NOTE_V3 profile and wired to the page, but the active profile is KHOJ_2026 (45 s for all, revised handbook wins), so the shipping app does not apply the 30 s rule.",
   "see": [
    "CN-5.10-DISTANCE"
   ]
  },
  {
   "id": "CN-5.10-DISTANCE",
-  "source": "Concept Note v3.0 2, 5.10 (second-hand)",
+  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.10",
   "text": "Endurance run: 800 m under age 12, 1.6 km from age 12",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/protocol/profiles.js:74"
   ],
@@ -3867,17 +3867,17 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: values from the project owner's quote of 2 and 5.10. Pinned and tested in the CONCEPT_NOTE_V3 profile only; the active profile is KHOJ_2026 (800 m for everyone) and the page has no 1.6 km run flow.",
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.10. Pinned and tested in the CONCEPT_NOTE_V3 profile only; the active profile is KHOJ_2026 (800 m for everyone) and the page has no 1.6 km run flow.",
   "see": [
    "CN-5.9-WINDOW"
   ]
  },
  {
   "id": "CN-5.ENDURANCE",
-  "source": "Concept Note v3.0 5 (endurance; sub-clause not stated in the second-hand text) (second-hand)",
+  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "5 (endurance; sub-clause not stated in the second-hand text)",
   "text": "Endurance run: automatic start and finish, nothing worn by the athlete",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:3441"
   ],
@@ -3886,7 +3886,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist. Lap counting from a line crossing is tested on synthetic frames; no device is worn by the athlete; the start is detected automatically, but this was never tried on a real 800 m run."
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: from the 30 Nov checklist. Lap counting from a line crossing is tested on synthetic frames; no device is worn by the athlete; the start is detected automatically, but this was never tried on a real 800 m run."
  },
  {
   "id": "CN-5.HEIGHT",
@@ -3910,10 +3910,10 @@
  },
  {
   "id": "CN-5.SHUTTLE",
-  "source": "Concept Note v3.0 5 (shuttle; sub-clause not stated in the second-hand text) (second-hand)",
+  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
   "clause": "5 (shuttle; sub-clause not stated in the second-hand text)",
   "text": "Shuttle run: turns detected, total time and per-leg splits shown",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
    "ios/iphone-pwa/src/export/legs.js",
    "ios/iphone-pwa/index.html"
@@ -3925,7 +3925,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/legs.test.js, tests/measure/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/legs.test.js, tests/measure/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
   "see": [
    "CN-5.8-SPLITS"
   ]
@@ -11290,5 +11290,19 @@
   "see": [
    "R-C51"
   ]
+ },
+ {
+  "id": "CN-5.6-RELEASE",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md) and KHOJ Test 6",
+  "clause": "2, 5.6",
+  "text": "Medicine ball: measure throw distance from the point of release to the first landing (the handbook says the same: \"from the point of release to the nearest breaking point on the ground\")",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/protocol/profiles.js"
+  ],
+  "tests": [],
+  "status": "Missing",
+  "tier": "scored",
+  "evidence": "DEVIATES: the distance is measured from the tapped throw line to the first ground contact (ballAnalyze in index.html), not from the release point. The release-point job (src/measure/ballThrow.js, pure fit of the flight with an assumed release height, always amber) is in progress on branch job/ball2."
  }
 ]
