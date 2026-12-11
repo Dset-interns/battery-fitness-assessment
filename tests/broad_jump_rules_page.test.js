@@ -97,3 +97,24 @@ describe("B2 BJ_WALKUP through the page: the window just before take-off, not th
     bothLanguages("BJ_WALKUP_UNSURE", { cm: 15 });
   });
 });
+
+describe("B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after the settle and only amber on its own", () => {
+  const landS = 4.4;
+  it("the legs far apart in the first 300 ms after landing, then together: valid and green", () => {
+    const r = run(frames({ spread: (_i, t) => (t >= landS - 0.1 && t < landS + 0.3 ? 200 : 10) }));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("a landing spread of 35 cm held after the settle, the take-off spread normal: valid, amber BJ_LANDING_SPREAD_UNSURE with the distance, not a foul", () => {
+    const r = run(frames({ spread: (_i, t) => (t >= landS + 0.2 && t < landS + 1.5 ? 140 : 10) }));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_LANDING_SPREAD_UNSURE"]]);
+    expect(r.reasons[0].params.cm).toBeCloseTo(35, 0);
+  });
+  it("a take-off spread of 30 cm (over 26) is still the foul BJ_TWO_FOOT", () => {
+    const r = run(frames({ spread: (_i, t) => (t < 4.0 ? 120 : 10) }));
+    expect([r.valid, r.rejectKind, codes(r)]).toEqual([false, "foul", ["BJ_TWO_FOOT"]]);
+  });
+  it("the new reason is an amber reason in both languages", () => {
+    expect(isFoulCode("BJ_LANDING_SPREAD_UNSURE")).toBe(false);
+    bothLanguages("BJ_LANDING_SPREAD_UNSURE", { cm: 35 });
+  });
+});

@@ -519,7 +519,7 @@ body.cam .rotate{display:none!important}
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack, assessWalkUp } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -2979,15 +2979,20 @@ body.cam .rotate{display:none!important}
         // 3. Check for two-foot takeoff & two-foot landing vs walking/stepping foul
         const minKnee = Math.min(...kneeSm);
         const startSpreadCm = median(spreadXSm.slice(preStart, preEnd)) * cmPerPx;
-        const endSpreadCm = median(spreadXSm.slice(postStart, postEnd)) * cmPerPx;
+        // The landing spread is read after the legs have settled (src/measure/broadJump.js landingSpread, reject audit B3b), and on its own it is amber.
+        const landSpread = landingSpread({ spreadPx: spreadXSm, tMs: ok.map(f => f.t), landIdx, cmPerPx });
+        const endSpreadCm = landSpread ? landSpread.cm : median(spreadXSm.slice(postStart, postEnd)) * cmPerPx;      // the old window is only the audit number when the settle is not in the clip
+        const landSpreadOver = landSpread !== null && landSpread.cm > BJ_LANDING_SPREAD_LIMIT_CM;
         const maxSpreadCm = pct(spreadXSm.slice(takeIdx, landIdx + 1), 0.90) * cmPerPx;
         const baselineFootY = Math.max(median(footYSm.slice(preStart, preEnd)), median(footYSm.slice(postStart, postEnd)));
         const minFootY = Math.min(...footYSm.slice(Math.max(0, takeIdx - 2), Math.min(n, landIdx + 3)));
         const verticalClearanceCm = Math.max(0, (baselineFootY - minFootY) * cmPerPx);
 
-        if ((maxSpreadCm > 38.0 && verticalClearanceCm < 2.2) || startSpreadCm > 26.0 || endSpreadCm > 28.0 || peakVelCmPerSec < 55.0) {
+        if ((maxSpreadCm > 38.0 && verticalClearanceCm < 2.2) || startSpreadCm > 26.0 || peakVelCmPerSec < 55.0) {
           return rejected(test, "BJ_TWO_FOOT", { sepCm: Math.max(startSpreadCm, endSpreadCm, maxSpreadCm), liftCm: verticalClearanceCm });
         }
+
+        if (landSpreadOver) bjUnsure.push({ code: "BJ_LANDING_SPREAD_UNSURE", params: { cm: Number(endSpreadCm.toFixed(1)) } });
 
         // 4. Stepping or falling backward after landing (KHOJ Test 5: "landing on both feet without falling backward"). Judged only in the window after
         // landing, on a low percentile (src/measure/broadJump.js assessStepBack, reject audit B4): the walk back later is not a foul. Unsure is amber.

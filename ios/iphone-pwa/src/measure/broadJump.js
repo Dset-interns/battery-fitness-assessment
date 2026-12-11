@@ -215,3 +215,29 @@ export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx }) {
   if (cm >= BJ_WALKUP_AMBER_CM) return { state: "unsure", cm };
   return { state: "none", cm: Math.max(0, cm) };
 }
+
+/**
+ * The two feet are read for the landing spread only after the legs have settled: the BJ_LANDING_SETTLE_MS after the landing frame, not from the landing
+ * frame itself (reject audit B3b). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_LANDING_SETTLE_MS = 300;
+/** The landing spread is the median over this many frames from the end of the settle (the old window length). Invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_FRAMES = 12;
+/** Fewer frames than this after the settle (the clip ends) and the landing spread is not read at all. Invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_MIN_FRAMES = 3;
+/** A settled landing with the ankles further apart than this (cm) is amber BJ_LANDING_SPREAD_UNSURE, not a foul. The old limit, kept; invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_LIMIT_CM = 28;
+
+/**
+ * The ankle spread at landing, after the settle.
+ * @param {{spreadPx: number[], tMs: number[], landIdx: number, cmPerPx: number}} a spreadPx: the (smoothed) ankle spread per frame
+ * @returns {{cm: number}|null} the median spread of the BJ_LANDING_SPREAD_FRAMES frames from the end of the settle; null when fewer than
+ *   BJ_LANDING_SPREAD_MIN_FRAMES frames exist after it (not read)
+ */
+export function landingSpread({ spreadPx, tMs, landIdx, cmPerPx }) {
+  let from = landIdx;
+  while (from < spreadPx.length && tMs[from] - tMs[landIdx] < BJ_LANDING_SETTLE_MS) from++;
+  const v = spreadPx.slice(from, from + BJ_LANDING_SPREAD_FRAMES).filter(x => Number.isFinite(x));
+  if (v.length < BJ_LANDING_SPREAD_MIN_FRAMES) return null;
+  return { cm: /** @type {number} */ (medianOf(v)) * cmPerPx };
+}

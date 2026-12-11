@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import {
   BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM, assessTakeOffLine, nearToeAtTakeOff,
   BJ_WALKUP_WINDOW_MS, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_WALKUP_SHARE, BJ_WALKUP_MIN_FRAMES, assessWalkUp,
+  BJ_LANDING_SETTLE_MS, BJ_LANDING_SPREAD_FRAMES, BJ_LANDING_SPREAD_MIN_FRAMES, BJ_LANDING_SPREAD_LIMIT_CM, landingSpread,
   BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT, BJ_STEPBACK_MIN_FRAMES, assessStepBack,
 } from "@src/measure/broadJump.js";
 
@@ -138,5 +139,26 @@ describe("B2 walk-up before take-off: judged in the 1.5 s before take-off, on a 
   it("too few frames before take-off to judge (the recording starts at the jump): nothing, never a foul", () => {
     const tMs = Array.from({ length: 200 }, (_, i) => i * DT), ankX = tMs.map(() => 800 - 60 / CM);
     expect(assessWalkUp({ ankX, tMs, takeIdx: BJ_WALKUP_MIN_FRAMES - 1, startAnkX: 800, dir: 1, cmPerPx: CM }).state).toBe("none");
+  });
+});
+
+describe("B3 two-foot landing: the spread is read after the legs have settled, and a landing spread alone is amber", () => {
+  // Landed at frame 90; `mod(i, tMs)` is the ankle spread in px.
+  const run = (/** @type {(i: number, tMs: number) => number} */ mod, n = 240) => {
+    const tMs = Array.from({ length: n }, (_, i) => i * DT);
+    return landingSpread({ spreadPx: tMs.map((t, i) => mod(i, t)), tMs, landIdx: 90, cmPerPx: CM });
+  };
+  const landT = 90 * DT;
+  it("named constants: settle 300 ms, 12 frames, at least 3, limit 28 cm (the old one) (own design, docs/TUNABLES.md)", () => {
+    expect([BJ_LANDING_SETTLE_MS, BJ_LANDING_SPREAD_FRAMES, BJ_LANDING_SPREAD_MIN_FRAMES, BJ_LANDING_SPREAD_LIMIT_CM]).toEqual([300, 12, 3, 28]);
+  });
+  it("the legs still settling in the first 300 ms after landing (60 cm apart) are not read: the spread is that of the settled feet", () => {
+    expect(run((_, t) => (t - landT < BJ_LANDING_SETTLE_MS ? 60 / CM : 10 / CM))?.cm).toBeCloseTo(10, 1);
+  });
+  it("the spread after the settle, the median of the next 12 frames", () => {
+    expect(run((_, t) => (t - landT < BJ_LANDING_SETTLE_MS ? 0 : 35 / CM))?.cm).toBeCloseTo(35, 1);
+  });
+  it("a clip that ends before 3 frames after the settle exist: not read (null), never a number from the settling", () => {
+    expect(run(() => 60 / CM, 90 + 9 + BJ_LANDING_SPREAD_MIN_FRAMES - 1)).toBeNull();
   });
 });

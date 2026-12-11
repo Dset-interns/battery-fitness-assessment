@@ -2218,10 +2218,13 @@
    "ios/iphone-pwa/index.html:2922",
    "ios/iphone-pwa/index.html:526"
   ],
-  "tests": [],
+  "tests": [
+   "B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after the settle and only amber on its own",
+   "a take-off spread of 30 cm (over 26) is still the foul BJ_TWO_FOOT"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet."
+  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet. Rule 2a (11 Dec, reject audit B3b): the landing spread is read from 300 ms after the landing frame (landingSpread), and a landing spread over 28 cm on its own is amber BJ_LANDING_SPREAD_UNSURE (new, not a rejection); a take-off spread over 26 cm, a wide flight with no lift, and a peak speed under 55 cm/s stay the foul BJ_TWO_FOOT. Invented numbers, tune from calibration (KI-029). B3a, B3c, B3d are not changed in this job."
  },
  {
   "id": "K-5.4",
