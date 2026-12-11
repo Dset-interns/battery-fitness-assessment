@@ -17,7 +17,7 @@ describe("B4 stepping back after landing: judged only in a window after landing,
   // Landed at frame 90 (x = 800 px, jumping right), the clip runs 8 s. `mod(i, t)` changes the ankle x px.
   const run = (/** @type {(i: number, tMs: number) => number} */ mod, o = {}) => {
     const n = 240, tMs = Array.from({ length: n }, (_, i) => i * DT), ankX = tMs.map((t, i) => 800 + mod(i, t));
-    return assessStepBack({ ankX, tMs, landIdx: 90, refX: 800, dir: 1, cmPerPx: CM, ...o });
+    return assessStepBack({ ankX, tMs, landIdx: 90, dir: 1, cmPerPx: CM, ...o });
   };
   const landT = 90 * DT;
   it("named constants: window 1500 ms, reject 15 cm, amber from 8 cm, 10th percentile (own design, docs/TUNABLES.md)", () => {
@@ -54,11 +54,11 @@ describe("B4 stepping back after landing: judged only in a window after landing,
   it("stepping forward after landing is not a step back", () => { expect(run(i => (i > 95 ? 30 / CM : 0)).state).toBe("none"); });
   it("jumping left is the same, mirrored", () => {
     const n = 240, tMs = Array.from({ length: n }, (_, i) => i * DT), ankX = tMs.map((_, i) => 800 + (i > 95 ? 20 / CM : 0));
-    expect(assessStepBack({ ankX, tMs, landIdx: 90, refX: 800, dir: -1, cmPerPx: CM }).state).toBe("foul");
+    expect(assessStepBack({ ankX, tMs, landIdx: 90, dir: -1, cmPerPx: CM }).state).toBe("foul");
   });
   it("a clip that ends before enough frames of the window exist cannot be judged: nothing (not a foul)", () => {
     const tMs = Array.from({ length: 90 + BJ_STEPBACK_MIN_FRAMES - 1 }, (_, i) => i * DT), ankX = tMs.map(() => 800 - 40 / CM);
-    expect(assessStepBack({ ankX, tMs, landIdx: 90, refX: 800, dir: 1, cmPerPx: CM }).state).toBe("none");
+    expect(assessStepBack({ ankX, tMs, landIdx: 90, dir: 1, cmPerPx: CM }).state).toBe("none");
   });
 });
 
