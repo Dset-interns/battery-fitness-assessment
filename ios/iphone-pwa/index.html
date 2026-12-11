@@ -519,7 +519,7 @@ body.cam .rotate{display:none!important}
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack, assessWalkUp } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -2968,14 +2968,13 @@ body.cam .rotate{display:none!important}
           return rejected(test, "BJ_NO_HORIZONTAL", { cm: horizDispCm });
         }
 
-        // 2. Check for preliminary walk-up / run-up before takeoff (SAI Handbook Rule: must start stationary behind take-off line)
-        if (preStart >= 4) {
-          const initialAnkX = median(ankXSm.slice(0, Math.min(5, preStart)));
-          const preWalkCm = (startAnkX - initialAnkX) * dir * cmPerPx;
-          if (preWalkCm > 25.0) {
-            return rejected(test, "BJ_WALKUP", { cm: preWalkCm });
-          }
-        }
+        // 2. Preliminary walk-up or run-up (a stationary start behind the line). Judged in the 1.5 s just before take-off, on a sustained share of
+        // that window (src/measure/broadJump.js assessWalkUp, reject audit B2), not against the start of the clip. Unsure is amber.
+        const walkUp = assessWalkUp({ ankX: ankXSm, tMs: ok.map(f => f.t), takeIdx, startAnkX, dir, cmPerPx });
+        if (walkUp.state === "foul") return rejected(test, "BJ_WALKUP", { cm: walkUp.cm });
+        /** @type {Array<{code: string, params?: Record<string, number>}>} */
+        const bjUnsure = [];
+        if (walkUp.state === "unsure") bjUnsure.push({ code: "BJ_WALKUP_UNSURE", params: { cm: Number(walkUp.cm.toFixed(1)) } });
 
         // 3. Check for two-foot takeoff & two-foot landing vs walking/stepping foul
         const minKnee = Math.min(...kneeSm);
@@ -2994,8 +2993,6 @@ body.cam .rotate{display:none!important}
         // landing, on a low percentile (src/measure/broadJump.js assessStepBack, reject audit B4): the walk back later is not a foul. Unsure is amber.
         const stepBack = assessStepBack({ ankX: ankXSm, tMs: ok.map(f => f.t), landIdx, refX: endAnkX, dir, cmPerPx });
         if (stepBack.state === "foul") return rejected(test, "BJ_STEPPED_BACK", { cm: stepBack.cm });
-        /** @type {Array<{code: string, params?: Record<string, number>}>} */
-        const bjUnsure = [];
         if (stepBack.state === "unsure") bjUnsure.push({ code: "BJ_STEPBACK_UNSURE", params: { cm: Number(stepBack.cm.toFixed(1)) } });
 
         // 5. KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)."

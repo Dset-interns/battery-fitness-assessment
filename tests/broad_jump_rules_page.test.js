@@ -72,3 +72,28 @@ describe("B5 BJ_TOE_OVER_LINE through the page: a share of the take-off frames, 
     bothLanguages("BJ_TOE_OVER_UNSURE", { cm: 10, tolCm: 3 });
   });
 });
+
+describe("B2 BJ_WALKUP through the page: the window just before take-off, not the start of the clip", () => {
+  it("standing still, then jumping: valid and green", () => { expect(codes(run(frames()))).toEqual([]); });
+  it("the athlete settles the feet in the first 2 s of the clip and stands for 2 s before the jump: not a walk-up", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t < 2 ? x - (1 - t / 2) * 160 : x) }));
+    expect([r.valid, r.confidence]).toEqual([true, "GREEN"]);
+  });
+  it("a one-frame jump of the ankle x before take-off is not a walk-up", () => {
+    const r = run(frames({ ankX: (i, _t, x) => (i === 100 ? x - 400 : x) }));
+    expect([r.valid, r.confidence]).toEqual([true, "GREEN"]);
+  });
+  it("a real walk-up (100 cm per second) through the 1.5 s before take-off is a rejected foul", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t > 2.5 && t < 4.0 ? x - (4.0 - t) * 400 : x) }));
+    expect([r.valid, r.rejectKind, codes(r)]).toEqual([false, "foul", ["BJ_WALKUP"]]);
+  });
+  it("a 15 cm shift forward held for a second before take-off: valid, amber BJ_WALKUP_UNSURE with the distance", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t > 2.5 && t < 3.5 ? x - 60 : x) }));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_WALKUP_UNSURE"]]);
+    expect(r.reasons[0].params.cm).toBeCloseTo(15, 0);
+  });
+  it("the new reason is an amber reason in both languages", () => {
+    expect(isFoulCode("BJ_WALKUP_UNSURE")).toBe(false);
+    bothLanguages("BJ_WALKUP_UNSURE", { cm: 15 });
+  });
+});

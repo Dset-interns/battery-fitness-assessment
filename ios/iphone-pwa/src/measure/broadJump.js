@@ -178,3 +178,40 @@ export function assessStepBack({ ankX, tMs, landIdx, refX, dir, cmPerPx }) {
   if (cm >= BJ_STEPBACK_AMBER_CM) return { state: "unsure", cm };
   return { state: "none", cm: Math.max(0, cm) };
 }
+
+/**
+ * A preliminary walk-up or run-up is judged in the BJ_WALKUP_WINDOW_MS just before take-off, never against the start of the clip (the athlete is
+ * often still stepping to the line or settling the feet when the recording starts: reject audit B2). Own design, invented, tune from calibration.
+ */
+export const BJ_WALKUP_WINDOW_MS = 1500;
+/** The ankle moving forward more than this (cm) to its take-off place, for the share below of the window, is the foul BJ_WALKUP. The old fixed limit, kept; invented, tune from calibration. */
+export const BJ_WALKUP_REJECT_CM = 25;
+/** From this (half the limit, cm) up to the reject limit the result is amber BJ_WALKUP_UNSURE with the distance, never a foul. Invented, tune from calibration. */
+export const BJ_WALKUP_AMBER_CM = 12.5;
+/** The share of the window the move must last for, so that one noisy frame or a short shift cannot reject (the audit's 60 %). Invented, tune from calibration. */
+export const BJ_WALKUP_SHARE = 0.6;
+/** A window with fewer frames than this (the recording starts at the jump) is not judged: no foul, no reason. The old rule needed 4; invented, tune from calibration. */
+export const BJ_WALKUP_MIN_FRAMES = 5;
+
+/**
+ * Did the athlete walk or run up to the take-off place, judged on a sustained share of the window before take-off (rule 2a: never one frame)?
+ * The move at a frame is how far forward the ankle then was behind its take-off place; the move of the window is the one that at least
+ * BJ_WALKUP_SHARE of the frames reached.
+ * @param {{ankX: number[], tMs: number[], takeIdx: number, startAnkX: number, dir: 1|-1, cmPerPx: number}} a
+ *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; takeIdx: the take-off frame; startAnkX: the ankle at take-off (px); dir: the direction of travel
+ * @returns {{state: "none"|"unsure"|"foul", cm: number}}
+ */
+export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx }) {
+  const t0 = tMs[takeIdx];
+  /** @type {number[]} */
+  const moved = [];
+  for (let i = takeIdx - 1; i >= 0 && t0 - tMs[i] <= BJ_WALKUP_WINDOW_MS; i--) {
+    const m = (startAnkX - ankX[i]) * dir * cmPerPx;
+    if (Number.isFinite(m)) moved.push(m);
+  }
+  if (moved.length < BJ_WALKUP_MIN_FRAMES) return { state: "none", cm: 0 };
+  const cm = pct(moved, 1 - BJ_WALKUP_SHARE);
+  if (cm > BJ_WALKUP_REJECT_CM) return { state: "foul", cm };
+  if (cm >= BJ_WALKUP_AMBER_CM) return { state: "unsure", cm };
+  return { state: "none", cm: Math.max(0, cm) };
+}

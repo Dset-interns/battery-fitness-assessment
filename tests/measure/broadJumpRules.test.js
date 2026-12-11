@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import {
   BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM, assessTakeOffLine, nearToeAtTakeOff,
+  BJ_WALKUP_WINDOW_MS, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_WALKUP_SHARE, BJ_WALKUP_MIN_FRAMES, assessWalkUp,
   BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT, BJ_STEPBACK_MIN_FRAMES, assessStepBack,
 } from "@src/measure/broadJump.js";
 
@@ -97,5 +98,45 @@ describe("B5 toe over the take-off line: a foul only when a sustained share of t
     const fr = Array.from({ length: 6 }, (_, i) => ({ toeLX: 100 + i, toeRX: 500, toeLSeen: i !== 2, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9 }));
     const r = nearToeAtTakeOff(fr);
     expect([r.side, r.xs, r.frames]).toEqual(["L", [100, 101, 103, 104, 105], 6]);
+  });
+});
+
+describe("B2 walk-up before take-off: judged in the 1.5 s before take-off, on a share of that window, never on the start of the clip", () => {
+  // Take-off at frame 150 (5 s), the ankle at 800 px; `mod(i, t)` is the ankle x offset in px (negative: behind its take-off place).
+  const run = (/** @type {(i: number, tMs: number) => number} */ mod, o = {}) => {
+    const n = 240, tMs = Array.from({ length: n }, (_, i) => i * DT), ankX = tMs.map((t, i) => 800 + mod(i, t));
+    return assessWalkUp({ ankX, tMs, takeIdx: 150, startAnkX: 800, dir: 1, cmPerPx: CM, ...o });
+  };
+  const takeT = 150 * DT;
+  it("named constants: window 1500 ms, limit 25 cm (the old one), amber from half of it, share 0.6, at least 5 frames (own design, docs/TUNABLES.md)", () => {
+    expect([BJ_WALKUP_WINDOW_MS, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_WALKUP_SHARE, BJ_WALKUP_MIN_FRAMES]).toEqual([1500, 25, 12.5, 0.6, 5]);
+  });
+  it("standing still, then jumping: nothing", () => { expect(run(() => 0)).toEqual({ state: "none", cm: 0 }); });
+  it("stepping to the line and settling the feet in the first seconds of the clip, then standing for 2 s: not a walk-up", () => {
+    expect(run((_, t) => (t < 1000 ? -(1 - t / 1000) * 200 / CM : 0)).state).toBe("none");
+  });
+  it("a one-frame jump of the ankle x inside the window is not a walk-up", () => { expect(run(i => (i === 120 ? -400 / CM : 0)).state).toBe("none"); });
+  it("a few frames (under the share) 40 cm behind are not a walk-up either", () => { expect(run(i => (i >= 120 && i < 126 ? -40 / CM : 0)).state).toBe("none"); });
+  it("a real walk-up through the window (100 cm per second) is the foul", () => {
+    const a = run((_, t) => (t > takeT - 1500 ? -(takeT - t) / 1000 * 100 / CM : 0));
+    expect(a.state).toBe("foul");
+    expect(a.cm).toBeGreaterThan(BJ_WALKUP_REJECT_CM);
+  });
+  it("a 15 cm shift held through the window is amber, with the distance", () => {
+    const a = run(() => -15 / CM);
+    expect(a.state).toBe("unsure");
+    expect(a.cm).toBeCloseTo(15, 1);
+  });
+  it("under half the limit is nothing; exactly the limit is not over it", () => {
+    expect(run(() => -10 / CM).state).toBe("none");
+    expect(run(() => -BJ_WALKUP_REJECT_CM / CM).state).toBe("unsure");
+  });
+  it("jumping left is the same, mirrored", () => {
+    const n = 240, tMs = Array.from({ length: n }, (_, i) => i * DT), ankX = tMs.map(() => 800 + 40 / CM);
+    expect(assessWalkUp({ ankX, tMs, takeIdx: 150, startAnkX: 800, dir: -1, cmPerPx: CM }).state).toBe("foul");
+  });
+  it("too few frames before take-off to judge (the recording starts at the jump): nothing, never a foul", () => {
+    const tMs = Array.from({ length: 200 }, (_, i) => i * DT), ankX = tMs.map(() => 800 - 60 / CM);
+    expect(assessWalkUp({ ankX, tMs, takeIdx: BJ_WALKUP_MIN_FRAMES - 1, startAnkX: 800, dir: 1, cmPerPx: CM }).state).toBe("none");
   });
 });
