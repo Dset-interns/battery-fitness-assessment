@@ -41,7 +41,7 @@ Authenticate with `X-API-Key`. A key has one scope: `device` (the app), `export`
 | Method and path | Scope | Purpose |
 |---|---|---|
 | `POST /v1/sync` | device | Athletes, signed consent and attempts. Idempotent. An athlete without complete consent is rejected with a reason and none of their data is stored. Under-18s need a parent or guardian signer. |
-| `POST /v1/media` | device | One video or the scale photo for an athlete: size limit, SHA-256 check, retention date. |
+| `POST /v1/uploads`, `GET`/`PUT /v1/uploads/{id}`, `POST /v1/uploads/{id}/complete` | device | One video or the scale photo for an athlete, in resumable chunks: the device binding and (for a video) the signed declaration are checked at the start, the SHA-256 and size are recomputed from the received bytes at the end, size limit, retention date. The old whole-file `POST /v1/media` was removed on 9 Dec. |
 | `GET /v1/deidentified/subjects` | export | De-identified subjects with results, paged, filterable by age band and gender. |
 | `GET /v1/deidentified/results.csv` | export | Every de-identified result as CSV. |
 | `GET /v1/stats` | export | Counts. |

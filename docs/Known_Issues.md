@@ -109,8 +109,8 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What we do:** the LLD (sections E, H and J) states it. The fix is to move the page to the resumable upload (`src/sync/uploader.js`) and then remove the route, or at least add `check_bound` and the declaration check with a regression test first. Related rows: U-ANS.29 (per-device keys), FSR-4.2.5.
 
 ## KI-018: A withdrawal leaves the partial file of an unfinished upload
-- **Status:** open (found 2 Dec). `DELETE /v1/athletes/{uid}` removes the athlete's `Media` files and, by cascade, the `uploads` rows, but not the `.part` file of an upload that never completed, so some bytes of a withdrawn athlete's video can stay on disk.
-- **What we do:** stated in the LLD threat model. Fix: delete `Upload.part_path` files in `withdraw`, with a test.
+- **Status:** fixed (found 2 Dec, closed 11 Dec). `erase_athlete` now removes the `.part` file and the `uploads` row of an upload that never completed, together with the athlete's media. Evidence: `backend/tests/test_withdraw_device.py::test_a_half_received_upload_goes_with_the_athlete_and_its_file_is_removed` (senior review `docs/reviews/sinan/01-senior.md`, MINOR-6).
+- **What was seen:** some bytes of a withdrawn athlete's video could stay on disk. Not covered: server logs and any external database backup (the withdrawal removes rows and files, not backups).
 
 ## KI-019: The container images have never been pulled or built, and their tags are not confirmed
 - **Status:** open (2 Dec). `backend/Dockerfile` and `backend/docker-compose.yml` name `python:3.11.9-slim-bookworm` and `postgres:16.4-alpine3.20`. There is no Docker on the development machine, so neither tag was pulled to confirm it exists, and both are old patch releases. No digest is recorded (none was guessed).
@@ -145,4 +145,15 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **Why:** Sit and Reach is judged by a foul (`SITREACH_BOUNCING`: two cycles of at least `BOUNCE_MIN_AMPLITUDE_CM`, 3.0 cm). Through the module, a 2.5 Hz bounce of 0.02 of the frame came out at 0.013 (65 percent), a 3 Hz bounce of 0.01 at 0.0054 (54 percent), an 8 Hz jitter of 0.006 at 0.0011 (19 percent): a 4.5 cm bounce reads about 2.9 cm and is no longer counted, so a foul becomes a valid reach. Nothing was tuned on smoothed data.
 - **What we do:** `SMOOTHING` lists only `height`; a test (`tests/core/landmarkSmoother.test.js`) asserts that Sit and Reach landmarks come back as the same array object; `LANDMARK_SMOOTHING_ENABLED` turns the smoothing off for every test. Height is covered by `tests/height_smoothing.test.js` (a real 5 cm step shows through; a steady stand keeps its value and band). The noisy knee of Sit and Reach is not a smoothing problem and is the next job (rule 2a, sustained evidence).
 - **To bring it back for Sit and Reach:** footage with real bounces, a test that a synthetic bounce above 3 cm (2.5 to 3 Hz, two cycles) still gives `SITREACH_BOUNCING` after `smoothLandmarks`, and the TUNABLES note ("downstream thresholds were set on raw landmarks") reviewed.
+
+## KI-025: A server that refuses the device key parks every item as failed, and automatic sync does not resume after the key is fixed
+- **Status:** open (senior review MINOR-1, 11 Dec). After a 401 or 403 the queue items are `failed`; the background run skips them and only "Sync now" retries. A withdrawal that gets a 401 is parked the same way, so an erase can wait until the assessor presses Sync now.
+- **Fix when there is time:** do not count an auth refusal as a failed try (keep the item pending and stop the run), or reset auth-parked items when the server address or key field changes; show a standing banner while a withdrawal is parked.
+
+## KI-026: The page wiring of "delete after confirmation" and of the recording-break reasons is proven by source-text tests
+- **Status:** open (senior review MINOR-5). The pure rules (`canDeleteLocal`, `applyTakeBreak`) have behavioural tests; the page code that calls them (`onUploaded`, the take-break wiring) is checked by regex on `index.html` and by the e2e "delete after the server confirms". A re-ordering that keeps the same text would pass the regex.
+- **Fix when there is time:** move the `onUploaded` body into a pure function taking `{persist, deleteBlob, markUploaded}` and unit-test it with a mismatch, a failing persist and a failing delete.
+
+## KI-027: Three behaviours of the sinan branch are not validated: the camera-source cap, a second video per test, the bitrate claim
+- **Status:** open (senior review MINOR-8). (1) `src/integrity/cameraSource.js` caps a camera whose label looks like a virtual camera at AMBER; the name list is our own and has never run on a phone, so a false positive changes a band: validate on the Narzo and one iPhone before it counts. (2) The upload plan can send a second video for a test if a later attempt becomes the best after the first was uploaded (and the first may already be deleted from the phone); C42 says one video per test and the server does not enforce it. (3) The bitrate test says a test stays under its size limit at maximum length; it checks the requested (nominal) bits per second only, because `MediaRecorder`'s `videoBitsPerSecond` is a target, not a guarantee.
 

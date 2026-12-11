@@ -5851,7 +5851,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as a gap: the legacy POST /v1/media checks no declaration and no device binding (KI-017).",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. The legacy POST /v1/media, which checked no declaration and no device binding, was removed on 9 Dec (KI-017, fixed); every upload checks both.",
   "see": [
    "FSR-4.2"
   ]
@@ -7629,7 +7629,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the legacy POST /v1/media route does not enforce the binding (KI-017; the app no longer calls it, the strict resumable path does); the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL."
+  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL. The legacy POST /v1/media route, which did not enforce the binding, was removed on 9 Dec (KI-017, fixed)."
  },
  {
   "id": "U-ANS.30",
