@@ -20,6 +20,8 @@ export const RESULT_COLUMNS = Object.freeze([
   "far_toe_over_line_cm",
   // 30 m run and shuttle: "pose" when the finish was read from the torso with the pose model, "motion" when it fell back to the motion centre (field day: count both).
   "finish_source",
+  // Calibration (11 Dec): the params of every reason of the attempt as compact JSON keyed by code, plus CAMERA_MOVEMENT (camPct, shiftMaxPx) for every attempt, accepted ones too.
+  "reason_params",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -57,6 +59,28 @@ function toeOverLineCm(at) {
 function finishSource(at) {
   const c = at.method && typeof at.method.code === "string" ? at.method.code : "";
   return /^METHOD_(SPRINT|SHUTTLE)_TORSO$/.test(c) ? "pose" : /^METHOD_(SPRINT|SHUTTLE)_MOTION$/.test(c) ? "motion" : "";
+}
+/** A value that is safe to export as a reason parameter: a finite number, a short text, a boolean. @param {unknown} v @returns {boolean} */
+const plainParam = v => (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || (typeof v === "string" && v.length <= 80);
+/**
+ * The params of every reason of the attempt as compact JSON keyed by reason code, and under CAMERA_MOVEMENT the movement of the camera during the
+ * attempt (camPct: the sway of the motion centre in percent, timed tests; shiftMaxPx: the largest shift of the picture against its first frame, pose
+ * tests), recorded for every attempt so that the distribution of accepted attempts can be seen and not only the failures. "" when there is nothing.
+ * Export only: nothing here is read back by any rule.
+ * @param {any} at @returns {string}
+ */
+function reasonParams(at) {
+  /** @type {Record<string, Record<string, unknown>>} */ const out = {};
+  for (const r of Array.isArray(at.reasons) ? at.reasons : []) {
+    if (!r || typeof r.code !== "string" || !r.params || typeof r.params !== "object") continue;
+    const p = Object.fromEntries(Object.entries(r.params).filter(([, v]) => plainParam(v)));
+    if (Object.keys(p).length) out[r.code] = { ...(out[r.code] || {}), ...p };
+  }
+  const m = at.meta || {}, cam = {};
+  if (typeof m.camPct === "number" && Number.isFinite(m.camPct)) cam.camPct = m.camPct;
+  if (typeof m.camShiftMaxPx === "number" && Number.isFinite(m.camShiftMaxPx)) cam.shiftMaxPx = m.camShiftMaxPx;
+  if (Object.keys(cam).length) out.CAMERA_MOVEMENT = cam;
+  return Object.keys(out).length ? JSON.stringify(out) : "";
 }
 /** "yes" when the assessor confirmed the Sit and Reach set-up for this attempt, "no" for a Sit and Reach attempt without it, "" for other tests. @param {{audit?: Array<{code: string}>}} at @param {string} testKey @returns {string} */
 function setupConfirmed(at, testKey) {
@@ -164,7 +188,7 @@ export function resultRows(x) {
       sr_foot_deg: auditNumber(at, "AUDIT_SITREACH_CHECKS", "footDeg"), sr_heel_gap_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "heelGapCm"),
       sr_fingertip_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "fingertipCm"), sr_palm_tilt: auditNumber(at, "AUDIT_SITREACH_CHECKS", "palmTilt"),
       sr_bounce_cycles: auditNumber(at, "AUDIT_SITREACH_CHECKS", "bounceCycles"), sr_peak_speed: auditNumber(at, "AUDIT_SITREACH_CHECKS", "peakSpeed"),
-      sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"), finish_source: finishSource(at),
+      sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"), finish_source: finishSource(at), reason_params: reasonParams(at),
     });
   }
   return out;

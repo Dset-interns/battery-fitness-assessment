@@ -5467,6 +5467,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
+          // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
+          // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).
+          const usable = recordedFrames.filter(f => f.postureOk);
+          if (usable.some(f => f.gx != null && isFinite(f.gx))) attemptOut.meta.camPct = Math.round(camMove(usable) * 100) / 100;
+          let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
+          if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
         }
         // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
         let videoMeta;

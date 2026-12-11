@@ -244,9 +244,45 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const none = resultRows(mk("sprint_30m", [{ valid: false, value: null, unit: "s", confidence: "RED", reasons: [{ code: "LINES_NOT_SET_SPRINT" }], method: null, audit: [] }]))[0];
     expect(none.finish_source).toBe("");
   });
+  it("reason_params: the params of every reason of the attempt as compact JSON keyed by code, and the camera movement of every attempt, accepted ones too", () => {
+    const row = resultRows(mk("sit_and_reach", [{
+      valid: false, value: null, unit: "cm", confidence: "RED",
+      reasons: [{ code: "SITREACH_KNEES", params: { kneeDeg: 150 } }, { code: "HAND_HELD", params: { camPct: 0.45 } }, { code: "SITREACH_PALMS_UNVERIFIED" }],
+      meta: { camPct: 0.45, camShiftMaxPx: 3.4 },
+    }]))[0];
+    expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ SITREACH_KNEES: { kneeDeg: 150 }, HAND_HELD: { camPct: 0.45 }, CAMERA_MOVEMENT: { camPct: 0.45, shiftMaxPx: 3.4 } });
+    expect(row.reason_params).not.toMatch(/\s/);      // compact
+  });
+  it("an accepted attempt with no reasons still carries its camera movement; one with nothing to say has an empty cell, never 0 or {}", () => {
+    const acc = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [], meta: { camPct: 0.1, camShiftMaxPx: null } }]))[0];
+    expect(JSON.parse(/** @type {string} */ (acc.reason_params))).toEqual({ CAMERA_MOVEMENT: { camPct: 0.1 } });
+    const none = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [] }]))[0];
+    expect(none.reason_params).toBe("");
+  });
+  it("only plain values are exported (numbers, short text, booleans); a nested object or a non-finite number is left out", () => {
+    const row = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "AMBER", reasons: [{ code: "X_CODE", params: { a: 1.5, b: "x", c: true, d: { n: 1 }, e: NaN, f: Infinity, g: null } }] }]))[0];
+    expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ X_CODE: { a: 1.5, b: "x", c: true } });
+  });
+  it("round-trips through the CSV writer and parseCsv (commas, quotes and braces survive), and the column is the last one", () => {
+    const rows = resultRows(mk("sit_and_reach", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "SITREACH_KNEES", params: { kneeDeg: 150, why: 'a "b", c' } }], meta: { camPct: 0.2 } }]));
+    const back = parseCsv(toCsv(RESULT_COLUMNS, rows))[0];
+    expect(JSON.parse(back.reason_params)).toEqual({ SITREACH_KNEES: { kneeDeg: 150, why: 'a "b", c' }, CAMERA_MOVEMENT: { camPct: 0.2 } });
+    expect(RESULT_COLUMNS.at(-1)).toBe("reason_params");
+    expect(RESULT_COLUMNS.at(-2)).toBe("finish_source");
+  });
   it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
-    expect(RESULT_COLUMNS.slice(-11, -1)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
-    expect(RESULT_COLUMNS.at(-1)).toBe("finish_source");
-    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 12);      // the earlier pilot's last column is still where it was
+    expect(RESULT_COLUMNS.slice(-12, -2)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
+    expect(RESULT_COLUMNS.at(-2)).toBe("finish_source");
+    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 13);      // the earlier pilot's last column is still where it was
+  });
+});
+
+describe("the page records the camera movement of every attempt for the export (calibration, 11 Dec)", () => {
+  it("the attempt's meta gets camPct (the same camMove as the HAND_HELD rule) and camShiftMaxPx, whatever the result was", async () => {
+    const fs = await import("node:fs"), path = await import("node:path");
+    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+    expect(page).toMatch(/attemptOut\.meta\.camPct = Math\.round\(camMove\(usable\) \* 100\) \/ 100/);
+    expect(page).toMatch(/attemptOut\.meta\.camShiftMaxPx = Math\.round\(shiftMax \* 10\) \/ 10/);
+    expect(page).toMatch(/if \(attemptOut\) \{[\s\S]{0,3000}camShiftMaxPx/);      // inside the block that runs for every attempt with a result
   });
 });
