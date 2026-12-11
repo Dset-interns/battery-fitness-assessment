@@ -54,7 +54,7 @@ const TABLE = {
   SCENE_CHANGED: "technical",               // the phone or the lighting changed
   GATE_NOT_UPRIGHT: "technical", GATE_HOLD_STILL: "technical", GATE_STAND_AT_MARK: "technical", GATE_LEANING: "technical", GATE_NOT_SEATED: "technical",
   GATE_LYING_FLAT: "technical", GATE_BJ_NOT_UPRIGHT: "technical", GATE_SITUP_STANDING: "technical",
-  HEIGHT_UNSTEADY: "technical",
+  HEIGHT_UNSTEADY: "technical", HEIGHT_NO_READING: "technical",      // no cm reading in any usable frame (reject audit, 11 Dec): never a valid NaN
   // lines not set, recording too short or without usable frames, age missing
   LINES_NOT_SET_SPRINT: "technical", LINES_NOT_SET_SHUTTLE: "technical", LINES_NOT_SET_BALL: "technical", LINES_NOT_SET_RUN: "technical",
   RECORDING_TOO_SHORT_SPRINT: "technical", RECORDING_TOO_SHORT_SHUTTLE: "technical", RECORDING_TOO_SHORT_BALL: "technical", RECORDING_TOO_SHORT_RUN: "technical",

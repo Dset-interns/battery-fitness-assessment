@@ -2434,6 +2434,8 @@ body.cam .rotate{display:none!important}
         // The frames that have a reading, in order: the number AND the head-top and head checks come from the same frames
         const withCm = ok.filter(f => f.cm !== null && Number.isFinite(f.cm));
         const vals = withCm.map(f => f.cm);
+        // No reading in any usable frame: nothing to measure, so a technical rejection (no attempt used) instead of a "valid" result with value NaN (median of nothing).
+        if (!vals.length) return rejected(test, "HEIGHT_NO_READING");
         // Stationary Standing Plateau Selector:
         // If the athlete walked back to the wall at the start of the clip or stepped forward at the end,
         // select the most stable contiguous standing window (~55% of valid frames, min 6 frames)
