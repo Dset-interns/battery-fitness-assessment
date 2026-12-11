@@ -14,7 +14,7 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 | Wed 16 Dec evening | Code freeze (non-measurement changes only after Sun 13) |
 | Thu 17 Dec | Validation report |
 
-The field build is `measurement-freeze-2026-12-13` (SHA-256 `d15812f63728a82002accb34bde5a5ff17027f7595ee357aec10c53bf339e5ae`; what it contains and does not contain: `docs/FIELD_BUILDS.md`; counts to take: `docs/reviews/freeze13/FIELD_TEST_BRIEF.md`).
+The field build is `field-2026-12-13` (= the freeze `measurement-freeze-2026-12-13` plus text-only guides; SHA-256 `a7a69eda5ec14c3bca1a873e448cab5745c045eb1dccddcca8d7818e283bedbb`; what it contains and does not contain: `docs/FIELD_BUILDS.md`; counts to take: `docs/reviews/freeze13/FIELD_TEST_BRIEF.md`).
 
 Wherever the sections below say "Sat 12 to Tue 15 Dec", "the Thursday dry run", "Friday 11 Dec evening" or "the field build `measurement-freeze-2026-12-10`", read: calibration day Sat 12 Dec, Sun 13 Dec evening, and the build `measurement-freeze-2026-12-13`. The camera distances stay "to confirm" until Saturday's calibration day. The 15 Dec re-check of section 10b is **postponed**: the medicine-ball release-point work waits until after this sprint (owner, 11 Dec).
 

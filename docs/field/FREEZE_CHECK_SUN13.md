@@ -1,6 +1,6 @@
 # Freeze check, Sun 13 Dec 2026 (half a page)
 
-**Who and what:** team adults only (signed consent on the phone first, ID in the name field: F01, F02, ...), at least 4 testers, phones **on stands, never hand-held**, aeroplane mode, build `measurement-freeze-2026-12-13` (SHA-256 in `docs/FIELD_BUILDS.md`; prove each phone with the `adb pull` hash check). Same camera set-ups as Saturday's calibration day (`docs/field/CALIBRATION_DAY.md`). Never film anyone with anything but the app.
+**Who and what:** team adults only (signed consent on the phone first, ID in the name field: F01, F02, ...), at least 4 testers, phones **on stands, never hand-held**, aeroplane mode, build `field-2026-12-13` (the freeze plus text-only guides; SHA-256 in `docs/FIELD_BUILDS.md`; prove each phone with the `adb pull` hash check). Same camera set-ups as Saturday's calibration day (`docs/field/CALIBRATION_DAY.md`). Never film anyone with anything but the app.
 
 **Per tester, per test below: 3 clean attempts + 2 deliberate faults.** Write in the reference-sheet `notes`: `fault=none` for a clean attempt (do it properly: the leg straight, standing on the spot, toes behind the line), `fault=<kind>` for a deliberate fault. Take the reference reading as usual (before looking at the app).
 
