@@ -5,6 +5,10 @@
 // cut-off that rises with its speed, so a real movement is followed with little delay. Only tests where the body is held still are smoothed (see
 // SMOOTHING). The timed and jumping tests are left raw: a smoothed landmark lags a little, and a late take-off, landing or finish line crossing is
 // a wrong result, not a nicer picture. Which tests are listed is a first guess to tune from footage (docs/TUNABLES.md).
+//
+// HEIGHT ONLY (owner decision, 11 Dec 2026). Sit and Reach is NOT smoothed: it is judged by a foul (two bounces of at least BOUNCE_MIN_AMPLITUDE_CM, 3.0 cm), and a low-pass
+// filter can hide a real bounce (a 2.5 Hz bounce of 4.5 cm read as about 2.9 cm in the senior review of 10 Dec, under the 3.0 cm limit). Revisit with footage (KI-024).
+// The downstream thresholds (HEIGHT_GREEN_SPREAD_CM, BOUNCE_MIN_AMPLITUDE_CM) were set on RAW landmarks (docs/TUNABLES.md, Landmark smoothing).
 
 /** @typedef {{x: number, y: number, z?: number, visibility?: number}} Landmark */
 /** @typedef {{minCutoffHz: number, beta: number}} SmoothingParams */
@@ -12,8 +16,13 @@
 /** Per test: the cut-off at rest (Hz) and how fast it rises with speed. Landmarks are fractions of the frame, so speed is in frame-widths per second. */
 export const SMOOTHING = Object.freeze({
   height: Object.freeze({ minCutoffHz: 1.5, beta: 8 }),
-  sit_and_reach: Object.freeze({ minCutoffHz: 2, beta: 10 }),
 });
+
+/**
+ * The switch: false turns the smoothing off for every test (all landmarks are read raw), for the 15 Dec re-check or if the field shows it does harm. It is one named constant
+ * (no other code reads a test list); `newSmoother(testKey, { enabled })` lets a test or a settings screen pass the choice in. Own design, owner decision 11 Dec.
+ */
+export const LANDMARK_SMOOTHING_ENABLED = true;
 
 /** The cut-off for the speed estimate itself (Hz), the One Euro paper's default. */
 export const DERIVATIVE_CUTOFF_HZ = 1;
@@ -35,10 +44,11 @@ const HIPS = [23, 24];
 
 /**
  * @param {string} testKey
+ * @param {{enabled?: boolean}} [o]  enabled: the switch; LANDMARK_SMOOTHING_ENABLED unless given
  * @returns {SmootherState}
  */
-export function newSmoother(testKey) {
-  const params = /** @type {Record<string, SmoothingParams>} */ (SMOOTHING)[testKey] || null;
+export function newSmoother(testKey, { enabled = LANDMARK_SMOOTHING_ENABLED } = {}) {
+  const params = enabled ? /** @type {Record<string, SmoothingParams>} */ (SMOOTHING)[testKey] || null : null;
   return { testKey, params, lastT: null, hat: null, resets: 0 };
 }
 
@@ -63,6 +73,7 @@ function midHipY(lm) { const a = lm[HIPS[0]], b = lm[HIPS[1]]; return a && b ? (
 export function smoothLandmarks(st, lm, tMs) {
   if (!st.params || !lm || !lm.length) return lm;
   const p = st.params;
+  if (!lm.every(q => q && Number.isFinite(q.x) && Number.isFinite(q.y) && (q.z === undefined || Number.isFinite(q.z)))) { st.hat = null; st.lastT = null; return lm; }      // a NaN would poison the filter state until the next reset: pass this frame through and start again at the next
   const gap = st.lastT === null ? Infinity : tMs - st.lastT;
   let restart = !st.hat || st.hat.length !== lm.length || !(gap > 0) || gap > RESET_AFTER_GAP_MS;
   if (!restart && st.hat) {

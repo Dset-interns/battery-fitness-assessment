@@ -9,10 +9,28 @@ const noise = (/** @type {number} */ k) => Math.sin(k * 12.9898) * 0.5 + Math.si
 const std = (/** @type {number[]} */ a) => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); };
 
 describe("smoothing is only for tests where the body is held still", () => {
-  it("height and sit and reach are smoothed; the timed and jumping tests are not", () => {
+  it("only height is smoothed; sit and reach (a foul-judged test), the timed and the jumping tests are read raw", () => {
     expect(S.newSmoother("height").params).not.toBeNull();
-    expect(S.newSmoother("sit_and_reach").params).not.toBeNull();
-    for (const k of ["vertical_jump", "broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw", "sit_ups"]) expect(S.newSmoother(k).params, k).toBeNull();
+    for (const k of ["sit_and_reach", "vertical_jump", "broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw", "sit_ups"]) expect(S.newSmoother(k).params, k).toBeNull();
+  });
+  it("sit and reach landmarks pass through unchanged: the very same array object, frame after frame", () => {
+    const st = S.newSmoother("sit_and_reach");
+    for (let k = 0; k < 5; k++) { const lm = body(noise(k) * 0.01, 0); expect(S.smoothLandmarks(st, lm, k * 33.3)).toBe(lm); }
+  });
+  it("the switch: with smoothing off even height is read raw (the same array object)", () => {
+    const st = S.newSmoother("height", { enabled: false }), lm = body();
+    expect(st.params).toBeNull();
+    expect(S.smoothLandmarks(st, lm, 0)).toBe(lm);
+    expect(S.LANDMARK_SMOOTHING_ENABLED).toBe(true);      // on by default: height is smoothed (owner decision 11 Dec)
+  });
+  it("a landmark that is not a number does not poison the filter: the frame is passed through and the next frames start again", () => {
+    const st = S.newSmoother("height");
+    for (let k = 0; k < 10; k++) S.smoothLandmarks(st, body(), k * 33);
+    const bad = body(); bad[5].x = NaN;
+    expect(S.smoothLandmarks(st, bad, 10 * 33)).toBe(bad);
+    const after = S.smoothLandmarks(st, body(0.01, 0.01), 11 * 33);
+    expect(after.every(q => Number.isFinite(q.x) && Number.isFinite(q.y))).toBe(true);
+    expect(after[0].x).toBeCloseTo(0.51, 6);
   });
   it("a test that is not smoothed gets its own landmarks back", () => {
     const st = S.newSmoother("sprint_30m"), lm = body();
