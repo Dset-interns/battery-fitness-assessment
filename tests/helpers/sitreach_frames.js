@@ -25,7 +25,7 @@ export const slowReach = (peak, rampSec = 3) => s => {
  * Frames of one attempt. Every check reading defaults to a good one; pass `null` for "could not be read", or a number to break the rule.
  * @param {{
  *   reach?: (s: number) => number, fps?: number, seconds?: number,
- *   knee?: number, asym?: number|null, tipOffset?: number|null, palm?: number|null, foot?: number|null, heelGap?: number|null,
+ *   knee?: number|((frameIndex: number) => number), asym?: number|null, tipOffset?: number|null, palm?: number|null, foot?: number|null, heelGap?: number|null,
  *   otherKnee?: boolean, heelLine?: boolean, heelOffset?: number
  * }} [o]
  */
@@ -37,7 +37,7 @@ export function good({
   return Array.from({ length: n }, (_, i) => {
     const s = i / fps;
     return {
-      postureOk: true, t: timeAt(i, fps), reachCm: reach(s), kneeDeg: knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false,
+      postureOk: true, t: timeAt(i, fps), reachCm: reach(s), kneeDeg: typeof knee === "function" ? knee(i) : knee, trunkDeg: 50, handLegRatio: 0.9, kneeUp: false,
       handAsymmetryCm: asym, fingertipOffsetCm: tipOffset, palmTiltRatio: palm, footElevationDeg: foot, heelGapCm: heelGap,
       otherKneeSeen: otherKnee, heelLineSeen: heelLine, heelOffsetCm: heelOffset, scaleMode: "Rung 1/2 Ruler",
     };

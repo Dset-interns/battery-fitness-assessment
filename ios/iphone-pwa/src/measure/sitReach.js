@@ -53,6 +53,12 @@ export const SITREACH_KNEE_STRAIGHT_DEG = 165;
 export const SITREACH_KNEE_REACH_MIN_DEG = 162;
 /** Knees: at most this share of the held window may be "knee up" or bent. */
 export const SITREACH_KNEE_FOUL_SHARE = 0.15;
+/**
+ * Knees: at most this share of the reaching frames may be under SITREACH_KNEE_REACH_MIN_DEG. Sustained evidence: a bend rejects only when it lasts for this share of the reach,
+ * never on one noisy frame (owner decision 11 Dec, rule 2a: a straight leg read about 150 degrees once and the attempt was rejected). A dip that does not last is amber
+ * SITREACH_KNEE_DIP. Invented, tune from the calibration day (docs/TUNABLES.md).
+ */
+export const SITREACH_KNEE_REACH_FOUL_SHARE = 0.15;
 /** Hands: the two wrists may be at most this many cm apart along the leg (a one-arm reach is a foul). */
 export const SITREACH_WRIST_MAX_CM = 5.0;
 /** A check needs at least this many readings in the hold before it counts at all (the old two-hand check used 3). */
@@ -278,13 +284,17 @@ export function scoreSitReach(ok, ctx) {
   for (let i = hold.i0; i <= hold.i1; i++) holdIdx.push(i);
   const held = holdIdx.map(i => ok[i]);
 
-  // Knees (KHOJ Test 3 step 3: "Both knees must remain fully extended").
-  const minKneeDuringReach = Math.min(...reachingIndices.map(i => kneeSm[i]));
-  const minKneeAtPeak = Math.min(...holdIdx.map(i => kneeSm[i]));
+  // Knees (KHOJ Test 3 step 3: "Both knees must remain fully extended"). SUSTAINED evidence only: the share of frames that are bent, not the lowest frame (rule 2a, 11 Dec).
+  // A bend rejects when it lasts through more than SITREACH_KNEE_FOUL_SHARE of the held window ("knee up" or under 165) or more than SITREACH_KNEE_REACH_FOUL_SHARE of the reaching
+  // frames (under 162). A dip that does not last is not a foul but is not silent either: amber SITREACH_KNEE_DIP with the angle and the share (below).
   const kneeBadShare = holdIdx.filter(i => ok[i].kneeUp || kneeSm[i] < SITREACH_KNEE_STRAIGHT_DEG).length / holdIdx.length;
-  if (minKneeAtPeak < SITREACH_KNEE_STRAIGHT_DEG || minKneeDuringReach < SITREACH_KNEE_REACH_MIN_DEG || kneeBadShare > SITREACH_KNEE_FOUL_SHARE) {
-    return reject("SITREACH_KNEES", { kneeDeg: Math.min(minKneeAtPeak, minKneeDuringReach) });
+  const reachBadShare = reachingIndices.filter(i => kneeSm[i] < SITREACH_KNEE_REACH_MIN_DEG).length / reachingIndices.length;
+  if (kneeBadShare > SITREACH_KNEE_FOUL_SHARE || reachBadShare > SITREACH_KNEE_REACH_FOUL_SHARE) {
+    return reject("SITREACH_KNEES", { kneeDeg: pct(reachingIndices.map(i => kneeSm[i]), 0.10) });      // a sustained angle (10th percentile of the reach), not the single lowest frame
   }
+  const minKnee = Math.min(...reachingIndices.map(i => kneeSm[i]), ...holdIdx.map(i => kneeSm[i]));
+  const kneeDipShare = Math.max(reachBadShare, kneeBadShare, holdIdx.filter(i => kneeSm[i] < SITREACH_KNEE_STRAIGHT_DEG).length / holdIdx.length);
+  const kneeDip = minKnee < SITREACH_KNEE_STRAIGHT_DEG && kneeDipShare > 0 ? { kneeDeg: Math.round(minKnee), share: Number(kneeDipShare.toFixed(3)) } : null;
 
   // Hands (step 4): the two wrists together, then the fingertips aligned, then the palms down.
   const wrists = readings(held, f => f.handAsymmetryCm);
@@ -334,6 +344,7 @@ export function scoreSitReach(ok, ctx) {
   if (zero !== rules.heelLineCm) reasons.push(reason("SITREACH_ZERO_MARK_CHANGED", { markCm: zero, handbookCm: rules.heelLineCm }));
   if (raw > rules.scaleEndCm) reasons.push(reason("SITREACH_ABOVE_TAPE_END", { cm: ceilTo(raw, 1), maxCm: rules.scaleEndCm }));
   if (raw < rules.scaleStartCm) reasons.push(reason("SITREACH_BELOW_TAPE_START", { cm: floorTo(raw, 1), minCm: rules.scaleStartCm }));
+  if (kneeDip) reasons.push(reason("SITREACH_KNEE_DIP", { ...kneeDip, minDeg: SITREACH_KNEE_STRAIGHT_DEG }));
   const heelLine = readings(held, f => (f.heelLineSeen ? 1 : null));
   if (!heelLine.enough) reasons.push(reason("SITREACH_HEEL_LINE_UNVERIFIED", { seen: heelLine.share, minShare: SITREACH_MIN_CHECK_SHARE }));
   const otherKnee = readings(held, f => (f.otherKneeSeen ? 1 : null));
@@ -348,7 +359,7 @@ export function scoreSitReach(ok, ctx) {
   const rounded = Number(value.toFixed(1)) + 0; // + 0 turns a -0 into 0
   /** @type {SitReachScored["audit"]} */
   const audit = [
-    { code: "AUDIT_SITREACH", params: { score: rounded, excursion, holdSec: hold.holdMs / 1000, kneeDeg: Math.min(minKneeAtPeak, minKneeDuringReach) }, valid: true },
+    { code: "AUDIT_SITREACH", params: { score: rounded, excursion, holdSec: hold.holdMs / 1000, kneeDeg: Math.round(minKnee) }, valid: true },
     {
       code: "AUDIT_SITREACH_CHECKS", valid: true,
       params: {
