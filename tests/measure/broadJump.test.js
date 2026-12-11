@@ -102,8 +102,8 @@ describe("the camera-side foot at take-off: chosen once for the attempt by depth
   const fr = (/** @type {Record<string, unknown>} */ o = {}) => ({ toeLX: 100, toeRX: 130, toeLSeen: true, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, ...o });
   const many = (/** @type {number} */ n, /** @type {(i: number) => Record<string, unknown>} */ f) => Array.from({ length: n }, (_, i) => fr(f(i)));
   it("the foot with the smaller depth (nearer the camera) is the camera-side foot: its toe, the median over the frames", () => {
-    expect(nearToeAtTakeOff(many(12, () => ({})))).toEqual({ x: 100, seen: true, side: "L" });
-    expect(nearToeAtTakeOff(many(12, () => ({ footZL: 0.1, footZR: -0.1 })))).toEqual({ x: 130, seen: true, side: "R" });
+    expect(nearToeAtTakeOff(many(12, () => ({})))).toMatchObject({ x: 100, seen: true, side: "L" });
+    expect(nearToeAtTakeOff(many(12, () => ({ footZL: 0.1, footZR: -0.1 })))).toMatchObject({ x: 130, seen: true, side: "R" });
   });
   it("feet close together with the visibility alternating frame by frame: the same foot all through, so no switch and no foul", () => {
     const frames = many(12, i => ({ footVisL: i % 2 ? 0.95 : 0.4, footVisR: i % 2 ? 0.4 : 0.95 }));
@@ -139,12 +139,12 @@ describe("the camera-side foot at take-off: chosen once for the attempt by depth
     expect(nearToeAtTakeOff(many(12, () => ({ footZL: undefined, footZR: undefined, footVisL: undefined, footVisR: undefined }))).side).toBe("L");
   });
   it("the chosen foot's toe has to be read in at least half of the frames, else not seen and no value", () => {
-    expect(nearToeAtTakeOff(many(12, i => ({ toeLSeen: i < 6 })))).toEqual({ x: 100, seen: true, side: "L" });
-    expect(nearToeAtTakeOff(many(12, i => ({ toeLSeen: i < 5 })))).toEqual({ x: null, seen: false, side: "L" });
+    expect(nearToeAtTakeOff(many(12, i => ({ toeLSeen: i < 6 })))).toMatchObject({ x: 100, seen: true, side: "L" });
+    expect(nearToeAtTakeOff(many(12, i => ({ toeLSeen: i < 5 })))).toMatchObject({ x: null, seen: false, side: "L" });
   });
   it("frames from an older build, with none of these fields, and no frames: not seen, never a value", () => {
-    expect(nearToeAtTakeOff([{}, {}])).toEqual({ x: null, seen: false, side: "L" });
-    expect(nearToeAtTakeOff([])).toEqual({ x: null, seen: false, side: null });
+    expect(nearToeAtTakeOff([{}, {}])).toMatchObject({ x: null, seen: false, side: "L" });
+    expect(nearToeAtTakeOff([])).toMatchObject({ x: null, seen: false, side: null });
   });
   it("property: whatever the visibility does, the side depends only on depth when the depths differ by more than the tie limit", () => {
     fc.assert(fc.property(fc.array(fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true })), { minLength: 12, maxLength: 12 }), vis => {

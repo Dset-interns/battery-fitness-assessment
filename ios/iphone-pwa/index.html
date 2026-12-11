@@ -517,9 +517,9 @@ body.cam .rotate{display:none!important}
     import { athletesForRun, refusalEffects, refusalSummary } from "./src/sync/refusals.js";
     import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
     import { checkServerUrl } from "./src/sync/serverUrl.js";
-        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
+        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -2677,44 +2677,24 @@ body.cam .rotate{display:none!important}
         // anyAnkle: the ankle-on-the-floor filter is dropped (the second try, for an athlete standing on the toes: see the call below)
         function standingReachBefore(takeIdx, floorY, anyAnkle = false) {
           const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && (anyAnkle || Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1);
-          let found = null;
-          // The standing reach must come shortly before the jump: within 6 s (it used to be 240 frames, which is
-          // 20 s at 12 fps, so an arm raised while setting up could be paired with any later movement)
-          let k = takeIdx;
-          while (k > 0 && ok[takeIdx].t - ok[k - 1].t <= STANDING_REACH_MAX_BEFORE_JUMP_MS) k--;
-          while (k < takeIdx) {
-            if (!okFrame(k)) { k++; continue; }
-            let e = k;
-            while (e + 1 < takeIdx && okFrame(e + 1)) e++;
-            for (let i = k; i <= e; i++) {
-              let j = i;
-              while (j <= e && ok[j].t - ok[i].t < STANDING_REACH_HOLD_MS) j++;
-              if (j > e) break;
-              const win = tipRaw.slice(i, j + 1);
-              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= STANDING_REACH_MAX_DRIFT_CM) found = { y: median(win), frames: j - i + 1, from: i, to: j };
-            }
-            k = e + 1;
-          }
-          return found;
+          // Sustained evidence, not every frame (owner rule 2a): a share of the frames, dropouts bridged, a percentile range (src/measure/verticalJump.js findStandingReach)
+          return findStandingReach({ t: ok.map(f => f.t), pass: ok.map((_, k) => okFrame(k)), armUp: armUpA, tip: tipRaw, cmPerPx, takeIdx });
         }
 
         // Checks that tell a real jump from the same picture made by something else (all measured, not assumed):
-        //  - phoneMovedAround: the phone tilted by more than 4 degrees while "airborne", so the whole picture shifted (e.g. adjusting the
+        //  - phoneMovedAround: the median tilt after landing differs from the one before take-off by more than 4 degrees, so the whole picture shifted (e.g. adjusting the
         //    camera), which moves feet, hips, shoulders and fingertip up together exactly like a jump
-        //  - dip: a real jump starts with a knee bend, so the hips drop before take-off; a camera shift or a step does not
+        //  - dip: a real jump usually starts with a knee bend (the hips drop before take-off). The handbook does not ask for it, so a missing dip is amber (VJ_NO_DIP_SEEN), never a rejection
         //  - scale: walking toward or away from the camera changes the body's size in the picture; a jump does not
-        const oriAt = k => ok[k] && ok[k].ori;
         // The ankles were up at the standing reach: a heel reading of "down" contradicts that, so it is not trusted (amber, not seen); "raised" stands.
         const raisedOrUnverified = h => (h.status === "down" ? { ...h, status: "unverified" } : h);
         function phoneMovedAround(i0, i1) {
-          let a = i0; while (a > 0 && ok[i0].t - ok[a - 1].t <= 1000) a--;
-          let b = i1; while (b < n - 1 && ok[b + 1].t - ok[i1].t <= 500) b++;
-          const ps = [], rs = [];
-          for (let k = a; k <= b; k++) { const o = oriAt(k); if (o) { ps.push(o.pitch); rs.push(o.roll); } }
-          if (ps.length < 3) return false;          // no tilt sensor data: cannot tell, do not block
-          return (Math.max(...ps) - Math.min(...ps)) > 4 || (Math.max(...rs) - Math.min(...rs)) > 4;      // small tilts are corrected frame by frame; a larger one is a bump
+          // The median tilt before take-off against after landing (the jump itself jolts the phone for a few frames: rule 2a, phoneTiltShift)
+          let a = i0; while (a > 0 && ok[i0].t - ok[a - 1].t <= VJ_PHONE_PRE_MS) a--;
+          let b = i1; while (b < n - 1 && ok[b + 1].t - ok[i1].t <= VJ_PHONE_POST_MS) b++;
+          return phoneTiltShift(ok.slice(a, i0).map(f => f.ori), ok.slice(i1 + 1, b + 1).map(f => f.ori)).moved;      // no tilt data: cannot tell, do not block
         }
-        let cameraMoved = false, noDip = false, scaleChanged = false;
+        let cameraMoved = false, scaleChanged = false;
 
         // Find contiguous airborne intervals [sIdx .. eIdx] bounded by ground contact before AND after
         const candidates = [];
@@ -2799,16 +2779,13 @@ body.cam .rotate{display:none!important}
                   let dipK = sIdx; while (dipK > 0 && ok[sIdx].t - ok[dipK - 1].t <= 1200) dipK--;
                   const dipCm = (Math.max(...hipSm.slice(Math.min(dipK, sIdx - 3), sIdx)) - standingHipY) * cmPerPx;
                   // Body size in the picture before take-off vs after landing (walking toward/away from the camera changes it)
-                  const preSize = median(ok.slice(Math.max(0, sIdx - 25), sIdx).map(f => f.shToFootPx));
-                  const postSize = median(ok.slice(eIdx + 1, Math.min(n, eIdx + 26)).map(f => f.shToFootPx));
-                  const sizeRatio = postSize / Math.max(1, preSize);
+                  // (rule 2a: the upright size of each window, a percentile, so a crouch or one bad frame is not a change of size; bodySizeChange)
+                  const sizeChange = bodySizeChange(ok.slice(Math.max(0, sIdx - 25), sIdx).map(f => f.shToFootPx), ok.slice(eIdx + 1, Math.min(n, eIdx + 26)).map(f => f.shToFootPx));
 
                   if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && phoneMovedAround(sIdx, eIdx)) {
                     cameraMoved = true;
-                  } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && Math.abs(sizeRatio - 1) > 0.10) {
+                  } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && sizeChange.status === "reject") {
                     scaleChanged = true;
-                  } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && dipCm < 4.0) {
-                    noDip = true;
                   } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8) {
                     // SAI Handbook Test IV: Standing Vertical Jump must be vertical on the spot, without shuffling or approach steps (drift over 30 cm is a foul)
                     if (horizDriftCm > 30.0) {                       // from the spot: no shuffling and no approach steps
@@ -2817,8 +2794,10 @@ body.cam .rotate{display:none!important}
                       const kinematicCm = Math.min(footClearanceCm * 1.08, coMRiseCm);
                       // First the standing reach with the ankles on the floor. If there is none, a second try without that filter: an athlete standing on the toes has the
                       // ankles up, and the heel check must see that (amber VJ_HEELS_RAISED), not turn it into "no standing reach" (a foul). KHOJ Test 4: "without raising heels".
-                      let stand = standingReachBefore(sIdx, preFloor), ankleUpAtReach = false;
-                      if (!stand) { stand = standingReachBefore(sIdx, preFloor, true); ankleUpAtReach = !!stand; }
+                      // Order of preference: a strict hold, a hold without the ankle filter, the unsure result of either (arm up for most of the time but no strict hold: amber).
+                      const srStrict = standingReachBefore(sIdx, preFloor), srToes = srStrict.status === "found" ? srStrict : standingReachBefore(sIdx, preFloor, true);
+                      const sr = srStrict.status === "found" ? srStrict : srToes.status === "found" ? srToes : srStrict.status === "unsure" ? srStrict : srToes;
+                      const ankleUpAtReach = sr === srToes && sr !== srStrict, stand = sr.reach, standUnsure = sr.status === "unsure";
                       const apexTips = [];
                       for (let k = Math.max(0, sIdx - 2); k <= Math.min(n - 1, eIdx + 2); k++) if (isFinite(tipRaw[k])) apexTips.push(tipRaw[k]);
                       if (!stand) {
@@ -2836,6 +2815,9 @@ body.cam .rotate{display:none!important}
                           // the attempt; what cannot be checked or is not as the handbook says caps the result at amber with a reason.
                           const reachFrames = ok.slice(stand.from, stand.to + 1);
                           candidates.push({
+                            sizePct: sizeChange.status === "unsure" ? sizeChange.pct : null,     // between VJ_SIZE_AMBER_PCT and VJ_SIZE_REJECT_PCT: amber VJ_SIZE_CHANGED_UNSURE
+                            standUnsure,                  // the arm was up for most of the time before take-off but no strict hold was found: amber VJ_STANDING_REACH_UNSURE
+                            noDip: !dipSeen(dipCm),       // KHOJ Test 4 does not ask for a knee dip: scored, amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec)
                             heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
                             arm: armVerifiedAtStandingReach(reachFrames),
                             jumpCm,
@@ -2860,10 +2842,9 @@ body.cam .rotate{display:none!important}
         }
 
         if (!candidates.length) {
-          // Not the athlete's fault, so VJ_PHONE_MOVED and VJ_NO_TAKEOFF are technical and use no attempt; VJ_MOVED_TOWARD_CAMERA, VJ_RUNUP and VJ_NO_STANDING_REACH are rule fouls and do (src/protocol/rejections.js)
+          // Not the athlete's fault, so VJ_PHONE_MOVED is technical and use no attempt; VJ_MOVED_TOWARD_CAMERA, VJ_RUNUP and VJ_NO_STANDING_REACH are rule fouls and do (src/protocol/rejections.js)
           if (cameraMoved) return rejected(test, "VJ_PHONE_MOVED");
           if (scaleChanged) return rejected(test, "VJ_MOVED_TOWARD_CAMERA");
-          if (noDip) return rejected(test, "VJ_NO_TAKEOFF");
           if (horizontalRunupFoul) return rejected(test, "VJ_RUNUP");
           if (missingStanding) return rejected(test, "VJ_NO_STANDING_REACH");
           if (missingTip) return rejected(test, "VJ_TIP_NOT_VISIBLE");
@@ -2892,6 +2873,9 @@ body.cam .rotate{display:none!important}
           if (best.heels.status === "unverified") whyAmber.push(rsn("VJ_HEELS_NOT_SEEN"));
         }
         if (!best.arm.verified) whyAmber.push(rsn("VJ_ARM_NOT_VERIFIED"));
+        if (best.noDip) whyAmber.push(rsn("VJ_NO_DIP_SEEN"));
+        if (best.standUnsure) whyAmber.push(rsn("VJ_STANDING_REACH_UNSURE"));
+        if (best.sizePct !== null) whyAmber.push(rsn("VJ_SIZE_CHANGED_UNSURE", { pct: ceilTo(best.sizePct, 1) }));
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),
@@ -2968,38 +2952,37 @@ body.cam .rotate{display:none!important}
           return rejected(test, "BJ_NO_HORIZONTAL", { cm: horizDispCm });
         }
 
-        // 2. Check for preliminary walk-up / run-up before takeoff (SAI Handbook Rule: must start stationary behind take-off line)
-        if (preStart >= 4) {
-          const initialAnkX = median(ankXSm.slice(0, Math.min(5, preStart)));
-          const preWalkCm = (startAnkX - initialAnkX) * dir * cmPerPx;
-          if (preWalkCm > 25.0) {
-            return rejected(test, "BJ_WALKUP", { cm: preWalkCm });
-          }
-        }
+        // 2. Preliminary walk-up or run-up (a stationary start behind the line). Judged in the 1.5 s just before take-off, on a sustained share of
+        // that window (src/measure/broadJump.js assessWalkUp, reject audit B2), not against the start of the clip. Unsure is amber.
+        const walkUp = assessWalkUp({ ankX: ankXSm, tMs: ok.map(f => f.t), takeIdx, startAnkX, dir, cmPerPx });
+        if (walkUp.state === "foul") return rejected(test, "BJ_WALKUP", { cm: walkUp.cm });
+        /** @type {Array<{code: string, params?: Record<string, number>}>} */
+        const bjUnsure = [];
+        if (walkUp.state === "unsure") bjUnsure.push({ code: "BJ_WALKUP_UNSURE", params: { cm: Number(walkUp.cm.toFixed(1)) } });
 
         // 3. Check for two-foot takeoff & two-foot landing vs walking/stepping foul
         const minKnee = Math.min(...kneeSm);
         const startSpreadCm = median(spreadXSm.slice(preStart, preEnd)) * cmPerPx;
-        const endSpreadCm = median(spreadXSm.slice(postStart, postEnd)) * cmPerPx;
+        // The landing spread is read after the legs have settled (src/measure/broadJump.js landingSpread, reject audit B3b), and on its own it is amber.
+        const landSpread = landingSpread({ spreadPx: spreadXSm, tMs: ok.map(f => f.t), landIdx, cmPerPx });
+        const endSpreadCm = landSpread ? landSpread.cm : median(spreadXSm.slice(postStart, postEnd)) * cmPerPx;      // the old window is only the audit number when the settle is not in the clip
+        const landSpreadOver = landSpread !== null && landSpread.cm > BJ_LANDING_SPREAD_LIMIT_CM;
         const maxSpreadCm = pct(spreadXSm.slice(takeIdx, landIdx + 1), 0.90) * cmPerPx;
         const baselineFootY = Math.max(median(footYSm.slice(preStart, preEnd)), median(footYSm.slice(postStart, postEnd)));
         const minFootY = Math.min(...footYSm.slice(Math.max(0, takeIdx - 2), Math.min(n, landIdx + 3)));
         const verticalClearanceCm = Math.max(0, (baselineFootY - minFootY) * cmPerPx);
 
-        if ((maxSpreadCm > 38.0 && verticalClearanceCm < 2.2) || startSpreadCm > 26.0 || endSpreadCm > 28.0 || peakVelCmPerSec < 55.0) {
+        if ((maxSpreadCm > 38.0 && verticalClearanceCm < 2.2) || startSpreadCm > 26.0 || peakVelCmPerSec < 55.0) {
           return rejected(test, "BJ_TWO_FOOT", { sepCm: Math.max(startSpreadCm, endSpreadCm, maxSpreadCm), liftCm: verticalClearanceCm });
         }
 
-        // 4. Check for stepping or falling backward after landing (SAI Handbook Rule)
-        if (postEnd < n - 2) {
-          const afterLandRearX = dir > 0
-            ? Math.min(...ankXSm.slice(postStart))
-            : Math.max(...ankXSm.slice(postStart));
-          const stepBackCm = (endAnkX - afterLandRearX) * dir * cmPerPx;
-          if (stepBackCm > 15.0) {
-            return rejected(test, "BJ_STEPPED_BACK", { cm: stepBackCm });
-          }
-        }
+        if (landSpreadOver) bjUnsure.push({ code: "BJ_LANDING_SPREAD_UNSURE", params: { cm: Number(endSpreadCm.toFixed(1)) } });
+
+        // 4. Stepping or falling backward after landing (KHOJ Test 5: "landing on both feet without falling backward"). Judged only in the window after
+        // landing, on a low percentile (src/measure/broadJump.js assessStepBack, reject audit B4): the walk back later is not a foul. Unsure is amber.
+        const stepBack = assessStepBack({ ankX: ankXSm, tMs: ok.map(f => f.t), landIdx, refX: endAnkX, dir, cmPerPx });
+        if (stepBack.state === "foul") return rejected(test, "BJ_STEPPED_BACK", { cm: stepBack.cm });
+        if (stepBack.state === "unsure") bjUnsure.push({ code: "BJ_STEPBACK_UNSURE", params: { cm: Number(stepBack.cm.toFixed(1)) } });
 
         // 5. KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)."
         // The line is the one the assessor tapped (opts.takeOffLine, placed on the first recorded frame by the page); the rear-most heel at landing
@@ -3021,7 +3004,7 @@ body.cam .rotate{display:none!important}
         const heelsSeen = (seenShare(postFrames, "hasHeels") ?? 0) >= BJ_MIN_FOOT_SEEN_SHARE;
         const byLine = jumpRules().broadJumpMeasuredFrom === "take_off_line";
         const nearToe = nearToeAtTakeOff(preFrames);      // the camera-side toe: the foul is judged on it alone
-        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, nearToeX: nearToe.x, landHeelX, cmPerPx, toesSeen, heelsSeen });
+        const lineCheck = assessTakeOffLine({ line: byLine ? opts.takeOffLine : null, dir, startToeX, nearToeX: nearToe.x, nearToeXs: nearToe.xs, nearToeFrames: nearToe.frames, landHeelX, cmPerPx, toesSeen, heelsSeen });
         if (lineCheck.foul) return rejected(test, lineCheck.foul.code, lineCheck.foul.params);      // a toe over the line: a foul, uses the attempt (logged at the capture call site)
         const jumpCm = lineCheck.distanceCm;
         const jumpRounded = Number(jumpCm.toFixed(1));
@@ -3031,6 +3014,7 @@ body.cam .rotate{display:none!important}
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
         if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
+        for (const r of bjUnsure) whyAmber.push(rsn(r.code, r.params));
         for (const r of lineCheck.reasons) if (byLine || r.code !== "TAKEOFF_LINE_NOT_SET") whyAmber.push(rsn(r.code, r.params));
         return {
           valid: true,

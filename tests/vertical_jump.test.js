@@ -63,7 +63,7 @@ describe("the scale reference decides green", () => {
 });
 
 describe("things that are not a vertical jump", () => {
-  it("no knee bend before take-off: no jump take-off seen", () => { expect(score({ dipCm: 0 }).reasons[0].code).toBe("VJ_NO_TAKEOFF"); });
+  it("no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)", () => { const r = score({ dipCm: 0 }); expect([r.valid, r.reasons[0].code]).toEqual([true, "VJ_NO_DIP_SEEN"]); });
   it("drifting 40 cm sideways is a foul (jump from the spot)", () => { expect(score({ driftCm: 40 }).reasons[0].code).toBe("VJ_RUNUP"); });
   it("standing still scores nothing", () => {
     const r = score({ flightSec: 0.0, dipCm: 0 });

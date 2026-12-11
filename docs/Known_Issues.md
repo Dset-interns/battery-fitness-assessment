@@ -163,3 +163,23 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What is true:** `blobDurationMs` (page) reads the stored recording's own duration through a video element, for at most 1.5 s. A file that gives no metadata in time (the fake camera's recording in the e2e tests; a slow phone is possible) leaves a pending load that is aborted when the address is revoked; the browser logs `ERR_ABORTED` / `ERR_FILE_NOT_FOUND` for that blob address. It changes no result: the probe returns null and that part of the check does not run.
 - **What we do:** the e2e fixture tolerates exactly that blob address pattern of this origin (`e2e/helpers/fixtures.mjs`). Detaching the element before the revoke did not remove the log line.
 - **To do:** read the duration from the file's bytes (a WebM header parser) instead of a video element, or accept the log line in the field; count it from the phones' logs.
+
+## KI-029: The broad jump's sustained-evidence limits (reject audit B2 to B5, rule 2a) are starting values, not validated
+- **Status:** open, 11 Dec 2026 (job A).
+- **What is true:** after rule 2a (no rule may reject an attempt on a single noisy frame) the broad jump's step-back window and limits (`BJ_STEPBACK_*`), and the other sustained-share constants added in the same job, are own design. None has been measured on real jumps; the tests use synthetic frames.
+- **What we do:** each is a named constant listed in `docs/TUNABLES.md` as `tune from calibration, Sat 12 Dec table`. Unsure cases are amber with a reason, not a foul.
+- **To do:** tune from the Sat 12 Dec calibration table (false fouls and false ambers on correct jumps; detection on deliberate fouls).
+## KI-030: The sustained-evidence thresholds of the vertical jump (reject-rule fixes, job B) are unvalidated starting values
+- **Status:** open, 11 Dec 2026 (owner rule 2a: no rule rejects an attempt on a single noisy frame; docs/audit/REJECT_RULES.md V1, V2, V3, V5).
+- **What is true:** the statistics changed (a share, a percentile, a bridged dropout, a median shift), but every number is our own starting value and has not run on real footage: `VJ_DIP_SEEN_MIN_CM`, and, as the rules are done, `VJ_REACH_SHARE`, `VJ_REACH_BRIDGE_MS`, `VJ_REACH_UNSURE_SHARE`, `VJ_REACH_UNSURE_SPAN_MS`, `VJ_REACH_RANGE_LOW_PCT`/`HIGH_PCT`, `VJ_SIZE_UPRIGHT_PCT`, `VJ_SIZE_REJECT_PCT`, `VJ_SIZE_AMBER_PCT`, `VJ_PHONE_TILT_MEDIAN_SHIFT_DEG`, `VJ_PHONE_MIN_SAMPLES` (see docs/TUNABLES.md). A value too loose lets a foul through as amber; too tight sends an honest jump to amber.
+- **To do:** tune each from the Sat 12 Dec calibration table (numbers printed by the local scripts only), then move the row to "validated".
+
+## KI-031: Known limits of the sustained-evidence rules (senior review of the 13 Dec freeze, 12 Dec 2026)
+- **Status:** open. All limits below are own starting values, tuned from the calibration table (docs/TUNABLES.md); none has run on real footage.
+- **Sit and Reach knees:** `SITREACH_KNEE_REACH_FOUL_SHARE` (0.15 of the reaching frames) and the hold share are invented. A knee at 162 to 164.9 degrees for the whole attempt is rejected by the hold share, which is the handbook's "fully extended" read strictly; a pose bias of a few degrees on a straight leg could reject correct attempts: watch the calibration table.
+- **Broad jump step back (B4):** the window starts 1.5 s after landing and its reference includes the landing settle, so a forward slide of about 25 cm after landing can turn a correct jump amber (the old rule gave green). Amber, never a foul.
+- **Broad jump walk-up (B2):** the take-off place is a median of 12 frames, not a time window: at 15 fps a walk at 100 cm/s is only amber, at 30 fps a foul. The rule is weaker at low frame rates, never a false foul.
+- **Broad jump toe over line (B5):** when the near toe is read in only 50 to 75 percent of the frames it cannot be a foul (amber `BJ_TOE_OVER_UNSURE`).
+- **Vertical jump phone moved (V1):** a bump during the flight that settles back is not seen by the median tilt; the audit's amber `VJ_CAMERA_SHIFT_SUSPECTED` is not built.
+- **Vertical jump unsure standing reach (V5):** scored from the best window with no cap on tip movement, so its value can be several cm off; it is amber (`VJ_STANDING_REACH_UNSURE`).
+- **Two-foot spread:** `BJ_TWO_FOOT` `sepCm` still includes the landing spread in its number.

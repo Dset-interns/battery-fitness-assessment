@@ -7,6 +7,7 @@
 //
 // Pure: no DOM, no clock.
 import { cameraMoved } from "./calibration.js";
+import { pct } from "../core/numeric.js";
 
 /**
  * A lead toe at take-off over the line by more than this (cm) is a foul. The handbook gives no tolerance; this is the allowance for the pose
@@ -19,6 +20,12 @@ export const BJ_TOE_OVER_LINE_REJECT_CM = 3.0;
  * has moved by more than the picture comparison could see): the line is not trusted, never a foul. Invented, tune from validation.
  */
 export const BJ_LINE_MAX_OFFSET_CM = 60;
+/**
+ * The camera-side toe is a foul only when at least this share of the frames before take-off (the pre-window) has it more than
+ * BJ_TOE_OVER_LINE_REJECT_CM over the line; frames where the toe was not read count as not over. A median over the limit with a smaller share
+ * is amber BJ_TOE_OVER_UNSURE, not a foul (rule 2a, reject audit B5). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_TOE_OVER_SHARE = 0.75;
 /** The share of the take-off frames the toes (and of the landing frames the heels) must have been seen in. Invented, tune from validation. */
 export const BJ_MIN_FOOT_SEEN_SHARE = 0.5;
 
@@ -41,10 +48,11 @@ const finiteOf = (frames, key) => frames.map(f => f[key]).filter(/** @returns {v
  * BJ_MIN_FOOT_SEEN_SHARE of the frames. The far foot is further from the lens, so its toe is displaced along the picture unless the camera is square
  * to the line: only the camera-side toe is trusted for a foul.
  * @param {Array<Record<string, unknown>>} frames the frames before take-off (each with toeLX, toeRX, toeLSeen, toeRSeen, footZL, footZR, footVisL, footVisR)
- * @returns {{x: number|null, seen: boolean, side: "L"|"R"|null}} side: the foot chosen (null with no frames)
+ * @returns {{x: number|null, seen: boolean, side: "L"|"R"|null, xs: number[], frames: number}} side: the foot chosen (null with no frames); xs: that foot's toe
+ *   x in every frame it was read in (empty when not seen); frames: the number of frames given
  */
 export function nearToeAtTakeOff(frames) {
-  if (!frames.length) return { x: null, seen: false, side: null };
+  if (!frames.length) return { x: null, seen: false, side: null, xs: [], frames: 0 };
   // A depth is only trusted in frames where that foot's toe was read: an occluded foot has a guessed depth.
   const zL = medianOf(finiteOf(frames.filter(f => f.toeLSeen === true), "footZL")), zR = medianOf(finiteOf(frames.filter(f => f.toeRSeen === true), "footZR"));
   const meanL = finiteOf(frames, "footVisL").reduce((a, b) => a + b, 0) / Math.max(1, finiteOf(frames, "footVisL").length);
@@ -55,8 +63,8 @@ export function nearToeAtTakeOff(frames) {
   else if (meanR > meanL) side = "R";
   const seenKey = side === "L" ? "toeLSeen" : "toeRSeen", xKey = side === "L" ? "toeLX" : "toeRX";
   const xs = frames.filter(f => f[seenKey] === true).map(f => f[xKey]).filter(/** @returns {v is number} */ v => typeof v === "number" && Number.isFinite(v));
-  if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side };
-  return { x: /** @type {number} */ (medianOf(xs)), seen: true, side };
+  if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side, xs: [], frames: frames.length };
+  return { x: /** @type {number} */ (medianOf(xs)), seen: true, side, xs, frames: frames.length };
 }
 
 /** @typedef {{status: "ok"|"not_set"|"unverified", xPx: number|null}} TakeOffLine the line on the first recorded frame, in frame pixels */
@@ -90,13 +98,14 @@ export function seenShare(frames, key) {
 
 /**
  * The broad jump distance and what can and cannot be said about the take-off line.
- * @param {{line: TakeOffLine|null|undefined, dir: 1|-1, startToeX: number, nearToeX?: number|null, landHeelX: number, cmPerPx: number, toesSeen: boolean, heelsSeen: boolean}} a
+ * @param {{line: TakeOffLine|null|undefined, dir: 1|-1, startToeX: number, nearToeX?: number|null, nearToeXs?: number[], nearToeFrames?: number, landHeelX: number, cmPerPx: number, toesSeen: boolean, heelsSeen: boolean}} a
  *   dir: the direction of the jump along x; startToeX: the lead toe of the two feet at take-off; nearToeX: the toe of the foot nearer the camera
- *   (null or absent when it was not read: no foul is then possible); landHeelX: the rear heel at landing (frame pixels)
+ *   (null or absent when it was not read: no foul is then possible); nearToeXs, nearToeFrames: that toe in each frame it was read in, and the number of frames
+ *   before take-off (absent: the one value nearToeX stands for the whole window); landHeelX: the rear heel at landing (frame pixels)
  * @returns {{measuredFrom: "line"|"toe", distanceCm: number, toeOverLineCm: number|null, foul: {code: string, params: {cm: number}}|null, reasons: Array<{code: string, params?: Record<string, number>}>}}
  *   reasons: the amber reasons, in order; foul: set when the toe was clearly over the line
  */
-export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, cmPerPx, toesSeen, heelsSeen }) {
+export function assessTakeOffLine({ line, dir, startToeX, nearToeX, nearToeXs, nearToeFrames, landHeelX, cmPerPx, toesSeen, heelsSeen }) {
   /** @type {Array<{code: string, params?: Record<string, number>}>} */
   const reasons = [];
   const fromToe = Math.max(0, (landHeelX - startToeX) * dir * cmPerPx);
@@ -117,8 +126,12 @@ export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, c
       const nearOver = toesSeen && typeof nearToeX === "number" && Number.isFinite(nearToeX) ? (nearToeX - lineX) * dir * cmPerPx : null;
       if (nearOver !== null) {
         toeOverLineCm = nearOver;
-        if (nearOver > BJ_TOE_OVER_LINE_REJECT_CM) foul = { code: "BJ_TOE_OVER_LINE", params: { cm: Number(nearOver.toFixed(1)) } };
-        else if (nearOver > 0) reasons.push({ code: "BJ_TOE_NEAR_LINE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
+        const xs = nearToeXs ?? [/** @type {number} */ (nearToeX)], nFrames = Math.max(nearToeFrames ?? xs.length, xs.length, 1);
+        const overShare = xs.filter(x => (x - lineX) * dir * cmPerPx > BJ_TOE_OVER_LINE_REJECT_CM).length / nFrames;
+        if (nearOver > BJ_TOE_OVER_LINE_REJECT_CM) {
+          if (overShare >= BJ_TOE_OVER_SHARE) foul = { code: "BJ_TOE_OVER_LINE", params: { cm: Number(nearOver.toFixed(1)) } };
+          else reasons.push({ code: "BJ_TOE_OVER_UNSURE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
+        } else if (nearOver > 0) reasons.push({ code: "BJ_TOE_NEAR_LINE", params: { cm: Number(nearOver.toFixed(1)), tolCm: BJ_TOE_OVER_LINE_REJECT_CM } });
       }
       if (!foul && toesSeen && over > 0 && (nearOver === null || nearOver <= 0)) reasons.push({ code: "BJ_FAR_TOE_OVER_LINE", params: { cm: Number(over.toFixed(1)) } });
     }
@@ -126,4 +139,105 @@ export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, c
   if (!toesSeen || typeof nearToeX !== "number" || !Number.isFinite(nearToeX)) reasons.push({ code: "BJ_TOE_NOT_SEEN" });
   if (!heelsSeen) reasons.push({ code: "BJ_HEEL_NOT_SEEN" });
   return { measuredFrom, distanceCm, toeOverLineCm, foul, reasons };
+}
+
+/**
+ * Stepping or falling backward after landing is judged only in the first BJ_STEPBACK_WINDOW_MS after the landing frame: the walk back to the line
+ * after a jump is normal and must not cost the attempt (reject audit B4). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_STEPBACK_WINDOW_MS = 1500;
+/** The rear ankle further back than this (cm) than where it landed, for a sustained share of the window, is the foul BJ_STEPPED_BACK. The old fixed limit, kept; invented, tune from calibration. */
+export const BJ_STEPBACK_REJECT_CM = 15;
+/** From this (cm) up to the reject limit the result is amber BJ_STEPBACK_UNSURE with the distance, never a foul. Invented, tune from calibration. */
+export const BJ_STEPBACK_AMBER_CM = 8;
+/**
+ * The window is judged on the rear ankle at this percentile in the direction of travel (the 10th: the ankle was at least this far back in 10 % of
+ * the window, about 150 ms, so one noisy frame or a few cannot reject). Invented, tune from calibration.
+ */
+export const BJ_STEPBACK_PCT = 0.10;
+/** A window with fewer frames than this (the clip ends too soon after landing) is not judged at all: no foul, no reason. Invented, tune from calibration. */
+export const BJ_STEPBACK_MIN_FRAMES = 10;
+
+/**
+ * Did the athlete step back after landing, judged on sustained evidence in a window after landing (rule 2a: never one frame).
+ * @param {{ankX: number[], tMs: number[], landIdx: number, refX: number, dir: 1|-1, cmPerPx: number}} a
+ *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; landIdx: the landing frame; refX: the ankle x where it landed (px); dir: the direction of travel
+ * @returns {{state: "none"|"unsure"|"foul", cm: number}} cm: how far back the BJ_STEPBACK_PCT-th percentile of the window was (0 when none)
+ */
+export function assessStepBack({ ankX, tMs, landIdx, refX, dir, cmPerPx }) {
+  const t0 = tMs[landIdx];
+  /** @type {number[]} */
+  const back = [];
+  for (let i = landIdx; i < ankX.length && tMs[i] - t0 <= BJ_STEPBACK_WINDOW_MS; i++) {
+    const b = (refX - ankX[i]) * dir * cmPerPx;
+    if (Number.isFinite(b)) back.push(b);
+  }
+  if (back.length < BJ_STEPBACK_MIN_FRAMES) return { state: "none", cm: 0 };
+  const cm = pct(back, 1 - BJ_STEPBACK_PCT);
+  if (cm > BJ_STEPBACK_REJECT_CM) return { state: "foul", cm };
+  if (cm >= BJ_STEPBACK_AMBER_CM) return { state: "unsure", cm };
+  return { state: "none", cm: Math.max(0, cm) };
+}
+
+/**
+ * A preliminary walk-up or run-up is judged in the BJ_WALKUP_WINDOW_MS just before take-off, never against the start of the clip (the athlete is
+ * often still stepping to the line or settling the feet when the recording starts: reject audit B2). Own design, invented, tune from calibration.
+ */
+export const BJ_WALKUP_WINDOW_MS = 1500;
+/** The ankle moving forward more than this (cm) to its take-off place, for the share below of the window, is the foul BJ_WALKUP. The old fixed limit, kept; invented, tune from calibration. */
+export const BJ_WALKUP_REJECT_CM = 25;
+/** From this (half the limit, cm) up to the reject limit the result is amber BJ_WALKUP_UNSURE with the distance, never a foul. Invented, tune from calibration. */
+export const BJ_WALKUP_AMBER_CM = 12.5;
+/** The share of the window the move must last for, so that one noisy frame or a short shift cannot reject (the audit's 60 %). Invented, tune from calibration. */
+export const BJ_WALKUP_SHARE = 0.6;
+/** A window with fewer frames than this (the recording starts at the jump) is not judged: no foul, no reason. The old rule needed 4; invented, tune from calibration. */
+export const BJ_WALKUP_MIN_FRAMES = 5;
+
+/**
+ * Did the athlete walk or run up to the take-off place, judged on a sustained share of the window before take-off (rule 2a: never one frame)?
+ * The move at a frame is how far forward the ankle then was behind its take-off place; the move of the window is the one that at least
+ * BJ_WALKUP_SHARE of the frames reached.
+ * @param {{ankX: number[], tMs: number[], takeIdx: number, startAnkX: number, dir: 1|-1, cmPerPx: number}} a
+ *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; takeIdx: the take-off frame; startAnkX: the ankle at take-off (px); dir: the direction of travel
+ * @returns {{state: "none"|"unsure"|"foul", cm: number}}
+ */
+export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx }) {
+  const t0 = tMs[takeIdx];
+  /** @type {number[]} */
+  const moved = [];
+  for (let i = takeIdx - 1; i >= 0 && t0 - tMs[i] <= BJ_WALKUP_WINDOW_MS; i--) {
+    const m = (startAnkX - ankX[i]) * dir * cmPerPx;
+    if (Number.isFinite(m)) moved.push(m);
+  }
+  if (moved.length < BJ_WALKUP_MIN_FRAMES) return { state: "none", cm: 0 };
+  const cm = pct(moved, 1 - BJ_WALKUP_SHARE);
+  if (cm > BJ_WALKUP_REJECT_CM) return { state: "foul", cm };
+  if (cm >= BJ_WALKUP_AMBER_CM) return { state: "unsure", cm };
+  return { state: "none", cm: Math.max(0, cm) };
+}
+
+/**
+ * The two feet are read for the landing spread only after the legs have settled: the BJ_LANDING_SETTLE_MS after the landing frame, not from the landing
+ * frame itself (reject audit B3b). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_LANDING_SETTLE_MS = 300;
+/** The landing spread is the median over this many frames from the end of the settle (the old window length). Invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_FRAMES = 12;
+/** Fewer frames than this after the settle (the clip ends) and the landing spread is not read at all. Invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_MIN_FRAMES = 3;
+/** A settled landing with the ankles further apart than this (cm) is amber BJ_LANDING_SPREAD_UNSURE, not a foul. The old limit, kept; invented, tune from calibration. */
+export const BJ_LANDING_SPREAD_LIMIT_CM = 28;
+
+/**
+ * The ankle spread at landing, after the settle.
+ * @param {{spreadPx: number[], tMs: number[], landIdx: number, cmPerPx: number}} a spreadPx: the (smoothed) ankle spread per frame
+ * @returns {{cm: number}|null} the median spread of the BJ_LANDING_SPREAD_FRAMES frames from the end of the settle; null when fewer than
+ *   BJ_LANDING_SPREAD_MIN_FRAMES frames exist after it (not read)
+ */
+export function landingSpread({ spreadPx, tMs, landIdx, cmPerPx }) {
+  let from = landIdx;
+  while (from < spreadPx.length && tMs[from] - tMs[landIdx] < BJ_LANDING_SETTLE_MS) from++;
+  const v = spreadPx.slice(from, from + BJ_LANDING_SPREAD_FRAMES).filter(x => Number.isFinite(x));
+  if (v.length < BJ_LANDING_SPREAD_MIN_FRAMES) return null;
+  return { cm: /** @type {number} */ (medianOf(v)) * cmPerPx };
 }

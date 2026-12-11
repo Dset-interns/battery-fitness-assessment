@@ -290,7 +290,8 @@ export function scoreSitReach(ok, ctx) {
   const kneeBadShare = holdIdx.filter(i => ok[i].kneeUp || kneeSm[i] < SITREACH_KNEE_STRAIGHT_DEG).length / holdIdx.length;
   const reachBadShare = reachingIndices.filter(i => kneeSm[i] < SITREACH_KNEE_REACH_MIN_DEG).length / reachingIndices.length;
   if (kneeBadShare > SITREACH_KNEE_FOUL_SHARE || reachBadShare > SITREACH_KNEE_REACH_FOUL_SHARE) {
-    return reject("SITREACH_KNEES", { kneeDeg: pct(reachingIndices.map(i => kneeSm[i]), 0.10) });      // a sustained angle (10th percentile of the reach), not the single lowest frame
+    // a sustained angle, not the single lowest frame: the 10th percentile of the reach or of the hold, whichever is lower (so the number shown is under the limit that was broken)
+    return reject("SITREACH_KNEES", { kneeDeg: Math.min(pct(reachingIndices.map(i => kneeSm[i]), 0.10), pct(holdIdx.map(i => kneeSm[i]), 0.10)) });
   }
   const minKnee = Math.min(...reachingIndices.map(i => kneeSm[i]), ...holdIdx.map(i => kneeSm[i]));
   const kneeDipShare = Math.max(reachBadShare, kneeBadShare, holdIdx.filter(i => kneeSm[i] < SITREACH_KNEE_STRAIGHT_DEG).length / holdIdx.length);

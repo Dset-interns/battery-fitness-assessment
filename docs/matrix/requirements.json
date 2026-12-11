@@ -2042,11 +2042,16 @@
   "tests": [
    "an arm raised for 2 s before the dip is a standing reach",
    "an arm raised for only 0.3 s before the dip (0.65 s in all) is not: standing reach not recorded",
-   "is 1 s, as the on-screen instruction says"
+   "is 1 s, as the on-screen instruction says",
+   "a hold with 2 dropout frames in 30 is found: valid, green",
+   "a hold with 5 scattered bad frames in 30 (17 percent) still passes at 0.8",
+   "the arm up in 70 percent of the frames with a jittering fingertip: AMBER VJ_STANDING_REACH_UNSURE, scored, not a foul",
+   "the arm never up gives VJ_NO_STANDING_REACH, still an athlete foul that uses the attempt",
+   "a real moving arm (a sweep through 10 cm in a second) is not a hold"
   ],
-  "status": "Done",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The standing reach is the fingertip held within 3 cm for 1 s (the on-screen instruction) with heels down, within 6 s before the jump; a hold of 0.65 s is refused. The frames of the standing reach are found first with the ankles within the floor tolerance; if there are none (an athlete standing on the toes), a second try without that filter finds them and the result is amber (VJ_HEELS_RAISED or VJ_HEELS_NOT_SEEN), not a foul. The heel-over-toe check on those frames is K-4.3."
+  "evidence": "The standing reach is the fingertip held for 1 s (the on-screen instruction) with heels down, within 6 s before the jump, read from sustained evidence (rule 2a, owner 11 Dec): at least VJ_REACH_SHARE (0.8) of the frames of the 1 s window pass the per-frame tests, no hole inside it is longer than VJ_REACH_BRIDGE_MS (200 ms), and the fingertip p10 to p90 range is within 3 cm (min to max is no longer used); a sweep through 10 cm is not a hold. When the arm was up in at least 0.6 of a 2 s window but no strict hold is found, the jump is scored from the steadiest window and amber (VJ_STANDING_REACH_UNSURE); with no raised-arm window VJ_NO_STANDING_REACH stays, an athlete foul. The numbers are invented (KI-030). A hold of 0.65 s is refused. With no hold on the floor, a second try without the ankle filter (an athlete on the toes) is amber (VJ_HEELS_RAISED or VJ_HEELS_NOT_SEEN), not a foul. The heel-over-toe check is K-4.3."
  },
  {
   "id": "K-4.5",
@@ -2070,12 +2075,15 @@
    "ios/iphone-pwa/index.html:2589"
   ],
   "tests": [
-   "no knee bend before take-off: no jump take-off seen",
-   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance"
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)",
+   "a straight-up jump with no knee dip is valid, AMBER with VJ_NO_DIP_SEEN, and scores the same as the same jump with a dip",
+   "a step of the tilt of 9 degrees at take-off that stays is VJ_PHONE_MOVED, technical, no attempt used",
+   "a jolt of 9 degrees during the flight and the landing that settles back to the same tilt is not a phone move: scored, green"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The jump must show a hip dip, a rise of body and feet together and a landing at floor level (tested on synthetic jumps: no dip is refused); arm swing is not checked."
+  "evidence": "The jump must show a rise of body and feet together and a landing at floor level. A missing knee dip before take-off is not a handbook rule (it says nothing about a countermovement): the jump is scored and the result is amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec; the 4 cm guard VJ_DIP_SEEN_MIN_CM is invented, KI-030). A recording with no airborne frames is still the technical VJ_NO_JUMP. A phone move (technical VJ_PHONE_MOVED, no attempt used) is read from the median tilt before take-off against after landing, over 4 degrees, not from the range over the clip: the jolt of the jump itself is not a move. Arm swing is not checked."
  },
  {
   "id": "K-4.7",
@@ -2088,11 +2096,15 @@
   ],
   "tests": [
    "drifting 40 cm sideways is a foul (jump from the spot)",
-   "the rejections"
+   "the rejections",
+   "one frame with a body size 45 percent larger (a bad pose frame) after landing is no foul: green",
+   "a sustained 25 percent change after landing is the foul VJ_MOVED_TOWARD_CAMERA, which uses the attempt",
+   "a sustained 15 percent change is scored and AMBER with VJ_SIZE_CHANGED_UNSURE and the percent",
+   "a sustained 25 percent change is a reject (over 20)"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sideways drift over 30 cm is a foul, the catalogue code VJ_RUNUP with rejectKind foul (tested at 40 cm); a smaller shuffle passes."
+  "evidence": "Sideways drift over 30 cm is a foul, the catalogue code VJ_RUNUP with rejectKind foul (tested at 40 cm); a smaller shuffle passes. Walking toward or away from the camera is read from the 75th percentile of the body size (shoulder to foot) before take-off against after landing, not from single frames (rule 2a, owner 11 Dec): over VJ_SIZE_REJECT_PCT (20) the foul VJ_MOVED_TOWARD_CAMERA, between VJ_SIZE_AMBER_PCT (10) and 20 amber VJ_SIZE_CHANGED_UNSURE with the percent; a one-frame spike or a landing crouch is no change. The numbers are invented (KI-030)."
  },
  {
   "id": "K-4.8",
@@ -2198,11 +2210,15 @@
    "a lead toe clearly over the line is a foul with the distance it was over",
    "the toe 2 cm over the line is within the pose error: scored from the line, amber with BJ_TOE_NEAR_LINE",
    "the toes not seen before take-off: the foul check cannot be done, amber with BJ_TOE_NOT_SEEN, not rejected",
-   "the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)"
+   "the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)",
+   "B5 toe over the take-off line: a foul only when a sustained share of the take-off frames has the camera-side toe over",
+   "the toe over the limit in only 7 of the 12 take-off frames (the median is over): valid and amber BJ_TOE_OVER_UNSURE",
+   "B2 BJ_WALKUP through the page: the window just before take-off, not the start of the clip",
+   "a real walk-up through the window (100 cm per second) is the foul"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). The camera-side toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); the far foot never causes a foul, its toe over the line is amber BJ_FAR_TOE_OVER_LINE (owner decision 9 Dec); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); the camera-side toe not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
+  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). The camera-side toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); the far foot never causes a foul, its toe over the line is amber BJ_FAR_TOE_OVER_LINE (owner decision 9 Dec); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); the camera-side toe not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation. Rule 2a (11 Dec, reject audit B5): the foul needs at least 0.75 of the take-off frames (BJ_TOE_OVER_SHARE, invented, tune from calibration, KI-029) to have the camera-side toe over the 3 cm; a median over the limit with a smaller share is amber BJ_TOE_OVER_UNSURE (new, not a rejection); the share and the far-toe and not-seen rules are tested in the pure and the page tests. Rule 2a (11 Dec, reject audit B2): the walk-up (BJ_WALKUP) is judged in the 1.5 s just before take-off (assessWalkUp), not against the start of the clip: the ankle more than 25 cm behind its take-off place for at least 0.6 of that window is the foul; 12.5 to 25 cm is amber BJ_WALKUP_UNSURE; a one-frame jump or settling in the first seconds is not a walk-up. Invented numbers, tune from calibration (KI-029)."
  },
  {
   "id": "K-5.3",
@@ -2214,10 +2230,13 @@
    "ios/iphone-pwa/index.html:2922",
    "ios/iphone-pwa/index.html:526"
   ],
-  "tests": [],
+  "tests": [
+   "B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after the settle and only amber on its own",
+   "a take-off spread of 30 cm (over 26) is still the foul BJ_TWO_FOOT"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet."
+  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet. Rule 2a (11 Dec, reject audit B3b): the landing spread is read from 300 ms after the landing frame (landingSpread), and a landing spread over 28 cm on its own is amber BJ_LANDING_SPREAD_UNSURE (new, not a rejection); a take-off spread over 26 cm, a wide flight with no lift, and a peak speed under 55 cm/s stay the foul BJ_TWO_FOOT. Invented numbers, tune from calibration (KI-029). B3a, B3c, B3d are not changed in this job."
  },
  {
   "id": "K-5.4",
@@ -2230,11 +2249,14 @@
    "ios/iphone-pwa/index.html:2966"
   ],
   "tests": [
-   "the rejections, the fouls counting as attempts"
+   "the rejections, the fouls counting as attempts",
+   "a jump, then a slow walk back to the line 2 s later: valid and green",
+   "a real step back of 20 cm held through the window is the foul, with the distance",
+   "10 cm back held through the window is amber (between the amber and the reject limit), with the distance"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge."
+  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge. Rule 2a (11 Dec, reject audit B4): the step back is judged only in the 1.5 s after landing, on the 10th percentile of the rear ankle (assessStepBack): a walk back later and a one-frame or few-frame spike are not a foul; over 15 cm held is the foul BJ_STEPPED_BACK; 8 to 15 cm is amber BJ_STEPBACK_UNSURE. All the numbers are invented, tune from calibration (TUNABLES, KI-029); not validated on real jumps."
  },
  {
   "id": "K-5.5",
@@ -3920,7 +3942,7 @@
   ],
   "tests": [
    "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
-   "no knee bend before take-off: no jump take-off seen",
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)",
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)"
   ],
   "status": "Done",
@@ -6875,7 +6897,7 @@
   "tests": [
    "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
    "a longer flight scores more: 0.6 s is about 44 cm",
-   "no knee bend before take-off: no jump take-off seen"
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)"
   ],
   "status": "Done",
   "tier": "scored",
