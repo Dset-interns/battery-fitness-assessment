@@ -3078,7 +3078,7 @@ body.cam .rotate{display:none!important}
     if (!state.sync.sent || typeof state.sync.sent !== "object") state.sync.sent = {};
     if (!state.sync.uids || typeof state.sync.uids !== "object") state.sync.uids = {};
     if (!state.sync.refused || typeof state.sync.refused !== "object") state.sync.refused = {};      // fingerprints of athletes the server refused (src/sync/refusals.js)
-    if (state.sync.auto === undefined) state.sync.auto = true;
+    if (state.sync.auto === undefined) state.sync.auto = false;      // OFF by default for the field days (owner decision 11 Dec): the data leaves a phone by CSV export; sync is switched on by the assessor, after the sync checks pass
     if (state.sync.deleteAfter === undefined) state.sync.deleteAfter = false;
     if (typeof state.sync.keyFor !== "string") state.sync.keyFor = "";
     if (state.sprintLines) { state.trackLines = { ...(state.trackLines || {}), sprint_30m: state.sprintLines }; delete state.sprintLines; }

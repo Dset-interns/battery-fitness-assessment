@@ -124,3 +124,19 @@ describe("an athlete the server refused is remembered by fingerprint and reporte
     expect(page).toMatch(/refusalSummary\(r\.rejected \|\| \[\]\)[\s\S]{0,400}return setSyncMsg\([\s\S]{0,500}if \(manual\) setSyncMsg\(t\("Everything is sent\./);
   });
 });
+
+describe("the field default: automatic sync and delete-after-sync are both OFF until an assessor switches them on (owner decision 11 Dec)", () => {
+  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+  it("a phone with no saved choice starts with automatic sync off and delete-after-sync off", () => {
+    expect(page).toMatch(/if \(state\.sync\.auto === undefined\) state\.sync\.auto = false;/);
+    expect(page).toMatch(/if \(state\.sync\.deleteAfter === undefined\) state\.sync\.deleteAfter = false;/);
+  });
+  it("the sync checkboxes show the saved choice, so they are unticked on a fresh phone", () => {
+    expect(page).toMatch(/data-f5b="auto" \$\{state\.sync\.auto \? "checked" : ""\}/);
+  });
+  it("nothing starts a run on its own while it is off (the run, the timer and the tick all read the switch)", () => {
+    expect(page).toMatch(/if \(!manual && !state\.sync\.auto\) return;/);
+    expect(page).toMatch(/function scheduleSync\(delay, slot = "next"\) \{ if \(!syncOn\(\) \|\| !state\.sync\.auto\) return;/);
+    expect(page).toMatch(/function syncTick\(\) \{ if \(!syncOn\(\) \|\| !state\.sync\.auto/);
+  });
+});
