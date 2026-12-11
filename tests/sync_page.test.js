@@ -108,3 +108,19 @@ describe("the server address (owner decision 11 Dec: TLS for any non-local serve
     for (const act of ["synctest", "syncnow"]) expect(page.slice(page.indexOf(`${act}: async () => {`), page.indexOf(`${act}: async () => {`) + 400), act).toMatch(/syncUrlRefusal\(\)/);
   });
 });
+
+describe("an athlete the server refused is remembered by fingerprint and reported (senior round 2, R2-5)", () => {
+  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+  it("the automatic run leaves a refused athlete alone, Sync now does not", () => {
+    expect(page).toMatch(/function syncDeps\(manual = false\)/);
+    expect(page).toMatch(/changedAthletes: \(\) => athletesForRun\(/);
+    expect(page).toMatch(/runSync\(syncDeps\(manual\)\)/);
+  });
+  it("the refusal is remembered after a batch and forgotten when the athlete is accepted or removed", () => {
+    expect(page).toMatch(/Object\.assign\(state\.sync\.refused, rf\.remember\); for \(const id of rf\.forget\) delete state\.sync\.refused\[id\]/);
+    expect(page).toMatch(/if \(state\.sync\.refused\) delete state\.sync\.refused\[id\]/);
+  });
+  it("a run with refusals never says everything is sent", () => {
+    expect(page).toMatch(/refusalSummary\(r\.rejected \|\| \[\]\)[\s\S]{0,400}return setSyncMsg\([\s\S]{0,500}if \(manual\) setSyncMsg\(t\("Everything is sent\./);
+  });
+});

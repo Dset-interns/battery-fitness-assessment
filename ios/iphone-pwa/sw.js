@@ -9,12 +9,13 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v31";
+const CACHE = "bfa-shell-v32";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
 // The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
 const MODULES = [
   "src/sync/runner.js",
   "src/sync/removal.js",
+  "src/sync/refusals.js",
   "src/sync/schedule.js",
   "src/sync/serverUrl.js",
   "src/sync/mediaItems.js",

@@ -514,6 +514,7 @@ body.cam .rotate{display:none!important}
     import { athleteFingerprint } from "./src/sync/fingerprint.js";
     import { enqueue, reconnected, retryByHand, summary as queueSummary } from "./src/sync/queue.js";
     import { removalBlocked, queueAfterRemoval, batchSentEffects } from "./src/sync/removal.js";
+    import { athletesForRun, refusalEffects, refusalSummary } from "./src/sync/refusals.js";
     import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
@@ -3076,6 +3077,7 @@ body.cam .rotate{display:none!important}
     if (!Array.isArray(state.sync.queue)) state.sync.queue = [];
     if (!state.sync.sent || typeof state.sync.sent !== "object") state.sync.sent = {};
     if (!state.sync.uids || typeof state.sync.uids !== "object") state.sync.uids = {};
+    if (!state.sync.refused || typeof state.sync.refused !== "object") state.sync.refused = {};      // fingerprints of athletes the server refused (src/sync/refusals.js)
     if (state.sync.auto === undefined) state.sync.auto = true;
     if (state.sync.deleteAfter === undefined) state.sync.deleteAfter = false;
     if (typeof state.sync.keyFor !== "string") state.sync.keyFor = "";
@@ -3304,19 +3306,21 @@ body.cam .rotate{display:none!important}
       if (res.status === 409) return { ok: false, code: "KEY_CONFLICT" };      // another key is registered for this device: an administrator must replace it
       return { ok: false, retry: res.status >= 500 || res.status === 429, code: "HTTP_" + res.status };
     }
-    function syncDeps() {
+    function syncDeps(manual = false) {
       const url = syncUrl(), headers = { "X-API-Key": state.sync.key.trim() };
       return {
         base: url, headers, deviceId: state.deviceId, fetchFn: (u, init) => fetch(u, init), now: () => Date.now(), random: Math.random,
         online: () => navigator.onLine !== false, shouldStop: () => state.route === "capture",
         getQueue: () => state.sync.queue, setQueue: q => { state.sync.queue = q; persist(); },
         registerKey: () => registerSigningKey(url, headers),
-        changedAthletes: () => athletesToSync(state.athletes).map(a => ({ id: a.id, fp: athleteFingerprint(a, BATTERY_TESTS.map(te => state.results[cellKey(a.id, te.key)])) })).filter(c => state.sync.sent[c.id] !== c.fp),
+        changedAthletes: () => athletesForRun(athletesToSync(state.athletes).map(a => ({ id: a.id, fp: athleteFingerprint(a, BATTERY_TESTS.map(te => state.results[cellKey(a.id, te.key)])) })).filter(c => state.sync.sent[c.id] !== c.fp), state.sync.refused, manual),
         buildBatch: ids => buildSyncBatch(state.athletes.filter(a => ids.includes(a.id))),
         // Only athletes that are still on the phone are marked; one removed during the run whom the server nevertheless received gets its erase queued (src/sync/removal.js).
         onBatchSent: sent => {
           const e = batchSentEffects(sent, new Set(state.athletes.map(a => a.id)));
           Object.assign(state.sync.sent, e.fps); Object.assign(state.sync.uids, e.uids);
+          const rf = refusalEffects(sent, id => state.athletes.some(a => String(a.id) === id));
+          Object.assign(state.sync.refused, rf.remember); for (const id of rf.forget) delete state.sync.refused[id];
           for (const o of e.orphans) { state.sync.queue = enqueue(state.sync.queue, [{ kind: "withdrawal", athleteId: o.athleteId, key: o.uid }]).queue; logEvent("warn", "SYNC_REMOVED_ATHLETE_RECEIVED", { athleteId: o.athleteId }); }
           persist();
         },
@@ -3344,6 +3348,9 @@ body.cam .rotate{display:none!important}
       if (r.outcome === "auth") return setSyncMsg(t("The server refused the key. Check the device key.", "सर्वर ने की स्वीकार नहीं की। डिवाइस की जाँचें।"), true);
       if (r.outcome === "partial") return setSyncMsg(`${left ? `${left} ${t("waiting to be sent", "भेजने के इंतज़ार में")}` : ""}${left && q.failed ? ", " : ""}${q.failed ? `${q.failed} ${t("could not be sent", "भेजे नहीं जा सके")}` : ""}`, q.failed > 0);
       VW.syncMsg = null; VW.syncBad = false;
+      // The server refused some athletes (consent incomplete, ...): never "everything is sent"; the reasons are the server's own words, no names.
+      const rs = refusalSummary(r.rejected || []);
+      if (rs.n) return setSyncMsg(`${rs.n} ${t("athlete(s) were refused by the server and are not sent", "एथलीट को सर्वर ने स्वीकार नहीं किया और भेजे नहीं गए")}${rs.reasons.length ? `: ${rs.reasons.join("; ")}` : ""}. ${t("Fix them and press Sync now.", "उन्हें ठीक करें और अभी सिंक दबाएँ।")}`, true);
       if (manual) setSyncMsg(t("Everything is sent.", "सब कुछ भेज दिया गया।"), false);
     }
     async function syncRun(manual) {
@@ -3353,7 +3360,7 @@ body.cam .rotate{display:none!important}
       try {
         if (manual) state.sync.queue = state.sync.queue.map(i => (i.state === "waiting" ? { ...i, notBefore: 0 } : retryByHand([i], i.id)[0]));      // "Sync now" tries what is waiting and what failed, now
         if (manual) setSyncMsg(t("Sending…", "भेज रहे हैं…"), false);
-        const r = await runSync(syncDeps());
+        const r = await runSync(syncDeps(manual));
         if (r.athletes || r.attempts || r.uploaded) state.sync.last = { at: new Date().toISOString(), athletes: r.athletes, attempts: r.attempts, media: r.uploaded, rejected: r.rejected.map(x => ({ local_id: x.local_id, reason: x.reason })) };
         for (const p of r.problems) logEvent("warn", "SYNC_PROBLEM", { text: p });
         persist(); syncReport(r, manual);
@@ -6218,6 +6225,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (state.sync && state.sync.uids) delete state.sync.uids[id];
       if (state.sync) {
         if (state.sync.sent) delete state.sync.sent[id];
+        if (state.sync.refused) delete state.sync.refused[id];
         state.sync.queue = queueAfterRemoval(state.sync.queue || [], id, serverUid);      // nothing more of this athlete is sent, and the server's copy is erased as soon as the phone is online
       }
       if (VW.picked) delete VW.picked[id];

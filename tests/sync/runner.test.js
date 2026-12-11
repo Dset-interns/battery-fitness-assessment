@@ -185,4 +185,13 @@ describe("an athlete the server rejected (senior MINOR-7)", () => {
     expect(Object.keys(P.sent)).toEqual(["2"]);
     expect(P.changed().map(c => c.id)).toEqual(["1"]);      // still to be sent
   });
+  it("the batch effects carry the fingerprint of the refused athlete, so the page can remember it (R2-5)", async () => {
+    const answer = { accepted_athletes: 1, attempts_upserted: 0, athlete_uids: { "2": "uid-2" }, rejected: [{ local_id: "1", reason: "consent incomplete" }] };
+    const P = makePhone({ base: "http://x", fetchFn: /** @type {any} */ (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => answer, text: async () => "" })), bridge: null });
+    P.addAthlete("1"); P.addAthlete("2");
+    /** @type {any} */ let seen = null;
+    await P.run({ mediaCandidates: () => [], onBatchSent: (/** @type {any} */ s) => { seen = s; } });
+    expect(Object.keys(seen.refusedFps)).toEqual(["1"]);
+    expect(Object.keys(seen.fps)).toEqual(["2"]);
+  });
 });

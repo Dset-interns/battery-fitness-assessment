@@ -37,7 +37,7 @@ export const RESULTS_BATCH = 50;
  * @property {() => Promise<{ok: boolean, retry?: boolean, auth?: boolean, code?: string}>} registerKey  puts the phone's signing key on the server; ok:false with retry:true means "no connection, try again", with auth:true "the server refused the key"
  * @property {() => Array<{id: AthleteId, fp: string}>} changedAthletes  the athletes whose record differs from what the server last received, with their fingerprints
  * @property {(ids: AthleteId[]) => Promise<object>} buildBatch  the body of one POST /v1/sync for these athletes
- * @property {(sent: {ids: AthleteId[], fps: Record<string, string>, uids: Record<string, string>, accepted: number, attempts: number, rejected: Array<{local_id: string, reason: string}>}) => void} onBatchSent
+ * @property {(sent: {ids: AthleteId[], fps: Record<string, string>, refusedFps?: Record<string, string>, uids: Record<string, string>, accepted: number, attempts: number, rejected: Array<{local_id: string, reason: string}>}) => void} onBatchSent
  * @property {() => Array<{kind: "video"|"photo", athleteId: AthleteId, testKey: string, attemptNo: number, key: string, sha256?: string, bytes?: number, signed: boolean}>} mediaCandidates
  * @property {(athleteId: AthleteId) => string|undefined} uidOf  the server's id for an athlete, once the athlete was sent
  * @property {(item: Item) => Promise<{blob: Blob, mime: string}|null>} loadBlob  the stored file, or null when it is not on the phone
@@ -127,8 +127,9 @@ export async function runSync(d) {
         const rejected = Array.isArray(out && out.rejected) ? out.rejected : [];
         /** @type {Record<string, string>} */ const fps = {};
         const refused = new Set(rejected.map((/** @type {{local_id: unknown}} */ x) => String(x && x.local_id)));
-        for (const c of chunk) if (!refused.has(String(c.id))) fps[String(c.id)] = c.fp;      // a rejected athlete is NOT marked as sent: the next run sends it again (senior MINOR-7)
-        d.onBatchSent({ ids: chunk.map(c => c.id), fps, uids, accepted: Number(out && out.accepted_athletes) || 0, attempts: Number(out && out.attempts_upserted) || 0, rejected });
+        /** @type {Record<string, string>} */ const refusedFps = {};
+        for (const c of chunk) { if (!refused.has(String(c.id))) fps[String(c.id)] = c.fp; else refusedFps[String(c.id)] = c.fp; }      // a rejected athlete is NOT marked as sent; its fingerprint is remembered (src/sync/refusals.js)
+        d.onBatchSent({ ids: chunk.map(c => c.id), fps, refusedFps, uids, accepted: Number(out && out.accepted_athletes) || 0, attempts: Number(out && out.attempts_upserted) || 0, rejected });
         res.athletes += Number(out && out.accepted_athletes) || 0; res.attempts += Number(out && out.attempts_upserted) || 0; res.rejected.push(...rejected);
       }
       if (failure) {
