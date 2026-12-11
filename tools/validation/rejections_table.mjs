@@ -58,14 +58,48 @@ export function buildTable(results, reference) {
   return { rows: [...rows.values()].sort((a, b) => byTest(a, b) || b.attempts - a.attempts || a.code.localeCompare(b.code)), summary: [...sum.values()].sort(byTest), unmatched };
 }
 
+/** @typedef {{test: string, code: string, param: string, intent: "clean"|"fault"|"unlabelled", n: number, min: number, median: number, max: number}} ParamRow */
+
 /**
- * @param {{rows: Row[], summary: Summary[], unmatched: number}} t @returns {string} markdown
+ * Min, median and max of each numeric param of each reason code (and of CAMERA_MOVEMENT, which every attempt carries), from the `reason_params` column,
+ * split by what the attempt was meant to be. A cell that is empty or not JSON, and any param that is not a finite number, is left out.
+ * @param {Array<Record<string, string>>} results @param {Array<Record<string, string>>} reference @returns {ParamRow[]}
+ */
+export function paramStats(results, reference) {
+  const notesOf = new Map(reference.map(r => [`${r.participant_code}|${r.test_key}|${r.attempt_no}`, r.notes]));
+  /** @type {Map<string, {test: string, code: string, param: string, intent: "clean"|"fault"|"unlabelled", v: number[]}>} */ const acc = new Map();
+  for (const a of results) {
+    let o; try { o = a.reason_params ? JSON.parse(a.reason_params) : null; } catch { o = null; }       // an unreadable cell has nothing to count
+    if (!o || typeof o !== "object") continue;
+    const it = intent(notesOf.get(`${a.participant_code}|${a.test_key}|${a.attempt_no}`));
+    for (const [code, params] of Object.entries(o)) {
+      if (!params || typeof params !== "object") continue;
+      for (const [param, v] of Object.entries(/** @type {Record<string, unknown>} */ (params))) {
+        if (typeof v !== "number" || !Number.isFinite(v)) continue;
+        const k = `${a.test_key}|${code}|${param}|${it}`;
+        const e = acc.get(k) || { test: a.test_key, code, param, intent: it, v: [] };
+        e.v.push(v); acc.set(k, e);
+      }
+    }
+  }
+  return [...acc.values()].map(e => {
+    const v = e.v.sort((x, y) => x - y), m = v.length >> 1;
+    return { test: e.test, code: e.code, param: e.param, intent: e.intent, n: v.length, min: v[0], median: v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2, max: v[v.length - 1] };
+  }).sort((a, b) => a.test.localeCompare(b.test) || a.code.localeCompare(b.code) || a.param.localeCompare(b.param) || a.intent.localeCompare(b.intent));
+}
+
+/**
+ * @param {{rows: Row[], summary: Summary[], unmatched: number, params?: ParamRow[]}} t @returns {string} markdown
  */
 export function toMarkdown(t) {
   const out = ["## Per test", "", "| test | attempts | valid | rejected | technical | green | amber | clean attempts | clean rejected (false rejections) |", "|---|---|---|---|---|---|---|---|---|"];
   for (const s of t.summary) out.push(`| ${s.test} | ${s.attempts} | ${s.valid} | ${s.rejected} | ${s.technical} | ${s.green} | ${s.amber} | ${s.cleanAttempts} | ${s.cleanRejected} |`);
   out.push("", "## Per reason code", "", "| test | reason code | attempts with it | rejected | on clean attempts | of which rejected | on deliberate faults | of which rejected | unlabelled |", "|---|---|---|---|---|---|---|---|---|");
   for (const r of t.rows) out.push(`| ${r.test} | ${r.code} | ${r.attempts} | ${r.rejected} | ${r.clean} | ${r.cleanRejected} | ${r.fault} | ${r.faultRejected} | ${r.unlabelled} |`);
+  if (t.params && t.params.length) {
+    out.push("", "## Numeric parameters per reason code", "", "| test | reason code | param | intent | n | min | median | max |", "|---|---|---|---|---|---|---|---|");
+    for (const p of t.params) out.push(`| ${p.test} | ${p.code} | ${p.param} | ${p.intent === "unlabelled" ? "unlabelled" : p.intent} | ${p.n} | ${p.min} | ${p.median} | ${p.max} |`);
+  }
   if (t.unmatched) out.push("", `${t.unmatched} result rows had no reference row (their intent is unlabelled).`);
   return out.join("\n") + "\n";
 }
@@ -75,6 +109,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   for (let i = 0; i < a.length; i++) { if (a[i] === "--json") json = true; else if (a[i] === "--reference") { while (a[i + 1] && !a[i + 1].startsWith("--")) refs.push(a[++i]); } else files.push(a[i]); }
   if (!files.length) { process.stderr.write("usage: rejections_table.mjs results.csv [...] [--reference reference.csv ...] [--json]\n"); process.exit(2); }
   const read = (/** @type {string[]} */ ps) => ps.flatMap(p => parseCsv(fs.readFileSync(p, "utf8")));
-  const t = buildTable(read(files), read(refs));
+  const results = read(files), reference = read(refs), t = { ...buildTable(results, reference), params: paramStats(results, reference) };
   process.stdout.write(json ? JSON.stringify(t, null, 1) + "\n" : toMarkdown(t));
 }

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { intent, buildTable, toMarkdown } from "../tools/validation/rejections_table.mjs";
+import { intent, buildTable, toMarkdown, paramStats } from "../tools/validation/rejections_table.mjs";
 
 const res = (/** @type {string} */ p, /** @type {string} */ test, /** @type {number} */ n, /** @type {string} */ valid, /** @type {string} */ conf, /** @type {string} */ codes, status = "counted") =>
   ({ participant_code: p, test_key: test, attempt_no: String(n), valid, confidence: conf, reason_codes: codes, attempt_status: status });
@@ -64,5 +64,47 @@ describe("the command line", () => {
     expect(out.status).toBe(0);
     expect(out.stdout).toContain("| height | HEIGHT_UNSTEADY | 1 | 1 | 1 | 1 | 0 | 0 | 0 |");
     expect(spawnSync("node", [tool], { encoding: "utf8" }).status).toBe(2);
+  });
+});
+
+describe("numeric parameters per reason code: min, median and max, split clean against deliberate fault (calibration, 11 Dec)", () => {
+  const withParams = (/** @type {string} */ p, /** @type {number} */ n, /** @type {string} */ params, test = "sit_and_reach") => ({ ...res(p, test, n, "yes", "AMBER", "SITREACH_KNEES"), reason_params: params });
+  const results = [
+    withParams("P1", 1, '{"SITREACH_KNEES":{"kneeDeg":150},"CAMERA_MOVEMENT":{"shiftMaxPx":2}}'),
+    withParams("P2", 1, '{"SITREACH_KNEES":{"kneeDeg":160},"CAMERA_MOVEMENT":{"shiftMaxPx":4}}'),
+    withParams("P3", 1, '{"SITREACH_KNEES":{"kneeDeg":170},"CAMERA_MOVEMENT":{"shiftMaxPx":9}}'),
+    withParams("P4", 1, '{"SITREACH_KNEES":{"kneeDeg":120,"note":"text"}}'),
+    withParams("P5", 1, "not json"),
+    withParams("P6", 1, ""),
+  ];
+  const reference = ["P1", "P2", "P3"].map(p => ref(p, "sit_and_reach", 1, "fault=none")).concat([ref("P4", "sit_and_reach", 1, "fault=knees")]);
+  const stats = paramStats(results, reference);
+  it("gives n, min, median and max of each numeric param of each code, for clean and for fault attempts", () => {
+    const knee = stats.filter(r => r.code === "SITREACH_KNEES" && r.param === "kneeDeg");
+    expect(knee.find(r => r.intent === "clean")).toMatchObject({ test: "sit_and_reach", n: 3, min: 150, median: 160, max: 170 });
+    expect(knee.find(r => r.intent === "fault")).toMatchObject({ n: 1, min: 120, median: 120, max: 120 });
+  });
+  it("includes the camera movement of accepted attempts (a code that is not a reason)", () => {
+    const cam = stats.find(r => r.code === "CAMERA_MOVEMENT" && r.param === "shiftMaxPx" && r.intent === "clean");
+    expect(cam).toMatchObject({ n: 3, min: 2, median: 4, max: 9 });
+  });
+  it("leaves out text params, an unreadable JSON cell and an empty cell, and does not count them; a median of an even count is the mean of the middle two", () => {
+    expect(stats.some(r => r.param === "note")).toBe(false);
+    expect(stats.filter(r => r.intent === "unlabelled").length).toBe(0);      // P5 and P6 carry nothing usable
+    const even = paramStats([withParams("P1", 1, '{"A":{"v":1}}'), withParams("P2", 1, '{"A":{"v":4}}')], [ref("P1", "sit_and_reach", 1, "fault=none"), ref("P2", "sit_and_reach", 1, "fault=none")]);
+    expect(even[0].median).toBe(2.5);
+  });
+  it("the markdown has the parameter table", () => {
+    const md = toMarkdown({ ...buildTable(results, reference), params: stats });
+    expect(md).toContain("## Numeric parameters per reason code");
+    expect(md).toContain("| sit_and_reach | SITREACH_KNEES | kneeDeg | clean | 3 | 150 | 160 | 170 |");
+  });
+  it("the command line prints it when the results file has the column", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rt2-")), tool = path.resolve(import.meta.dirname, "../tools/validation/rejections_table.mjs");
+    const r = path.join(dir, "r.csv"), f = path.join(dir, "f.csv");
+    fs.writeFileSync(r, 'participant_code,test_key,attempt_no,valid,confidence,reason_codes,attempt_status,reason_params\nP1,sit_and_reach,1,yes,AMBER,SITREACH_KNEES,counted,"{""SITREACH_KNEES"":{""kneeDeg"":150}}"\n');
+    fs.writeFileSync(f, "participant_code,test_key,attempt_no,notes\nP1,sit_and_reach,1,fault=none\n");
+    const out = spawnSync("node", [tool, r, "--reference", f], { encoding: "utf8" });
+    expect(out.stdout).toContain("| sit_and_reach | SITREACH_KNEES | kneeDeg | clean | 1 | 150 | 150 | 150 |");
   });
 });

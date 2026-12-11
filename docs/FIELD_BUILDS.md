@@ -8,6 +8,7 @@ on the team's laptop outside the repository.
 |---|---|---|---|---|
 | `measurement-freeze-2026-12-09` | ab31c44 | `DSeT_BatteryTest_v0.2.0-debug.apk` (37,271,417 bytes) | `f4b6b03fc2623f9bcac8d91bb46ec7670f108edec895162b497e215012310274` | Wed 9 Dec 2026 |
 | `measurement-freeze-2026-12-10` | 056c26f | `DSeT_BatteryTest_v0.2.0-debug.apk` (37,271,729 bytes) | `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023` | Wed 9 Dec 2026 (**the field build**: the 9 Dec freeze plus the participant code on screen and the `finish_source` column) |
+| `calibration-2026-12-11` | 944347a | `DSeT_BatteryTest_v0.2.0-debug.apk` (37,272,785 bytes) | `c9730aa7357c0cba9d8d3ebb0c547c05e78f97b6b9acd1f6be97133c0cf02808` | Fri 11 Dec 2026: **the calibration-day build** (Sat 12 Dec): `measurement-freeze-2026-12-10` plus the `reason_params` results column (export only, no measurement change); verify green on the branch (1537 tests); the new column reads `reason_params` |
 
 Check on each phone's laptop copy before installing: `shasum -a 256 <file>`.
 
@@ -25,3 +26,6 @@ Check on each phone's laptop copy before installing: `shasum -a 256 <file>`.
   shasum -a 256 /tmp/installed.apk                    # must equal the SHA-256 in the table above
   ```
   Also check the athlete row shows the participant code (`P` + six digits): the 9 Dec build does not. The build date on About can be bumped in a blocker rebuild (`b`) so that About tells builds apart.
+
+## Calibration day build (Sat 12 Dec): `calibration-2026-12-11`
+Install this build on every phone for the team calibration day (not `measurement-freeze-2026-12-10`). Prove each phone has it with the `adb pull` hash check above against the SHA-256 of the `calibration-2026-12-11` row. The results CSV has one more last column, `reason_params`: the params of every reason on the attempt as compact JSON keyed by code, and `CAMERA_MOVEMENT` (`camPct`, `shiftMaxPx`) for every attempt, accepted ones too. Export both CSVs from every phone before installing over a different build. The field days use the later `measurement-freeze-2026-12-13`.
