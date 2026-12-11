@@ -28,3 +28,19 @@ describe("an address the phone may send to", () => {
   it("an address that cannot be read is refused, not sent to", () => { expect(checkServerUrl("http://")).toMatchObject({ ok: false }); expect(checkServerUrl("ftp://x.org")).toMatchObject({ ok: false }); });
   it("isLocalHost on its own", () => { expect(isLocalHost("10.0.0.1")).toBe(true); expect(isLocalHost("example.org")).toBe(false); });
 });
+
+describe("an address that only looks local is not local: the host is what the URL parser (and fetch) reads (senior round 2, R2-2)", () => {
+  it("refuses plain http to a backslash trick, a decimal or hex form of a public IP, and a public IP", () => {
+    for (const u of ["http://evil.com\\@localhost", "http://134744072", "http://0x08080808", "http://8.8.8.8", "http://localhost.evil.com", "http://192.168.1.1.evil.com", "http://localhost@evil.example.org", "http://evil.com#@localhost", "http://evil.com?@localhost"]) {
+      const r = checkServerUrl(u);
+      expect(r.ok, u).toBe(false);
+      expect(/** @type {any} */ (r).code, u).toBe("SERVER_URL_NOT_HTTPS");
+    }
+  });
+  it("still allows plain http to this phone and the local network, including their other spellings", () => {
+    for (const u of ["http://localhost:8000", "http://127.0.0.1", "http://0x7f000001", "http://2130706433", "http://192.168.1.5:8000", "http://10.0.0.2", "http://172.20.1.1", "http://[::1]:8000", "http://sync.local", "http://sync", "http://user@192.168.0.9"]) {
+      expect(checkServerUrl(u).ok, u).toBe(true);
+    }
+  });
+  it("an https address is accepted whatever the host", () => { expect(checkServerUrl("https://sync.example.org").ok).toBe(true); });
+});
