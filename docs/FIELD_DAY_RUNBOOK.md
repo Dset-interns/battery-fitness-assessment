@@ -1,8 +1,20 @@
-# Field day runbook: validation of the battery app, Sat 12 to Tue 15 Dec 2026
+# Field day runbook: validation of the battery app, Mon 14 to Wed 16 Dec 2026 (calibration day Sat 12 Dec)
 
 One guide for the field team. It merges the three field test briefs (`docs/reviews/freeze1`, `freeze2`, `freeze3`) and `docs/PILOT.md`; where they differ, **this page is the newer one** (the freeze 3 decisions of 9 Dec replace the freeze 2 rules for the broad jump and the standing reach). Key parts are repeated in Hindi at the end (needs a native-speaker check before printing). Printable sheets: `docs/field/` (section 12).
 
 **The one rule above all:** no recording without a signed consent. **Never film or photograph a person with anything except the app on a field phone. Videos stay on the phones and the laptop and never go online.**
+
+## Schedule (owner decision of 11 Dec; replaces the earlier dates in this page)
+
+| When | What |
+|---|---|
+| **Sat 12 Dec** | **Team calibration day**: team adults, phones on stands, all tests, deliberate faults, CSVs exported. Build `measurement-freeze-2026-12-10` (already on the phones). Sheet: `docs/field/CALIBRATION_DAY.md`. Replaces the Thursday dry run |
+| Sun 13 Dec evening | New freeze build, tag `measurement-freeze-2026-12-13`: verify green, full Playwright once, SHA-256 in `docs/FIELD_BUILDS.md`, installed on every phone, hash proven on each (section 1), go/no-go (section 9) |
+| **Mon 14 to Wed 16 Dec** | **Field validation** on the 13 Dec build |
+| Wed 16 Dec evening | Code freeze (non-measurement changes only after Sun 13) |
+| Thu 17 Dec | Validation report |
+
+Wherever the sections below say "Sat 12 to Tue 15 Dec", "the Thursday dry run", "Friday 11 Dec evening" or "the field build `measurement-freeze-2026-12-10`", read: calibration day Sat 12 Dec, Sun 13 Dec evening, and the build `measurement-freeze-2026-12-13`. The camera distances stay "to confirm" until Saturday's calibration day. The 15 Dec re-check of section 10b is **postponed**: the medicine-ball release-point work waits until after this sprint (owner, 11 Dec).
 
 ## 0. Decisions of 9 Dec (owner) built into this runbook
 
@@ -15,8 +27,8 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 | | |
 |---|---|
 | Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023`, also in `docs/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
-| Dry run | Thu 10 Dec, all field phones, every test once |
-| Field days | Sat 12 to Tue 15 Dec |
+| Calibration day | Sat 12 Dec, team adults, all tests (replaces the Thursday dry run) |
+| Field days | Mon 14 to Wed 16 Dec |
 | Check on each phone, **before the first subject** | **About** shows the version and build date: write them on the session-conditions sheet. They are the same for both field builds, so also prove the build by its hash: `adb shell pm path com.batteryfitness.app`, `adb pull` that path, `shasum -a 256` the file: it must equal the SHA-256 above (steps in `docs/FIELD_BUILDS.md`), and the athlete row must show the participant code. Write "SHA checked" on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
 | Never | change a setting "to make it pass"; install another build without exporting both CSV files first (uninstalling deletes the phone's data) |
 | Sit-up trace | **off** (default). Switch on only on the About screen for the sit-up trace recordings the team has planned (`docs/validation/SITUP_TRACE_PLAN.md`); the trace files hold body numbers: keep them off shared drives and out of git |
@@ -180,7 +192,7 @@ Write every message on the screen (time and words) on the reference sheet notes.
 7. **Back up** the day's folder to a second disk; keep the printed sheets and the signed forms in separate closed folders.
 8. Charge all phones and power banks. Clear nothing from the phones until the lead has seen the files on the laptop.
 
-## 9. Go / no-go checklist (Friday 11 Dec evening, lead signs)
+## 9. Go / no-go checklist (Sunday 13 Dec evening, lead signs)
 
 - [ ] The tagged build is installed on **every** field phone; About shows the same version and build date; the hash of the **installed** APK pulled from each phone (`adb pull`, section 1) equals the SHA-256 in `docs/FIELD_BUILDS.md`; the athlete row shows the participant code.
 - [ ] Every phone: aeroplane mode on, the app starts and records one test with no network; Results and Reference CSV each exported once and found in Downloads; free space written down and no storage warning; fully charged; a power bank each.
@@ -208,9 +220,9 @@ Write every message on the screen (time and words) on the reference sheet notes.
 
 **Report, numbers only** (no pass mark yet; the owner sets limits from these): participants and attempts per test; technical rejections per test; false and missed fouls; false heel rejections; the share of tip-toe and of flat attempts that show `VJ_HEELS_RAISED`; green rate per test with the count of each amber reason; `pose` against `motion` finish counts; the app value against the reference as a difference. **Do not work out or claim any accuracy figure from the field test.** State the method and the sample size.
 
-## 10b. 15 Dec re-check: medicine ball (from the release point) and two-athlete shuttle (separate build)
+## 10b. Re-check: medicine ball (from the release point) and two-athlete shuttle (separate build; POSTPONED, date to be set)
 
-**Draft until the build exists.** The ball and the shuttle are changed after the measurement freeze (owner order of 9 Dec) and are **not in the field build** `measurement-freeze-2026-12-10`. They go into a separate build `measurement-2026-12-15` (to be tagged, hashed and recorded in `docs/FIELD_BUILDS.md` before the session; prove each phone has it as in section 1). The session is short: **only these two tests**, on phones with the new build. **Report these numbers separately from the frozen build's numbers** (separate files, separate agreement run, separate table): the two builds measure the ball and the shuttle differently.
+**Postponed by the owner on 11 Dec: it waits until after the field-usability sprint.** Draft until the build exists. The ball and the shuttle are changed after the measurement freeze (owner order of 9 Dec) and are **not in the field build** `measurement-freeze-2026-12-10`. They go into a separate build `measurement-2026-12-15` (to be tagged, hashed and recorded in `docs/FIELD_BUILDS.md` before the session; prove each phone has it as in section 1). The session is short: **only these two tests**, on phones with the new build. **Report these numbers separately from the frozen build's numbers** (separate files, separate agreement run, separate table): the two builds measure the ball and the shuttle differently.
 
 Everything in sections 4, 6, 7 and 8 applies (consent first, IDs, end of day). Consent forms already signed on 12 to 14 Dec stay valid for the same participants; a new participant signs first.
 
@@ -262,7 +274,7 @@ Everything in sections 4, 6, 7 and 8 applies (consent first, IDs, end of day). C
 4. केवल गिनतियाँ लिखें (प्रतिभागी, प्रयास, तकनीकी अस्वीकृतियाँ, ग़लत/छूटे फाउल, हरा प्रतिशत); फ़ील्ड टेस्ट से कोई सटीकता का आँकड़ा न बताएँ।
 5. बैकअप लें; फ़ोन और पावर बैंक चार्ज करें।
 
-**शुक्रवार शाम गो / नो-गो:** हर फ़ोन पर वही बिल्ड और वही संस्करण; हवाई जहाज़ मोड में ऐप चलता है; दोनों CSV निर्यात हुईं; सिट-अप की आवाज़ ("तैयार", "शुरू", "रुकिए") आती है; सहमति-पत्र छपे हैं; सामान की सूची पूरी (सिट एंड रीच टेप पर 23 सेमी का निशान हीलाइन पर); शीटें छपी हैं; लैपटॉप तैयार; हर स्टेशन के लिए भूमिकाएँ तय। कोई भी बॉक्स खाली हो तो मालिक की लिखित स्वीकृति के बिना **नो-गो**।
+**रविवार (13 दिसंबर) शाम गो / नो-गो:** हर फ़ोन पर वही बिल्ड और वही संस्करण; हवाई जहाज़ मोड में ऐप चलता है; दोनों CSV निर्यात हुईं; सिट-अप की आवाज़ ("तैयार", "शुरू", "रुकिए") आती है; सहमति-पत्र छपे हैं; सामान की सूची पूरी (सिट एंड रीच टेप पर 23 सेमी का निशान हीलाइन पर); शीटें छपी हैं; लैपटॉप तैयार; हर स्टेशन के लिए भूमिकाएँ तय। कोई भी बॉक्स खाली हो तो मालिक की लिखित स्वीकृति के बिना **नो-गो**।
 
 ## 12. Printable sheets
 
