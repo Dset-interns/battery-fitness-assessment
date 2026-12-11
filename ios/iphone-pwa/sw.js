@@ -9,7 +9,7 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v33";
+const CACHE = "bfa-shell-v34";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
 // The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
 const MODULES = [
@@ -25,7 +25,7 @@ const MODULES = [
   "src/models/manifest.js", "src/models/verify.js", "src/about/about.js",
   "src/measure/situps.js", "src/measure/situpCounter.js", "src/core/cues.js", "src/core/format.js", "src/core/reasons.js", "src/core/migrate.js", "src/export/syncText.js", "src/export/pilotCsv.js", "src/export/legs.js", "src/integrity/sha256.js", "src/integrity/declaration.js", "src/integrity/gps.js", "src/integrity/position.js", "src/integrity/seal.js", "src/integrity/signer.js", "src/sync/uploadPlan.js", "src/sync/backoff.js", "src/sync/queue.js", "src/sync/uploader.js", "src/measure/motionTiming.js", "src/measure/bands.js", "src/measure/heightVertex.js", "src/storage/stateSave.js", "src/measure/sprintFinish.js", "src/measure/frameMotion.js", "src/measure/calibration.js", "src/measure/verticalJump.js", "src/measure/confidence.js", "src/measure/best.js", "src/protocol/active.js", "src/protocol/profiles.js", "src/protocol/limits.js", "src/protocol/storage.js", "src/storage/attemptStore.js", "src/storage/stateStore.js", "src/protocol/videoQuality.js", "src/protocol/targets.js", "src/measure/attempts.js", "src/protocol/retake.js", "src/protocol/rejections.js", "src/sync/attemptRows.js", "src/measure/bodyOutline.js", "src/measure/measuredHeight.js",
   "src/protocol/sitReach.js", "src/measure/sitReach.js",
-  "src/measure/broadJump.js", "src/protocol/jumpRules.js", "src/core/athleteEdit.js", "src/core/liveCues.js", "src/core/guideBullets.js", "src/core/sitTraceGate.js", "src/core/bmiScale.js", "src/core/landmarkSmoother.js", "src/export/pdf.js", "src/export/pageSvg.js"
+  "src/measure/broadJump.js", "src/protocol/jumpRules.js", "src/core/athleteEdit.js", "src/core/liveCues.js", "src/core/guideBullets.js", "src/core/sitTraceGate.js", "src/core/testGuides.js", "src/core/bmiScale.js", "src/core/landmarkSmoother.js", "src/export/pdf.js", "src/export/pageSvg.js"
 ];
 const VENDOR = [
   "vendor/mediapipe/vision_bundle.mjs",

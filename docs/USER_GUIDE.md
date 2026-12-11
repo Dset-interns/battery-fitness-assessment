@@ -7,7 +7,7 @@ browser, and as the Android app.
 
 - Fully charge the phone. The endurance run is a long recording.
 - Open the app once with internet so everything it needs is saved on the phone. The opening page says "Works offline" when it is ready.
-- You can hold the phone in your hands or rest it on anything steady; no tripod is needed. Keep it as still as you can and keep the lines in view. A result taken hand-held is marked amber with a note.
+- **Put the phone on a stand or a fixed surface for every recording; never hold it.** Keep it still and keep the lines in view. A result taken with a moving phone is marked amber with a note.
 - Lay out what each test needs: tape on the floor, a wall scale, cones, a marker, a 400 m or 200 m loop. Use the checklists below.
 - Choose Hindi or English at any time with the button at the top right.
 

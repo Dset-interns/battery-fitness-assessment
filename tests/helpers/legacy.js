@@ -18,7 +18,7 @@ export function pageScript() {
 }
 
 /** @param {string} src */
-function topLevelFunctions(src) {
+export function topLevelFunctions(src) {
   const lines = src.split("\n"), out = /** @type {Record<string, string>} */ ({});
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^    (?:async )?function (\w+)\(/);
