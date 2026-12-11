@@ -259,14 +259,21 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const none = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [] }]))[0];
     expect(none.reason_params).toBe("");
   });
-  it("only plain values are exported (numbers, short text, booleans); a nested object or a non-finite number is left out", () => {
-    const row = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "AMBER", reasons: [{ code: "X_CODE", params: { a: 1.5, b: "x", c: true, d: { n: 1 }, e: NaN, f: Infinity, g: null } }] }]))[0];
-    expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ X_CODE: { a: 1.5, b: "x", c: true } });
+  it("only numbers, booleans and codes are exported: never names, ids or free text (a nested object, a non-finite number, null and any other text is left out)", () => {
+    const row = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "AMBER", reasons: [{ code: "X_CODE", params: {
+      a: 1.5, b: "FINISH_WHY_UNKNOWN", c: true, t: "12:34", d: { n: 1 }, e: NaN, f: Infinity, g: null,
+      name: "Asha Verma", id: "1234 5678 9012", free: "check the left knee", lower: "finish_why", mixed: "Asha_Verma1", long: "A".repeat(80), email: "a@b.c",
+    } }] }]))[0];
+    expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ X_CODE: { a: 1.5, b: "FINISH_WHY_UNKNOWN", c: true, t: "12:34" } });
   });
-  it("round-trips through the CSV writer and parseCsv (commas, quotes and braces survive), and the column is the last one", () => {
-    const rows = resultRows(mk("sit_and_reach", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "SITREACH_KNEES", params: { kneeDeg: 150, why: 'a "b", c' } }], meta: { camPct: 0.2 } }]));
+  it("the camera movement carries the analysis frame size, so a pixel shift can be read as a fraction of the frame", () => {
+    const row = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [], meta: { camShiftMaxPx: 6, camFrameW: 1280, camFrameH: 720 } }]))[0];
+    expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ CAMERA_MOVEMENT: { shiftMaxPx: 6, frameW: 1280, frameH: 720 } });
+  });
+  it("round-trips through the CSV writer and parseCsv (braces and quotes survive), and the column is the last one", () => {
+    const rows = resultRows(mk("sit_and_reach", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "SITREACH_KNEES", params: { kneeDeg: 150, why: "KNEE_BENT_AT_REACH" } }], meta: { camPct: 0.2 } }]));
     const back = parseCsv(toCsv(RESULT_COLUMNS, rows))[0];
-    expect(JSON.parse(back.reason_params)).toEqual({ SITREACH_KNEES: { kneeDeg: 150, why: 'a "b", c' }, CAMERA_MOVEMENT: { camPct: 0.2 } });
+    expect(JSON.parse(back.reason_params)).toEqual({ SITREACH_KNEES: { kneeDeg: 150, why: "KNEE_BENT_AT_REACH" }, CAMERA_MOVEMENT: { camPct: 0.2 } });
     expect(RESULT_COLUMNS.at(-1)).toBe("reason_params");
     expect(RESULT_COLUMNS.at(-2)).toBe("finish_source");
   });
@@ -283,6 +290,7 @@ describe("the page records the camera movement of every attempt for the export (
     const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
     expect(page).toMatch(/attemptOut\.meta\.camPct = Math\.round\(camMove\(usable\) \* 100\) \/ 100/);
     expect(page).toMatch(/attemptOut\.meta\.camShiftMaxPx = Math\.round\(shiftMax \* 10\) \/ 10/);
+    expect(page).toMatch(/attemptOut\.meta\.camFrameW = frameW; attemptOut\.meta\.camFrameH = frameH/);
     expect(page).toMatch(/if \(attemptOut\) \{[\s\S]{0,3000}camShiftMaxPx/);      // inside the block that runs for every attempt with a result
   });
 });

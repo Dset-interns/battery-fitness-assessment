@@ -5473,6 +5473,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (usable.some(f => f.gx != null && isFinite(f.gx))) attemptOut.meta.camPct = Math.round(camMove(usable) * 100) / 100;
           let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
           if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
+          if (frameW > 0 && frameH > 0) { attemptOut.meta.camFrameW = frameW; attemptOut.meta.camFrameH = frameH; }      // the analysis picture the shift is in
         }
         // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
         let videoMeta;

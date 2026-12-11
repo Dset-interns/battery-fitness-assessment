@@ -60,8 +60,8 @@ function finishSource(at) {
   const c = at.method && typeof at.method.code === "string" ? at.method.code : "";
   return /^METHOD_(SPRINT|SHUTTLE)_TORSO$/.test(c) ? "pose" : /^METHOD_(SPRINT|SHUTTLE)_MOTION$/.test(c) ? "motion" : "";
 }
-/** A value that is safe to export as a reason parameter: a finite number, a short text, a boolean. @param {unknown} v @returns {boolean} */
-const plainParam = v => (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || (typeof v === "string" && v.length <= 80);
+/** A value that is safe to export as a reason parameter: a finite number, a boolean, a code (CAPITAL_LETTERS_DIGITS_UNDERSCORES) or a time m:ss. Never any other text, so no name, id or free text can get in. @param {unknown} v @returns {boolean} */
+const plainParam = v => (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || (typeof v === "string" && (/^[A-Z][A-Z0-9_]{1,60}$/.test(v) || /^\d{1,3}:\d{2}$/.test(v)));
 /**
  * The params of every reason of the attempt as compact JSON keyed by reason code, and under CAMERA_MOVEMENT the movement of the camera during the
  * attempt (camPct: the sway of the motion centre in percent, timed tests; shiftMaxPx: the largest shift of the picture against its first frame, pose
@@ -79,6 +79,8 @@ function reasonParams(at) {
   const m = at.meta || {}, cam = {};
   if (typeof m.camPct === "number" && Number.isFinite(m.camPct)) cam.camPct = m.camPct;
   if (typeof m.camShiftMaxPx === "number" && Number.isFinite(m.camShiftMaxPx)) cam.shiftMaxPx = m.camShiftMaxPx;
+  // The picture size the shift is measured in (analysis frame), so a threshold can be a fraction of the frame, never raw pixels.
+  if (Object.keys(cam).length && Number.isFinite(m.camFrameW) && m.camFrameW > 0 && Number.isFinite(m.camFrameH) && m.camFrameH > 0) { cam.frameW = m.camFrameW; cam.frameH = m.camFrameH; }
   if (Object.keys(cam).length) out.CAMERA_MOVEMENT = cam;
   return Object.keys(out).length ? JSON.stringify(out) : "";
 }
