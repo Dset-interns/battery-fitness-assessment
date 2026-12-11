@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseCsv, toCsv, RESULT_COLUMNS } from "@src/export/pilotCsv.js";
+import { join } from "../tools/validation/agreement.mjs";
 import { intent, buildTable, toMarkdown, paramStats } from "../tools/validation/rejections_table.mjs";
 
 const res = (/** @type {string} */ p, /** @type {string} */ test, /** @type {number} */ n, /** @type {string} */ valid, /** @type {string} */ conf, /** @type {string} */ codes, status = "counted") =>
@@ -106,5 +108,30 @@ describe("numeric parameters per reason code: min, median and max, split clean a
     fs.writeFileSync(f, "participant_code,test_key,attempt_no,notes\nP1,sit_and_reach,1,fault=none\n");
     const out = spawnSync("node", [tool, r, "--reference", f], { encoding: "utf8" });
     expect(out.stdout).toContain("| sit_and_reach | SITREACH_KNEES | kneeDeg | clean | 1 | 150 | 150 | 150 |");
+  });
+});
+
+describe("the files are read by header name, never by position (owner decision 11 Dec): the column order may change, and columns may be added", () => {
+  const cols = ["participant_code", "test_key", "attempt_no", "valid", "confidence", "reason_codes", "attempt_status", "reason_params", "app_value", "unit"];
+  const rows = [
+    { participant_code: "P1", test_key: "sit_and_reach", attempt_no: "1", valid: "no", confidence: "RED", reason_codes: "SITREACH_KNEES", attempt_status: "counted", reason_params: '{"SITREACH_KNEES":{"kneeDeg":150}}', app_value: "", unit: "cm" },
+    { participant_code: "P2", test_key: "sit_and_reach", attempt_no: "1", valid: "yes", confidence: "GREEN", reason_codes: "", attempt_status: "counted", reason_params: "", app_value: "31", unit: "cm" },
+  ];
+  const reference = [{ participant_code: "P1", test_key: "sit_and_reach", attempt_no: "1", notes: "fault=none" }, { participant_code: "P2", test_key: "sit_and_reach", attempt_no: "1", notes: "fault=none" }];
+  /** @param {string[]} order */
+  const asCsv = order => parseCsv(toCsv(order, rows));
+  it("the same table comes out of a results file with its columns in reverse order, and with unknown columns in between", () => {
+    const base = buildTable(asCsv(cols), reference), reversed = buildTable(asCsv([...cols].reverse()), reference);
+    const extra = parseCsv(toCsv(["zz_new_column", ...cols.slice(0, 5), "another_new", ...cols.slice(5)], rows.map(r => ({ ...r, zz_new_column: "x", another_new: "y" }))));
+    expect(reversed).toEqual(base);
+    expect(buildTable(extra, reference)).toEqual(base);
+    expect(paramStats(asCsv([...cols].reverse()), reference)).toEqual(paramStats(asCsv(cols), reference));
+  });
+  it("the agreement join reads the key and the values by header too, whatever the order", () => {
+    const refRows = [{ participant_code: "P2", test_key: "sit_and_reach", attempt_no: "1", unit: "cm", reference_value: "30.5", reference_value_b: "", reference_instrument: "tape", observer: "o", device_model: "m", lighting: "l", notes: "" }];
+    const a = join(asCsv(cols), refRows), b = join(asCsv([...cols].reverse()), refRows);
+    expect(b.pairs).toEqual(a.pairs);
+    expect(a.pairs.length).toBe(1);
+    expect(RESULT_COLUMNS.length).toBeGreaterThan(30);      // the real results file has many more columns than this fixture: nothing here depends on their number or place
   });
 });
