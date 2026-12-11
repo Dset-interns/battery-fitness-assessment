@@ -254,7 +254,7 @@ describe("vertical jump", () => {
 describe("standing broad jump", () => {
   /** @param {{dist?: number, spread?: number, heelBack?: number, walk?: number, back?: number}} o */
   const frames = ({ dist = 600, spread = 10, heelBack = 15, walk = 0, back = 0 } = {}) => Array.from({ length: 150 }, (_, i) => {
-    const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + (t < 1.2 ? walk * (t / 1.2) : walk) + dist * u - (t > 4 ? back * Math.min(1, (t - 4) / 0.3) : 0);
+    const t = i / 30, u = Math.min(1, Math.max(0, (t - 2.5) / 0.4)), x = 200 + (t < 2.4 ? walk * (t / 2.4) : walk) + dist * u - (t > 4 ? back * Math.min(1, (t - 4) / 0.3) : 0);
     return { postureOk: true, t: i * (1000 / 30), ankX: x, toeX: x + 20, toeLX: x + 20, toeRX: x + 20, toeLSeen: true, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, heelX: x - heelBack, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread, kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
   });
   // The take-off line the page resolves from the tap (KHOJ Test 5): the toe stands at 220 px at take-off, the line is 8 cm (32 px) ahead of it.
@@ -270,7 +270,7 @@ describe("standing broad jump", () => {
     expect(explained(run("broad_jump", frames({ dist: 30 }), TAPE), "no jump")).toEqual(["BJ_NO_HORIZONTAL"]);
     const two = run("broad_jump", frames({ spread: 120 }), TAPE);
     expect([explained(two, "two foot"), two.rejectKind]).toEqual([["BJ_TWO_FOOT"], "foul"]);
-    const walk = run("broad_jump", frames({ walk: 200 }), TAPE);
+    const walk = run("broad_jump", frames({ walk: 800 }), TAPE);
     expect([explained(walk, "walkup"), walk.rejectKind]).toEqual([["BJ_WALKUP"], "foul"]);
     const back = run("broad_jump", frames({ back: 150 }), TAPE);
     expect([explained(back, "back"), back.rejectKind]).toEqual([["BJ_STEPPED_BACK"], "foul"]);

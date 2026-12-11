@@ -2198,11 +2198,15 @@
    "a lead toe clearly over the line is a foul with the distance it was over",
    "the toe 2 cm over the line is within the pose error: scored from the line, amber with BJ_TOE_NEAR_LINE",
    "the toes not seen before take-off: the foul check cannot be done, amber with BJ_TOE_NOT_SEEN, not rejected",
-   "the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)"
+   "the foul is judged on the camera-side toe only (the far foot's toe is displaced by perspective)",
+   "B5 toe over the take-off line: a foul only when a sustained share of the take-off frames has the camera-side toe over",
+   "the toe over the limit in only 7 of the 12 take-off frames (the median is over): valid and amber BJ_TOE_OVER_UNSURE",
+   "B2 BJ_WALKUP through the page: the window just before take-off, not the start of the clip",
+   "a real walk-up through the window (100 cm per second) is the foul"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). The camera-side toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); the far foot never causes a foul, its toe over the line is amber BJ_FAR_TOE_OVER_LINE (owner decision 9 Dec); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); the camera-side toe not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation."
+  "evidence": "The assessor taps the take-off line on the screen (the sprint line tap, reused; saved with a picture so a moved phone is seen). The camera-side toe more than 3 cm over the line at take-off is rejected as the foul BJ_TOE_OVER_LINE (uses an attempt); the far foot never causes a foul, its toe over the line is amber BJ_FAR_TOE_OVER_LINE (owner decision 9 Dec); 0 to 3 cm over is amber (BJ_TOE_NEAR_LINE); the camera-side toe not seen is amber (BJ_TOE_NOT_SEEN); a line far from the athlete or a moved phone is amber (TAKEOFF_LINE_UNVERIFIED); no line is amber (TAKEOFF_LINE_NOT_SET). The 3 cm and the 60 cm are invented, tune from validation. Feet-apart spread is still the old 26 cm limit. Not validated on real jumps; no end-to-end test of the tap itself. Known limit (CTO gate, KI-015): the line is a vertical line in the picture, so with the line off the frame centre the far foot's toe can read a few cm forward and cause a false foul; the owner decides between the camera-side toe only, amber only, or the set-up rule (T-F8). The numbers are logged (BJ_TOE_OVER_LINE) and exported (toe_over_line_cm) for the field validation. Rule 2a (11 Dec, reject audit B5): the foul needs at least 0.75 of the take-off frames (BJ_TOE_OVER_SHARE, invented, tune from calibration, KI-029) to have the camera-side toe over the 3 cm; a median over the limit with a smaller share is amber BJ_TOE_OVER_UNSURE (new, not a rejection); the share and the far-toe and not-seen rules are tested in the pure and the page tests. Rule 2a (11 Dec, reject audit B2): the walk-up (BJ_WALKUP) is judged in the 1.5 s just before take-off (assessWalkUp), not against the start of the clip: the ankle more than 25 cm behind its take-off place for at least 0.6 of that window is the foul; 12.5 to 25 cm is amber BJ_WALKUP_UNSURE; a one-frame jump or settling in the first seconds is not a walk-up. Invented numbers, tune from calibration (KI-029)."
  },
  {
   "id": "K-5.3",
@@ -2214,10 +2218,13 @@
    "ios/iphone-pwa/index.html:2922",
    "ios/iphone-pwa/index.html:526"
   ],
-  "tests": [],
+  "tests": [
+   "B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after the settle and only amber on its own",
+   "a take-off spread of 30 cm (over 26) is still the foul BJ_TWO_FOOT"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet."
+  "evidence": "Two-foot take-off and landing is checked (foot spread, lift, speed); arm swing and knee bend are instruction only; built, no test yet. Rule 2a (11 Dec, reject audit B3b): the landing spread is read from 300 ms after the landing frame (landingSpread), and a landing spread over 28 cm on its own is amber BJ_LANDING_SPREAD_UNSURE (new, not a rejection); a take-off spread over 26 cm, a wide flight with no lift, and a peak speed under 55 cm/s stay the foul BJ_TWO_FOOT. Invented numbers, tune from calibration (KI-029). B3a, B3c, B3d are not changed in this job."
  },
  {
   "id": "K-5.4",
@@ -2230,11 +2237,14 @@
    "ios/iphone-pwa/index.html:2966"
   ],
   "tests": [
-   "the rejections, the fouls counting as attempts"
+   "the rejections, the fouls counting as attempts",
+   "a jump, then a slow walk back to the line 2 s later: valid and green",
+   "a real step back of 20 cm held through the window is the foul, with the distance",
+   "10 cm back held through the window is amber (between the amber and the reject limit), with the distance"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge."
+  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge. Rule 2a (11 Dec, reject audit B4): the step back is judged only in the 1.5 s after landing, on the 10th percentile of the rear ankle (assessStepBack): a walk back later and a one-frame or few-frame spike are not a foul; over 15 cm held is the foul BJ_STEPPED_BACK; 8 to 15 cm is amber BJ_STEPBACK_UNSURE. All the numbers are invented, tune from calibration (TUNABLES, KI-029); not validated on real jumps."
  },
  {
   "id": "K-5.5",

@@ -163,3 +163,9 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 - **What is true:** `blobDurationMs` (page) reads the stored recording's own duration through a video element, for at most 1.5 s. A file that gives no metadata in time (the fake camera's recording in the e2e tests; a slow phone is possible) leaves a pending load that is aborted when the address is revoked; the browser logs `ERR_ABORTED` / `ERR_FILE_NOT_FOUND` for that blob address. It changes no result: the probe returns null and that part of the check does not run.
 - **What we do:** the e2e fixture tolerates exactly that blob address pattern of this origin (`e2e/helpers/fixtures.mjs`). Detaching the element before the revoke did not remove the log line.
 - **To do:** read the duration from the file's bytes (a WebM header parser) instead of a video element, or accept the log line in the field; count it from the phones' logs.
+
+## KI-029: The broad jump's sustained-evidence limits (reject audit B2 to B5, rule 2a) are starting values, not validated
+- **Status:** open, 11 Dec 2026 (job A).
+- **What is true:** after rule 2a (no rule may reject an attempt on a single noisy frame) the broad jump's step-back window and limits (`BJ_STEPBACK_*`), and the other sustained-share constants added in the same job, are own design. None has been measured on real jumps; the tests use synthetic frames.
+- **What we do:** each is a named constant listed in `docs/TUNABLES.md` as `tune from calibration, Sat 12 Dec table`. Unsure cases are amber with a reason, not a foul.
+- **To do:** tune from the Sat 12 Dec calibration table (false fouls and false ambers on correct jumps; detection on deliberate fouls).
