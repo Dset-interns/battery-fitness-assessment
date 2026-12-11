@@ -73,3 +73,25 @@ describe('V5: "keeping the dominant arm raised and stretched completely above th
     expect(/[ऀ-ॿ]/.test(renderReason({ code: "VJ_STANDING_REACH_UNSURE" }, "hi"))).toBe(true);
   });
 });
+
+describe("V2: KHOJ Test 4, \"He/she should jump from the spot without shuffling of feet and approach steps\" (walking toward the camera changes the body size)", () => {
+  const sized = (/** @type {(t: number) => number} */ f) => jumpFrames({}).map(fr => ({ ...fr, shToFootPx: 550 * f(fr.t) }));
+  it("one frame with a body size 45 percent larger (a bad pose frame) after landing is no foul: green", () => {
+    const spike = sized(t => (Math.abs(t - 6000) < 17 ? 1.45 : 1));
+    const r = run(spike);
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("a sustained 25 percent change after landing is the foul VJ_MOVED_TOWARD_CAMERA, which uses the attempt", () => {
+    const r = run(sized(t => (t > 4400 ? 1.25 : 1)));
+    expect([r.valid, codes(r), r.rejectKind]).toEqual([false, ["VJ_MOVED_TOWARD_CAMERA"], "foul"]);
+    expect(attemptUsesSlot(r)).toBe(true);
+  });
+  it("a sustained 15 percent change is scored and AMBER with VJ_SIZE_CHANGED_UNSURE and the percent", () => {
+    const r = run(sized(t => (t > 4400 ? 1.15 : 1)));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["VJ_SIZE_CHANGED_UNSURE"]]);
+    expect(r.reasons[0].params.pct).toBeGreaterThan(14.9); expect(r.reasons[0].params.pct).toBeLessThan(15.2);
+    expect(renderReason(r.reasons[0], "en")).toMatch(/15/);
+    expect(/[ऀ-ॿ]/.test(renderReason(r.reasons[0], "hi"))).toBe(true);
+    expect(rejectionClass("VJ_SIZE_CHANGED_UNSURE").known).toBe(false);
+  });
+});

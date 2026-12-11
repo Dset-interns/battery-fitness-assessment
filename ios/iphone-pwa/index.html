@@ -517,7 +517,7 @@ body.cam .rotate{display:none!important}
     import { athletesForRun, refusalEffects, refusalSummary } from "./src/sync/refusals.js";
     import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
     import { checkServerUrl } from "./src/sync/serverUrl.js";
-        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
+        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
@@ -2782,13 +2782,12 @@ body.cam .rotate{display:none!important}
                   let dipK = sIdx; while (dipK > 0 && ok[sIdx].t - ok[dipK - 1].t <= 1200) dipK--;
                   const dipCm = (Math.max(...hipSm.slice(Math.min(dipK, sIdx - 3), sIdx)) - standingHipY) * cmPerPx;
                   // Body size in the picture before take-off vs after landing (walking toward/away from the camera changes it)
-                  const preSize = median(ok.slice(Math.max(0, sIdx - 25), sIdx).map(f => f.shToFootPx));
-                  const postSize = median(ok.slice(eIdx + 1, Math.min(n, eIdx + 26)).map(f => f.shToFootPx));
-                  const sizeRatio = postSize / Math.max(1, preSize);
+                  // (rule 2a: the upright size of each window, a percentile, so a crouch or one bad frame is not a change of size; bodySizeChange)
+                  const sizeChange = bodySizeChange(ok.slice(Math.max(0, sIdx - 25), sIdx).map(f => f.shToFootPx), ok.slice(eIdx + 1, Math.min(n, eIdx + 26)).map(f => f.shToFootPx));
 
                   if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && phoneMovedAround(sIdx, eIdx)) {
                     cameraMoved = true;
-                  } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && Math.abs(sizeRatio - 1) > 0.10) {
+                  } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8 && sizeChange.status === "reject") {
                     scaleChanged = true;
                   } else if (minBodyPartRiseCm >= 3.5 && coMRiseCm >= 3.8 && footClearanceCm >= 3.8) {
                     // SAI Handbook Test IV: Standing Vertical Jump must be vertical on the spot, without shuffling or approach steps (drift over 30 cm is a foul)
@@ -2819,6 +2818,7 @@ body.cam .rotate{display:none!important}
                           // the attempt; what cannot be checked or is not as the handbook says caps the result at amber with a reason.
                           const reachFrames = ok.slice(stand.from, stand.to + 1);
                           candidates.push({
+                            sizePct: sizeChange.status === "unsure" ? sizeChange.pct : null,     // between VJ_SIZE_AMBER_PCT and VJ_SIZE_REJECT_PCT: amber VJ_SIZE_CHANGED_UNSURE
                             standUnsure,                  // the arm was up for most of the time before take-off but no strict hold was found: amber VJ_STANDING_REACH_UNSURE
                             noDip: !dipSeen(dipCm),       // KHOJ Test 4 does not ask for a knee dip: scored, amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec)
                             heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
@@ -2878,6 +2878,7 @@ body.cam .rotate{display:none!important}
         if (!best.arm.verified) whyAmber.push(rsn("VJ_ARM_NOT_VERIFIED"));
         if (best.noDip) whyAmber.push(rsn("VJ_NO_DIP_SEEN"));
         if (best.standUnsure) whyAmber.push(rsn("VJ_STANDING_REACH_UNSURE"));
+        if (best.sizePct !== null) whyAmber.push(rsn("VJ_SIZE_CHANGED_UNSURE", { pct: ceilTo(best.sizePct, 1) }));
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),

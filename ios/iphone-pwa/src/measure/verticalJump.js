@@ -167,3 +167,32 @@ export function findStandingReach({ t, pass, armUp, tip, cmPerPx, takeIdx }) {
   if (best && armUpShare >= VJ_REACH_UNSURE_SHARE) return { status: "unsure", reach: { y: best.y, frames: best.frames, from: best.from, to: best.to }, armUpShare };
   return { status: "none", reach: null, armUpShare };
 }
+
+// ---- V2: walking toward or away from the camera (rule 2a) ---------------------------------------------------------------------------------
+// KHOJ Test 4: "He/she should jump from the spot without shuffling of feet and approach steps". The body's size in the picture (shoulder to foot, px)
+// before take-off against after landing says whether the athlete moved toward or away from the camera. The windows hold a knee dip before and a
+// landing crouch after, which shorten shoulder-to-foot, and a single bad pose frame: so each window is read at its upright size, a high percentile.
+
+/** The percentile of the size over each window read as the upright size. Invented (KI-030), tune from calibration, Sat 12 Dec table. */
+export const VJ_SIZE_UPRIGHT_PCT = 0.75;
+/** A change of the upright size over this percent is the foul VJ_MOVED_TOWARD_CAMERA (athlete foul, uses the attempt). Invented, tune from calibration. */
+export const VJ_SIZE_REJECT_PCT = 20;
+/** A change over this percent, up to VJ_SIZE_REJECT_PCT, scores the jump and caps it at amber VJ_SIZE_CHANGED_UNSURE (the old foul limit was 10 percent on the median). Invented, tune from calibration. */
+export const VJ_SIZE_AMBER_PCT = 10;
+/** Each window needs at least this many readings, or nothing is claimed. */
+export const VJ_SIZE_MIN_READINGS = 3;
+
+/**
+ * @param {number[]} pre body size (px) of the frames before take-off
+ * @param {number[]} post body size (px) of the frames after landing
+ * @returns {{status: "ok"|"unsure"|"reject"|"unknown", pct: number|null}} pct: the size after landing against before it, in percent (unsigned); unknown: too few readings
+ */
+export function bodySizeChange(pre, post) {
+  const a = pre.filter(Number.isFinite), b = post.filter(Number.isFinite);
+  if (a.length < VJ_SIZE_MIN_READINGS || b.length < VJ_SIZE_MIN_READINGS) return { status: "unknown", pct: null };
+  const before = pct(a, VJ_SIZE_UPRIGHT_PCT), after = pct(b, VJ_SIZE_UPRIGHT_PCT);
+  if (!(before > 0)) return { status: "unknown", pct: null };
+  const change = Math.abs(after / before - 1) * 100;
+  const rounded = Number(change.toPrecision(12));                           // a float error of the last digit is not counted as being past a limit
+  return { status: rounded > VJ_SIZE_REJECT_PCT ? "reject" : rounded > VJ_SIZE_AMBER_PCT ? "unsure" : "ok", pct: change };
+}

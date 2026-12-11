@@ -86,3 +86,35 @@ describe("unsure: the arm was up for most of the time but the strict hold is not
     expect(find(clip({ n: 60, up: k => k % 2 === 0 })).status).toBe("none");
   });
 });
+
+// ---- V2: the body size before take-off against after landing (rule 2a) ------------------------------------------------------------------
+import { bodySizeChange, VJ_SIZE_REJECT_PCT, VJ_SIZE_AMBER_PCT, VJ_SIZE_UPRIGHT_PCT } from "@src/measure/verticalJump.js";
+describe("bodySizeChange: the 75th percentile of the shoulder-to-foot size before take-off against after landing", () => {
+  const flat = (/** @type {number} */ v, n = 25) => Array.from({ length: n }, () => v);
+  it("the same size is ok with a change of 0", () => { expect(bodySizeChange(flat(550), flat(550))).toEqual({ status: "ok", pct: 0 }); });
+  it("one wild frame (a spike of 45 percent) in either window is no change", () => {
+    const spiky = flat(550); spiky[10] = 800;
+    expect(bodySizeChange(spiky, flat(550)).status).toBe("ok");
+    expect(bodySizeChange(flat(550), spiky).status).toBe("ok");
+  });
+  it("a landing crouch (the first 6 of 25 frames 20 percent smaller) does not read as a change of size: the upright size is the " + VJ_SIZE_UPRIGHT_PCT * 100 + "th percentile", () => {
+    const post = [...flat(440, 6), ...flat(550, 19)];
+    expect(bodySizeChange(flat(550), post).status).toBe("ok");
+  });
+  it("a sustained 25 percent change is a reject (over " + VJ_SIZE_REJECT_PCT + ")", () => {
+    const r = bodySizeChange(flat(550), flat(687.5));
+    expect([r.status, Math.round(r.pct ?? 0)]).toEqual(["reject", 25]);
+  });
+  it("a sustained 15 percent change (between " + VJ_SIZE_AMBER_PCT + " and " + VJ_SIZE_REJECT_PCT + ") is unsure, in either direction", () => {
+    expect(bodySizeChange(flat(550), flat(632.5)).status).toBe("unsure");
+    expect(bodySizeChange(flat(550), flat(467.5)).status).toBe("unsure");
+  });
+  it("the limits are inclusive of the lower side: exactly 10 percent is ok, exactly 20 is unsure", () => {
+    expect(bodySizeChange(flat(1000), flat(1100)).status).toBe("ok");
+    expect(bodySizeChange(flat(1000), flat(1200)).status).toBe("unsure");
+  });
+  it("too few readings (under 3 in a window) claim nothing", () => {
+    expect(bodySizeChange(flat(550, 2), flat(900)).status).toBe("unknown");
+    expect(bodySizeChange(flat(550), [NaN, NaN, NaN]).status).toBe("unknown");
+  });
+});

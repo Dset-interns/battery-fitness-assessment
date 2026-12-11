@@ -246,7 +246,7 @@ describe("vertical jump", () => {
     expect(explained(run("vertical_jump", lowReach, TAPE), "low reach")).toEqual(["VJ_REACH_NOT_ABOVE"]);
     const moved = jumpFrames({}).map(f => ({ ...f, ori: { pitch: f.t > 3800 && f.t < 4400 ? 9 : 0, roll: 0 } }));
     expect(explained(run("vertical_jump", moved, TAPE), "phone moved")).toEqual(["VJ_PHONE_MOVED"]);
-    const walked = jumpFrames({}).map(f => ({ ...f, shToFootPx: f.t > 4400 ? 650 : 550 }));
+    const walked = jumpFrames({}).map(f => ({ ...f, shToFootPx: f.t > 4400 ? 700 : 550 }));
     expect(explained(run("vertical_jump", walked, TAPE), "walked")).toEqual(["VJ_MOVED_TOWARD_CAMERA"]);
   });
 });

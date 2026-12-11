@@ -2094,11 +2094,15 @@
   ],
   "tests": [
    "drifting 40 cm sideways is a foul (jump from the spot)",
-   "the rejections"
+   "the rejections",
+   "one frame with a body size 45 percent larger (a bad pose frame) after landing is no foul: green",
+   "a sustained 25 percent change after landing is the foul VJ_MOVED_TOWARD_CAMERA, which uses the attempt",
+   "a sustained 15 percent change is scored and AMBER with VJ_SIZE_CHANGED_UNSURE and the percent",
+   "a sustained 25 percent change is a reject (over 20)"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Sideways drift over 30 cm is a foul, the catalogue code VJ_RUNUP with rejectKind foul (tested at 40 cm); a smaller shuffle passes."
+  "evidence": "Sideways drift over 30 cm is a foul, the catalogue code VJ_RUNUP with rejectKind foul (tested at 40 cm); a smaller shuffle passes. Walking toward or away from the camera is read from the 75th percentile of the body size (shoulder to foot) before take-off against after landing, not from single frames (rule 2a, owner 11 Dec): over VJ_SIZE_REJECT_PCT (20) the foul VJ_MOVED_TOWARD_CAMERA, between VJ_SIZE_AMBER_PCT (10) and 20 amber VJ_SIZE_CHANGED_UNSURE with the percent; a one-frame spike or a landing crouch is no change. The numbers are invented (KI-030)."
  },
  {
   "id": "K-4.8",
