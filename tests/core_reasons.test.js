@@ -92,6 +92,39 @@ describe("the renderers", () => {
   });
 });
 
+describe("attempts and retakes (ruling C23, KHOJ best of the permitted attempts)", () => {
+  const codes = ["RETAKE_INTERRUPTED", "RETAKE_EQUIPMENT", "RETAKE_CAPTURE", "RETAKE_SIGNAL", "RETAKE_ENTRY", "RETAKE_OTHER", "AUDIT_RETAKE", "AUDIT_REPLACES", "ATTEMPT_RETAKEN", "ATTEMPT_NOT_COUNTED", "RETAKE_PENDING", "ATTEMPTS_LEGACY_RECOUNT"];
+  it("has every code the attempt handling stores, in both languages", () => {
+    for (const c of codes) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
+  });
+  it("the audit line names the attempt, the reason and the replacement, in English and Hindi", () => {
+    const set = { code: "AUDIT_RETAKE", params: { n: 2, why: "RETAKE_INTERRUPTED" } };
+    expect(renderAudit(set, "en")).toBe("Attempt 2 set aside by the assessor: retake, not a fair opportunity (Interrupted: someone or something got in the way)");
+    expect(renderAudit(set, "hi")).toMatch(DEVANAGARI);
+    const rep = { code: "AUDIT_REPLACES", params: { n: 3, replaces: 2, why: "RETAKE_INTERRUPTED" } };
+    expect(renderAudit(rep, "en")).toMatch(/Attempt 3 replaces attempt 2/);
+  });
+  it("the reasons of a set-aside attempt, one beyond the number allowed, a pending retake and a recount all render with their numbers", () => {
+    expect(renderReason({ code: "ATTEMPT_NOT_COUNTED", params: { permitted: 3 } }, "en")).toMatch(/first 3 attempts/);
+    expect(renderReason({ code: "ATTEMPT_RETAKEN", params: { why: "RETAKE_OTHER", by: 4 } }, "en")).toBe("Set aside: retake, not a fair opportunity (Another reason, in the assessor's judgement)");
+    expect(renderReason({ code: "ATTEMPTS_LEGACY_RECOUNT", params: { recorded: 4, permitted: 3, was: 55, now: 41 } }, "en")).toMatch(/55.*41/);
+    expect(renderReason({ code: "RETAKE_PENDING", params: { n: 1 } }, "hi")).toMatch(DEVANAGARI);
+  });
+  it("none of them is a rule foul (a retake is the assessor's call, not the athlete's fault)", () => { for (const c of codes) expect(isFoulCode(c), c).toBe(false); });
+});
+
+describe("Height and Weight: the latest reading stands (owner decision 8 Dec)", () => {
+  it("has the codes for a superseded reading, in both languages", () => {
+    for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(CATALOGUE[c], c).toBeDefined(); expect(CATALOGUE[c].hi, c).toMatch(DEVANAGARI); }
+  });
+  it("the audit line keeps the earlier value and its time", () => {
+    const x = { code: "AUDIT_SUPERSEDED", params: { n: 1, value: 171.2, unit: "cm", by: 3, at: "2026-12-08T10:15:00.000Z" } };
+    expect(renderAudit(x, "en")).toBe("Reading 1 (171.2 cm, 2026-12-08T10:15:00.000Z) was replaced by the later reading 3");
+    expect(renderAudit(x, "hi")).toMatch(DEVANAGARI);
+  });
+  it("is not a rule foul and not a rejection", () => { for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(isFoulCode(c)).toBe(false); expect(CATALOGUE[c].kind).not.toBe("reject"); } });
+});
+
 describe("what broke a recording (src/integrity/continuity.js)", () => {
   /** The five breaks the phone itself reported: each caps a green result at amber, so each is a reason with a whole sentence. */
   const REPORTED = ["TAKE_APP_IN_BACKGROUND", "TAKE_CAMERA_INTERRUPTED", "TAKE_RECORDER_PAUSED", "TAKE_CAMERA_LOST", "TAKE_RECORDER_FAILED"];
