@@ -7640,16 +7640,19 @@
   "code": [
    "backend/app/serve.py",
    "backend/Dockerfile",
-   "backend/README.md"
+   "backend/README.md",
+   "ios/iphone-pwa/src/sync/serverUrl.js"
   ],
   "tests": [
    "test_the_service_answers_https_with_the_certificate_and_refuses_plain_http",
    "test_only_one_of_the_two_is_refused_because_it_would_silently_serve_plain_http",
-   "test_a_certificate_and_a_key_turn_tls_on"
+   "test_a_certificate_and_a_key_turn_tls_on",
+   "http is refused, with a code and a message in both languages, for any other server",
+   "a user name in the address cannot make a public host look local"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The service can serve HTTPS itself: python -m app.serve (the image command) uses BFA_TLS_CERT and BFA_TLS_KEY when both are given, refuses to start with only one or a missing file, and never falls back to plain HTTP by itself. Tested by starting it with a throw-away certificate and sending a real HTTPS request (plain HTTP to the same port and a client that does not trust the certificate are both refused). Not done: not run in Docker or on a deployed host; certificates are not issued or renewed here; the usual layout (a TLS proxy or load balancer in front) is documented, not built; certificate pinning on the phone is not built."
+  "evidence": "The service can serve HTTPS itself: python -m app.serve (the image command) uses BFA_TLS_CERT and BFA_TLS_KEY when both are given, refuses to start with only one or a missing file, and never falls back to plain HTTP by itself. Tested by starting it with a throw-away certificate and sending a real HTTPS request (plain HTTP to the same port and a client that does not trust the certificate are both refused). Not done: not run in Docker or on a deployed host; certificates are not issued or renewed here; the usual layout (a TLS proxy or load balancer in front) is documented, not built; certificate pinning on the phone is not built. 11 Dec: the phone also refuses to send to an http:// address that is not on this phone or the local network (localhost, 127.x, ::1, 10.x, 172.16 to 172.31, 192.168.x, .local, .lan, a name with no dot), with a bilingual message (src/sync/serverUrl.js, tested by behaviour; the page uses it for the status line, Test connection and Sync now). Before this the page accepted any http:// address. Not done: the page cannot check that an https server has a valid certificate beyond what the browser or WebView does."
  },
  {
   "id": "U-ANS.31",

@@ -100,3 +100,11 @@ describe("the sync the page runs", () => {
     expect(h).toMatch(/await syncRun\(true\)/);
   });
 });
+
+describe("the server address (owner decision 11 Dec: TLS for any non-local server)", () => {
+  it("the page uses only an address that src/sync/serverUrl.js accepts, and shows the refusal in both languages instead of sending (the rule itself is tested by behaviour in tests/sync/serverUrl.test.js)", () => {
+    expect(page).toMatch(/const syncUrl = \(\) => \{ const c = checkServerUrl\(state\.sync\.url\); return c\.ok \? c\.url : ""; \};/);
+    expect(fn("syncStatusText")).toMatch(/refused \? t\(refused\.en, refused\.hi\)/);
+    for (const act of ["synctest", "syncnow"]) expect(page.slice(page.indexOf(`${act}: async () => {`), page.indexOf(`${act}: async () => {`) + 400), act).toMatch(/syncUrlRefusal\(\)/);
+  });
+});

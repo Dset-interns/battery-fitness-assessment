@@ -515,6 +515,7 @@ body.cam .rotate{display:none!important}
     import { enqueue, reconnected, retryByHand, summary as queueSummary } from "./src/sync/queue.js";
     import { removalBlocked, queueAfterRemoval, batchSentEffects } from "./src/sync/removal.js";
     import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
+    import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
@@ -3231,7 +3232,9 @@ body.cam .rotate{display:none!important}
     // ---- Sync to the programme server (rulings C10, C29, C42) ------------------------------------------------------
     // Results, signed consent and attempts go after the video has been processed on this phone. Videos and the scale photo go
     // only when the assessor turns that on, because the consent wording says they stay on the phone.
-    const syncUrl = () => { let u = (state.sync.url || "").trim().replace(/\/+$/, ""); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; return u; };
+    // Only an https address, or an http one on this phone or the local network, is used (src/sync/serverUrl.js; owner decision 11 Dec: TLS for any non-local server). A refused address is "no address": nothing is sent to it.
+    const syncUrl = () => { const c = checkServerUrl(state.sync.url); return c.ok ? c.url : ""; };
+    const syncUrlRefusal = () => { const c = checkServerUrl(state.sync.url); return !c.ok && !c.empty ? c : null; };
     function setSyncMsg(txt, bad) { VW.syncMsg = txt; VW.syncBad = !!bad; const el = document.getElementById("syncMsg"); if (el) { el.textContent = txt; el.style.color = bad ? "var(--red)" : "var(--ink-2)"; } }
     function syncCardH() {
       const L = state.sync.last, when = L ? new Date(L.at).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
@@ -3280,7 +3283,8 @@ body.cam .rotate{display:none!important}
     function syncQueueLine() { const q = queueSummary(state.sync.queue); return q.total ? ` ${t("In the queue", "कतार में")}: ${q.pending + q.waiting}${q.failed ? ` · ${t("not sent", "नहीं भेजे")}: ${q.failed}` : ""}.` : ""; }
     function syncStatusText() {
       const L = state.sync.last, when = L ? new Date(L.at).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-      const base = VW.syncMsg || (L ? `${t("Last sync", "पिछला सिंक")} ${when}: ${L.athletes} ${t("athletes", "एथलीट")}, ${L.attempts} ${t("attempts", "प्रयास")}${L.media ? `, ${L.media} ${t("files", "फ़ाइलें")}` : ""}${L.rejected && L.rejected.length ? `. ${L.rejected.length} ${t("not accepted", "स्वीकार नहीं")}: ${L.rejected.map(r => r.reason).join("; ")}` : ""}` : t("Nothing sent yet.", "अभी कुछ नहीं भेजा।"));
+      const refused = syncUrlRefusal();
+      const base = refused ? t(refused.en, refused.hi) : VW.syncMsg || (L ? `${t("Last sync", "पिछला सिंक")} ${when}: ${L.athletes} ${t("athletes", "एथलीट")}, ${L.attempts} ${t("attempts", "प्रयास")}${L.media ? `, ${L.media} ${t("files", "फ़ाइलें")}` : ""}${L.rejected && L.rejected.length ? `. ${L.rejected.length} ${t("not accepted", "स्वीकार नहीं")}: ${L.rejected.map(r => r.reason).join("; ")}` : ""}` : t("Nothing sent yet.", "अभी कुछ नहीं भेजा।"));
       return base + syncQueueLine();
     }
     function refreshSyncMsg() { const el = document.getElementById("syncMsg"); if (el) { el.textContent = syncStatusText(); el.style.color = VW.syncBad ? "var(--red)" : "var(--ink-2)"; } }
@@ -6323,6 +6327,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         setTimeout(printPage, 80);
       },
       synctest: async () => {
+        const refused = syncUrlRefusal(); if (refused) { logEvent("warn", refused.code, {}); return setSyncMsg(t(refused.en, refused.hi), true); }
         const url = syncUrl(); if (!url) return setSyncMsg(t("Enter the server address first", "पहले सर्वर का पता लिखें"), true);
         setSyncMsg(t("Connecting…", "जुड़ रहा है…"));
         try {
@@ -6333,6 +6338,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       },
       syncnow: async () => {
         if (VW.syncing) return;
+        const refused = syncUrlRefusal(); if (refused) { logEvent("warn", refused.code, {}); return setSyncMsg(t(refused.en, refused.hi), true); }
         const url = syncUrl(); if (!url || !state.sync.key.trim()) return setSyncMsg(t("Enter the server address and the device key first", "पहले सर्वर का पता और डिवाइस की लिखें"), true);
         const list = athletesToSync(state.athletes);
         if (!list.length && !state.sync.queue.length) return setSyncMsg(t("No athlete with a signed consent to send", "भेजने के लिए सहमति वाला कोई एथलीट नहीं"), true);
