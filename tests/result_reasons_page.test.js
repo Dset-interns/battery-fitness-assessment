@@ -234,7 +234,7 @@ describe("vertical jump", () => {
     expect(explained(jump({ shoulderRatio: 0.9, reachExtraCm: 40 }, null), "vj all")).toEqual(["NO_TAPE_REFERENCE_AGE", "CROSS_CHECK_DISAGREE", "NOT_SIDE_ON"]);
   });
   it("the rejections", () => {
-    expect(explained(jump({ dipCm: 0 }), "no dip")).toEqual(["VJ_NO_TAKEOFF"]);
+    expect(explained(jump({ dipCm: 0 }), "no dip")).toEqual(["VJ_NO_DIP_SEEN"]);
     const run40 = jump({ driftCm: 40 });
     expect([explained(run40, "runup"), run40.rejectKind]).toEqual([["VJ_RUNUP"], "foul"]);
     const noReach = jump({ armUpSec: 0 });
@@ -318,7 +318,7 @@ describe("the caps applied after the scorer (short clip, phone limits, video qua
     expect(explained(applyShortClip(amber, "vertical_jump", 8), "short on amber")).toEqual(["NOT_SIDE_ON", "SHORT_CLIP"]);
   });
   it("a result with a cap on a rejection is left alone", () => {
-    const bad = run("vertical_jump", jumpFrames({ dipCm: 0 }), TAPE);
+    const bad = run("vertical_jump", jumpFrames({ flightSec: 0, dipCm: 0 }), TAPE);
     expect(applyShortClip(bad, "vertical_jump", 8)).toBe(bad);
   });
 });
@@ -326,7 +326,7 @@ describe("the caps applied after the scorer (short clip, phone limits, video qua
 describe("round trip: a freshly computed result is data, with no display text", () => {
   it("survives storage as JSON unchanged, is already schema 2 (the migration leaves it alone), and holds no sentence", () => {
     const made = [
-      run("vertical_jump", jumpFrames({ shoulderRatio: 0.9 }), TAPE), run("vertical_jump", jumpFrames({ dipCm: 0 }), TAPE), run("sit_ups", situpFrames({ seconds: 50, wrist: 1.3 })),
+      run("vertical_jump", jumpFrames({ shoulderRatio: 0.9 }), TAPE), run("vertical_jump", jumpFrames({ flightSec: 0, dipCm: 0 }), TAPE), run("sit_ups", situpFrames({ seconds: 50, wrist: 1.3 })),
       run("sit_ups", situpFrames({ seconds: 50 })), applyShortClip(run("vertical_jump", jumpFrames({}), TAPE), "vertical_jump", 5),
       run("shuttle_run", motionFrames({ seconds: 17, at: shuttleAt({ leg: 2.7 }) }).map(f => ({ postureOk: true, ...f })), { trackLines: { startX: 0.1, finishX: 0.9 } }),
     ];

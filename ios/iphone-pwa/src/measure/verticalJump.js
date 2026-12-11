@@ -82,3 +82,14 @@ export function armVerifiedAtStandingReach(frames) {
   const seenShare = frames.filter(f => f.elbowSeen === true).length / frames.length;
   return { verified: seenShare >= VJ_MIN_STANDING_SEEN_SHARE, seenShare };
 }
+
+// ---- Rule 2a: no rule rejects an attempt on a single noisy frame (owner, 11 Dec 2026; docs/audit/REJECT_RULES.md V1, V2, V3, V5) -----------------
+// All numbers below are our own design (docs/TUNABLES.md, KI-030): tune from calibration, Sat 12 Dec table.
+
+/**
+ * A hip drop before take-off of less than this (cm) is "no knee dip seen". It is an engineering guard, not a handbook rule (KHOJ Test 4 says
+ * nothing about a countermovement), so it only makes the result amber (VJ_NO_DIP_SEEN); it never rejects. 4 cm is the value the page already had.
+ */
+export const VJ_DIP_SEEN_MIN_CM = 4.0;
+/** @param {number} dipCm the deepest hip drop in the 1.2 s before take-off @returns {boolean} true when a knee dip was seen */
+export const dipSeen = dipCm => Number.isFinite(dipCm) && dipCm >= VJ_DIP_SEEN_MIN_CM;

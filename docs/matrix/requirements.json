@@ -2070,12 +2070,13 @@
    "ios/iphone-pwa/index.html:2589"
   ],
   "tests": [
-   "no knee bend before take-off: no jump take-off seen",
-   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance"
+   "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)",
+   "a straight-up jump with no knee dip is valid, AMBER with VJ_NO_DIP_SEEN, and scores the same as the same jump with a dip"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The jump must show a hip dip, a rise of body and feet together and a landing at floor level (tested on synthetic jumps: no dip is refused); arm swing is not checked."
+  "evidence": "The jump must show a rise of body and feet together and a landing at floor level. A missing knee dip before take-off is not a handbook rule (it says nothing about a countermovement): the jump is scored and the result is amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec; the 4 cm guard VJ_DIP_SEEN_MIN_CM is invented, KI-030). A recording with no airborne frames is still the technical VJ_NO_JUMP. Arm swing is not checked."
  },
  {
   "id": "K-4.7",
@@ -3920,7 +3921,7 @@
   ],
   "tests": [
    "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
-   "no knee bend before take-off: no jump take-off seen",
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)",
    "jumps, reach, ball and sit-ups: the highest (KHOJ: the best of three)"
   ],
   "status": "Done",
@@ -6875,7 +6876,7 @@
   "tests": [
    "a 0.5 s flight scores about 30.7 cm, within 2 cm, rated green with a reference and a side-on stance",
    "a longer flight scores more: 0.6 s is about 44 cm",
-   "no knee bend before take-off: no jump take-off seen"
+   "no knee bend before take-off: the jump is scored and amber with VJ_NO_DIP_SEEN (the handbook asks for no countermovement)"
   ],
   "status": "Done",
   "tier": "scored",
