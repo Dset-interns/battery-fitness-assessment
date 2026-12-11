@@ -40,7 +40,10 @@ browser, and as the Android app.
    that an age- and sex-specific reference is not applied. If the PDF cannot be made, the app says so and opens the print screen instead: choose **Save as PDF**
    there. Things to know: the PDF is a picture of the page, so its text cannot be selected or searched (KI-020); a page that is too tall is shrunk to fit
    (KI-023); and the time to make it has been measured on a laptop only, so time it on your phone once (KI-021).
-8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**, **Sync now**.
+8. **Sync** (if your programme gave you a server address and a key): Login screen, **Server sync**. Type the address and the key once. After that the phone sends by itself whenever it is online
+   (and never while you are recording): results first, and, if you ticked it, the video of the attempt that counted in each test and the photo of the weight display. If there is no
+   connection nothing is lost: the line under the buttons says how many items are waiting, and they go when the connection returns. **Sync now** tries again at once. If you ticked
+   "delete it from this phone", a video is removed from the phone only after the server has confirmed it. Removing an athlete (the bin) also erases that athlete on the server when the phone is online.
 
 Height and weight are the only results you can type in. A photo of the weight display is optional.
 

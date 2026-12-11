@@ -1,6 +1,7 @@
 import os
 
 os.environ["BFA_AUTOSTART"] = "0"   # do not build the module-level app on import
+os.environ["BFA_ALLOW_PLAINTEXT_IDS"] = "1"   # the tests build many apps with no data key; the one test of the refusal passes allow_plaintext_ids=False
 
 import datetime as dt  # noqa: E402
 from collections.abc import Callable  # noqa: E402
@@ -67,3 +68,13 @@ def attempt(n: int, value: float | None, valid: bool = True, conf: str = "GREEN"
 def batch(athletes: Any, results: Any = (), device: str = "device-000001") -> Json:
     return {"device_id": device, "assessor": "P. Menon", "app_version": "test", "sent_at": "2026-11-09T10:05:00Z",
             "athletes": list(athletes), "results": list(results)}
+
+
+def store_photo(client: TestClient, uid: str, data: bytes = bytes([0xFF, 0xD8]) + b"p" * 300, key: str = "p:1:weight", headers: dict[str, str] | None = None) -> Any:
+    """Store one photo through the resumable route (a photo needs no declaration, only its hash). Returns the completion response."""
+    import hashlib
+    h = headers if headers is not None else DEV
+    st = client.post("/v1/uploads", json={"athlete_uid": uid, "test_key": "weight", "kind": "photo", "key": key, "mime": "image/jpeg", "size_bytes": len(data),
+                                          "sha256": hashlib.sha256(data).hexdigest()}, headers=h).json()
+    client.put(f"/v1/uploads/{st['upload_id']}", content=data, headers={**h, "Content-Range": f"bytes 0-{len(data) - 1}/{len(data)}"})
+    return client.post(f"/v1/uploads/{st['upload_id']}/complete", headers=h)

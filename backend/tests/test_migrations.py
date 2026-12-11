@@ -90,10 +90,10 @@ def tables(engine: Engine) -> set[str]:
 
 
 # ------------------------------------------------------------------------------------------------------ tests
-def test_there_is_one_revision_and_it_is_the_head() -> None:
+def test_the_revisions_form_one_line_ending_at_the_head() -> None:
     script = ScriptDirectory.from_config(config())
-    assert script.get_heads() == ["0001"]
-    assert [r.revision for r in script.walk_revisions()] == ["0001"]
+    assert script.get_heads() == ["0003"]
+    assert [r.revision for r in script.walk_revisions()] == ["0003", "0002", "0001"]      # newest first: no branch, no gap
 
 
 def test_upgrade_head_creates_every_table_and_column_the_models_declare(url: str) -> None:

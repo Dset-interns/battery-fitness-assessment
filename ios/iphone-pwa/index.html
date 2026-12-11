@@ -476,6 +476,7 @@ body.cam .rotate{display:none!important}
   <script type="module">
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
+    import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -499,6 +500,8 @@ body.cam .rotate{display:none!important}
     import { beginRecord, saveChunk, finalizeRecord, commitResult, recover as recoverRecordings, closeRecovered, journalKey, chunkPrefix } from "./src/storage/attemptStore.js";
     import { storageState } from "./src/protocol/storage.js";
     import { sha256Blob } from "./src/integrity/sha256.js";
+    import { newTake, checkContinuity, takeSummary, firstReportedBreak, applyTakeBreak } from "./src/integrity/continuity.js";
+    import { checkCameraSource, applyCameraSource } from "./src/integrity/cameraSource.js";
     import { signDeclaration } from "./src/integrity/signer.js";
     import { buildSidecar, declarationGps } from "./src/integrity/gps.js";
     import { readPosition } from "./src/integrity/position.js";
@@ -506,11 +509,19 @@ body.cam .rotate{display:none!important}
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
+    import { runSync } from "./src/sync/runner.js";
+    import { mediaItemsFor, markUploaded } from "./src/sync/mediaItems.js";
+    import { athleteFingerprint } from "./src/sync/fingerprint.js";
+    import { enqueue, reconnected, retryByHand, summary as queueSummary } from "./src/sync/queue.js";
+    import { removalBlocked, queueAfterRemoval, batchSentEffects } from "./src/sync/removal.js";
+    import { athletesForRun, refusalEffects, refusalSummary } from "./src/sync/refusals.js";
+    import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
+    import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
-    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress } from "./src/protocol/limits.js";
+    import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets } from "./src/core/guideBullets.js";
@@ -567,8 +578,8 @@ body.cam .rotate{display:none!important}
         number: 6, key: "medicine_ball_throw",
         nameEn: "Backward Overhead Medicine Ball Throw", nameHi: "बैकवर्ड ओवरहेड मेडिसिन बॉल थ्रो",
         unit: "cm", mode: "AI", isPhoto: false,
-        guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
-        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
+        guideEn: "Backward overhead throw. Hold the phone steady (or rest it on a stand) to the side of the throwing lane, in landscape and far enough back to see the line, the whole flight and the landing. Lay the tape along the lane from the throw line and put a marker on it at a known distance. Tap the throw line and the marker on the ground in the video, and choose the marker distance. The athlete stands with the heels at the line and the back to the throw. Wind-up (KHOJ Test 6): hold the ball in both hands with the arms straight, raise it to chest height, then swing it down between the legs by bending the knees. Without any pause bring it back over and behind the head and release it above the head, leaning back with the legs, hips and body extended in a backward arch. Falling backward over the line after the release is allowed. Ball: 2 kg for males, 1 kg for females. The distance is read from the line to where the ball first lands, in metres and centimetres. Three attempts, best counts. The ball should land along the tape.",
+        guideHi: "पीछे की ओर सिर के ऊपर से थ्रो। फ़ोन को थ्रो लेन के किनारे स्थिर पकड़ें (या स्टैंड पर टिकाएँ), लैंडस्केप में, इतनी दूर कि रेखा, पूरी उड़ान और गिरने की जगह दिखे। थ्रो रेखा से लेन में टेप बिछाएँ और उस पर किसी ज्ञात दूरी पर मार्कर रखें। वीडियो में ज़मीन पर थ्रो रेखा और मार्कर पर टैप करें और मार्कर की दूरी चुनें। एथलीट की एड़ियाँ रेखा पर, पीठ थ्रो की दिशा में। वाइंड-अप (KHOJ टेस्ट 6): गेंद को दोनों हाथों में सीधी बाहों के साथ पकड़ें, छाती की ऊँचाई तक उठाएँ, फिर घुटने मोड़कर टाँगों के बीच नीचे झुलाएँ। बिना रुके गेंद को सिर के पीछे से ऊपर ले जाएँ और सिर के ऊपर से छोड़ें, टाँगों, कूल्हों और शरीर को खींचकर पीछे की ओर झुकते हुए। छोड़ने के बाद रेखा के पार पीछे गिरना मान्य है। गेंद: पुरुष 2 kg, महिला 1 kg। दूरी रेखा से गेंद के पहली बार गिरने की जगह तक, मीटर और सेंटीमीटर में। तीन प्रयास, सर्वश्रेष्ठ गिना जाएगा। गेंद टेप के साथ-साथ गिरनी चाहिए।"
       },
       {
         number: 7, key: "sprint_30m",
@@ -653,11 +664,17 @@ body.cam .rotate{display:none!important}
     // check it. VW.saveFailed is true while saves fail and false from the first good save; render() draws a banner for it (saveBanner), not on the
     // capture screen, so it is there when the assessor leaves it. One log entry per run of failures.
     const saveWatch = createSaveWatch();
+    // The state this page last saved successfully, as text. A redraw saves the whole state, and most redraws change nothing (a toast hiding, the dark mode flipping, the network
+    // coming back); writing then would only overwrite whatever else has been put in storage since, with this page's older copy. So nothing is written when the state is the same
+    // as the last save and storage still holds something; a changed state, an empty storage or a failed earlier save is written as before (tests/e2e redraw-keeps-storage.spec.mjs).
+    const saveMemo = { json: null };      // json: the text of the last good save
     function persist() {
       const json = JSON.stringify(state);
+      if (json === saveMemo.json && !VW.saveFailed && localStorage.getItem("sai_ios_state_v5") !== null) return true;
       const r = saveState(localStorage, { stateKey: "sai_ios_state_v5", backupKey: LEGACY_BACKUP_KEY, json, log: logEvent });
       if (saveWatch.note(r.ok).log) logEvent("error", "STATE_SAVE_FAILED", { message: r.error, chars: json.length });
       VW.saveFailed = !r.ok;
+      saveMemo.json = r.ok ? json : null;
       return r.ok;
     }
     // Shown until dismissed when results made before the attempt limit were recounted at load (see recountResults above).
@@ -700,6 +717,11 @@ body.cam .rotate{display:none!important}
       }
       nav("saved", {}, true);
       if (shortClip) toast(t(`Short clip: under ${minSeconds(testKey)} s, so this result is rated amber`, `छोटी क्लिप: ${minSeconds(testKey)} सेकंड से कम, इसलिए यह नतीजा एम्बर है`));
+    }
+    // The recording was broken (src/integrity/continuity.js). A green result is capped at amber (applyTakeBreak): the assessor is told once, on the saved screen, and decides whether to
+    // record again (ruling C23). Only for a break the phone itself reported; nothing is said when the result could not be saved (showCounted says that).
+    function tellTakeBreak(takeBreak) {
+      if (takeBreak) toast(t(renderReason(takeBreak, "en"), renderReason(takeBreak, "hi")));      // the reason is a whole sentence and says the result is amber
     }
 
 
@@ -754,6 +776,7 @@ body.cam .rotate{display:none!important}
     let animFrameId = null;
     let captureToken = 0;
     let lastMpTimestampMs = 0;
+    let lmSmoother = null;      // the landmark smoother of the test on screen
     let deviceTilt = null;
     let tiltListenerOn = false;
 
@@ -3050,6 +3073,14 @@ body.cam .rotate{display:none!important}
     if (state.centre === undefined) state.centre = "";
     if (!state.deviceId) state.deviceId = (crypto.randomUUID ? crypto.randomUUID() : "dev-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
     if (!state.sync) state.sync = { url: "", key: "", media: false, last: null, uids: {} };
+    // The sync queue and what the server already has (src/sync/runner.js). Added after the first release, so a state saved before has none of it.
+    if (!Array.isArray(state.sync.queue)) state.sync.queue = [];
+    if (!state.sync.sent || typeof state.sync.sent !== "object") state.sync.sent = {};
+    if (!state.sync.uids || typeof state.sync.uids !== "object") state.sync.uids = {};
+    if (!state.sync.refused || typeof state.sync.refused !== "object") state.sync.refused = {};      // fingerprints of athletes the server refused (src/sync/refusals.js)
+    if (state.sync.auto === undefined) state.sync.auto = true;
+    if (state.sync.deleteAfter === undefined) state.sync.deleteAfter = false;
+    if (typeof state.sync.keyFor !== "string") state.sync.keyFor = "";
     if (state.sprintLines) { state.trackLines = { ...(state.trackLines || {}), sprint_30m: state.sprintLines }; delete state.sprintLines; }
     if (!["home", "login", "register", "consent", "setup", "session", "cell", "manual", "saved", "reports", "report", "roster", "about"].includes(state.route)) state.route = "home";
     if (state.session && !state.session.date) state.session.date = todayISO();
@@ -3203,16 +3234,20 @@ body.cam .rotate{display:none!important}
     // ---- Sync to the programme server (rulings C10, C29, C42) ------------------------------------------------------
     // Results, signed consent and attempts go after the video has been processed on this phone. Videos and the scale photo go
     // only when the assessor turns that on, because the consent wording says they stay on the phone.
-    const syncUrl = () => { let u = (state.sync.url || "").trim().replace(/\/+$/, ""); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; return u; };
+    // Only an https address, or an http one on this phone or the local network, is used (src/sync/serverUrl.js; owner decision 11 Dec: TLS for any non-local server). A refused address is "no address": nothing is sent to it.
+    const syncUrl = () => { const c = checkServerUrl(state.sync.url); return c.ok ? c.url : ""; };
+    const syncUrlRefusal = () => { const c = checkServerUrl(state.sync.url); return !c.ok && !c.empty ? c : null; };
     function setSyncMsg(txt, bad) { VW.syncMsg = txt; VW.syncBad = !!bad; const el = document.getElementById("syncMsg"); if (el) { el.textContent = txt; el.style.color = bad ? "var(--red)" : "var(--ink-2)"; } }
     function syncCardH() {
       const L = state.sync.last, when = L ? new Date(L.at).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       return `<div class="card stack" style="gap:10px"><span class="eyebrow">${t("Server sync", "सर्वर सिंक")}</span>
  <div class="field"><label for="sy-url">${t("Server address", "सर्वर का पता")}</label><input id="sy-url" data-f5="url" value="${esc(state.sync.url)}" placeholder="https://" inputmode="url" autocapitalize="off" autocomplete="off"></div>
  <div class="field"><label for="sy-key">${t("Device key", "डिवाइस की")}</label><input id="sy-key" data-f5="key" type="password" value="${esc(state.sync.key)}" autocapitalize="off" autocomplete="off"></div>
- <label class="chk"><input type="checkbox" data-f5b="media" ${state.sync.media ? "checked" : ""}><span>${t("Also upload attempt videos and the scale photo. Only if the server is run by SAI or NeGD; the consent says videos stay on this phone.", "प्रयास वीडियो और मशीन की फोटो भी अपलोड करें। केवल तब जब सर्वर SAI या NeGD चलाता हो; सहमति में लिखा है कि वीडियो इसी फ़ोन पर रहते हैं।")}</span></label>
+ <label class="chk"><input type="checkbox" data-f5b="media" ${state.sync.media ? "checked" : ""}><span>${t("Also upload the video of the attempt that counted in each test, and the scale photo. Only if the server is run by SAI or NeGD; the consent says videos stay on this phone.", "हर टेस्ट के गिने गए प्रयास का वीडियो और मशीन की फोटो भी अपलोड करें। केवल तब जब सर्वर SAI या NeGD चलाता हो; सहमति में लिखा है कि वीडियो इसी फ़ोन पर रहते हैं।")}</span></label>
+ <label class="chk"><input type="checkbox" data-f5b="auto" ${state.sync.auto ? "checked" : ""}><span>${t("Send automatically when this phone is online", "फ़ोन ऑनलाइन होते ही अपने-आप भेजें")}</span></label>
+ <label class="chk"><input type="checkbox" data-f5b="deleteAfter" ${state.sync.deleteAfter ? "checked" : ""}><span>${t("After the server has confirmed a video, delete it from this phone to free space", "सर्वर के पुष्टि करने के बाद वीडियो को जगह बचाने के लिए इस फ़ोन से हटा दें")}</span></label>
  <div class="row" style="gap:8px"><button class="btn s" data-act="synctest" style="min-height:48px">${t("Test connection", "कनेक्शन जाँचें")}</button><button class="btn p" data-act="syncnow" style="min-height:48px">${IC.share}${t("Sync now", "अभी सिंक करें")}</button></div>
- <span class="small" id="syncMsg" style="${VW.syncBad ? "color:var(--red)" : ""}">${esc(VW.syncMsg || (L ? `${t("Last sync", "पिछला सिंक")} ${when}: ${L.athletes} ${t("athletes", "एथलीट")}, ${L.attempts} ${t("attempts", "प्रयास")}${L.media ? `, ${L.media} ${t("files", "फ़ाइलें")}` : ""}${L.rejected && L.rejected.length ? `. ${L.rejected.length} ${t("not accepted", "स्वीकार नहीं")}: ${L.rejected.map(r => r.reason).join("; ")}` : ""}` : t("Nothing sent yet.", "अभी कुछ नहीं भेजा।")))}</span></div>`;
+ <span class="small" id="syncMsg" style="${VW.syncBad ? "color:var(--red)" : ""}">${esc(syncStatusText())}</span></div>`;
     }
     const idTypeOut = x => x === "Aadhaar" ? "AADHAAR" : (["APAAR", "AADHAAR", "NSRS"].includes(x) ? x : "LOCAL");
     const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
@@ -3239,31 +3274,104 @@ body.cam .rotate{display:none!important}
       }
       return { device_id: state.deviceId, assessor: state.assessor || "", app_version: BUILD_INFO.version, sent_at: new Date().toISOString(), athletes, results };
     }
-    async function uploadMedia(url, headers, list) {
-      let done = 0, total = 0; const jobs = [];
-      for (const a of list) {
-        const uid = state.sync.uids[a.id]; if (!uid) continue;
-        for (const te of BATTERY_TESTS) {
-          const r = state.results[cellKey(a.id, te.key)]; if (!r) continue;
-          (r.attemptsHistory || []).forEach(h => { if (h.video && h.video.sizeBytes && !h.video.uploaded) jobs.push({ uid, te, kind: "video", key: h.video.key, attempt: h.video.key, mark: () => { h.video.uploaded = true; } }); });
-          if (r.photo && r.photo.sizeBytes && !r.photo.uploaded) jobs.push({ uid, te, kind: "photo", key: r.photo.key, attempt: null, mark: () => { r.photo.uploaded = true; } });
-        }
-      }
-      total = jobs.length;
-      for (const j of jobs) {
-        setSyncMsg(`${t("Uploading", "अपलोड हो रहा है")} ${done + 1} / ${total}…`);
-        const rec = await VDB.get(j.key); if (!rec || !rec.blob) continue;
-        const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await rec.blob.arrayBuffer()))).map(x => x.toString(16).padStart(2, "0")).join("");
-        const fd = new FormData();
-        fd.append("athlete_uid", j.uid); fd.append("test_key", j.te.key); fd.append("kind", j.kind); fd.append("key", j.key); fd.append("sha256", hash);
-        if (j.attempt) fd.append("attempt_id", j.attempt);
-        fd.append("file", rec.blob, j.key.replace(/[^A-Za-z0-9._-]/g, "_"));
-        const res = await fetch(url + "/v1/media", { method: "POST", headers, body: fd });
-        if (!res.ok) throw new Error(`${t("Upload failed", "अपलोड विफल")} (${res.status})`);
-        j.mark(); persist(); done++;
-      }
-      return done;
+    // ---- Sync in the background (src/sync/runner.js, queue.js, mediaItems.js, uploader.js) -------------------------------------------------------------------
+    // Results go first, then the signed videos (the one of the attempt that counted in each test, and the scale photo: ruling C42), each upload resumable. A lost connection
+    // only means "try again later" (backoff); the queue lives in the state, so a restart loses nothing. It runs when the phone comes back online, every SYNC_TICK_MS while
+    // there is something unsent, a few seconds after a result is saved, and when the assessor presses Sync now. It never runs on the camera screen: the live analysis comes first.
+    // SYNC_TICK_MS and the rules for the runs after a reconnection are in src/sync/schedule.js (tested with a fake clock): the "within 30 s of reconnection" target is met by those, about 16 s at the longest.
+    const SYNC_AFTER_RESULT_MS = 4_000;     // own design: a short wait after a result is saved, so a quick second attempt does not start an upload at once
+    const syncOn = () => !!(syncUrl() && state.sync.key.trim());
+    const testResultsOf = a => Object.fromEntries(BATTERY_TESTS.map(te => [te.key, state.results[cellKey(a.id, te.key)]]).filter(([, r]) => r));
+    function syncQueueLine() { const q = queueSummary(state.sync.queue); return q.total ? ` ${t("In the queue", "कतार में")}: ${q.pending + q.waiting}${q.failed ? ` · ${t("not sent", "नहीं भेजे")}: ${q.failed}` : ""}.` : ""; }
+    function syncStatusText() {
+      const L = state.sync.last, when = L ? new Date(L.at).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      const refused = syncUrlRefusal();
+      const base = refused ? t(refused.en, refused.hi) : VW.syncMsg || (L ? `${t("Last sync", "पिछला सिंक")} ${when}: ${L.athletes} ${t("athletes", "एथलीट")}, ${L.attempts} ${t("attempts", "प्रयास")}${L.media ? `, ${L.media} ${t("files", "फ़ाइलें")}` : ""}${L.rejected && L.rejected.length ? `. ${L.rejected.length} ${t("not accepted", "स्वीकार नहीं")}: ${L.rejected.map(r => r.reason).join("; ")}` : ""}` : t("Nothing sent yet.", "अभी कुछ नहीं भेजा।"));
+      return base + syncQueueLine();
     }
+    function refreshSyncMsg() { const el = document.getElementById("syncMsg"); if (el) { el.textContent = syncStatusText(); el.style.color = VW.syncBad ? "var(--red)" : "var(--ink-2)"; } }
+    // The phone's signing key goes to the server before the results: the server checks each attempt's declaration with the key it holds at that moment (backend/app/devices.py).
+    async function registerSigningKey(url, headers) {
+      const bridge = window.AndroidBridge;
+      if (!bridge || typeof bridge.ensureSigningKey !== "function") return { ok: true };      // a browser: the attempts are unsigned and no video is queued
+      let k; try { k = JSON.parse(bridge.ensureSigningKey()); } catch (e) { logEvent("warn", "SYNC_KEY_BRIDGE_FAILED", { message: errText(e) }); return { ok: false, code: "BRIDGE_ERROR" }; }
+      if (!k || !k.ok || !k.publicKeyRaw) return { ok: false, code: String((k && k.code) || "NO_KEY") };
+      const tag = url + "|" + k.publicKeyRaw;
+      if (state.sync.keyFor === tag) return { ok: true };
+      let res;
+      try { res = await fetch(`${url}/v1/devices/${encodeURIComponent(state.deviceId)}/signing-key`, { method: "PUT", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ public_key_raw: k.publicKeyRaw, alias: k.alias || "", hardware_backed: !!k.hardwareBacked }) }); }
+      catch (e) { return { ok: false, retry: true }; }
+      if (res.ok) { state.sync.keyFor = tag; persist(); return { ok: true }; }
+      if (res.status === 401 || res.status === 403) return { ok: false, auth: true };
+      if (res.status === 409) return { ok: false, code: "KEY_CONFLICT" };      // another key is registered for this device: an administrator must replace it
+      return { ok: false, retry: res.status >= 500 || res.status === 429, code: "HTTP_" + res.status };
+    }
+    function syncDeps(manual = false) {
+      const url = syncUrl(), headers = { "X-API-Key": state.sync.key.trim() };
+      return {
+        base: url, headers, deviceId: state.deviceId, fetchFn: (u, init) => fetch(u, init), now: () => Date.now(), random: Math.random,
+        online: () => navigator.onLine !== false, shouldStop: () => state.route === "capture",
+        getQueue: () => state.sync.queue, setQueue: q => { state.sync.queue = q; persist(); },
+        registerKey: () => registerSigningKey(url, headers),
+        changedAthletes: () => athletesForRun(athletesToSync(state.athletes).map(a => ({ id: a.id, fp: athleteFingerprint(a, BATTERY_TESTS.map(te => state.results[cellKey(a.id, te.key)])) })).filter(c => state.sync.sent[c.id] !== c.fp), state.sync.refused, manual),
+        buildBatch: ids => buildSyncBatch(state.athletes.filter(a => ids.includes(a.id))),
+        // Only athletes that are still on the phone are marked; one removed during the run whom the server nevertheless received gets its erase queued (src/sync/removal.js).
+        onBatchSent: sent => {
+          const e = batchSentEffects(sent, new Set(state.athletes.map(a => a.id)));
+          Object.assign(state.sync.sent, e.fps); Object.assign(state.sync.uids, e.uids);
+          const rf = refusalEffects(sent, id => state.athletes.some(a => String(a.id) === id));
+          Object.assign(state.sync.refused, rf.remember); for (const id of rf.forget) delete state.sync.refused[id];
+          for (const o of e.orphans) { state.sync.queue = enqueue(state.sync.queue, [{ kind: "withdrawal", athleteId: o.athleteId, key: o.uid }]).queue; logEvent("warn", "SYNC_REMOVED_ATHLETE_RECEIVED", { athleteId: o.athleteId }); }
+          persist();
+        },
+        mediaCandidates: () => !state.sync.media ? [] : athletesToSync(state.athletes).filter(a => state.sync.uids[a.id]).flatMap(a => mediaItemsFor({
+          athleteId: a.id, results: testResultsOf(a), permitted: k => permittedAttempts(rules(a), k).count, weightPhoto: (state.results[cellKey(a.id, "weight")] || {}).photo || null })),
+        uidOf: id => state.sync.uids[id],
+        loadBlob: async item => { const rec = await VDB.get(item.key); return rec && rec.blob ? { blob: rec.blob, mime: rec.mime || (item.kind === "photo" ? "image/jpeg" : "video/webm") } : null; },
+        // Mark it uploaded and save that FIRST; only then, if the assessor chose it and the server's confirmation named the same hash and size, free the phone's copy.
+        onUploaded: async (item, { mayDeleteLocal }) => {
+          markUploaded({ results: testResultsOf({ id: item.athleteId }) }, item, { now: Date.now() });
+          if (!persist() || !(mayDeleteLocal && item.kind === "video" && state.sync.deleteAfter)) return false;
+          try { await VDB.del(String(item.key)); } catch (e) { logEvent("warn", "SYNC_LOCAL_DELETE_FAILED", { message: errText(e) }); return false; }
+          markUploaded({ results: testResultsOf({ id: item.athleteId }) }, item, { now: Date.now(), localDeleted: true });
+          persist();
+          return true;
+        },
+        log: e => logEvent(e.code === "SYNC_AUTH_REFUSED" || e.code === "SYNC_UPLOAD_FAILED" || e.code === "SYNC_FILE_SIZE_MISMATCH" ? "warn" : "info", e.code, Object.fromEntries(Object.entries(e).filter(([k]) => k !== "code"))),
+      };
+    }
+    function syncWork() { const d = syncDeps(); return state.sync.queue.some(i => i.state !== "failed") || d.changedAthletes().length > 0 || d.mediaCandidates().length > 0; }
+    function syncReport(r, manual) {
+      const q = r.queue, left = q.pending + q.waiting;
+      if (r.outcome === "stopped") return;
+      if (r.outcome === "offline") { if (manual) setSyncMsg(t("No connection. It will be sent when this phone is online.", "कनेक्शन नहीं है। फ़ोन ऑनलाइन होते ही भेज दिया जाएगा।"), false); return; }
+      if (r.outcome === "auth") return setSyncMsg(t("The server refused the key. Check the device key.", "सर्वर ने की स्वीकार नहीं की। डिवाइस की जाँचें।"), true);
+      if (r.outcome === "partial") return setSyncMsg(`${left ? `${left} ${t("waiting to be sent", "भेजने के इंतज़ार में")}` : ""}${left && q.failed ? ", " : ""}${q.failed ? `${q.failed} ${t("could not be sent", "भेजे नहीं जा सके")}` : ""}`, q.failed > 0);
+      VW.syncMsg = null; VW.syncBad = false;
+      // The server refused some athletes (consent incomplete, ...): never "everything is sent"; the reasons are the server's own words, no names.
+      const rs = refusalSummary(r.rejected || []);
+      if (rs.n) return setSyncMsg(`${rs.n} ${t("athlete(s) were refused by the server and are not sent", "एथलीट को सर्वर ने स्वीकार नहीं किया और भेजे नहीं गए")}${rs.reasons.length ? `: ${rs.reasons.join("; ")}` : ""}. ${t("Fix them and press Sync now.", "उन्हें ठीक करें और अभी सिंक दबाएँ।")}`, true);
+      if (manual) setSyncMsg(t("Everything is sent.", "सब कुछ भेज दिया गया।"), false);
+    }
+    async function syncRun(manual) {
+      if (VW.syncing || !syncOn()) return;
+      if (!manual && !state.sync.auto) return;
+      VW.syncing = true;
+      try {
+        if (manual) state.sync.queue = state.sync.queue.map(i => (i.state === "waiting" ? { ...i, notBefore: 0 } : retryByHand([i], i.id)[0]));      // "Sync now" tries what is waiting and what failed, now
+        if (manual) setSyncMsg(t("Sending…", "भेज रहे हैं…"), false);
+        const r = await runSync(syncDeps(manual));
+        if (r.athletes || r.attempts || r.uploaded) state.sync.last = { at: new Date().toISOString(), athletes: r.athletes, attempts: r.attempts, media: r.uploaded, rejected: r.rejected.map(x => ({ local_id: x.local_id, reason: x.reason })) };
+        for (const p of r.problems) logEvent("warn", "SYNC_PROBLEM", { text: p });
+        persist(); syncReport(r, manual);
+        const again = delayAfterRun({ outcome: r.outcome, queue: state.sync.queue, now: Date.now() });      // a run that left something waiting by time: the next run is when it is due, not at the next 30 s tick
+        if (again !== null) scheduleSync(again);
+      } catch (e) { logEvent("error", "SYNC_RUN_FAILED", { message: errText(e) }); if (manual) setSyncMsg(`${t("Not sent", "नहीं भेजा गया")}: ${errText(e)}`, true); }
+      finally { VW.syncing = false; if (manual) render(); else refreshSyncMsg(); }
+    }
+    function scheduleSync(delay, slot = "next") { if (!syncOn() || !state.sync.auto) return; scheduleSync.timers = scheduleSync.timers || {}; clearTimeout(scheduleSync.timers[slot]); scheduleSync.timers[slot] = setTimeout(() => syncRun(false), delay); }
+    function onlineAgain() { state.sync.queue = reconnected(state.sync.queue, Date.now()); persist(); const [first, last] = reconnectRuns(); scheduleSync(first); scheduleSync(last, "reconnect"); }      // what only waited for the network: a run at once, and one after the end of the random spread, so none waits for the 30 s tick
+    function syncTick() { if (!syncOn() || !state.sync.auto || VW.syncing || state.route === "capture" || navigator.onLine === false) return; if (syncWork()) syncRun(false); }
 
 
     // ---- On-device media store ------------------------------------------------------------
@@ -3439,13 +3547,16 @@ body.cam .rotate{display:none!important}
       a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
     const csvInput = () => ({ athletes: state.athletes, results: state.results, cellKey, testKeys: TESTS.map(x => x.key), sessionDate: sessDate(), profileId: ACTIVE_PROFILE, build: BUILD_ID, permitted: (testKey, ath) => permittedAttempts(rules(ath), testKey).count });
-    // Downscale a photo so the stored evidence stays small (about 150-300 KB).
-    async function shrinkPhoto(file, maxEdge = 1280) {
+    // Downscale a photo so the stored evidence stays inside the size range of the Concept Note (100 KB to 1 MB; src/protocol/limits.js). The best encoding
+    // that is not over the limit is kept; a photo that comes out under the minimum is kept too and the assessor is told.
+    async function shrinkPhoto(file) {
       const bmp = await createImageBitmap(file);
-      const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
-      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-      return await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+      return encodePhotoWithinLimit(({ maxEdge, quality }) => {
+        const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        return new Promise(r => c.toBlob(r, "image/jpeg", quality));
+      });
     }
     const curA = () => ATH.find(a => a.id === state.selectedAthleteId) || ATH[0];
     const ageGrp = a => a.g; // gender label; age no longer changes any test rule
@@ -4124,6 +4235,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let recorder = null;
       let recKey = null, recMeta = null, chunkN = 0, memChunks = [], pendingSaves = [], recMime = "";   // the recording in progress: its key, what the journal says, the pieces (in memory and, one per second, on disk)
       let positionAsked = null;      // the position request of this recording (only with the person's consent to location): a promise, read when the recording ends
+      let take = null, takeWatch = null;      // the continuity evidence of the recording in progress, and the handle that removes its listeners (src/integrity/continuity.js)
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
@@ -4318,6 +4430,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       declAth.checked = dst.ath; declCoach.checked = dst.coach;
       const declOk = () => dst.ath && dst.coach && !!state.assessor.trim();
       const linesOk = () => { const L = trackL(); if (isBall) return !!L && L.lineX != null && L.refX != null && Math.abs(L.refX - L.lineX) >= 0.15; if (isEndurance) return !!L && L.lineX != null; return !!L && L.startX != null && L.finishX != null && Math.abs(L.finishX - L.startX) >= 0.2; };
+      let camSource = checkCameraSource({});      // is the picture from the phone's own camera (src/integrity/cameraSource.js)
       let vq = checkVideo({});     // what the camera delivers (see readVideoQuality)
       const readyOk = () => declOk() && (!isSprint || linesOk()) && videoAction(vq) !== "block" && storageSt.state !== "full";
       const syncDecl = () => {
@@ -4812,6 +4925,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           videoEl.srcObject = mediaStream;
           await videoEl.play();
           readVideoQuality();
+          const vt = mediaStream.getVideoTracks()[0];
+          camSource = checkCameraSource({ label: vt && vt.label, facingMode: vt && vt.getSettings && vt.getSettings().facingMode });      // a virtual camera shows itself by its name
         } catch (err) {
           VW.capFail = (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) ? "nocam" : "denied";
           if (token === captureToken && state.route === "capture") render();
@@ -5226,6 +5341,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function onFrame(nowArg, meta) {
         if (token !== captureToken) return;
         const now = performance.now();
+        if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
         if (dt > 0 && dt < 1) fps = 0.9 * fps + 0.1 * (1 / dt);
@@ -5326,7 +5442,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 drawSkeleton(people[1], "#FF4D4F");
                 drawMeasureOverlay(ev);
               } else {
-                const lm = people[0];
+                // Jitter is removed from the landmarks of the tests where the body is held still (src/core/landmarkSmoother.js); the others are read raw.
+                if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
+                const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
                 if (ev.postureOk) latestValidEv = ev;
                 const skelOk = ev.postureOk && ev.kneeOk !== false;
@@ -5402,7 +5520,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!window.MediaRecorder || !mediaStream) return false;
         try {
           recMime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "video/webm";
-          const bps = isEndurance ? 700000 : Math.max(600000, Math.min(2500000, Math.floor(test.maxMB * 8e6 * 0.9 / Math.max(test.maxSec, 1))));
+          const bps = recordingBitrate(test.key);
           recorder = new MediaRecorder(mediaStream, { mimeType: recMime, videoBitsPerSecond: bps });
           recorder.ondataavailable = e => {
             if (!e.data || !e.data.size) return;
@@ -5412,6 +5530,46 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recorder.start(1000);
           return true;
         } catch (e) { logEvent("error", "RECORDER_START_FAILED", { message: errText(e) }); recorder = null; return false; }
+      }
+      // Continuity of the take (Concept Note 6.3): while recording, the page going to the background, the camera being interrupted or lost and the
+      // recorder pausing or failing are noted with their time. Nothing is decided here: finishRecording keeps the verdict with the attempt (meta.take)
+      // and logs a broken take. The result and its confidence are not changed. The check must never cost an attempt: if any part of it fails, the
+      // recording and its result go on without a verdict and the log says so.
+      function watchTake() {
+        unwatchTake();
+        try {
+          takeWatch = new AbortController();
+          const o = { signal: takeWatch.signal }, note = type => () => { if (isRecording && take) take.note(type, performance.now()); };
+          document.addEventListener("visibilitychange", () => note(document.hidden ? "hidden" : "visible")(), o);
+          const track = mediaStream && mediaStream.getVideoTracks()[0];
+          if (track) { track.addEventListener("mute", note("track_muted"), o); track.addEventListener("unmute", note("track_unmuted"), o); track.addEventListener("ended", note("track_ended"), o); }
+          if (recorder) { recorder.addEventListener("pause", note("recorder_paused"), o); recorder.addEventListener("resume", note("recorder_resumed"), o); recorder.addEventListener("error", note("recorder_error"), o); }
+        } catch (e) { logEvent("warn", "TAKE_WATCH_FAILED", { message: errText(e) }); }
+      }
+      function unwatchTake() { if (takeWatch) { takeWatch.abort(); takeWatch = null; } }
+      // The recording has stopped: the evidence is closed at this moment. It is judged later (judgeTake), once the stored file can say how long it is.
+      function closeTake() {
+        const tk = take; take = null; unwatchTake();
+        try { return tk ? tk.end(performance.now()) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+      }
+      function judgeTake(evidence, fileDurationMs) {
+        try { return evidence ? checkContinuity({ ...evidence, fileDurationMs }) : null; } catch (e) { logEvent("warn", "TAKE_CHECK_FAILED", { message: errText(e) }); return null; }
+      }
+      // The duration the stored file itself reports, in ms, or null when it gives none in time (a WebM from the recorder has none; then that part of the
+      // check does not run). Never rejects and never waits longer than the limit: reading it must not hold up the result.
+      function blobDurationMs(blob, limitMs = 1500) {
+        return new Promise(resolve => {
+          let url = "", done = false;
+          const finish = ms => { if (done) return; done = true; clearTimeout(timer); if (url) URL.revokeObjectURL(url); resolve(ms); };
+          const timer = setTimeout(() => finish(null), limitMs);
+          try {
+            const v = document.createElement("video");
+            v.preload = "metadata"; v.muted = true;
+            v.onloadedmetadata = () => finish(Number.isFinite(v.duration) && v.duration > 0 ? v.duration * 1000 : null);
+            v.onerror = () => finish(null);
+            url = URL.createObjectURL(blob); v.src = url;
+          } catch (e) { logOnce("warn", "TAKE_DURATION_UNREADABLE", { message: errText(e) }); finish(null); }
+        });
       }
       // Stops the recorder; resolves with the whole video (the last piece arrives after stop() is called), or null when nothing was recorded.
       function stopRecorder() {
@@ -5445,6 +5603,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (finishedOnce) return;
         finishedOnce = true;
         isRecording = false;
+        const takeEvidence = closeTake();      // here, before the scoring below takes its time
         const calibUsed = isSprint ? { trackLines: (state.trackLines || {})[test.key] } : currentCalib();
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
@@ -5461,7 +5620,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
         const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
-        const attemptOut = applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq);     // below 720p / 30 fps: capped at amber
+        let attemptOut = applyCameraSource(applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq), camSource);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
@@ -5482,6 +5641,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           await Promise.all(pendingSaves);
           videoMeta = await finalizeRecord(VDB, recKey, { blob: /** @type {Blob} */ (blob), durationSec: captureElapsed, decl: curDecl }, recMeta);
         } catch (e) { saveFailed(e); return; }
+        // Was it one continuous take? Judged now that the stored file can say how long it is. Kept with the attempt and logged; the result is not changed.
+        const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);
+        if (takeCheck && attemptOut) attemptOut = applyTakeBreak(attemptOut, takeCheck);      // a break the phone reported caps a green result at amber
+        if (takeCheck && attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), take: takeSummary(takeCheck) };
+        if (attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), camera: { status: camSource.status, label: camSource.label } };
+        if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs, fileMissingMs: takeCheck.stats.missingMs });
         // The signed declaration (Concept Note 6.3, ruling C43): the SHA-256 of the stored video and the location sidecar's hash (or the reason there is no fix) are
         // inside the document the Keystore signs. If it cannot be signed the attempt is still counted on the phone, but it is marked UNSIGNED with the reason and
         // is never sent to the server as if it were signed (src/integrity/signer.js).
@@ -5513,12 +5678,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }
         const notSaved = await countAttempt(recKey, key, cellResult(test.key, ap.history, permittedN));
         showCounted(notSaved, shortClip, test.key);
+        if (!notSaved) tellTakeBreak(firstReportedBreak(takeCheck));
+        if (!notSaved) scheduleSync(SYNC_AFTER_RESULT_MS);      // a result is saved: send it a few seconds from now, when the assessor is not recording
       }
 
       document.getElementById("btnCancelCam").onclick = () => {
         const rec = recorder; recorder = null;
         if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (e) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(e) }); } }
         isRecording = false; finishedOnce = true;
+        unwatchTake(); take = null;
         discardRecording();
         stopCamera();
         nav("cell", {}, true);
@@ -5549,17 +5717,19 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
           recStartedAt = performance.now();
+          take = newTake(recStartedAt);
           captureElapsed = 0;
           let validSec = 0;
           recordedFrames.length = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
           recMeta.mime = recMime;
+          watchTake();
           // Location is optional and only with the person's own consent: without it nothing is asked of the phone.
           positionAsked = athlete.consent && athlete.consent.items && athlete.consent.items.location ? readPosition(navigator.geolocation) : null;
           beginRecord(VDB, recKey, recMeta).catch(e => {       // the phone cannot even note the recording: stop at once, nothing is counted
             if (finishedOnce) return;
-            finishedOnce = true; isRecording = false;
+            finishedOnce = true; isRecording = false; unwatchTake(); take = null;
             const rec = recorder; recorder = null; if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (err) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(err) }); } }
             recKey = null; saveFailed(e);
           });
@@ -5776,7 +5946,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
    <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.superseded ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
   ${(() => {
       const rows = [];
-      r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
+      r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.localDeleted ? t("Video uploaded; deleted from this phone", "वीडियो अपलोड हुआ; इस फ़ोन से हटाया गया") : x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.uploaded ? ` · ${t("uploaded", "अपलोड हुआ")}` : ""}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes && !x.video.localDeleted ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
       if (r.photo && r.photo.sizeBytes) rows.push(`<div class="att"><span class="k">${t("Photo", "फोटो")}</span><span class="grow small">${t("Scale display", "मशीन का डिस्प्ले")} · ${fmtMB(r.photo.sizeBytes)}</span><button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(r.photo.key)}" data-n="${esc(safeName(a.name) + "_weight_photo")}">${IC.dl}</button></div>`);
       return rows.length ? `<div class="sec"><span class="eyebrow">${t("Recordings kept on this phone", "इस फ़ोन पर रखी रिकॉर्डिंग")}</span><div>${rows.join("")}</div></div>` : "";
     })()}
@@ -6050,27 +6220,36 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.
     async function removeAthlete(id) {
       const a = state.athletes.find(x => x.id === id); if (!a) return;
+      const blocked = removalBlocked({ syncing: !!VW.syncing });      // a sync run may be sending this athlete this moment: wait for it (the run is safe against a late removal, but the assessor is told why)
+      if (blocked.blocked) { logEvent("info", blocked.code, { athleteId: id }); return toast(t(blocked.en, blocked.hi)); }
       // The copy of the old state (KI-009) holds every athlete of the first start of this version: it goes first, and if it cannot be deleted nothing is removed.
       if (!dropLegacyBackup(localStorage, LEGACY_BACKUP_KEY, logEvent, "athlete_removed").ok) return toast(t("Could not delete the saved copy of the old data, so the athlete was not removed", "पुराने डेटा की सहेजी प्रति हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया"));
       try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so the athlete was not removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया")); }
+      const serverUid = state.sync && state.sync.uids ? state.sync.uids[id] : undefined;      // the server's id for this athlete, if it was ever sent
       state.athletes = state.athletes.filter(x => x.id !== id);
       Object.keys(state.results).forEach(k => { if (k.startsWith(id + ":")) delete state.results[k]; });
       if (state.session && state.session.athleteIds) state.session.athleteIds = state.session.athleteIds.filter(x => x !== id);
       if (state.sync && state.sync.uids) delete state.sync.uids[id];
+      if (state.sync) {
+        if (state.sync.sent) delete state.sync.sent[id];
+        if (state.sync.refused) delete state.sync.refused[id];
+        state.sync.queue = queueAfterRemoval(state.sync.queue || [], id, serverUid);      // nothing more of this athlete is sent, and the server's copy is erased as soon as the phone is online
+      }
       if (VW.picked) delete VW.picked[id];
       if (state.selectedAthleteId === id) state.selectedAthleteId = state.athletes.length ? state.athletes[0].id : null;
       if (!persist()) {      // the athlete must not be reported as removed while the phone still holds the athlete's data
         logEvent("error", "ATHLETE_REMOVAL_NOT_SAVED", {});
         return toast(t("Could not save the removal: the athlete may still be stored on this phone", "हटाना सहेजा नहीं जा सका: एथलीट अब भी इस फ़ोन पर हो सकता है"));
       }
-      toast(a.name + " " + t("removed", "हटाया गया"));
+      toast(a.name + " " + t("removed", "हटाया गया") + (serverUid ? ". " + t("The server's copy will be erased when this phone is online.", "सर्वर की प्रति फ़ोन के ऑनलाइन होने पर हटाई जाएगी।") : ""));
+      if (serverUid) scheduleSync(1_500);
     }
     function removeModal() {
       const a = state.athletes.find(x => x.id === VW.rm); if (!a) return "";
       const sent = !!(state.sync && state.sync.uids && state.sync.uids[a.id]);
       return `<div class="scrim" data-act="rmcancel"></div><div class="sheet" role="alertdialog" aria-modal="true" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}"><div class="grab"></div><div class="shd"><h2 class="grow" style="font-size:1.25rem;padding-top:10px;font-weight:700">${t("Remove", "हटाएँ")} ${esc(a.name)}?</h2></div><div class="sbody">
  <p class="sub">${t("This deletes the athlete's results, signed consent, videos and photos from this phone. It cannot be undone.", "इससे इस फ़ोन से एथलीट के परिणाम, हस्ताक्षरित सहमति, वीडियो और फ़ोटो हट जाएँगे। इसे वापस नहीं किया जा सकता।")}</p>
- ${sent ? `<div class="note am">${IC.info}<span>${t("This athlete was already sent to the server. The server's copy is not deleted from here; ask the programme administrator to withdraw it.", "यह एथलीट सर्वर पर भेजा जा चुका है। सर्वर की प्रति यहाँ से नहीं हटती; कार्यक्रम प्रशासक से उसे हटाने को कहें।")}</span></div>` : ""}
+ ${sent ? `<div class="note am">${IC.info}<span>${t("This athlete was already sent to the server. The server's copy is erased too, as soon as this phone is online and the server address and key are set under Server sync.", "यह एथलीट सर्वर पर भेजा जा चुका है। सर्वर की प्रति भी हटाई जाएगी, जैसे ही फ़ोन ऑनलाइन हो और सर्वर सिंक में सर्वर का पता और की भरी हो।")}</span></div>` : ""}
  <div class="row" style="gap:10px;margin-top:12px"><button class="btn q" data-act="rmcancel">${t("Cancel", "रद्द करें")}</button><button class="btn p" data-act="rmconfirm" style="background:var(--red);color:#fff">${t("Remove", "हटाएँ")}</button></div></div></div>`;
     }
     function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { VW.toast = null; if (state.route !== "capture") render(); }, 2200); }
@@ -6163,6 +6342,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         setTimeout(printPage, 80);
       },
       synctest: async () => {
+        const refused = syncUrlRefusal(); if (refused) { logEvent("warn", refused.code, {}); return setSyncMsg(t(refused.en, refused.hi), true); }
         const url = syncUrl(); if (!url) return setSyncMsg(t("Enter the server address first", "पहले सर्वर का पता लिखें"), true);
         setSyncMsg(t("Connecting…", "जुड़ रहा है…"));
         try {
@@ -6173,27 +6353,11 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       },
       syncnow: async () => {
         if (VW.syncing) return;
+        const refused = syncUrlRefusal(); if (refused) { logEvent("warn", refused.code, {}); return setSyncMsg(t(refused.en, refused.hi), true); }
         const url = syncUrl(); if (!url || !state.sync.key.trim()) return setSyncMsg(t("Enter the server address and the device key first", "पहले सर्वर का पता और डिवाइस की लिखें"), true);
         const list = athletesToSync(state.athletes);
-        if (!list.length) return setSyncMsg(t("No athlete with a signed consent to send", "भेजने के लिए सहमति वाला कोई एथलीट नहीं"), true);
-        VW.syncing = true; const headers = { "X-API-Key": state.sync.key.trim() };
-        try {
-          let attempts = 0, accepted = 0; const rejected = [];
-          for (let i = 0; i < list.length; i += 50) {
-            setSyncMsg(`${t("Sending", "भेज रहे हैं")} ${Math.min(i + 50, list.length)} / ${list.length}…`);
-            const body = await buildSyncBatch(list.slice(i, i + 50));
-            const res = await fetch(url + "/v1/sync", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-            if (res.status === 401 || res.status === 403) throw new Error(t("The server refused the key", "सर्वर ने की स्वीकार नहीं की"));
-            if (!res.ok) throw new Error(`${t("Server error", "सर्वर त्रुटि")} ${res.status}`);
-            const out = await res.json();
-            accepted += out.accepted_athletes; attempts += out.attempts_upserted; rejected.push(...out.rejected);
-            Object.assign(state.sync.uids, out.athlete_uids);
-          }
-          let media = 0; if (state.sync.media) media = await uploadMedia(url, headers, list);
-          state.sync.last = { at: new Date().toISOString(), athletes: accepted, attempts, media, rejected: rejected.map(r => ({ local_id: r.local_id, reason: r.reason })) };
-          VW.syncMsg = null; VW.syncBad = false; persist(); render();
-        } catch (e) { setSyncMsg(`${t("Not sent", "नहीं भेजा गया")}: ${e instanceof TypeError ? t("could not reach the server. Check the address and the connection.", "सर्वर तक नहीं पहुँचा। पता और कनेक्शन जाँचें।") : e.message}`, true); }
-        finally { VW.syncing = false; }
+        if (!list.length && !state.sync.queue.length) return setSyncMsg(t("No athlete with a signed consent to send", "भेजने के लिए सहमति वाला कोई एथलीट नहीं"), true);
+        await syncRun(true);
       },
       dlmedia: el => downloadMedia(el.dataset.k, el.dataset.n),
       manualfromcell: () => { if (canManual(dT(TKEY[state.selectedTestKey]))) openManual(state.selectedAthleteId, state.selectedTestKey, "cell"); },
@@ -6229,7 +6393,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (e.target.dataset && e.target.dataset.f5b) { state.sync[e.target.dataset.f5b] = e.target.checked; persist(); return; }
       if (e.target.id !== "inp-photo" || !e.target.files || !e.target.files[0]) return;
       try {
-        const blob = await shrinkPhoto(e.target.files[0]);
+        const { blob, state: photoState } = await shrinkPhoto(e.target.files[0]);
+        if (photoState !== "ok") logEvent("warn", "WEIGHT_PHOTO_SIZE", { state: photoState, bytes: blob.size });
+        if (photoState === "under") toast(t("The photo is small. Check that the number on the scale can be read in it.", "फोटो छोटी है। जाँचें कि तराज़ू का अंक उसमें पढ़ा जा सकता है।"));
         if (VW.entry.photoUrl) URL.revokeObjectURL(VW.entry.photoUrl);
         VW.entry.photoBlob = blob; VW.entry.photoUrl = URL.createObjectURL(blob);
         render();
@@ -6240,6 +6406,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     window.addEventListener("afterprint", () => { const pr = document.getElementById("print-root"); if (pr) pr.innerHTML = ""; });
 
     render();
+    window.addEventListener("online", onlineAgain);
+    setInterval(syncTick, SYNC_TICK_MS);
+    scheduleSync(8_000);      // at the start: whatever was left unsent last time
 
     // After the app was closed or killed in the middle of a recording: put every unfinished recording right (src/storage/attemptStore.js). The video is
     // kept; the attempt was never counted, so the assessor records it again. Running this twice, or being killed during it, does no harm.

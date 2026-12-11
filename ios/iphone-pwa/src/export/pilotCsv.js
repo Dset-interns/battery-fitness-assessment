@@ -22,6 +22,9 @@ export const RESULT_COLUMNS = Object.freeze([
   "finish_source",
   // Calibration (11 Dec): the params of every reason of the attempt as compact JSON keyed by code, plus CAMERA_MOVEMENT (camPct, shiftMaxPx) for every attempt, accepted ones too.
   "reason_params",
+  // Appended after reason_params, after the earlier pilot's columns. Was the recording one continuous take (src/integrity/continuity.js): yes, no, or empty when it was not checked; what broke it; the longest gap between frames;
+  // the recording time minus the duration the stored file reports (empty when the file gave none).
+  "take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms",
 ]);
 /** Columns of the reference template. app_value is left out on purpose: the observer must not see the app's number. */
 export const REFERENCE_COLUMNS = Object.freeze([
@@ -170,6 +173,23 @@ function* attempts(x) {
 }
 
 /**
+ * The three continuity cells of an attempt. An attempt recorded before the check existed, or one where nothing could be checked, has empty cells:
+ * "not checked" is never written as "yes".
+ * @param {unknown} take  meta.take as stored: { continuous, findings, maxFrameGapMs }
+ * @returns {{take_continuous: string, take_breaks: string, max_frame_gap_ms: number|string, file_missing_ms: number|string}}
+ */
+function takeCells(take) {
+  const t = /** @type {{continuous?: unknown, findings?: unknown, maxFrameGapMs?: unknown, fileMissingMs?: unknown}} */ (take && typeof take === "object" ? take : {});
+  const n = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : "");
+  const codes = (Array.isArray(t.findings) ? t.findings : []).map(f => (f && typeof f.code === "string" ? f.code : "")).filter(Boolean);
+  return {
+    take_continuous: t.continuous === true ? "yes" : t.continuous === false ? "no" : "",
+    take_breaks: codes.join(";"),
+    max_frame_gap_ms: n(t.maxFrameGapMs), file_missing_ms: n(t.fileMissingMs),
+  };
+}
+
+/**
  * The app's results, one row per attempt.
  * @param {ExportInput} x
  * @returns {Array<Record<string, unknown>>}
@@ -191,6 +211,7 @@ export function resultRows(x) {
       sr_fingertip_cm: auditNumber(at, "AUDIT_SITREACH_CHECKS", "fingertipCm"), sr_palm_tilt: auditNumber(at, "AUDIT_SITREACH_CHECKS", "palmTilt"),
       sr_bounce_cycles: auditNumber(at, "AUDIT_SITREACH_CHECKS", "bounceCycles"), sr_peak_speed: auditNumber(at, "AUDIT_SITREACH_CHECKS", "peakSpeed"),
       sr_setup_confirmed: setupConfirmed(at, testKey), far_toe_over_line_cm: reasonCm(at, "BJ_FAR_TOE_OVER_LINE"), finish_source: finishSource(at), reason_params: reasonParams(at),
+      ...takeCells(meta.take),
     });
   }
   return out;

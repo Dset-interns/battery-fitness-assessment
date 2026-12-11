@@ -47,7 +47,7 @@ def schema_sql() -> str:
 
 def render() -> dict[str, str]:
     """The content of every generated file, keyed by its path."""
-    spec = create_app(Settings(database_url="sqlite:///:memory:")).openapi()
+    spec = create_app(Settings(database_url="sqlite:///:memory:", allow_plaintext_ids=True)).openapi()
     sql = schema_sql()
     return {
         os.path.join(ROOT, "openapi.json"): json.dumps(spec, indent=2, ensure_ascii=False) + "\n",
@@ -66,7 +66,7 @@ def main(argv: list[str]) -> int:
         return 1 if stale else 0
     for path, text in files.items():
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:      # LF on every system, so the files are the same bytes on Windows and on a Mac
             f.write(text)
     print("wrote " + ", ".join(os.path.relpath(p, os.path.dirname(ROOT)) for p in files))
     return 0

@@ -134,3 +134,47 @@ describe("the still-hold is not the recording minimum (Height)", () => {
     expect(present(L.holdProgress("height", { elapsedSec: 20, validSec: 3, validFrames: 30 })).holdMet).toBe(true);
   });
 });
+
+describe("recording bitrate (C27, C37: an oversized clip is kept inside the limit by recording it small)", () => {
+  const KEYS = Object.keys(L.DURATION_SEC);
+  it("a recording that runs to its maximum length stays under the size limit, for every test", () => {
+    for (const k of KEYS) expect(L.worstCaseMB(k), k).toBeLessThanOrEqual(present(L.captureLimits(k)).maxMB);
+  });
+  it("stays between the floor and the ceiling, and the endurance run is fixed low", () => {
+    for (const k of KEYS) expect(L.recordingBitrate(k)).toBeGreaterThanOrEqual(L.MIN_BPS);
+    for (const k of KEYS.filter(x => x !== "endurance_run")) expect(L.recordingBitrate(k)).toBeLessThanOrEqual(L.MAX_BPS);
+    expect(L.recordingBitrate("endurance_run")).toBe(L.ENDURANCE_BPS);
+  });
+  it("refuses an unknown test", () => {
+    expect(() => L.recordingBitrate("nope")).toThrow(/Unknown test/);
+  });
+});
+
+describe("the weight photo size (Concept Note 6.3.1: 100 KB to 1 MB; size never refuses a photo, C37)", () => {
+  const blobOf = (/** @type {number} */ n) => ({ size: n });
+  it("says where a size sits", () => {
+    expect(L.photoSizeState(50 * 1024)).toBe("under");
+    expect(L.photoSizeState(100 * 1024)).toBe("ok");
+    expect(L.photoSizeState(1048576)).toBe("ok");
+    expect(L.photoSizeState(1048577)).toBe("over");
+  });
+  it("keeps the best encoding when it fits, and does not try the others", async () => {
+    const tried = /** @type {unknown[]} */ ([]);
+    const r = await L.encodePhotoWithinLimit(async step => { tried.push(step); return /** @type {Blob} */ (/** @type {unknown} */ (blobOf(300000))); });
+    expect(tried).toHaveLength(1);
+    expect(r).toMatchObject({ state: "ok", step: 0 });
+  });
+  it("steps down until the photo is under the limit", async () => {
+    const sizes = [2000000, 1500000, 900000];
+    let i = 0;
+    const r = await L.encodePhotoWithinLimit(async () => /** @type {Blob} */ (/** @type {unknown} */ (blobOf(sizes[i++]))));
+    expect(r).toMatchObject({ state: "ok", step: 2 });
+  });
+  it("returns the smallest step when even that is over, and a photo that is too small as it is", async () => {
+    const over = await L.encodePhotoWithinLimit(async () => /** @type {Blob} */ (/** @type {unknown} */ (blobOf(5000000))));
+    expect(over).toMatchObject({ state: "over", step: L.PHOTO_STEPS.length - 1 });
+    const under = await L.encodePhotoWithinLimit(async () => /** @type {Blob} */ (/** @type {unknown} */ (blobOf(20000))));
+    expect(under).toMatchObject({ state: "under", step: 0 });
+  });
+});
+

@@ -10,6 +10,7 @@
 // It reads a CSV of numbers and nothing else. It never opens a video or a photo: a file with a video or picture extension is refused before it is read.
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseTraceCsv } from "../../ios/iphone-pwa/debug/situpTrace.js";
 import { newSitUpCount, stepSitUpCount, sitUpResult } from "../../ios/iphone-pwa/src/measure/situpCounter.js";
 
@@ -65,6 +66,6 @@ function main(argv) {
   process.stdout.write(JSON.stringify(replay(fs.readFileSync(file, "utf8"), parseSets(sets), { windowSec }), null, 2) + "\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try { main(process.argv.slice(2)); } catch (e) { process.stderr.write(`situp_replay: ${e instanceof Error ? e.message : String(e)}\n`); process.exit(1); }
 }

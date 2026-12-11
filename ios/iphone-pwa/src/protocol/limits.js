@@ -37,6 +37,31 @@ export const SIZE_TOLERANCE = 0.5;
 /** The weight photo, in bytes: 100 KB to 1 MB (Concept Note 6.3.1). */
 export const WEIGHT_PHOTO_BYTES = Object.freeze([100 * 1024, 1024 * 1024]);
 
+/** @param {number} bytes @returns {"over"|"under"|"ok"} where a weight photo of this size sits against WEIGHT_PHOTO_BYTES */
+export function photoSizeState(bytes) {
+  if (bytes > WEIGHT_PHOTO_BYTES[1]) return "over";
+  if (bytes < WEIGHT_PHOTO_BYTES[0]) return "under";
+  return "ok";
+}
+
+/** The ways a photo is encoded, from the best to the smallest: the first that is not over the limit is kept. */
+export const PHOTO_STEPS = Object.freeze([
+  Object.freeze({ maxEdge: 1280, quality: 0.8 }), Object.freeze({ maxEdge: 1280, quality: 0.65 }), Object.freeze({ maxEdge: 1024, quality: 0.6 }),
+  Object.freeze({ maxEdge: 800, quality: 0.5 }), Object.freeze({ maxEdge: 640, quality: 0.4 }),
+]);
+
+/**
+ * Encodes a photo with the best step that fits under the size limit. Size is never a reason to refuse a photo (C37): if even the smallest step is
+ * over, that one is returned. A photo under the minimum is returned as it is, with its state, so the page can tell the assessor.
+ * @param {(step: {maxEdge: number, quality: number}) => Promise<Blob>} encode
+ * @returns {Promise<{blob: Blob, state: "over"|"under"|"ok", step: number}>}
+ */
+export async function encodePhotoWithinLimit(encode) {
+  let blob = await encode(PHOTO_STEPS[0]), i = 0;
+  while (photoSizeState(blob.size) === "over" && i < PHOTO_STEPS.length - 1) blob = await encode(PHOTO_STEPS[++i]);
+  return { blob, state: photoSizeState(blob.size), step: i };
+}
+
 /**
  * The warning before the maximum is proportional: this share of the maximum, but never less than the floor below. Own design under C27
  * ("warn near the limit"; the rulings give no number): 3 s of warning on a 30 s clip is too little to act on, and 5 s on a 17 minute
@@ -151,6 +176,34 @@ export function captureLimits(testKey) {
   const d = durationOf(testKey), v = videoMbOf(testKey);
   if (!d || !v) return null;
   return { minSec: d[0], maxSec: /** @type {number} */ (maxSeconds(testKey)), minMB: v[0], maxMB: v[1] };
+}
+
+/** Bits per second the recorder is asked for, the same everywhere (the page keeps no copy). The endurance run is fixed low: it is the longest clip. */
+export const ENDURANCE_BPS = 700000;
+export const MIN_BPS = 600000;
+export const MAX_BPS = 2500000;
+
+/**
+ * The video bitrate for a test: 90 percent of its size limit spread over its longest recording, kept between MIN_BPS and MAX_BPS.
+ * This is how an oversized clip is kept inside the limit (C27, C37): the recording is made small, since a finished clip is not re-encoded.
+ * @param {string} testKey
+ * @returns {number} bits per second
+ */
+export function recordingBitrate(testKey) {
+  const lim = captureLimits(testKey);
+  if (!lim) throw new Error(`Unknown test "${testKey}"`);
+  if (testKey === "endurance_run") return ENDURANCE_BPS;
+  return Math.max(MIN_BPS, Math.min(MAX_BPS, Math.floor(lim.maxMB * 8e6 * 0.9 / Math.max(lim.maxSec, 1))));
+}
+
+/**
+ * The most a recording can grow to at its bitrate, in megabytes (1048576 bytes), if it runs to its maximum length.
+ * @param {string} testKey
+ * @returns {number}
+ */
+export function worstCaseMB(testKey) {
+  const lim = /** @type {NonNullable<ReturnType<typeof captureLimits>>} */ (captureLimits(testKey));
+  return recordingBitrate(testKey) / 8 * lim.maxSec / 1048576;
 }
 
 /**

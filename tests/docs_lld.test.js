@@ -16,7 +16,7 @@ const walk = (d, out = []) => {
   }
   return out;
 };
-const all = walk(ROOT).map(p => path.relative(ROOT, p));
+const all = walk(ROOT).map(p => path.relative(ROOT, p).split(path.sep).join("/"));      // "/" as the documents write them, on Windows too
 // The corpus is code only. A name that exists only in another document (TUNABLES.md, Known_Issues.md, a JSON or YAML file) is not in the code.
 const CODE = /\.(js|mjs|html|py|kt)$/;
 const corpusFiles = all.filter(f => CODE.test(f) && f !== "tests/docs_lld.test.js");

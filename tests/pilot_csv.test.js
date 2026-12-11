@@ -72,6 +72,30 @@ describe("the results file", () => {
     const x = resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta: { fps: 30, fpsEffective: 24.5, tier: "mid", poseMs: 41, clipSec: 12.4 } } } })[0];
     expect([x.fps_effective, x.tier, x.pose_ms, x.clip_seconds]).toEqual([24.5, "mid", 41, 12.4]);
   });
+  it("carries whether the recording was one continuous take, what broke it and the longest gap between frames", () => {
+    const one = (/** @type {unknown} */ take) => resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta: { fps: 30, take } } } })[0];
+    const cells = (/** @type {Record<string, unknown>} */ r) => [r.take_continuous, r.take_breaks, r.max_frame_gap_ms];
+    expect(cells(one({ continuous: true, findings: [], maxFrameGapMs: 41 }))).toEqual(["yes", "", 41]);
+    expect(one({ continuous: true, findings: [], maxFrameGapMs: 41, fileMissingMs: 180 }).file_missing_ms).toBe(180);
+    expect(one({ continuous: true, findings: [], maxFrameGapMs: 41, fileMissingMs: -40 }).file_missing_ms).toBe(-40);      // a file a little longer than the recording time
+    expect(one({ continuous: true, findings: [], maxFrameGapMs: 41, fileMissingMs: null }).file_missing_ms).toBe("");      // the file gave no duration
+    expect(cells(one({ continuous: false, findings: [{ code: "TAKE_APP_IN_BACKGROUND", params: { atSec: 5, forSec: 2.5 } }, { code: "TAKE_FRAMES_STOPPED", params: { atSec: 5, forSec: 2.6, gaps: 1, maxSec: 1 } }], maxFrameGapMs: 2600 }))).toEqual(["no", "TAKE_APP_IN_BACKGROUND;TAKE_FRAMES_STOPPED", 2600]);
+  });
+  it("leaves the continuity cells empty for an attempt that was not checked: 'not checked' is never written as 'yes'", () => {
+    const one = (/** @type {unknown} */ meta) => resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "GREEN", meta } } })[0];
+    for (const meta of [{ fps: 30 }, undefined, { take: null }, { take: "yes" }, { take: { continuous: null, findings: [], maxFrameGapMs: null } }, { take: { continuous: "true", findings: "x", maxFrameGapMs: "41" } }, { take: { findings: [null, {}, { code: 7 }], maxFrameGapMs: NaN } }]) {
+      const r = one(meta);
+      expect([r.take_continuous, r.take_breaks, r.max_frame_gap_ms, r.file_missing_ms], JSON.stringify(meta)).toEqual(["", "", "", ""]);
+    }
+  });
+  it("puts the four continuity columns last, after finish_source and reason_params, so every column of the earlier files keeps its place", () => {
+    expect(RESULT_COLUMNS.slice(-4)).toEqual(["take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms"]);
+    expect(RESULT_COLUMNS.at(-5)).toBe("reason_params");
+    expect(RESULT_COLUMNS.at(-6)).toBe("finish_source");
+    const text = toCsv(RESULT_COLUMNS, rows), head = text.replace(/^﻿/, "").split("\r\n")[0];
+    expect(head).toContain(",finish_source,reason_params,take_continuous,take_breaks,max_frame_gap_ms,file_missing_ms");
+    expect(parseCsv(text)[0]).toMatchObject({ take_continuous: "", take_breaks: "", max_frame_gap_ms: "", file_missing_ms: "" });      // the fixtures above were recorded without the check
+  });
   it("carries what the camera delivered: size and frame rate, empty when not known", () => {
     const x = resultRows({ ...input, results: { [keyOf(ATHS[1].id, "height")]: { valid: true, value: 150, unit: "cm", confidence: "AMBER", meta: { camW: 1280, camH: 720, camFps: 29.7 } } } })[0];
     expect([x.camera_w, x.camera_h, x.camera_fps]).toEqual([1280, 720, 29.7]);
@@ -270,17 +294,16 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
     const row = resultRows(mk("height", [{ valid: true, value: 170, unit: "cm", confidence: "GREEN", reasons: [], meta: { camShiftMaxPx: 6, camFrameW: 1280, camFrameH: 720 } }]))[0];
     expect(JSON.parse(/** @type {string} */ (row.reason_params))).toEqual({ CAMERA_MOVEMENT: { shiftMaxPx: 6, frameW: 1280, frameH: 720 } });
   });
-  it("round-trips through the CSV writer and parseCsv (braces and quotes survive), and the column is the last one", () => {
+  it("round-trips through the CSV writer and parseCsv (braces and quotes survive), and the column comes right after finish_source", () => {
     const rows = resultRows(mk("sit_and_reach", [{ valid: true, value: 30, unit: "cm", confidence: "AMBER", reasons: [{ code: "SITREACH_KNEES", params: { kneeDeg: 150, why: "KNEE_BENT_AT_REACH" } }], meta: { camPct: 0.2 } }]));
     const back = parseCsv(toCsv(RESULT_COLUMNS, rows))[0];
     expect(JSON.parse(back.reason_params)).toEqual({ SITREACH_KNEES: { kneeDeg: 150, why: "KNEE_BENT_AT_REACH" }, CAMERA_MOVEMENT: { camPct: 0.2 } });
-    expect(RESULT_COLUMNS.at(-1)).toBe("reason_params");
-    expect(RESULT_COLUMNS.at(-2)).toBe("finish_source");
+    expect(RESULT_COLUMNS.indexOf("reason_params")).toBe(RESULT_COLUMNS.indexOf("finish_source") + 1);      // the four continuity columns follow it
   });
   it("the new columns are at the end, so the files of the earlier pilot keep their column order", () => {
-    expect(RESULT_COLUMNS.slice(-12, -2)).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm"]);
-    expect(RESULT_COLUMNS.at(-2)).toBe("finish_source");
-    expect(RESULT_COLUMNS.indexOf("session_date")).toBe(RESULT_COLUMNS.length - 13);      // the earlier pilot's last column is still where it was
+    const after = RESULT_COLUMNS.slice(RESULT_COLUMNS.indexOf("session_date") + 1);      // the earlier pilot's last column is session_date: everything added since comes after it, oldest first
+    expect(after).toEqual(["toe_over_line_cm", "vj_heel_raise_cm", "sr_foot_deg", "sr_heel_gap_cm", "sr_fingertip_cm", "sr_palm_tilt", "sr_bounce_cycles", "sr_peak_speed", "sr_setup_confirmed", "far_toe_over_line_cm", "finish_source", "reason_params",
+      "take_continuous", "take_breaks", "max_frame_gap_ms", "file_missing_ms"]);
   });
 });
 

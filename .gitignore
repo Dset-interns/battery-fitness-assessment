@@ -87,6 +87,7 @@ coverage/
 # Environment files may hold secrets
 .env
 .env.*
+!.env.example
 
 # Playwright output
 test-results/

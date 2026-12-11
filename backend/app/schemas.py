@@ -170,6 +170,16 @@ class ServerConfig(BaseModel):
     consent_version: int
 
 
+class WithdrawIn(BaseModel):
+    """The phone withdraws an athlete it sent. The device id is the one the phone generated on first run (the same one it sent with the sync)."""
+    device_id: str = Field(min_length=8, max_length=64, description="The phone that sent the athlete: a withdrawal from any other device is refused")
+
+
+class Erased(BaseModel):
+    erased: bool
+    media_files_removed: int
+
+
 class SigningKeyIn(BaseModel):
     public_key_raw: str = Field(max_length=100, description="Base64 of the 65-byte uncompressed P-256 point from the Android Keystore")
     alias: str = Field("", max_length=60)

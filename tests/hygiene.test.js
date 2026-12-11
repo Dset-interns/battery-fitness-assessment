@@ -6,7 +6,8 @@ const PEM = (kind = "") => "-----BEGIN " + kind + "PRIVATE KEY" + "-----";
 const AWS = "AKIA" + "ABCDEFGHIJKLMNOP";
 /** @param {string} key @param {string} v */
 const PASS = (key, v) => key + "Password" + v;
-import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, ALLOWED_PERMISSIONS, trackedSymlinks } from "../tools/release/hygiene.mjs";
+import { findSecrets, forbiddenFiles, missingIgnores, remoteUrls, manifestProblems, packageProblems, checksumProblems, apkReader, ALLOWED_PERMISSIONS, trackedSymlinks } from "../tools/release/hygiene.mjs";
+import { makeZip } from "./helpers/zip.js";
 
 describe("findSecrets", () => {
   it("finds a private key block anywhere, even in a document", () => {
@@ -108,8 +109,9 @@ describe("test hooks must not ship", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apk-")), www = path.join(dir, "assets/www");
     fs.mkdirSync(path.join(www, "src"), { recursive: true });
     fs.writeFileSync(path.join(www, "index.html"), "<html></html>"); fs.writeFileSync(path.join(www, "src/a.js"), "export const a = 1;");
+    // The archive is made here, not with a `zip` program (there is none on Windows): tests/helpers/zip.js.
     /** @param {string} name */
-    const make = name => { cp.spawnSync("zip", ["-qr", path.join(dir, name), "assets"], { cwd: dir }); return path.join(dir, name); };
+    const make = name => { fs.writeFileSync(path.join(dir, name), makeZip({ "assets/www/index.html": fs.readFileSync(path.join(www, "index.html")), "assets/www/src/a.js": fs.readFileSync(path.join(www, "src/a.js")) })); return path.join(dir, name); };
     const clean = make("clean.apk");
     fs.writeFileSync(path.join(www, "src/a.js"), "window.__e2ePose = () => 1;");
     const dirty = make("dirty.apk");
@@ -120,6 +122,60 @@ describe("test hooks must not ship", () => {
     expect(b.status).toBe(1); expect(b.stdout).toMatch(/__e2ePose/);
     expect(a.stdout).toMatch(/has no test hook/); expect(a.stdout).not.toMatch(/__e2ePose/);
     expect(a.status).toBe(0);
+  });
+});
+
+describe("apkReader: the APK is read without an unzip program", () => {
+  /** @param {Buffer} bytes @returns {Promise<string>} the path of a temporary file holding them */
+  const onDisk = async bytes => { const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path"); const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "apk-")), "x.apk"); fs.writeFileSync(f, bytes); return f; };
+  const files = { "assets/www/index.html": "<html>नमस्ते</html>", "assets/www/src/a.js": "export const a = 1;\n".repeat(200), "classes.dex": Buffer.from([0, 1, 2, 255]) };
+
+  it("lists every entry and reads stored entries as they were written", async () => {
+    const r = apkReader(await onDisk(makeZip(files)));
+    expect(r.entries).toEqual(Object.keys(files));
+    expect(r.readText("assets/www/index.html")).toBe(files["assets/www/index.html"]);
+    expect(r.readText("assets/www/src/a.js")).toBe(files["assets/www/src/a.js"]);
+  });
+  it("reads deflated entries, the form the web files have in a real APK", async () => {
+    const zip = makeZip(files, { deflate: true });
+    expect(zip.length).toBeLessThan(makeZip(files).length);      // the long file really was compressed
+    const r = apkReader(await onDisk(zip));
+    expect(r.entries).toEqual(Object.keys(files));
+    expect(r.readText("assets/www/src/a.js")).toBe(files["assets/www/src/a.js"]);
+    expect(r.readText("assets/www/index.html")).toBe(files["assets/www/index.html"]);
+  });
+  it("an archive with no entry is listed as empty", async () => { expect(apkReader(await onDisk(makeZip({}))).entries).toEqual([]); });
+  it("a file that is missing, empty or not a zip throws: it is never read as an APK with nothing in it", async () => {
+    expect(() => apkReader("/no/such/file.apk")).toThrow();
+    expect(() => apkReader(/** @type {any} */ (undefined))).toThrow();
+    for (const bytes of [Buffer.alloc(0), Buffer.from("this is not an archive at all, only some text"), Buffer.alloc(4096)]) {
+      const f = await onDisk(bytes);
+      expect(() => apkReader(f), String(bytes.length)).toThrow(/not a zip archive/);
+    }
+  });
+  it("a cut-off or damaged archive throws when it is listed or when the damaged entry is read", async () => {
+    const whole = makeZip(files);
+    const noDirectory = Buffer.concat([whole.subarray(0, 40), whole.subarray(whole.length - 22)]);      // the end record points at a directory that is gone
+    const f1 = await onDisk(noDirectory);
+    expect(() => apkReader(f1)).toThrow();
+    const brokenHeader = Buffer.from(whole); brokenHeader.writeUInt32LE(0, 0);                         // the first entry's local header no longer starts with its signature
+    const r = apkReader(await onDisk(brokenHeader));
+    expect(() => r.readText("assets/www/index.html")).toThrow(/local header is damaged/);
+    expect(r.readText("assets/www/src/a.js")).toBe(files["assets/www/src/a.js"]);                       // the others are still readable
+  });
+  it("an entry that is not in the archive, or is packed in a way that cannot be read, throws: it is never read as empty text", async () => {
+    const r = apkReader(await onDisk(makeZip(files)));
+    expect(() => r.readText("assets/www/missing.js")).toThrow(/no such entry/);
+    const odd = apkReader(await onDisk(makeZip(files, { method: 12 })));
+    expect(() => odd.readText("assets/www/index.html")).toThrow(/compression method 12 is not supported/);
+  });
+  it("the command line reports an unreadable APK as a failure, not as a pass", async () => {
+    const cp = await import("node:child_process"), path = await import("node:path");
+    const cli = path.resolve(import.meta.dirname, "../tools/release/hygiene.mjs");
+    const r = cp.spawnSync("node", [cli, "--apk", await onDisk(Buffer.from("not an archive"))], { encoding: "utf8" });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/FAIL\s+release APK can be read/);
+    expect(r.stdout).not.toMatch(/has no test hook/);
   });
 });
 

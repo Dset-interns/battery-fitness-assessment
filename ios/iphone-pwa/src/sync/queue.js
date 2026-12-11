@@ -13,7 +13,7 @@ export const RECONNECT_SPREAD_MS = 15_000;
 /**
  * @typedef {object} Item
  * @property {string} id  fixed by what the item is, so adding it twice does nothing
- * @property {"consent"|"results"|"video"|"photo"|"sidecar"} kind
+ * @property {"consent"|"results"|"video"|"photo"|"sidecar"|"withdrawal"} kind  withdrawal: erase this athlete on the server (key is the server's id for the athlete, athleteId the local one)
  * @property {number|string} athleteId
  * @property {string} [testKey]
  * @property {number} [attemptNo]

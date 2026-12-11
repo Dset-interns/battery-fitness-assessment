@@ -530,10 +530,17 @@
    "ios/iphone-pwa/index.html:3817",
    "ios/iphone-pwa/index.html:5661"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
+  ],
+  "status": "Done",
   "tier": "blocker",
-  "evidence": "Built: individual and coach modes, and 'By test' and 'By athlete' ordering over one roster (getTraversal and SCR.setup in index.html). Built, no test yet: nothing checks that results are identical and correctly indexed in either order, or that a part-finished battery resumes.",
+  "evidence": "Both orders are built and tested: athlete-wise finishes one athlete before the next, test-wise finishes one test for the whole roster, both cover the same pairs, a session roster limits both, and a part-finished battery resumes with the next pending cell in either order (pendingList). Remaining: tested on the page functions with stand-in data, not on a phone.",
   "see": [
    "R-C28",
    "R-C52"
@@ -556,11 +563,12 @@
    "the page keeps no limits of its own",
    "caps a green result from a short clip at amber",
    "applyShortClip: the rule applied to an attempt result",
-   "each cap turns a green result amber with its own reason and numbers"
+   "each cap turns a green result amber with its own reason and numbers",
+   "a recording that runs to its maximum length stays under the size limit, for every test"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason SHORT_CLIP (the seconds recorded, rounded down, and the minimum, in its numbers; tested on the pure rule); the page's limits all come from limits.js. Not Done: an oversized clip is kept under the size limit by a bitrate budget while recording, not compressed afterwards, and the page only flags a clip over 1.5 times the limit.",
+  "evidence": "Over-length recordings stop by themselves with a countdown (LIMITS-001); a clip under the minimum is analysed and a green result is capped at amber with the reason SHORT_CLIP (the seconds recorded, rounded down, and the minimum, in its numbers; tested on the pure rule); the page's limits all come from limits.js. The size limit is met by recording small, not by compressing afterwards: recordingBitrate() in limits.js sets the bitrate so a clip that runs to its maximum length stays under the limit for every test (tested). Not Done: a finished clip is never re-encoded, so a phone whose recorder ignores the requested bitrate could still make an oversized clip; the page only flags a clip over 1.5 times the limit.",
   "see": [
    "R-C37",
    "R-C38",
@@ -578,10 +586,17 @@
    "ios/iphone-pwa/index.html:612",
    "ios/iphone-pwa/index.html:3817"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "Both sequencings are built (see C26) and each attempt records its own video; built, no test yet.",
+  "evidence": "Both sequencings are built and tested (see C26) and each attempt records its own video.",
   "see": [
    "R-C26",
    "R-C52"
@@ -814,10 +829,12 @@
    "ios/iphone-pwa/index.html:3070",
    "ios/iphone-pwa/index.html:3922"
   ],
-  "tests": [],
-  "status": "Partly",
+  "tests": [
+   "sit-ups, shuttle and every other camera test cannot be typed in"
+  ],
+  "status": "Done",
   "tier": "blocker",
-  "evidence": "Built: only weight and height can be typed in; every other test says 'measured by the camera only' (canManual and saveManual in index.html). Built, no test yet.",
+  "evidence": "Only height and weight can be typed in; sit-ups, shuttle and every other camera test say they are measured by the camera only (canManual in index.html). Tested on the rule.",
   "see": [
    "R-C03",
    "R-C42"
@@ -1066,10 +1083,17 @@
    "ios/iphone-pwa/index.html:3817",
    "ios/iphone-pwa/index.html:5661"
   ],
-  "tests": [],
+  "tests": [
+   "athlete-wise: one athlete finishes all ten tests before the next starts",
+   "test-wise: one test is done for the whole roster before the next test starts",
+   "both orders give the same set of athlete and test pairs",
+   "a session roster limits both orders to the chosen athletes",
+   "athlete-wise carries on with the same athlete's next test, and leaves nothing out",
+   "test-wise carries on with the next athlete for the same test"
+  ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "Both modes and both orders are built and every roster athlete gets all ten tests in the traversal; nothing forces completion (tests can be left 'Not run today') and there is no test.",
+  "evidence": "Both modes and both orders are built and tested, every roster athlete gets all ten tests in the traversal, and the session screen shows how many tests are left, per athlete and per test. Completion is shown, not forced: a test can be left as Not run today, so an athlete who cannot do one is not blocked. Whether the organisers want a hard block is not stated.",
   "see": [
    "R-C26",
    "R-C28"
@@ -2331,11 +2355,15 @@
   "clause": "Test 6, Backward Overhead Medicine Ball Throw",
   "text": "Preliminary action: ball in both hands, arms extended, up to chest height then swung down between the legs by flexing the knees.",
   "secondHand": false,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "code": [
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "carries the wind-up in both languages, and it sits behind More detail so the screen stays short"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not in the on-screen text and not checked; only the ball's flight is tracked."
+  "evidence": "Instruction text only: the wind-up (ball in both hands with the arms straight, up to chest height, swung down between the knees) is now in the on-screen guide, behind \"More detail\", in English and Hindi (guideEn and guideHi of the ball-throw test in index.html). It is not checked from the video: only the ball's flight is tracked. The Hindi has not been read by a native speaker."
  },
  {
   "id": "K-6.4",
@@ -2343,11 +2371,15 @@
   "clause": "Test 6, Backward Overhead Medicine Ball Throw",
   "text": "Without any pause the athlete brings the ball back over and behind, releasing it above the head while leaning backward, with extension of legs, hips and a backward arch.",
   "secondHand": false,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "code": [
+   "ios/iphone-pwa/index.html"
+  ],
+  "tests": [
+   "carries the wind-up in both languages, and it sits behind More detail so the screen stays short"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not in the on-screen text and not checked; only the ball's flight is tracked."
+  "evidence": "Instruction text only: releasing above the head while leaning back, with the legs, hips and body in a backward arch, and falling backward over the line being allowed, are now in the on-screen guide behind \"More detail\", in English and Hindi. It is not checked from the video: only the ball's flight is tracked. The Hindi has not been read by a native speaker."
  },
  {
   "id": "K-6.5",
@@ -4445,14 +4477,16 @@
   "text": "Oversized clips are compressed; size never rejects a clip (ruling C37)",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5261"
+   "ios/iphone-pwa/index.html:5261",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
   "tests": [
-   "size is advisory: oversize and undersize are reported but nothing rejects"
+   "size is advisory: oversize and undersize are reported but nothing rejects",
+   "a recording that runs to its maximum length stays under the size limit, for every test"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's note. Size is advisory in the tested policy; the page caps the recording bitrate so clips stay under the maximum, but there is no after-the-fact compression of an oversized clip."
+  "evidence": "SECOND-HAND (document not available): second-hand: from the project owner's note. Size is advisory in the tested policy; the page caps the recording bitrate so clips stay under the maximum, but there is no after-the-fact compression of an oversized clip. Update: the bitrate rule now lives in limits.js and is tested; the clip is still not re-encoded afterwards."
  },
  {
   "id": "CN-6.3.1-ENFORCE-MAX",
@@ -4719,18 +4753,22 @@
  },
  {
   "id": "CN-6.3.2",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Only the battery-test videos are uploaded: 9 videos and 1 photo per athlete (ruling C42; the Concept Note says 10 battery-test videos)",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3208",
-   "ios/iphone-pwa/index.html:3034"
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/uploadPlan.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "the video of the attempt that counted, with the hash the signed declaration names",
+   "not every attempt: only the best valid one of the permitted attempts"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): See U-ANS.3: planner built and tested; the page still uploads every attempt's video."
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, section 6.3: \"for each athlete only 10 battery test videos should be uploaded\" (and ruling C42: 9 videos and 1 photo). The page uploads, per athlete, the video of the attempt that counted in each of the nine camera tests and the one weight photo (src/sync/mediaItems.js over planUpload; only for signed declarations; nothing is sent unless the assessor ticked the media option), not every attempt's video. Tested (tests/sync/mediaItems.test.js, tests/sync/runner_backend.test.js, Chrome). Not run on a phone."
  },
  {
   "id": "CN-6.3.3",
@@ -4771,15 +4809,29 @@
  },
  {
   "id": "CN-6.3.5",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Detect edited or non-continuous video (screen-recording detection is a bonus)",
-  "secondHand": true,
-  "code": [],
-  "tests": [],
-  "status": "Missing",
+  "secondHand": false,
+  "code": [
+   "ios/iphone-pwa/src/integrity/continuity.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/export/pilotCsv.js",
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/src/integrity/cameraSource.js"
+  ],
+  "tests": [
+   "is continuous: no events, frames all the way, the file as long as the recording",
+   "the app in the background: when it left and for how long",
+   "keeps the verdict with the attempt and logs a broken take, without personal data",
+   "carries whether the recording was one continuous take, what broke it and the longest gap between frames",
+   "a break the phone reported turns a green result amber and names the break, with when and for how long",
+   "caps a green result at amber for a reported break, through applyTakeBreak and nothing else",
+   "tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The app records live and stamps a frame overlay, but no edited-video or screen-recording detection is built."
+  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "CN-6.3.6",
@@ -4834,63 +4886,97 @@
  },
  {
   "id": "CN-6.3.9",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3",
   "clause": "6.3",
   "text": "Option to delete local videos after sync",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5683"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with the setting on, the phone's copy is deleted only after the server's matching confirmation; with it off it is kept"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. A per-athlete delete exists on the roster, not a 'delete after sync' option; no test."
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, section 6.3: \"Once the videos are synced to the cloud, there should be option with the user to delete videos from the local storage to save space.\" See U-VID.26: the option exists, is off by default, deletes only after the server's matching confirmation, and is tested against the real backend and in Chrome. Not run on a phone."
  },
  {
   "id": "CN-6.3.10",
-  "source": "Concept Note v3.0 6.3 (second-hand)",
+  "source": "Concept Note v3.0 6.3.1",
   "clause": "6.3",
   "text": "Background upload of videos",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3208"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. Upload runs only when the assessor presses the sync button; there is no background or automatic upload.",
+  "evidence": "Read directly from the Concept Note on 9 Dec 2026, note under 6.3.1: \"Uploading activity should be done in the background so that the user can perform the next activity without any delay\". Videos upload by themselves in the background, one by one, while the assessor goes on (the screen is not blocked: the run is asynchronous and only a status line changes). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then runs at +1 s, at +16 s and whenever the next waiting item is due, so the longest wait is about 16 s, tested with a fake clock), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. Not built: a WorkManager or service-worker upload that keeps going when the app is closed; uploads run only while the app is open.",
   "see": [
    "FSR-7.2"
   ]
  },
  {
   "id": "CN-6.4.1",
-  "source": "Concept Note v3.0 6.4 (second-hand)",
+  "source": "Final Submission Requirements 4.2.5",
   "clause": "6.4",
   "text": "Resumable chunked upload with byte-range support",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "backend/app/main.py:215",
-   "ios/iphone-pwa/index.html:3208"
+   "backend/app/uploads.py",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_resume_after_a_break_continues_from_the_offset",
+   "test_a_chunk_sent_twice_is_harmless_and_one_out_of_order_is_refused_with_the_offset",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist (C04, C41). The server reads each file in 1 MB chunks but accepts one whole file per request: no byte-range, no resume."
+  "evidence": "Read directly from the Final Submission Requirements on 9 Dec 2026, 4.2.5: \"resumable upload protocol (chunked upload with byte-range support)\". The server accepts a video in chunks with Content-Range byte ranges, reports its offset, resumes from it and confirms the hash and size at the end (backend/app/uploads.py); the phone's uploader sends in order, resumes from the server's offset after any break and accepts only the confirmation (src/sync/uploader.js); the page now uses it (the old whole-file POST /v1/media is no longer called). A break in the middle was tested against the real backend: the next run sent only the chunks the server did not have. NOT done: never over a real mobile connection or on a phone; the chunk size is the server's (1 MiB by default), not adapted to the link."
  },
  {
   "id": "CN-6.4.2",
-  "source": "Concept Note v3.0 6.4 (second-hand)",
+  "source": "Final Submission Requirements 4.2.5; Concept Note v3.0 10",
   "clause": "6.4",
   "text": "Retry queue that drains on reconnection, and an offline queue that syncs within 30 s of reconnection",
-  "secondHand": true,
+  "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3185"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/sync/schedule.js"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)",
+   "is under 30 s for every network-waiting item, whatever the random delay and wherever the 30 s timer happens to be"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
+  "evidence": "Read directly from the Final Submission Requirements 4.2.5 (\"Queue data structure, retry logic, resumable upload protocol ... how the queue drains on reconnection\") and the Concept Note section 10 (\"Offline queue syncs within 30 s of reconnection\"). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then runs at +1 s, at +16 s and whenever the next waiting item is due, so the longest wait is about 16 s, tested with a fake clock), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "FSR-7.2"
   ]
@@ -5292,7 +5378,9 @@
   "code": [
    "backend/app/main.py:310",
    "ios/iphone-pwa/src/storage/stateSave.js",
-   "ios/iphone-pwa/index.html:5716"
+   "ios/iphone-pwa/index.html:5716",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/removal.js"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -5302,7 +5390,7 @@
   ],
   "status": "Partly",
   "tier": "blocker",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The server endpoint erases the athlete and files (tested); the in-app withdrawal button that calls it is not wired. On the phone, removing an athlete also deletes the whole copy of the old state kept for the migration (KI-009), and fails closed if that cannot be deleted (tested)."
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist. The server endpoint erases the athlete and files (tested); the in-app removal now also queues the withdrawal on the server (U-ANS.28; POST /v1/athletes/{uid}/withdraw by the phone that sent the athlete). On the phone, removing an athlete also deletes the whole copy of the old state kept for the migration (KI-009), and fails closed if that cannot be deleted (tested)."
  },
  {
   "id": "CN-7.1.3",
@@ -5763,7 +5851,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. Noted in the text as a gap: the legacy POST /v1/media checks no declaration and no device binding (KI-017).",
+  "evidence": "SECOND-HAND (document not available): second-hand: the project owner's checklist lists it under the LLD. LLD section H lists every route with its scope and purpose, describes the two kinds of key, the sync rules, the migrations, the indexes and the deployment files; a pytest fails if a path of the real API is not named somewhere in the LLD. Partly, not Done: that test does not compare the method or the scope with the OpenAPI document (it was checked by hand once), the section has not been reviewed against the FSR, and the requirement is second-hand. The detail of every field stays in openapi.json and docs/API_Spec.yaml. The legacy POST /v1/media, which checked no declaration and no device binding, was removed on 9 Dec (KI-017, fixed); every upload checks both.",
   "see": [
    "FSR-4.2"
   ]
@@ -6096,7 +6184,7 @@
   "tests": [],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: FSR 7.2 per the map. Sync exists only as a manual button with no reconnection behaviour; the plan is to have sync working by the 16 Dec freeze.",
+  "evidence": "SECOND-HAND (document not available): second-hand: FSR 7.2 per the map. Sync exists only as a manual button with no reconnection behaviour; the plan is to have sync working by the 16 Dec freeze. Update 9 Dec: the automatic sync on reconnection is built (see U-PLT.26); the demo itself is not recorded.",
   "see": [
    "CN-6.4.2"
   ]
@@ -6762,10 +6850,15 @@
    "ios/iphone-pwa/index.html:3556",
    "ios/iphone-pwa/index.html:3909"
   ],
-  "tests": [],
+  "tests": [
+   "says where a size sits",
+   "keeps the best encoding when it fits, and does not try the others",
+   "steps down until the photo is under the limit",
+   "returns the smallest step when even that is over, and a photo that is too small as it is"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Photo capture, downscale to about 150-300 KB and storage under the athlete exist; the 100 KB-1 MB size limit is tested only as a constant in limits.js, not enforced on the photo; built, no test yet.",
+  "evidence": "Photo capture and storage under the athlete exist. The photo is encoded at the best of five steps that is not over 1 MB (encodePhotoWithinLimit in limits.js, tested); one that is still over at the smallest step is kept (size never refuses, C37); one under 100 KB is kept, logged (WEIGHT_PHOTO_SIZE) and the assessor is told to check the number can be read (the Hindi sentence needs a native-speaker check). Tested on the pure rule with stand-in sizes; not tried with real photos on a phone.",
   "see": [
    "U-VID.10"
   ]
@@ -7496,13 +7589,23 @@
   "text": "Withdrawal is wired to an in-app button.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5618",
-   "ios/iphone-pwa/index.html:5630"
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "backend/app/main.py",
+   "ios/iphone-pwa/src/sync/removal.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_the_phone_that_sent_the_athlete_can_erase_it_and_everything_that_came_with_it",
+   "test_another_device_cannot_erase_the_athlete_even_with_the_shared_device_key",
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "a withdrawal queued during an upload is still in the queue after the run, and the removed athlete's other items are gone and are not uploaded",
+   "marks only the athletes that still exist: the removed one gets no fingerprint and no server id back",
+   "is refused, with a code and a message in both languages",
+   "a withdrawal queued while the run is uploading is not lost: it is still queued after the run, and the next run erases the athlete on the server (senior MAJOR-1)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "The in-app Remove deletes local data only and tells the assessor to ask an administrator to withdraw the server copy.",
+  "evidence": "Removing an athlete in the app (the bin on the athlete list) deletes the phone's copy as before and now also queues a withdrawal: when the phone is online the server erases the athlete, signed consent, attempts, media and the de-identified subject (POST /v1/athletes/{uid}/withdraw: only the device that sent the athlete may ask; an unknown athlete counts as done). The queue keeps it through a restart, and it is sent before anything else. Tested against the real backend and in Chrome (removed while offline, erased once online). NOT done: a withdrawal needs the server address and key to be set; an athlete who was never sent has nothing to erase; never run on a phone. Fix 11 Dec (senior review MAJOR-1): a withdrawal queued while a sync run was in progress used to be lost, because the run wrote back its own stale copy of the queue. The run now reads the page's queue before every change and applies each change by item id (runner.js), so the withdrawal survives (tests/sync/runner.test.js, a scripted upload that queues a withdrawal through getQueue/setQueue). Removing an athlete is refused with a bilingual message while a run is in progress (src/sync/removal.js removalBlocked), a batch answer is written down only for athletes still on the phone, and a removed athlete whom the server received in the meantime gets its erase queued (batchSentEffects; tests/sync/removal.test.js). Not proven by a real phone.",
   "see": [
    "U-DP.3"
   ]
@@ -7514,14 +7617,19 @@
   "text": "Server hardening: per-device keys.",
   "secondHand": false,
   "code": [
-   "backend/app/security.py"
+   "backend/app/security.py",
+   "backend/app/devices.py",
+   "backend/app/main.py"
   ],
   "tests": [
-   "test_authentication_and_scopes"
+   "test_the_admin_issues_a_token_that_works_only_for_its_device_and_is_stored_hashed",
+   "test_a_revoked_token_stops_working",
+   "test_a_device_token_works_only_for_its_own_device",
+   "test_a_token_registers_only_its_own_devices_key"
   ],
-  "status": "Missing",
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Keys are per scope (device, export, admin), shared by all phones; no per-device key issue or revocation. Update 2 Dec: per-device tokens (bound to one device, stored as a SHA-256, revocable) exist and are tested; the legacy POST /v1/media route does not enforce the binding (KI-017)."
+  "evidence": "Per-device tokens are built and tested on the server: an admin issues one for a device (shown once, stored only as a SHA-256), it works only for that device (another device id is refused with 403, also on the new POST /v1/athletes/{uid}/withdraw), and revoking it stops it at once (401). A device token also registers only its own signing key. Not done: the shared device key from BFA_KEYS still works for any device id; the phone has one field for the key and no way to receive a token other than typing it. Not run against PostgreSQL. The legacy POST /v1/media route, which did not enforce the binding, was removed on 9 Dec (KI-017, fixed)."
  },
  {
   "id": "U-ANS.30",
@@ -7530,13 +7638,21 @@
   "text": "Server hardening: TLS.",
   "secondHand": false,
   "code": [
+   "backend/app/serve.py",
    "backend/Dockerfile",
-   "backend/docker-compose.yml"
+   "backend/README.md",
+   "ios/iphone-pwa/src/sync/serverUrl.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_the_service_answers_https_with_the_certificate_and_refuses_plain_http",
+   "test_only_one_of_the_two_is_refused_because_it_would_silently_serve_plain_http",
+   "test_a_certificate_and_a_key_turn_tls_on",
+   "http is refused, with a code and a message in both languages, for any other server",
+   "a user name in the address cannot make a public host look local"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Plain HTTP on port 8000 (--proxy-headers assumes a front proxy); no TLS configuration or steps."
+  "evidence": "The service can serve HTTPS itself: python -m app.serve (the image command) uses BFA_TLS_CERT and BFA_TLS_KEY when both are given, refuses to start with only one or a missing file, and never falls back to plain HTTP by itself. Tested by starting it with a throw-away certificate and sending a real HTTPS request (plain HTTP to the same port and a client that does not trust the certificate are both refused). Not done: not run in Docker or on a deployed host; certificates are not issued or renewed here; the usual layout (a TLS proxy or load balancer in front) is documented, not built; certificate pinning on the phone is not built. 11 Dec: the phone also refuses to send to an http:// address that is not on this phone or the local network (localhost, 127.x, ::1, 10.x, 172.16 to 172.31, 192.168.x, .local, .lan, a name with no dot), with a bilingual message (src/sync/serverUrl.js, tested by behaviour; the page uses it for the status line, Test connection and Sync now). Before this the page accepted any http:// address. Not done: the page cannot check that an https server has a valid certificate beyond what the browser or WebView does."
  },
  {
   "id": "U-ANS.31",
@@ -7545,12 +7661,19 @@
   "text": "Server hardening: ID numbers encrypted at rest.",
   "secondHand": false,
   "code": [
-   "backend/app/models.py"
+   "backend/app/crypto.py",
+   "backend/app/models.py",
+   "backend/migrations/versions/0002_id_number_width.py",
+   "backend/docker-compose.yml"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "test_with_a_key_the_number_is_encrypted_in_the_database_and_read_back_in_the_clear",
+   "test_a_value_does_not_open_with_another_key_another_column_or_after_a_change",
+   "test_a_row_written_before_the_key_was_set_is_still_read_and_the_next_sync_encrypts_it"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "athletes.id_number is a plain string column."
+  "evidence": "The identity number (APAAR, Aadhaar-linked or NSRS) is encrypted with AES-256-GCM before it is stored (a fresh nonce per value, the column name as authenticated data, so a value cannot be moved or altered unseen); the key is BFA_DATA_KEY, which docker-compose.yml requires. Tested on SQLite: the raw column holds enc1:... and not the number, a different key, column or one changed bit is refused, a row written before the key was set is still read and is encrypted by the next sync of that athlete. Migration 0002 widens the column. Conditions: with no key the number is stored as plain text and the service warns when it starts; there is no key rotation; not run on PostgreSQL; videos and photos are files and are not encrypted by the service (use an encrypted volume)."
  },
  {
   "id": "U-ANS.32",
@@ -8743,12 +8866,20 @@
   "text": "Results sync automatically when the phone is connected.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Sync only runs from the 'Sync now' button; no online/connectivity listener or timer triggers it (C04/C41 ask for automatic sync).",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then runs at +1 s, at +16 s and whenever the next waiting item is due, so the longest wait is about 16 s, tested with a fake clock), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-SYNC.3",
    "U-SYNC.12"
@@ -8989,12 +9120,21 @@
   "text": "A retry queue drains on reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The queue rules are built and tested as a reducer (src/sync/queue.js): items are added once; a video or location file whose declaration is UNSIGNED is never queued; failed tries are scheduled by the backoff policy; items that waited for the network are brought forward within 15 s of reconnection (target 30 s); a rejected request is parked as failed for a hand retry; a local video may be deleted only when the server confirmed the same SHA-256 and size as the signed declaration. Not built: the page's use of the queue (storage of the list, the online trigger, the sender), resumable chunked upload, and the server side.",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then runs at +1 s, at +16 s and whenever the next waiting item is due, so the longest wait is about 16 s, tested with a fake clock), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-PLT.26"
   ]
@@ -9150,12 +9290,25 @@
   "text": "The offline queue syncs within 30 s of reconnection.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5708"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/sync/schedule.js"
   ],
-  "tests": [],
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)",
+   "is under 30 s for every network-waiting item, whatever the random delay and wherever the 30 s timer happens to be",
+   "was not under 30 s before the rule (one run at +1 s, then the 30 s timer): the test can fail",
+   "after the real runner ends a run as partial with an item due in 9 s, the next run is 9 s away"
+  ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The reconnection rule exists in the queue reducer (tried within 15 s of the network returning); no timing has been measured because the sender is not built.",
+  "evidence": "Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then starts a run at +1 s and another at +16 s, and every run that ends partial schedules the next at the moment the next waiting item is due, at most 30 s away), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. Fix 11 Dec (senior MAJOR-4): the first version started ONE run a second after the online event, so an item whose random delay was longer waited for the 30 s timer, up to about 45 s in the worst case; the earlier wording \"met by the online event\" was wrong. Now tests/sync/schedule.test.js drives the real reducers and scheduling functions with a fake clock over 5 random delays and 60 timer phases: the longest wait to an attempt is 16 s (the same model with the old rule gives more than 30 s, so the test can fail). The real-server test only shows that, once the fake clock has moved past the item's time, the next run sends it; it is not a timing proof. The e2e poll (40 s) is a smoke check, not a proof of 30 s. NOT done: not measured on a phone or over a real network change.",
   "see": [
    "U-SYNC.3",
    "U-PLT.26"
@@ -9708,12 +9861,15 @@
   "text": "An oversized clip is compressed.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5232"
+   "ios/iphone-pwa/index.html:5232",
+   "ios/iphone-pwa/src/protocol/limits.js"
   ],
-  "tests": [],
+  "tests": [
+   "a recording that runs to its maximum length stays under the size limit, for every test"
+  ],
   "status": "Missing",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Oversize is only flagged; no re-encode or compress step exists (the recorder bitrate is merely set low in advance)."
+  "evidence": "SECOND-HAND (document not available): Oversize is only flagged; no re-encode or compress step exists (the recorder bitrate is merely set low in advance). Update: the bitrate rule now lives in limits.js and is tested; the clip is still not re-encoded afterwards."
  },
  {
   "id": "U-VID.18",
@@ -9722,12 +9878,24 @@
   "text": "Edited or non-continuous video is detected.",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:5208"
+   "ios/iphone-pwa/src/integrity/continuity.js",
+   "ios/iphone-pwa/index.html",
+   "ios/iphone-pwa/src/export/pilotCsv.js",
+   "ios/iphone-pwa/src/core/reasons.js",
+   "ios/iphone-pwa/src/integrity/cameraSource.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "is continuous: no events, frames all the way, the file as long as the recording",
+   "the app in the background: when it left and for how long",
+   "keeps the verdict with the attempt and logs a broken take, without personal data",
+   "carries whether the recording was one continuous take, what broke it and the longest gap between frames",
+   "a break the phone reported turns a green result amber and names the break, with when and for how long",
+   "caps a green result at amber for a reported break, through applyTakeBreak and nothing else",
+   "tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): No continuity or edit check exists. The clip is recorded live from the camera by the app, which is the only protection."
+  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake and onFrame in index.html, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.19",
@@ -9736,12 +9904,18 @@
   "text": "Screen-recording detection (bonus).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:5208"
+   "ios/iphone-pwa/src/integrity/cameraSource.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "the common virtual cameras are found, whatever the case",
+   "no name, or something that is not a name, is 'unknown': never counted against the phone",
+   "turns green into amber with the name it saw as the reason",
+   "reads the camera's name once the stream plays, and caps a green result through applyCameraSource only"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Not built."
+  "evidence": "Built (9 Dec 2026): when the camera starts the page reads the name the camera gives itself (startStream in index.html) and checkCameraSource looks for the names of the common virtual cameras (OBS, ManyCam, DroidCam, Iriun, EpocCam, Camo, Snap Camera, XSplit, loopback, screen capture and the like). A green result from such a camera is capped at amber with the reason CAMERA_SOURCE_SUSPECT and the name it saw; the name and the verdict are kept with the attempt (meta.camera). Not built, and said plainly: it is a weak check. A virtual camera with an ordinary name, or a program that passes on the real camera's name, is not found, and a screen recording that is shown to the camera is not found. No name (the browser gives none until the camera permission is granted) is \"unknown\" and is never counted against the phone. The list of names is our own, not measured on a phone. Tested on synthetic names and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.20",
@@ -9851,12 +10025,20 @@
   "text": "An option deletes local videos after they are synced.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3175"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "with the setting on, the phone's copy is deleted only after the server's matching confirmation; with it off it is kept"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Uploaded clips are only marked uploaded; videos are deleted only with the whole athlete (removeAthlete)."
+  "evidence": "A setting under Server sync (\"After the server has confirmed a video, delete it from this phone to free space\", off by default). When on, the page marks the attempt uploaded and saves that FIRST, then removes the stored file only if the server's confirmation named the same SHA-256 and size as the signed declaration (queue.js canDeleteLocal, fails closed; never for a photo); the result then shows \"Video uploaded; deleted from this phone\" and the download button is gone. Tested against the real backend and in Chrome. NOT done: never run on a phone; a video that was never uploaded is never deleted by this."
  },
  {
   "id": "U-VID.27",
@@ -9865,12 +10047,21 @@
   "text": "Videos upload in the background.",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/index.html:3175"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/mediaItems.js",
+   "ios/iphone-pwa/src/sync/fingerprint.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js",
+   "ios/iphone-pwa/index.html"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "registers the key, sends the athlete, uploads the signed video in chunks and is confirmed with the same hash and size",
+   "with no connection nothing is sent; once it is back the waiting items are tried within 15 seconds (the 30 s target)"
+  ],
+  "status": "Partly",
   "tier": "scored",
-  "evidence": "Upload runs in the foreground from the Sync now button; no service-worker or WorkManager background upload.",
+  "evidence": "Videos upload in the background while the app is open (not when it is closed). Built: the page runs src/sync/runner.js through syncRun. It starts when the phone comes back online (the \"online\" event brings what waited for the network forward to a random moment within 15 s, queue.js reconnected; src/sync/schedule.js then runs at +1 s, at +16 s and whenever the next waiting item is due, so the longest wait is about 16 s, tested with a fake clock), every 30 s while something is unsent, a few seconds after a result is saved, once at the start, and on \"Sync now\"; never on the camera screen, and an upload in progress stops between chunks when the camera screen opens. Order: withdrawals, the signing key, the results of the athletes that changed (a fingerprint, 50 to a request), then the video of the attempt that counted in each test and the weight photo, each upload resumable and confirmed by hash and size. Failures become queue items with backoff, the server's Retry-After and parking (queue.js, backoff.js), and the queue is kept in the state. Tested: src/sync/runner.js against the real backend (tests/sync/runner_backend.test.js: 18 cases including an upload broken in the middle and resumed from the server's offset, no connection then reconnection, a refused key, a conflicting key, withdrawal), against a scripted uploader (tests/sync/runner.test.js), and in a real Chrome running the real page against the real backend (e2e/tests/sync-auto.spec.mjs: offline then online, delete after sync, a refused key then a retry, removal while offline then erased on the server). NOT done: never run on a phone, never with the real Android Keystore, never over a real mobile connection, never against PostgreSQL; the status line has not been seen on a phone. ",
   "see": [
    "U-SYNC.1"
   ]
@@ -9922,12 +10113,17 @@
   "text": "Integrity and sync logic have their own modules (src/integrity, src/sync).",
   "secondHand": false,
   "code": [
-   "ios/iphone-pwa/src/protocol/limits.js"
+   "ios/iphone-pwa/src/integrity/signer.js",
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/queue.js",
+   "ios/iphone-pwa/src/sync/uploader.js"
   ],
-  "tests": [],
-  "status": "Missing",
+  "tests": [
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them"
+  ],
+  "status": "Done",
   "tier": "scored",
-  "evidence": "ios/iphone-pwa/src/has only core, measure, protocol (and, uncommitted, models); no integrity or sync module; the sync code is inline in the page.",
+  "evidence": "The integrity logic (src/integrity: declaration, signer, sha256, seal, gps, position, continuity) and the sync logic (src/sync: queue, backoff, uploader, uploadPlan, attemptRows, mediaItems, fingerprint, runner) are their own pure modules with their own tests; the page only wires them and the service worker ships them.",
   "see": [
    "S-TEST.16"
   ]

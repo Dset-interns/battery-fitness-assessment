@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from conftest import ADM, DEV, EXP, KEYS, MakeClient, athlete, attempt, batch, consent, database
+from conftest import ADM, DEV, EXP, KEYS, MakeClient, athlete, attempt, batch, consent, database, store_photo
 from fastapi.testclient import TestClient
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 50).decode()
@@ -165,17 +165,17 @@ def _uid(client: TestClient) -> str:
 def test_media_upload_retention_withdrawal_and_purge(make_client: MakeClient, tmp_path: Path) -> None:
     c = make_client(retention_days=30, max_media_mb=1)
     uid = _uid(c)
-    data = b"x" * 5000
-    import hashlib
-    ok = c.post("/v1/media", headers=DEV, data={"athlete_uid": uid, "test_key": "sit_ups", "kind": "video", "key": "v:1:sit_ups:1", "sha256": hashlib.sha256(data).hexdigest()},
-                files={"file": ("a.mp4", data, "video/mp4")})
-    assert ok.status_code == 200 and ok.json()["size_bytes"] == 5000 and ok.json()["retain_until"]
-    bad = c.post("/v1/media", headers=DEV, data={"athlete_uid": uid, "test_key": "sit_ups", "kind": "video", "key": "v2", "sha256": "0" * 64}, files={"file": ("a.mp4", data, "video/mp4")})
-    assert bad.status_code == 422
-    big = c.post("/v1/media", headers=DEV, data={"athlete_uid": uid, "test_key": "sit_ups", "kind": "video", "key": "v3"}, files={"file": ("a.mp4", b"x" * (1048576 + 10), "video/mp4")})
-    assert big.status_code == 413
-    assert c.post("/v1/media", headers=DEV, data={"athlete_uid": "nope", "test_key": "sit_ups", "kind": "video", "key": "k"}, files={"file": ("a", data, "video/mp4")}).status_code == 404
-    assert len(list((tmp_path / "media" / uid).iterdir())) == 1       # no partial files left behind
+    ok = store_photo(c, uid, b"x" * 5000)
+    assert ok.status_code == 200 and ok.json()["confirmed"] is True
+    from app.models import Media
+    with database(c)._sessions() as db:
+        assert db.query(Media).one().retain_until is not None      # kept 30 days, then purged
+    assert c.post("/v1/media", headers=DEV, data={"athlete_uid": uid}).status_code in (404, 405)      # the old whole-file route is gone
+    assert c.post("/v1/uploads", headers=DEV, json={"athlete_uid": uid, "test_key": "weight", "kind": "photo", "key": "big", "mime": "image/jpeg",
+                                                    "size_bytes": 1048576 + 10, "sha256": "a" * 64}).status_code == 413
+    assert c.post("/v1/uploads", headers=DEV, json={"athlete_uid": "nope", "test_key": "weight", "kind": "photo", "key": "k", "mime": "image/jpeg",
+                                                    "size_bytes": 10, "sha256": "a" * 64}).status_code == 404
+    assert len([p for p in (tmp_path / "media" / uid).iterdir() if not p.name.endswith(".part")]) == 1
     assert c.get("/v1/stats", headers=EXP).json()["media_files"] == 1
     w = c.delete(f"/v1/athletes/{uid}", headers=ADM).json()
     assert w == {"erased": True, "media_files_removed": 1}
@@ -187,7 +187,7 @@ def test_media_upload_retention_withdrawal_and_purge(make_client: MakeClient, tm
 def test_purge_expired(make_client: MakeClient) -> None:
     c = make_client(retention_days=1)
     uid = _uid(c)
-    c.post("/v1/media", headers=DEV, data={"athlete_uid": uid, "test_key": "weight", "kind": "photo", "key": "p:1:weight"}, files={"file": ("p.jpg", b"jpg", "image/jpeg")})
+    assert store_photo(c, uid, b"jpg" * 20).status_code == 200
     assert c.post("/v1/admin/purge-expired", headers=ADM).json() == {"purged": 0}
     import datetime as dt
     from sqlalchemy import update

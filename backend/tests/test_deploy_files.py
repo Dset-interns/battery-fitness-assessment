@@ -162,7 +162,53 @@ def test_dockerfile_runs_as_the_numeric_non_root_user_and_owns_the_media_folder(
 def test_dockerfile_health_check_targets_the_health_endpoint() -> None:
     text = (BACKEND / "Dockerfile").read_text()
     hc = [ln for ln in docker_lines(text) if ln.startswith("HEALTHCHECK")]
-    assert len(hc) == 1 and "/healthz" in hc[0] and "--interval" in hc[0] and "--retries" in hc[0]
+    assert len(hc) == 1 and "app.healthcheck" in hc[0] and "--interval" in hc[0] and "--retries" in hc[0]      # the probe (app/healthcheck.py) asks /healthz, see the tests below
+
+
+def test_the_health_probe_follows_the_scheme_and_the_port_of_the_service() -> None:
+    from app.healthcheck import probe_url
+    assert probe_url({}) == "http://127.0.0.1:8000/healthz"
+    assert probe_url({"BFA_TLS_CERT": "/certs/c.pem", "BFA_TLS_KEY": "/certs/k.pem"}) == "https://127.0.0.1:8000/healthz"      # TLS on: the probe speaks HTTPS
+    assert probe_url({"BFA_PORT": "9443", "BFA_TLS_CERT": "/c"}) == "https://127.0.0.1:9443/healthz"
+    assert probe_url({"BFA_TLS_CERT": "  "}) == "http://127.0.0.1:8000/healthz"
+
+
+def test_the_health_probe_is_healthy_against_a_real_https_service_with_a_self_signed_certificate_and_fails_when_nothing_listens(tmp_path: Path) -> None:
+    import socket
+    import ssl
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from app.healthcheck import probe
+    from tests.test_serve import make_certificate
+
+    class Ok(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200 if self.path == "/healthz" else 404)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *a: Any) -> None:
+            pass
+
+    cert, key = make_certificate(tmp_path)
+    server = HTTPServer(("127.0.0.1", 0), Ok)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(str(cert), str(key))
+    server.socket = ctx.wrap_socket(server.socket, server_side=True)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        assert probe({"BFA_TLS_CERT": str(cert), "BFA_PORT": str(port)}) == 0
+        assert probe({"BFA_PORT": str(port)}) == 1                      # a plain-HTTP probe against an HTTPS service: the old behaviour, unhealthy
+    finally:
+        server.shutdown()
+        server.server_close()
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        free = s.getsockname()[1]
+    assert probe({"BFA_PORT": str(free)}) == 1                          # nothing listens
 
 
 def has_image_healthcheck() -> bool:

@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit, renderReasons, englishLabel, isFoulCode, rejectKindOf, reason, foulCode, finishWhyCode, withReasons } from "@src/core/reasons.js";
 import { FINISH_REASONS } from "@src/measure/sprintFinish.js";
+import { checkContinuity, FINDING_CODES } from "@src/integrity/continuity.js";
 
 const KINDS = ["reject", "reason", "method", "audit", "part"];
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -122,4 +123,45 @@ describe("Height and Weight: the latest reading stands (owner decision 8 Dec)", 
     expect(renderAudit(x, "hi")).toMatch(DEVANAGARI);
   });
   it("is not a rule foul and not a rejection", () => { for (const c of ["AUDIT_SUPERSEDED", "ATTEMPT_SUPERSEDED"]) { expect(isFoulCode(c)).toBe(false); expect(CATALOGUE[c].kind).not.toBe("reject"); } });
+});
+
+describe("what broke a recording (src/integrity/continuity.js)", () => {
+  /** The five breaks the phone itself reported: each caps a green result at amber, so each is a reason with a whole sentence. */
+  const REPORTED = ["TAKE_APP_IN_BACKGROUND", "TAKE_CAMERA_INTERRUPTED", "TAKE_RECORDER_PAUSED", "TAKE_CAMERA_LOST", "TAKE_RECORDER_FAILED"];
+  it("every finding code is in the catalogue in both languages: the five reported breaks are reasons, the two that rest on an own-design limit are phrases", () => {
+    expect([...FINDING_CODES].sort()).toEqual([...REPORTED, "TAKE_FILE_SHORTER", "TAKE_FRAMES_STOPPED"].sort());
+    for (const code of FINDING_CODES) {
+      expect(CATALOGUE[code], code).toBeDefined();
+      expect(CATALOGUE[code].hi, code).toMatch(DEVANAGARI);
+      expect(CATALOGUE[code].kind, code).toBe(REPORTED.includes(code) ? "reason" : "part");      // a phrase can never change a result's band
+    }
+  });
+  it("the text is made from the numbers the check gives, with nothing left unfilled, in both languages", () => {
+    const T0 = 1000, every33 = Array.from({ length: 600 }, (_, i) => T0 + 33 * (i + 1));
+    const c = checkContinuity({
+      startedMs: T0, stoppedMs: T0 + 20_000, fileDurationMs: 15_000, frameTimesMs: every33.filter(t => t < T0 + 5000 || t > T0 + 7500),
+      events: [{ type: "hidden", tMs: T0 + 5000 }, { type: "visible", tMs: T0 + 7500 }, { type: "track_muted", tMs: T0 + 9000 }, { type: "track_unmuted", tMs: T0 + 9400 },
+        { type: "recorder_paused", tMs: T0 + 11_000 }, { type: "recorder_resumed", tMs: T0 + 11_200 }, { type: "track_ended", tMs: T0 + 15_000 }, { type: "recorder_error", tMs: T0 + 16_000 }],
+    });
+    expect(new Set(c.findings.map(f => f.code))).toEqual(new Set(FINDING_CODES));
+    for (const f of c.findings) for (const lang of /** @type {const} */ (["en", "hi"])) {
+      const text = renderReason(f, lang);
+      expect(text, `${f.code} ${lang}`).not.toMatch(/[{}–]|undefined|NaN/);      // every placeholder filled; "–" is what a missing number reads as
+      expect(text.length, f.code).toBeGreaterThan(10);
+    }
+    expect(renderReason(c.findings[0], "en")).toBe("Recording interrupted: the app was in the background at 5.0 s for 2.5 s, so the result is capped at amber. Check it, or record again");
+    expect(renderReason(c.findings.find(f => f.code === "TAKE_CAMERA_LOST"), "en")).toBe("Recording interrupted: the camera stopped at 15.0 s, so the result is capped at amber. Check it, or record again");
+    expect(renderReason(c.findings.find(f => f.code === "TAKE_FILE_SHORTER"), "en")).toBe("the saved video is 5.0 s shorter than the 20.0 s recorded");
+    expect(renderReason(c.findings[0], "hi")).toMatch(/5\.0 सेकंड पर ऐप 2\.5 सेकंड/);
+    expect(renderReason(c.findings[0], "hi")).toMatch(/एम्बर/);
+  });
+  it("a phrase starts in lower case and has no full stop: the page may put it inside a sentence", () => {
+    for (const code of FINDING_CODES.filter(c => !REPORTED.includes(c))) { expect(CATALOGUE[code].en, code).toMatch(/^[a-z]/); expect(CATALOGUE[code].en, code).not.toMatch(/\.$/); expect(CATALOGUE[code].hi, code).not.toMatch(/।$/); }
+  });
+  it("the five reasons have a short English label for the pilot file, and the camera reason says what it saw", () => {
+    for (const code of REPORTED) expect(englishLabel(code, { atSec: 1, forSec: 1 })).toBe("Recording interrupted");
+    expect(renderReason({ code: "CAMERA_SOURCE_SUSPECT", params: { label: "OBS Virtual Camera" } }, "en")).toBe("The camera looks like a virtual or fake camera (OBS Virtual Camera), so the result is capped at amber: record with the phone's own camera");
+    expect(renderReason({ code: "CAMERA_SOURCE_SUSPECT", params: { label: "OBS Virtual Camera" } }, "hi")).toMatch(/OBS Virtual Camera.*एम्बर/);
+    expect(CATALOGUE.CAMERA_SOURCE_SUSPECT.kind).toBe("reason");
+  });
 });

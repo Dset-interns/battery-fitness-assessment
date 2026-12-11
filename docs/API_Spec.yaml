@@ -384,41 +384,6 @@ paths:
         - device
       - ApiKeyAuth:
         - admin
-  /v1/media:
-    post:
-      tags:
-      - media
-      summary: Upload one video or the scale photo for an athlete
-      operationId: upload_media_v1_media_post
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Body_upload_media_v1_media_post'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MediaOut'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-        '401':
-          description: Missing or invalid API key
-        '403':
-          description: The key's scope does not allow this operation, or a device token was used for another device
-      security:
-      - ApiKeyAuth:
-        - device
-      - ApiKeyAuth:
-        - admin
-      description: '**Access:** scope `device` (or `admin`). A per-device token works here only for its own device.'
   /v1/deidentified/subjects:
     get:
       tags:
@@ -565,10 +530,6 @@ paths:
       tags:
       - admin
       summary: 'Withdraw consent: erase the athlete everywhere'
-      description: 'Removes the identified record, signed consent, attempts, media files and the de-identified subject.
-
-
-        **Access:** scope `admin` only.'
       operationId: withdraw_v1_athletes__athlete_uid__delete
       security:
       - ApiKeyAuth:
@@ -599,6 +560,58 @@ paths:
           description: Missing or invalid API key
         '403':
           description: The key's scope does not allow this operation, or a device token was used for another device
+      description: '**Access:** scope `admin` only.'
+  /v1/athletes/{athlete_uid}/withdraw:
+    post:
+      tags:
+      - sync
+      summary: 'The phone withdraws an athlete''s consent: erase the athlete everywhere'
+      description: 'Withdrawal of consent from the app (DPDP Act 2023: withdrawing must be as easy as giving). Only the phone
+        that sent the athlete may ask: the device id in the
+
+        body must be the athlete''s own, and a per-device token must be that device''s. Erases exactly what the administrator''s
+        DELETE erases.
+
+
+        **Access:** scope `device` (or `admin`). A per-device token works here only for its own device.'
+      operationId: withdraw_from_phone_v1_athletes__athlete_uid__withdraw_post
+      security:
+      - ApiKeyAuth:
+        - device
+      - ApiKeyAuth:
+        - admin
+      parameters:
+      - name: athlete_uid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Athlete Uid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erased'
+        '403':
+          description: Another device sent this athlete, or the token belongs to another device
+        '404':
+          description: Unknown athlete (already erased)
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Missing or invalid API key
   /v1/admin/purge-expired:
     post:
       tags:
@@ -798,46 +811,6 @@ components:
       additionalProperties: true
       type: object
       title: AuditItem
-    Body_upload_media_v1_media_post:
-      properties:
-        athlete_uid:
-          type: string
-          title: Athlete Uid
-        test_key:
-          type: string
-          title: Test Key
-        kind:
-          type: string
-          enum:
-          - video
-          - photo
-          title: Kind
-        key:
-          type: string
-          maxLength: 120
-          title: Key
-        attempt_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Attempt Id
-        sha256:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Sha256
-        file:
-          type: string
-          contentMediaType: application/octet-stream
-          title: File
-      type: object
-      required:
-      - athlete_uid
-      - test_key
-      - kind
-      - key
-      - file
-      title: Body_upload_media_v1_media_post
     ConsentIn:
       properties:
         version:
@@ -1042,6 +1015,19 @@ components:
       - device_id
       - token
       title: DeviceTokenOut
+    Erased:
+      properties:
+        erased:
+          type: boolean
+          title: Erased
+        media_files_removed:
+          type: integer
+          title: Media Files Removed
+      type: object
+      required:
+      - erased
+      - media_files_removed
+      title: Erased
     HTTPValidationError:
       properties:
         detail:
@@ -1070,37 +1056,6 @@ components:
       - version
       - database
       title: Health
-    MediaOut:
-      properties:
-        key:
-          type: string
-          title: Key
-        kind:
-          type: string
-          enum:
-          - video
-          - photo
-          title: Kind
-        size_bytes:
-          type: integer
-          title: Size Bytes
-        sha256:
-          type: string
-          title: Sha256
-        retain_until:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Retain Until
-      type: object
-      required:
-      - key
-      - kind
-      - size_bytes
-      - sha256
-      - retain_until
-      title: MediaOut
     Rejected:
       properties:
         local_id:
@@ -1525,6 +1480,20 @@ components:
       required:
       - key
       title: VideoMeta
+    WithdrawIn:
+      properties:
+        device_id:
+          type: string
+          maxLength: 64
+          minLength: 8
+          title: Device Id
+          description: 'The phone that sent the athlete: a withdrawal from any other device is refused'
+      type: object
+      required:
+      - device_id
+      title: WithdrawIn
+      description: The phone withdraws an athlete it sent. The device id is the one the phone generated on first run (the
+        same one it sent with the sync).
   securitySchemes:
     ApiKeyAuth:
       type: apiKey

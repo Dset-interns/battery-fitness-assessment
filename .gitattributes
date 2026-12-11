@@ -1,0 +1,18 @@
+# Line endings: every text file is checked out with LF on every operating system.
+#
+# Why: the Android build (app/webapp/build.gradle.kts, task verifyModelChecksums) compares the SHA-256 of the committed
+# pose runtime and models with ios/iphone-pwa/vendor/mediapipe/SHA256SUMS and ios/iphone-pwa/models/SHA256SUMS. Git for
+# Windows defaults to core.autocrlf=true, which rewrites text files with CRLF on checkout. That changes the bytes of
+# vision_bundle.mjs, wasm/vision_wasm_internal.js and wasm/vision_wasm_nosimd_internal.js, so the build stops with
+# "The file was changed: restore it with git" on a fresh Windows clone. The same conversion gives the web app's own text
+# files (index.html, src/) different bytes on Windows than on macOS or Linux, and those files are copied into the APK.
+* text=auto eol=lf
+
+# Stored with CRLF in the repository (Windows batch file). Left exactly as committed.
+*.bat -text
+
+# Binary files: never converted.
+*.png binary
+*.jar binary
+*.task binary
+*.wasm binary
