@@ -517,7 +517,7 @@ body.cam .rotate{display:none!important}
     import { athletesForRun, refusalEffects, refusalSummary } from "./src/sync/refusals.js";
     import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
     import { checkServerUrl } from "./src/sync/serverUrl.js";
-        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
+        import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
@@ -2677,25 +2677,8 @@ body.cam .rotate{display:none!important}
         // anyAnkle: the ankle-on-the-floor filter is dropped (the second try, for an athlete standing on the toes: see the call below)
         function standingReachBefore(takeIdx, floorY, anyAnkle = false) {
           const okFrame = k => armUpA[k] && isFinite(tipRaw[k]) && (anyAnkle || Math.abs(footSm[k] - floorY) <= liftThrPx * 1.1);
-          let found = null;
-          // The standing reach must come shortly before the jump: within 6 s (it used to be 240 frames, which is
-          // 20 s at 12 fps, so an arm raised while setting up could be paired with any later movement)
-          let k = takeIdx;
-          while (k > 0 && ok[takeIdx].t - ok[k - 1].t <= STANDING_REACH_MAX_BEFORE_JUMP_MS) k--;
-          while (k < takeIdx) {
-            if (!okFrame(k)) { k++; continue; }
-            let e = k;
-            while (e + 1 < takeIdx && okFrame(e + 1)) e++;
-            for (let i = k; i <= e; i++) {
-              let j = i;
-              while (j <= e && ok[j].t - ok[i].t < STANDING_REACH_HOLD_MS) j++;
-              if (j > e) break;
-              const win = tipRaw.slice(i, j + 1);
-              if ((Math.max(...win) - Math.min(...win)) * cmPerPx <= STANDING_REACH_MAX_DRIFT_CM) found = { y: median(win), frames: j - i + 1, from: i, to: j };
-            }
-            k = e + 1;
-          }
-          return found;
+          // Sustained evidence, not every frame (owner rule 2a): a share of the frames, dropouts bridged, a percentile range (src/measure/verticalJump.js findStandingReach)
+          return findStandingReach({ t: ok.map(f => f.t), pass: ok.map((_, k) => okFrame(k)), armUp: armUpA, tip: tipRaw, cmPerPx, takeIdx });
         }
 
         // Checks that tell a real jump from the same picture made by something else (all measured, not assumed):
@@ -2815,8 +2798,10 @@ body.cam .rotate{display:none!important}
                       const kinematicCm = Math.min(footClearanceCm * 1.08, coMRiseCm);
                       // First the standing reach with the ankles on the floor. If there is none, a second try without that filter: an athlete standing on the toes has the
                       // ankles up, and the heel check must see that (amber VJ_HEELS_RAISED), not turn it into "no standing reach" (a foul). KHOJ Test 4: "without raising heels".
-                      let stand = standingReachBefore(sIdx, preFloor), ankleUpAtReach = false;
-                      if (!stand) { stand = standingReachBefore(sIdx, preFloor, true); ankleUpAtReach = !!stand; }
+                      // Order of preference: a strict hold, a hold without the ankle filter, the unsure result of either (arm up for most of the time but no strict hold: amber).
+                      const srStrict = standingReachBefore(sIdx, preFloor), srToes = srStrict.status === "found" ? srStrict : standingReachBefore(sIdx, preFloor, true);
+                      const sr = srStrict.status === "found" ? srStrict : srToes.status === "found" ? srToes : srStrict.status === "unsure" ? srStrict : srToes;
+                      const ankleUpAtReach = sr === srToes && sr !== srStrict, stand = sr.reach, standUnsure = sr.status === "unsure";
                       const apexTips = [];
                       for (let k = Math.max(0, sIdx - 2); k <= Math.min(n - 1, eIdx + 2); k++) if (isFinite(tipRaw[k])) apexTips.push(tipRaw[k]);
                       if (!stand) {
@@ -2834,6 +2819,7 @@ body.cam .rotate{display:none!important}
                           // the attempt; what cannot be checked or is not as the handbook says caps the result at amber with a reason.
                           const reachFrames = ok.slice(stand.from, stand.to + 1);
                           candidates.push({
+                            standUnsure,                  // the arm was up for most of the time before take-off but no strict hold was found: amber VJ_STANDING_REACH_UNSURE
                             noDip: !dipSeen(dipCm),       // KHOJ Test 4 does not ask for a knee dip: scored, amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec)
                             heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
                             arm: armVerifiedAtStandingReach(reachFrames),
@@ -2891,6 +2877,7 @@ body.cam .rotate{display:none!important}
         }
         if (!best.arm.verified) whyAmber.push(rsn("VJ_ARM_NOT_VERIFIED"));
         if (best.noDip) whyAmber.push(rsn("VJ_NO_DIP_SEEN"));
+        if (best.standUnsure) whyAmber.push(rsn("VJ_STANDING_REACH_UNSURE"));
         return {
           valid: true,
           value: Number(best.jumpCm.toFixed(1)),

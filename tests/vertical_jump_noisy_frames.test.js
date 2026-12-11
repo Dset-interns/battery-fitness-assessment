@@ -42,3 +42,34 @@ describe('V3: KHOJ Test 4 says "jump for maximum vertical height with forceful e
     expect(attemptUsesSlot(r)).toBe(false);
   });
 });
+
+describe('V5: "keeping the dominant arm raised and stretched completely above the head ... touch the marked scale ... with the tip of the middle finger"', () => {
+  /** Frames of a jump whose arm goes up at 1.5 s (armUpSec 2.35 before the 3.85 s take-off); `edit(frame, k)` changes the frames of the hold. */
+  const hold = (/** @type {(f: any, k: number) => any} */ edit, o = {}) => jumpFrames({ armUpSec: 2.35, ...o }).map((f, k) => (f.t >= 1500 && f.t < 3850 ? edit(f, k) : f));
+  const lost = (/** @type {any} */ f) => ({ ...f, armUp: false, tipY: null });
+  it("a hold with 2 dropout frames in 30 is found: valid, green", () => {
+    const r = run(jumpFrames({ armUpSec: 0.7 }).map((f, k) => ([96, 106].includes(k) ? lost(f) : f)));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("a hold with 5 scattered bad frames in 30 (17 percent) still passes at 0.8", () => {
+    const bad = [94, 99, 104, 108, 112];                           // frame numbers inside the 31-frame hold (84 to 114)
+    const r = run(jumpFrames({ armUpSec: 0.7 }).map((f, k) => (bad.includes(k) ? lost(f) : f)));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("the arm up in 70 percent of the frames with a jittering fingertip: AMBER VJ_STANDING_REACH_UNSURE, scored, not a foul", () => {
+    const r = run(hold((f, k) => (k % 10 < 3 ? lost(f) : { ...f, tipY: f.tipY + ((k * 7) % 5 - 2) * 5 })));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["VJ_STANDING_REACH_UNSURE"]]);
+    expect(Math.abs(r.value - 30.7)).toBeLessThan(5);
+    expect(attemptUsesSlot(r)).toBe(true);
+  });
+  it("the arm never up gives VJ_NO_STANDING_REACH, still an athlete foul that uses the attempt", () => {
+    const r = score({ armUpSec: 0 });
+    expect([r.valid, codes(r), r.rejectKind]).toEqual([false, ["VJ_NO_STANDING_REACH"], "foul"]);
+    expect(rejectionClass("VJ_NO_STANDING_REACH").class).toBe("athlete_foul");
+  });
+  it("VJ_STANDING_REACH_UNSURE is an amber reason with English and Hindi, not a rejection", () => {
+    expect(rejectionClass("VJ_STANDING_REACH_UNSURE").known).toBe(false);
+    expect(renderReason({ code: "VJ_STANDING_REACH_UNSURE" }, "en").length).toBeGreaterThan(10);
+    expect(/[ऀ-ॿ]/.test(renderReason({ code: "VJ_STANDING_REACH_UNSURE" }, "hi"))).toBe(true);
+  });
+});
