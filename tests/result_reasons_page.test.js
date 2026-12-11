@@ -244,7 +244,7 @@ describe("vertical jump", () => {
     expect(explained(run("vertical_jump", noTip, TAPE), "no tip")).toEqual(["VJ_TIP_NOT_VISIBLE"]);
     const lowReach = jumpFrames({}).map(f => (f.t > 3800 && f.t < 4400 ? { ...f, tipY: 400 } : f));
     expect(explained(run("vertical_jump", lowReach, TAPE), "low reach")).toEqual(["VJ_REACH_NOT_ABOVE"]);
-    const moved = jumpFrames({}).map(f => ({ ...f, ori: { pitch: f.t > 3800 && f.t < 4400 ? 9 : 0, roll: 0 } }));
+    const moved = jumpFrames({}).map(f => ({ ...f, ori: { pitch: f.t > 3800 ? 9 : 0, roll: 0 } }));       // the tilt after the jump differs from before it (a jolt that settles back is not a move: vertical_jump_noisy_frames)
     expect(explained(run("vertical_jump", moved, TAPE), "phone moved")).toEqual(["VJ_PHONE_MOVED"]);
     const walked = jumpFrames({}).map(f => ({ ...f, shToFootPx: f.t > 4400 ? 700 : 550 }));
     expect(explained(run("vertical_jump", walked, TAPE), "walked")).toEqual(["VJ_MOVED_TOWARD_CAMERA"]);

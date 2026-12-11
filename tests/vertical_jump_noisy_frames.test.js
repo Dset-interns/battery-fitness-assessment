@@ -95,3 +95,20 @@ describe("V2: KHOJ Test 4, \"He/she should jump from the spot without shuffling 
     expect(rejectionClass("VJ_SIZE_CHANGED_UNSURE").known).toBe(false);
   });
 });
+
+describe("V1: the phone moved (technical), read as a change of the median tilt before take-off to after landing", () => {
+  const tilted = (/** @type {(t: number) => {pitch: number, roll: number}} */ f) => jumpFrames({}).map(fr => ({ ...fr, ori: f(fr.t) }));
+  it("a step of the tilt of 9 degrees at take-off that stays is VJ_PHONE_MOVED, technical, no attempt used", () => {
+    const r = run(tilted(t => ({ pitch: t > 3800 ? 9 : 0, roll: 0 })));
+    expect([r.valid, codes(r)]).toEqual([false, ["VJ_PHONE_MOVED"]]);
+    expect(attemptUsesSlot(r)).toBe(false);
+  });
+  it("a jolt of 9 degrees during the flight and the landing that settles back to the same tilt is not a phone move: scored, green", () => {
+    const r = run(tilted(t => ({ pitch: t > 3800 && t < 4600 ? 9 : 0, roll: t > 3800 && t < 4600 ? -7 : 0 })));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("a shift of 3 degrees (under the 4 degree limit) is fine", () => {
+    const r = run(tilted(t => ({ pitch: t > 3800 ? 3 : 0, roll: 0 })));
+    expect([r.valid, codes(r)]).toEqual([true, []]);
+  });
+});

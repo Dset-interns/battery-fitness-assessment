@@ -118,3 +118,28 @@ describe("bodySizeChange: the 75th percentile of the shoulder-to-foot size befor
     expect(bodySizeChange(flat(550), [NaN, NaN, NaN]).status).toBe("unknown");
   });
 });
+
+// ---- V1: the phone moved, by the median tilt before take-off against after landing (rule 2a) -------------------------------------------------
+import { phoneTiltShift, VJ_PHONE_TILT_MEDIAN_SHIFT_DEG } from "@src/measure/verticalJump.js";
+describe("phoneTiltShift: the median tilt (pitch, roll) before take-off against after landing", () => {
+  const still = (/** @type {number} */ pitch, /** @type {number} */ roll, n = 10) => Array.from({ length: n }, () => ({ pitch, roll }));
+  it("the same tilt before and after is no shift, even when a jolt in between made the range large (the jump itself shakes the phone)", () => {
+    const post = [{ pitch: 9, roll: -6 }, ...still(0.2, 0, 8)];            // the first frames after landing still jolt
+    const r = phoneTiltShift(still(0, 0), post);
+    expect(r.moved).toBe(false);
+    expect(r.shiftDeg).toBeLessThan(VJ_PHONE_TILT_MEDIAN_SHIFT_DEG);
+  });
+  it("one outlying sample in a window does not move the median", () => {
+    const pre = still(0, 0); pre[3] = { pitch: 30, roll: 30 };
+    expect(phoneTiltShift(pre, still(0, 0)).moved).toBe(false);
+  });
+  it("a step of the median tilt over the limit (" + VJ_PHONE_TILT_MEDIAN_SHIFT_DEG + " degrees) is a move, in pitch or in roll", () => {
+    expect(phoneTiltShift(still(0, 0), still(4.5, 0)).moved).toBe(true);
+    expect(phoneTiltShift(still(0, 0), still(0, -4.5)).moved).toBe(true);
+  });
+  it("exactly at the limit is not past it", () => { expect(phoneTiltShift(still(0, 0), still(4, 0)).moved).toBe(false); });
+  it("without tilt data (under 3 samples in a window) nothing is claimed: do not block", () => {
+    expect(phoneTiltShift(still(0, 0, 2), still(9, 9)).moved).toBe(false);
+    expect(phoneTiltShift([], still(9, 9)).moved).toBe(false);
+  });
+});

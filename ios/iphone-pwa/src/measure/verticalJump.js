@@ -196,3 +196,29 @@ export function bodySizeChange(pre, post) {
   const rounded = Number(change.toPrecision(12));                           // a float error of the last digit is not counted as being past a limit
   return { status: rounded > VJ_SIZE_REJECT_PCT ? "reject" : rounded > VJ_SIZE_AMBER_PCT ? "unsure" : "ok", pct: change };
 }
+
+// ---- V1: the phone moved (technical, rule 2a) -----------------------------------------------------------------------------------------------
+// A phone that was tilted or touched shifts the whole picture and looks like a jump. The jump itself jolts a phone on a stand for a few frames,
+// so the peak-to-peak range of the tilt over the clip (the old test) read the jump as a phone move. What says the phone moved is that the
+// tilt before the jump and the tilt after it differ: the median of each.
+
+/** The tilt (degrees, pitch or roll) the median may change by from before take-off to after landing. The limit the page already had (a larger one is a bump); the statistic is new. */
+export const VJ_PHONE_TILT_MEDIAN_SHIFT_DEG = 4;
+/** The window before take-off (ms) and the window after landing (ms) the tilt is taken over. The windows the page already used. */
+export const VJ_PHONE_PRE_MS = 1000;
+export const VJ_PHONE_POST_MS = 500;
+/** Each window needs at least this many tilt samples, or nothing is claimed (no sensor data: do not block). Invented (KI-030). */
+export const VJ_PHONE_MIN_SAMPLES = 3;
+
+/**
+ * @param {Array<{pitch: number, roll: number}|null|undefined>} pre tilt samples of the VJ_PHONE_PRE_MS before take-off
+ * @param {Array<{pitch: number, roll: number}|null|undefined>} post tilt samples of the VJ_PHONE_POST_MS after landing
+ * @returns {{moved: boolean, shiftDeg: number|null}} shiftDeg: the larger of the pitch shift and the roll shift of the median, null with too few samples
+ */
+export function phoneTiltShift(pre, post) {
+  const a = pre.filter(/** @returns {o is {pitch: number, roll: number}} */ o => !!o && Number.isFinite(o.pitch) && Number.isFinite(o.roll));
+  const b = post.filter(/** @returns {o is {pitch: number, roll: number}} */ o => !!o && Number.isFinite(o.pitch) && Number.isFinite(o.roll));
+  if (a.length < VJ_PHONE_MIN_SAMPLES || b.length < VJ_PHONE_MIN_SAMPLES) return { moved: false, shiftDeg: null };
+  const shiftDeg = Math.max(Math.abs(median(b.map(o => o.pitch)) - median(a.map(o => o.pitch))), Math.abs(median(b.map(o => o.roll)) - median(a.map(o => o.roll))));
+  return { moved: Number(shiftDeg.toPrecision(12)) > VJ_PHONE_TILT_MEDIAN_SHIFT_DEG, shiftDeg };
+}
