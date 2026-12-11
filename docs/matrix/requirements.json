@@ -5378,7 +5378,8 @@
    "backend/app/main.py:310",
    "ios/iphone-pwa/src/storage/stateSave.js",
    "ios/iphone-pwa/index.html:5716",
-   "ios/iphone-pwa/src/sync/runner.js"
+   "ios/iphone-pwa/src/sync/runner.js",
+   "ios/iphone-pwa/src/sync/removal.js"
   ],
   "tests": [
    "test_media_upload_retention_withdrawal_and_purge",
@@ -7589,16 +7590,21 @@
   "code": [
    "ios/iphone-pwa/index.html",
    "ios/iphone-pwa/src/sync/runner.js",
-   "backend/app/main.py"
+   "backend/app/main.py",
+   "ios/iphone-pwa/src/sync/removal.js"
   ],
   "tests": [
    "test_the_phone_that_sent_the_athlete_can_erase_it_and_everything_that_came_with_it",
    "test_another_device_cannot_erase_the_athlete_even_with_the_shared_device_key",
-   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them"
+   "imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them",
+   "a withdrawal queued during an upload is still in the queue after the run, and the removed athlete's other items are gone and are not uploaded",
+   "marks only the athletes that still exist: the removed one gets no fingerprint and no server id back",
+   "is refused, with a code and a message in both languages",
+   "a withdrawal queued while the run is uploading is not lost: it is still queued after the run, and the next run erases the athlete on the server (senior MAJOR-1)"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Removing an athlete in the app (the bin on the athlete list) deletes the phone's copy as before and now also queues a withdrawal: when the phone is online the server erases the athlete, signed consent, attempts, media and the de-identified subject (POST /v1/athletes/{uid}/withdraw: only the device that sent the athlete may ask; an unknown athlete counts as done). The queue keeps it through a restart, and it is sent before anything else. Tested against the real backend and in Chrome (removed while offline, erased once online). NOT done: a withdrawal needs the server address and key to be set; an athlete who was never sent has nothing to erase; never run on a phone.",
+  "evidence": "Removing an athlete in the app (the bin on the athlete list) deletes the phone's copy as before and now also queues a withdrawal: when the phone is online the server erases the athlete, signed consent, attempts, media and the de-identified subject (POST /v1/athletes/{uid}/withdraw: only the device that sent the athlete may ask; an unknown athlete counts as done). The queue keeps it through a restart, and it is sent before anything else. Tested against the real backend and in Chrome (removed while offline, erased once online). NOT done: a withdrawal needs the server address and key to be set; an athlete who was never sent has nothing to erase; never run on a phone. Fix 11 Dec (senior review MAJOR-1): a withdrawal queued while a sync run was in progress used to be lost, because the run wrote back its own stale copy of the queue. The run now reads the page's queue before every change and applies each change by item id (runner.js), so the withdrawal survives (tests/sync/runner.test.js, a scripted upload that queues a withdrawal through getQueue/setQueue). Removing an athlete is refused with a bilingual message while a run is in progress (src/sync/removal.js removalBlocked), a batch answer is written down only for athletes still on the phone, and a removed athlete whom the server received in the meantime gets its erase queued (batchSentEffects; tests/sync/removal.test.js). Not proven by a real phone.",
   "see": [
    "U-DP.3"
   ]

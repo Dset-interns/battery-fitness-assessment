@@ -73,11 +73,12 @@ describe("the sync the page runs", () => {
   });
   it("removing an athlete drops what was queued for them and queues the withdrawal on the server (the athlete's server id is read BEFORE it is forgotten)", () => {
     const r = page.slice(page.indexOf("async function removeAthlete(id)"), page.indexOf("function removeModal()"));
-    const read = r.indexOf("const serverUid = "), forget = r.indexOf("delete state.sync.uids[id];"), enq = r.indexOf('kind: "withdrawal", athleteId: id, key: serverUid');
+    const read = r.indexOf("const serverUid = "), forget = r.indexOf("delete state.sync.uids[id];"), enq = r.indexOf("queueAfterRemoval(state.sync.queue || [], id, serverUid)");
     expect(read).toBeGreaterThan(0);
     expect(forget).toBeGreaterThan(read);
     expect(enq).toBeGreaterThan(forget);
-    expect(r).toMatch(/\.filter\(i => String\(i\.athleteId\) !== String\(id\)\)/);
+    expect(r).toMatch(/removalBlocked\(\{ syncing: !!VW\.syncing \}\)/);      // the rule itself is tested by behaviour in tests/sync/removal.test.js
+    expect(page).toMatch(/batchSentEffects\(sent, new Set\(state\.athletes\.map\(a => a\.id\)\)\)/);
     expect(r).toMatch(/if \(serverUid\) scheduleSync\(1_500\);/);
   });
   it("a video that was deleted from the phone is not offered for download and says so", () => {

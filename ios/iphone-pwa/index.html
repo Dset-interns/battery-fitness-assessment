@@ -513,6 +513,7 @@ body.cam .rotate{display:none!important}
     import { mediaItemsFor, markUploaded } from "./src/sync/mediaItems.js";
     import { athleteFingerprint } from "./src/sync/fingerprint.js";
     import { enqueue, reconnected, retryByHand, summary as queueSummary } from "./src/sync/queue.js";
+    import { removalBlocked, queueAfterRemoval, batchSentEffects } from "./src/sync/removal.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
@@ -3307,7 +3308,13 @@ body.cam .rotate{display:none!important}
         registerKey: () => registerSigningKey(url, headers),
         changedAthletes: () => athletesToSync(state.athletes).map(a => ({ id: a.id, fp: athleteFingerprint(a, BATTERY_TESTS.map(te => state.results[cellKey(a.id, te.key)])) })).filter(c => state.sync.sent[c.id] !== c.fp),
         buildBatch: ids => buildSyncBatch(state.athletes.filter(a => ids.includes(a.id))),
-        onBatchSent: sent => { Object.assign(state.sync.sent, sent.fps); Object.assign(state.sync.uids, sent.uids); persist(); },
+        // Only athletes that are still on the phone are marked; one removed during the run whom the server nevertheless received gets its erase queued (src/sync/removal.js).
+        onBatchSent: sent => {
+          const e = batchSentEffects(sent, new Set(state.athletes.map(a => a.id)));
+          Object.assign(state.sync.sent, e.fps); Object.assign(state.sync.uids, e.uids);
+          for (const o of e.orphans) { state.sync.queue = enqueue(state.sync.queue, [{ kind: "withdrawal", athleteId: o.athleteId, key: o.uid }]).queue; logEvent("warn", "SYNC_REMOVED_ATHLETE_RECEIVED", { athleteId: o.athleteId }); }
+          persist();
+        },
         mediaCandidates: () => !state.sync.media ? [] : athletesToSync(state.athletes).filter(a => state.sync.uids[a.id]).flatMap(a => mediaItemsFor({
           athleteId: a.id, results: testResultsOf(a), permitted: k => permittedAttempts(rules(a), k).count, weightPhoto: (state.results[cellKey(a.id, "weight")] || {}).photo || null })),
         uidOf: id => state.sync.uids[id],
@@ -6192,6 +6199,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     // the videos, the scale photo and the signature. A copy already sent to the server is not touched from here.
     async function removeAthlete(id) {
       const a = state.athletes.find(x => x.id === id); if (!a) return;
+      const blocked = removalBlocked({ syncing: !!VW.syncing });      // a sync run may be sending this athlete this moment: wait for it (the run is safe against a late removal, but the assessor is told why)
+      if (blocked.blocked) { logEvent("info", blocked.code, { athleteId: id }); return toast(t(blocked.en, blocked.hi)); }
       // The copy of the old state (KI-009) holds every athlete of the first start of this version: it goes first, and if it cannot be deleted nothing is removed.
       if (!dropLegacyBackup(localStorage, LEGACY_BACKUP_KEY, logEvent, "athlete_removed").ok) return toast(t("Could not delete the saved copy of the old data, so the athlete was not removed", "पुराने डेटा की सहेजी प्रति हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया"));
       try { await VDB.removeFor(id); } catch (e) { return toast(t("Could not delete the recordings, so the athlete was not removed", "रिकॉर्डिंग हटाई नहीं जा सकी, इसलिए एथलीट को नहीं हटाया गया")); }
@@ -6202,8 +6211,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (state.sync && state.sync.uids) delete state.sync.uids[id];
       if (state.sync) {
         if (state.sync.sent) delete state.sync.sent[id];
-        state.sync.queue = (state.sync.queue || []).filter(i => String(i.athleteId) !== String(id));      // nothing more of this athlete is sent ...
-        if (serverUid) state.sync.queue = enqueue(state.sync.queue, [{ kind: "withdrawal", athleteId: id, key: serverUid }]).queue;      // ... and the server's copy is erased as soon as the phone is online
+        state.sync.queue = queueAfterRemoval(state.sync.queue || [], id, serverUid);      // nothing more of this athlete is sent, and the server's copy is erased as soon as the phone is online
       }
       if (VW.picked) delete VW.picked[id];
       if (state.selectedAthleteId === id) state.selectedAthleteId = state.athletes.length ? state.athletes[0].id : null;

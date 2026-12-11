@@ -6,6 +6,7 @@ import { dropLegacyBackup, saveState, createSaveWatch } from "@src/storage/state
 import { resultRows } from "@src/export/pilotCsv.js";
 import { journalKey } from "@src/storage/attemptStore.js";
 import { legacyBackupDecision, LEGACY_BACKUP_KEY } from "@src/core/migrate.js";
+import { removalBlocked, queueAfterRemoval } from "@src/sync/removal.js";
 
 const STATE_KEY = "sai_ios_state_v5";
 
@@ -108,6 +109,8 @@ describe("the copy is written only when the old state has results to migrate (T5
   });
 });
 
+const removalBlockedEn = () => { const b = removalBlocked({ syncing: true }); return b.blocked ? b.en : ""; };
+
 describe("the page (C1, C2 and the round-4 fixes), driven with the page's own functions", () => {
   /** @type {ReturnType<typeof loadLegacy>} */ let L;
   /** @type {any} */ let ctx = {};
@@ -116,7 +119,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     const navs = /** @type {string[]} */ ([]), entries = /** @type {any[]} */ ([]), toasts = /** @type {string[]} */ ([]), removed = /** @type {number[]} */ ([]);
     const state = { lang: "en", route: "home", athletes: [{ id: 1, name: "Riya" }, { id: 2, name: "Aarav" }], results: { "1:height": { valid: true }, "2:height": { valid: true } }, selectedAthleteId: 1, session: null, sync: null };
     const VW = { picked: {}, toast: null, saveFailed: false };
-    const g = { ...mods, createSaveWatch, IC: { info: "<svg></svg>" }, __replace: ["toast", "nav"], recoverRecordings: mods.recover, minSeconds: () => 10, nav: (/** @type {string} */ route) => { navs.push(route); }, t: tEn, localStorage: storage, state, VW, setTimeout: () => 0, clearTimeout: () => {}, Date: { now: () => 1000 },
+    const g = { ...mods, createSaveWatch, removalBlocked, queueAfterRemoval, IC: { info: "<svg></svg>" }, __replace: ["toast", "nav"], recoverRecordings: mods.recover, minSeconds: () => 10, nav: (/** @type {string} */ route) => { navs.push(route); }, t: tEn, localStorage: storage, state, VW, setTimeout: () => 0, clearTimeout: () => {}, Date: { now: () => 1000 },
       logEvent: (/** @type {string} */ level, /** @type {string} */ code, /** @type {any} */ data) => { entries.push({ level, code, data }); },
       toast: (/** @type {string} */ m) => { toasts.push(m); },
       VDB: { removeFor: async (/** @type {number} */ id) => { removed.push(id); }, ...(over.VDB || {}) },
@@ -127,6 +130,18 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
   };
   const codes = () => ctx.entries.map((/** @type {any} */ e) => e.code);
 
+  it("senior MAJOR-1: while a sync run is in progress nothing is removed, the toast says why in the language chosen, and the log has the code; once it ends the removal works", async () => {
+    const s = new FakeStorage(); s.setItem(LEGACY_BACKUP_KEY, JSON.stringify({ athletes: [{ name: "Riya" }] }));
+    await load(s);
+    ctx.VW.syncing = true;
+    await L.removeAthlete(1);
+    expect([ctx.removed, ctx.state.athletes.map((/** @type {any} */ a) => a.id), s.getItem(LEGACY_BACKUP_KEY) !== null]).toEqual([[], [1, 2], true]);
+    expect(ctx.toasts).toEqual([removalBlockedEn()]);
+    expect(codes()).toContain("REMOVE_WHILE_SYNCING");
+    ctx.VW.syncing = false;
+    await L.removeAthlete(1);
+    expect(ctx.state.athletes.map((/** @type {any} */ a) => a.id)).toEqual([2]);
+  });
   it("C1: removing an athlete deletes the whole copy, then the recordings, then the athlete", async () => {
     const s = new FakeStorage(); s.setItem(LEGACY_BACKUP_KEY, JSON.stringify({ athletes: [{ name: "Riya" }, { name: "Aarav" }] }));
     await load(s);

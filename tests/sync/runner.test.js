@@ -135,3 +135,42 @@ describe("a server that is busy", () => {
     expect(P.queue.find(i => i.kind === "results")).toMatchObject({ state: "failed" });
   });
 });
+
+describe("the page changes the queue while a run is in progress (senior MAJOR-1)", () => {
+  it("a withdrawal queued during an upload is still in the queue after the run, and the removed athlete's other items are gone and are not uploaded", async () => {
+    const P = phoneWith([{ key: "v1" }, { key: "v2", athleteId: "2" }]);
+    const uploaded = /** @type {string[]} */ ([]);
+    let removed = false;
+    const offered = P.deps().mediaCandidates;
+    const r = await P.run({
+      upload: async job => {
+        uploaded.push(job.key);
+        if (job.key === "v1") {      // the assessor removes athlete 2 while athlete 1's video is on its way: the page drops athlete 2's items and queues the withdrawal
+          removed = true;
+          const cur = P.deps().getQueue();
+          P.deps().setQueue([...cur.filter(i => String(i.athleteId) !== "2"), { id: "withdrawal:2", kind: "withdrawal", athleteId: "2", key: "uid-2", state: "pending", failures: 0 }]);
+        }
+        return confirm()(job);
+      },
+      mediaCandidates: () => offered().filter(c => !(removed && String(c.athleteId) === "2")),      // the page offers no media of a removed athlete
+    });
+    expect(uploaded).toEqual(["v1"]);
+    expect(P.queue.map(i => i.id)).toEqual(["withdrawal:2"]);
+    expect(r.outcome).toBe("partial");      // the withdrawal still waits for the next run
+  });
+  it("an item the page removed is not brought back by the outcome of the try that was in flight", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    await P.run({ upload: async job => { P.deps().setQueue([]); return confirm()(job); }, mediaCandidates: () => [] });
+    expect(P.queue).toEqual([]);
+  });
+  it("a withdrawal added during the results request survives this run's own changes to the queue", async () => {
+    const w = { id: "withdrawal:9", kind: "withdrawal", athleteId: "9", key: "uid-9", state: "pending", failures: 0 };
+    const P = makePhone({ base: "http://x", fetchFn: /** @type {any} */ (async (/** @type {string} */ url) => {
+      if (url.endsWith("/v1/sync")) { P.queue = [...P.queue, w]; return { ok: true, status: 200, headers: new Headers(), json: async () => ({ accepted_athletes: 1, attempts_upserted: 0, athlete_uids: { "1": "uid-1" }, rejected: [] }), text: async () => "" }; }
+      return { ok: true, status: 200, headers: new Headers(), json: async () => ({}), text: async () => "" };
+    }), bridge: null });
+    P.addAthlete("1");
+    await P.run({ mediaCandidates: () => [] });
+    expect(P.queue.map(i => i.id)).toContain("withdrawal:9");
+  });
+});

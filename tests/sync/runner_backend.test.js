@@ -158,6 +158,34 @@ describe.skipIf(!PY)("a sync run against the real backend", () => {
     expect(P.queue).toEqual([]);
   });
 
+  it("a withdrawal queued while the run is uploading is not lost: it is still queued after the run, and the next run erases the athlete on the server (senior MAJOR-1)", async () => {
+    /** @type {ReturnType<typeof newPhone>|null} */ let P = null;
+    let removed = false;
+    P = newPhone({ fetchFn: /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => {
+      if (!removed && init.method === "PUT" && url.includes("/v1/uploads/") && P) {      // the assessor removes athlete 1 in the middle of the first upload
+        removed = true;
+        const uid = P.uids["1"];
+        P.athletes = P.athletes.filter(a => a.id !== "1");
+        P.queue = [...P.queue.filter(i => String(i.athleteId) !== "1"), { id: "withdrawal:1::", kind: "withdrawal", athleteId: "1", key: uid, state: "pending", failures: 0 }];
+      }
+      return fetch(url, init);
+    }) });
+    P.addAthlete("1", "Leaving Athlete"); P.addAthlete("2", "Staying Athlete");
+    await P.addVideoResult("1", "sit_ups", VIDEO); await P.addVideoResult("2", "sit_ups", VIDEO);
+    const r1 = await P.run();
+    expect(removed).toBe(true);
+    const uid = P.uids["1"];
+    expect(P.queue.map(i => i.id)).toContain("withdrawal:1::");                // the run's own changes did not overwrite it
+    expect(r1.outcome).toBe("partial");
+    expect((await fetch(`${BASE}/v1/athletes/${uid}`, { headers: { "x-api-key": "ak" } })).status).toBe(200);      // the server still holds the copy: the erase is pending, not forgotten
+    const before = (await stats()).athletes;
+    const r2 = await P.run();
+    expect(r2).toMatchObject({ withdrawn: 1 });
+    expect(P.queue.some(i => i.kind === "withdrawal")).toBe(false);
+    expect((await fetch(`${BASE}/v1/athletes/${uid}`, { headers: { "x-api-key": "ak" } })).status).toBe(404);
+    expect((await stats()).athletes).toBe(before - 1);
+  });
+
   it("another device's withdrawal is refused by the server, and the item is parked as failed rather than retried for ever", async () => {
     const A = newPhone(), B = newPhone();
     await withVideo(A); await A.run();

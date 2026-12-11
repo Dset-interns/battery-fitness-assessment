@@ -82,15 +82,17 @@ export async function runSync(d) {
   /** @type {SyncResult} */
   const res = { outcome: "done", athletes: 0, attempts: 0, rejected: [], uploaded: 0, deletedLocal: 0, withdrawn: 0, problems: [], queue: { total: 0, pending: 0, waiting: 0, done: 0, failed: 0 } };
   if (!d.online()) return { ...res, outcome: "offline", queue: summary(d.getQueue()) };
-  let queue = d.getQueue();
-  /** @param {Item[]} q */
-  const keep = q => { queue = q; d.setQueue(q); };
-  const drop = (/** @type {string} */ id) => keep(queue.filter(i => i.id !== id));
+  // The page may change its queue while a run is awake (an athlete is removed and a withdrawal is queued during an upload). So the run never keeps its own copy: every read
+  // takes the page's current queue and every change is applied to that current queue and handed back, by item id (senior review MAJOR-1).
+  const cur = () => d.getQueue();
+  /** @param {(q: Item[]) => Item[]} change */
+  const keep = change => { d.setQueue(change(cur())); };
+  const drop = (/** @type {string} */ id) => keep(q => q.filter(i => i.id !== id));
   /** @param {string} id @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean}} o */
-  const record = (id, o) => keep(recordOutcome(queue, id, o, d.now(), d.random));
+  const record = (id, o) => keep(q => recordOutcome(q, id, o, d.now(), d.random));
   const jsonHeaders = { ...d.headers, "content-type": "application/json" };
-  const dueOf = (/** @type {(i: Item) => boolean} */ pick) => queue.find(i => pick(i) && isDue(i, d.now()));
-  const finish = (/** @type {SyncResult["outcome"]} */ outcome) => { res.outcome = outcome; res.queue = summary(queue); return res; };
+  const dueOf = (/** @type {(i: Item) => boolean} */ pick) => cur().find(i => pick(i) && isDue(i, d.now()));
+  const finish = (/** @type {SyncResult["outcome"]} */ outcome) => { res.outcome = outcome; res.queue = summary(cur()); return res; };
   const authStop = (/** @type {string} */ what) => { res.problems.push(`The server refused the key (${what}).`); d.log({ code: "SYNC_AUTH_REFUSED", what }); return finish("auth"); };
 
   // ---- 1. withdrawals
@@ -105,8 +107,8 @@ export async function runSync(d) {
 
   // ---- 2. the signing key, then the results of the athletes that changed
   const changed = d.changedAthletes();
-  if (changed.length && !queue.some(i => i.kind === "results")) keep(enqueue(queue, [{ kind: "results", athleteId: "all" }]).queue);
-  if (!changed.length && queue.some(i => i.kind === "results")) keep(queue.filter(i => i.kind !== "results"));      // nothing is left to send
+  if (changed.length && !cur().some(i => i.kind === "results")) keep(q => enqueue(q, [{ kind: "results", athleteId: "all" }]).queue);
+  if (!changed.length && cur().some(i => i.kind === "results")) keep(q => q.filter(i => i.kind !== "results"));      // nothing is left to send
   let keyOk = true;
   const resultsItem = dueOf(i => i.kind === "results");
   if (resultsItem && changed.length) {
@@ -139,8 +141,8 @@ export async function runSync(d) {
 
   // ---- 3. videos and the weight photo
   if (keyOk) {
-    const added = enqueue(queue, d.mediaCandidates());
-    if (added.added.length || added.refused.length) keep(added.queue);
+    const candidates = d.mediaCandidates(), added = enqueue(cur(), candidates);
+    if (added.added.length || added.refused.length) keep(q => enqueue(q, candidates).queue);
     for (const r of added.refused) d.log({ code: "SYNC_VIDEO_NOT_QUEUED", id: r.id, reason: r.reason });
     for (let it = dueOf(i => i.kind === "video" || i.kind === "photo"); it && !d.shouldStop(); it = dueOf(i => i.kind === "video" || i.kind === "photo")) {
       const uid = d.uidOf(it.athleteId);
@@ -156,7 +158,7 @@ export async function runSync(d) {
         attemptId: it.kind === "video" ? String(it.key) : null, mime: loaded.mime, blob: loaded.blob, sha256: it.sha256 || await sha256Blob(loaded.blob), shouldStop: d.shouldStop });
       if (o.stopped) return finish("stopped");      // told to stop in the middle of a file: not a failure, the item stays as it was and the next run resumes from the server's offset
       record(it.id, o);
-      const now = queue.find(i => i.id === it.id);
+      const now = cur().find(i => i.id === it.id);
       if (now && now.state === "done" && o.serverCopy) {
         const deleted = await d.onUploaded(now, { serverCopy: o.serverCopy, mayDeleteLocal: canDeleteLocal(now, o.serverCopy) });
         drop(it.id); res.uploaded++; if (deleted) res.deletedLocal++;
@@ -166,7 +168,7 @@ export async function runSync(d) {
     }
   }
   if (d.shouldStop()) return finish("stopped");
-  const left = summary(queue);
+  const left = summary(cur());
   res.queue = left;
   res.outcome = left.waiting || left.failed || left.pending ? "partial" : "done";
   return res;
