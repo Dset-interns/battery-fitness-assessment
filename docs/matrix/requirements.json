@@ -2230,11 +2230,14 @@
    "ios/iphone-pwa/index.html:2966"
   ],
   "tests": [
-   "the rejections, the fouls counting as attempts"
+   "the rejections, the fouls counting as attempts",
+   "a jump, then a slow walk back to the line 2 s later: valid and green",
+   "a real step back of 20 cm held through the window is the foul, with the distance",
+   "10 cm back held through the window is amber (between the amber and the reject limit), with the distance"
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge."
+  "evidence": "A step or fall back of more than 15 cm after landing is a foul: the catalogue code BJ_STEPPED_BACK, rejectKind foul. A test drives it through the page (150 cm back); the 15 cm limit itself is not pinned on its edge. Rule 2a (11 Dec, reject audit B4): the step back is judged only in the 1.5 s after landing, on the 10th percentile of the rear ankle (assessStepBack): a walk back later and a one-frame or few-frame spike are not a foul; over 15 cm held is the foul BJ_STEPPED_BACK; 8 to 15 cm is amber BJ_STEPBACK_UNSURE. All the numbers are invented, tune from calibration (TUNABLES, KI-029); not validated on real jumps."
  },
  {
   "id": "K-5.5",

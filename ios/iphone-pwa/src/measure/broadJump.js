@@ -7,6 +7,7 @@
 //
 // Pure: no DOM, no clock.
 import { cameraMoved } from "./calibration.js";
+import { pct } from "../core/numeric.js";
 
 /**
  * A lead toe at take-off over the line by more than this (cm) is a foul. The handbook gives no tolerance; this is the allowance for the pose
@@ -126,4 +127,42 @@ export function assessTakeOffLine({ line, dir, startToeX, nearToeX, landHeelX, c
   if (!toesSeen || typeof nearToeX !== "number" || !Number.isFinite(nearToeX)) reasons.push({ code: "BJ_TOE_NOT_SEEN" });
   if (!heelsSeen) reasons.push({ code: "BJ_HEEL_NOT_SEEN" });
   return { measuredFrom, distanceCm, toeOverLineCm, foul, reasons };
+}
+
+/**
+ * Stepping or falling backward after landing is judged only in the first BJ_STEPBACK_WINDOW_MS after the landing frame: the walk back to the line
+ * after a jump is normal and must not cost the attempt (reject audit B4). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ */
+export const BJ_STEPBACK_WINDOW_MS = 1500;
+/** The rear ankle further back than this (cm) than where it landed, for a sustained share of the window, is the foul BJ_STEPPED_BACK. The old fixed limit, kept; invented, tune from calibration. */
+export const BJ_STEPBACK_REJECT_CM = 15;
+/** From this (cm) up to the reject limit the result is amber BJ_STEPBACK_UNSURE with the distance, never a foul. Invented, tune from calibration. */
+export const BJ_STEPBACK_AMBER_CM = 8;
+/**
+ * The window is judged on the rear ankle at this percentile in the direction of travel (the 10th: the ankle was at least this far back in 10 % of
+ * the window, about 150 ms, so one noisy frame or a few cannot reject). Invented, tune from calibration.
+ */
+export const BJ_STEPBACK_PCT = 0.10;
+/** A window with fewer frames than this (the clip ends too soon after landing) is not judged at all: no foul, no reason. Invented, tune from calibration. */
+export const BJ_STEPBACK_MIN_FRAMES = 10;
+
+/**
+ * Did the athlete step back after landing, judged on sustained evidence in a window after landing (rule 2a: never one frame).
+ * @param {{ankX: number[], tMs: number[], landIdx: number, refX: number, dir: 1|-1, cmPerPx: number}} a
+ *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; landIdx: the landing frame; refX: the ankle x where it landed (px); dir: the direction of travel
+ * @returns {{state: "none"|"unsure"|"foul", cm: number}} cm: how far back the BJ_STEPBACK_PCT-th percentile of the window was (0 when none)
+ */
+export function assessStepBack({ ankX, tMs, landIdx, refX, dir, cmPerPx }) {
+  const t0 = tMs[landIdx];
+  /** @type {number[]} */
+  const back = [];
+  for (let i = landIdx; i < ankX.length && tMs[i] - t0 <= BJ_STEPBACK_WINDOW_MS; i++) {
+    const b = (refX - ankX[i]) * dir * cmPerPx;
+    if (Number.isFinite(b)) back.push(b);
+  }
+  if (back.length < BJ_STEPBACK_MIN_FRAMES) return { state: "none", cm: 0 };
+  const cm = pct(back, 1 - BJ_STEPBACK_PCT);
+  if (cm > BJ_STEPBACK_REJECT_CM) return { state: "foul", cm };
+  if (cm >= BJ_STEPBACK_AMBER_CM) return { state: "unsure", cm };
+  return { state: "none", cm: Math.max(0, cm) };
 }

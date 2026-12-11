@@ -519,7 +519,7 @@ body.cam .rotate{display:none!important}
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, assessStepBack } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -2990,16 +2990,13 @@ body.cam .rotate{display:none!important}
           return rejected(test, "BJ_TWO_FOOT", { sepCm: Math.max(startSpreadCm, endSpreadCm, maxSpreadCm), liftCm: verticalClearanceCm });
         }
 
-        // 4. Check for stepping or falling backward after landing (SAI Handbook Rule)
-        if (postEnd < n - 2) {
-          const afterLandRearX = dir > 0
-            ? Math.min(...ankXSm.slice(postStart))
-            : Math.max(...ankXSm.slice(postStart));
-          const stepBackCm = (endAnkX - afterLandRearX) * dir * cmPerPx;
-          if (stepBackCm > 15.0) {
-            return rejected(test, "BJ_STEPPED_BACK", { cm: stepBackCm });
-          }
-        }
+        // 4. Stepping or falling backward after landing (KHOJ Test 5: "landing on both feet without falling backward"). Judged only in the window after
+        // landing, on a low percentile (src/measure/broadJump.js assessStepBack, reject audit B4): the walk back later is not a foul. Unsure is amber.
+        const stepBack = assessStepBack({ ankX: ankXSm, tMs: ok.map(f => f.t), landIdx, refX: endAnkX, dir, cmPerPx });
+        if (stepBack.state === "foul") return rejected(test, "BJ_STEPPED_BACK", { cm: stepBack.cm });
+        /** @type {Array<{code: string, params?: Record<string, number>}>} */
+        const bjUnsure = [];
+        if (stepBack.state === "unsure") bjUnsure.push({ code: "BJ_STEPBACK_UNSURE", params: { cm: Number(stepBack.cm.toFixed(1)) } });
 
         // 5. KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)."
         // The line is the one the assessor tapped (opts.takeOffLine, placed on the first recorded frame by the page); the rear-most heel at landing
@@ -3031,6 +3028,7 @@ body.cam .rotate{display:none!important}
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
         if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
+        for (const r of bjUnsure) whyAmber.push(rsn(r.code, r.params));
         for (const r of lineCheck.reasons) if (byLine || r.code !== "TAKEOFF_LINE_NOT_SET") whyAmber.push(rsn(r.code, r.params));
         return {
           valid: true,

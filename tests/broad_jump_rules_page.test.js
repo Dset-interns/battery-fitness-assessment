@@ -1,0 +1,57 @@
+// The Standing Broad Jump rejection rules through the page's scorer (rule 2a, owner 11 Dec 2026: sustained evidence, never a single frame;
+// amber with a reason when unsure). Synthetic frames only.
+import { describe, it, expect, beforeAll } from "vitest";
+import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { renderReason, isFoulCode } from "@src/core/reasons.js";
+import { rejectionClass } from "@src/protocol/rejections.js";
+
+const NOW = 1_800_000_000_000;
+const ATH = { id: 1, age: 16, gender: "M" };
+const TEST = { key: "broad_jump", number: 5, attempts: 3, unit: "cm", mode: "AI" };
+const TAPE = { cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 1000 };
+const LINE = { status: "ok", xPx: 252 };
+/** @type {ReturnType<typeof loadLegacy>} */
+let L;
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+
+/**
+ * The athlete stands at x = 200, jumps 600 px right between 4.0 s and 4.4 s (the clip is 8 s at 30 fps), and stays at 800 px.
+ * @param {{n?: number, ankX?: (i: number, t: number, x: number) => number, spread?: (i: number, t: number) => number, jumpAt?: number}} o
+ *   ankX: the ankle x as a function of the frame, the time in s and the body x (hip); spread: the ankle spread in px
+ */
+const frames = ({ n = 240, ankX = (_i, _t, x) => x, spread = () => 10, jumpAt = 4.0 } = {}) => Array.from({ length: n }, (_, i) => {
+  const t = i / 30, u = Math.min(1, Math.max(0, (t - jumpAt) / 0.4)), x = 200 + 600 * u;
+  return { postureOk: true, t: i * (1000 / 30), ankX: ankX(i, t, x), toeX: x + 20, toeLX: x + 20, toeRX: x + 20, toeLSeen: true, toeRSeen: true, footZL: -0.1, footZR: 0.1, footVisL: 0.9, footVisR: 0.9, heelX: x - 15, hipX: x, footY: 1000 - (u > 0 && u < 1 ? 30 : 0), ankleSpreadX: spread(i, t), kneeDeg: u > 0 && u < 1 ? 120 : 170, legLengthPx: 300, hasToes: true, hasHeels: true };
+});
+const run = (/** @type {unknown[]} */ fr) => L.computeAttemptResult(TEST, ATH, fr, 30, TAPE, { takeOffLine: LINE });
+const codes = (/** @type {any} */ r) => r.reasons.map((/** @type {{code: string}} */ x) => x.code);
+const bothLanguages = (/** @type {string} */ code, /** @type {Record<string, number>} */ params) => {
+  expect(renderReason({ code, params }, "en")).toMatch(/\d/);
+  expect(renderReason({ code, params }, "hi")).toMatch(/[ऀ-ॿ]/);
+};
+
+describe("B4 BJ_STEPPED_BACK: the walk back after landing is not a foul", () => {
+  it("a jump, then a slow walk back to the line 2 s later: valid and green", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t > 6.4 ? x - (t - 6.4) * 160 : x) }));       // 40 cm/s back from 2 s after landing (landing at 4.4 s)
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("a one-frame backward spike inside the window is not a foul", () => {
+    const r = run(frames({ ankX: (i, _t, x) => (i === 150 ? x - 400 : x) }));
+    expect([r.valid, r.confidence]).toEqual([true, "GREEN"]);
+  });
+  it("a real step back of 20 cm held through the window is a rejected foul", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t > 4.7 ? x - 80 : x) }));
+    expect([r.valid, r.rejectKind, codes(r)]).toEqual([false, "foul", ["BJ_STEPPED_BACK"]]);
+  });
+  it("10 cm back held through the window: valid, amber, with BJ_STEPBACK_UNSURE and the distance", () => {
+    const r = run(frames({ ankX: (_i, t, x) => (t > 4.7 ? x - 40 : x) }));
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["BJ_STEPBACK_UNSURE"]]);
+    expect(r.reasons[0].params.cm).toBeCloseTo(10, 0);
+  });
+  it("the new reason is an amber reason (not a rejection) in both languages; the foul stays a foul", () => {
+    expect(isFoulCode("BJ_STEPBACK_UNSURE")).toBe(false);
+    expect(rejectionClass("BJ_STEPBACK_UNSURE").known).toBe(false);          // an amber reason, not a rejection: not in the rejection table
+    expect(rejectionClass("BJ_STEPPED_BACK").class).toBe("athlete_foul");
+    bothLanguages("BJ_STEPBACK_UNSURE", { cm: 10 });
+  });
+});
