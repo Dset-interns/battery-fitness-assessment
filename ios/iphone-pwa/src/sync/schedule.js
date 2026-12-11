@@ -1,0 +1,33 @@
+// When the next sync run starts. Pure (the clock is passed in); the page only starts a timer with the number given here.
+//
+// The target is "an offline queue syncs within 30 s of reconnection" (owner checklist U-SYNC.12, Final Submission Requirements 4.2.5). queue.js `reconnected` brings the items that
+// waited for the network forward to a random moment within RECONNECT_SPREAD_MS (15 s) after the online event. One run a second later cannot reach the ones later than that, so:
+//   - the phone also runs once just after the end of the spread (reconnectRuns), and
+//   - every run that ends "partial" schedules the next one at the moment the next waiting item is due, never later than the 30 s timer (delayAfterRun).
+// So the longest wait after the connection returns is RECONNECT_SPREAD_MS + ONLINE_FIRST_RUN_MS, about 16 s, whatever the phase of the 30 s timer.
+import { nextTryInMs } from "./runner.js";
+import { RECONNECT_SPREAD_MS } from "./queue.js";
+
+/** How often an online phone looks for something unsent. Own design (docs/TUNABLES.md, sync). */
+export const SYNC_TICK_MS = 30_000;
+/** The first run after the online event: a moment for the network to settle. Own design. */
+export const ONLINE_FIRST_RUN_MS = 1_000;
+/** The shortest wait before a follow-up run, so a run that leaves a due item behind cannot loop at full speed. Own design. */
+export const MIN_RERUN_MS = 1_000;
+
+/** @typedef {import("./queue.js").Item} Item */
+
+/** The delays, from the online event, of the runs the page starts. @returns {number[]} */
+export function reconnectRuns() { return [ONLINE_FIRST_RUN_MS, RECONNECT_SPREAD_MS + ONLINE_FIRST_RUN_MS]; }
+
+/**
+ * After a run: when should the next one start, in ms from now? null when the timers already in place are enough.
+ * @param {{outcome: "offline"|"stopped"|"auth"|"done"|"partial", queue: Item[], now: number}} o
+ * @returns {number|null}
+ */
+export function delayAfterRun({ outcome, queue, now }) {
+  if (outcome !== "partial") return null;
+  const wait = nextTryInMs(queue, now);
+  if (wait === null) return null;      // nothing waits for a time (failed items need the assessor): the 30 s timer is enough
+  return Math.min(Math.max(wait, MIN_RERUN_MS), SYNC_TICK_MS);
+}

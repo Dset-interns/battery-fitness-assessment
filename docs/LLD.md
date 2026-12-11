@@ -212,8 +212,7 @@ stateDiagram-v2
     done --> [*]
 ```
 
-`reconnected()` brings items that were waiting only for the network forward to within 15 s. Details are in F. The page does **not** use
-this queue yet (**planned**).
+`reconnected()` brings items that were waiting only for the network forward to a random moment within 15 s; `src/sync/schedule.js` then starts runs at +1 s and +16 s and, after every run that ends partial, at the moment the next waiting item is due (at most 30 s), so the longest wait is about 16 s. Details are in F.
 
 ---
 
@@ -416,7 +415,7 @@ audit trail is **not met** (**planned**): a corrected value for the same attempt
 (`src/sync/fingerprint.js`), 50 to a request; (3) if the media option is ticked, the video of the attempt that counted in each camera test and the
 weight photo (`mediaItemsFor`, `src/sync/mediaItems.js`: ruling C42, signed declarations only), one by one through `uploadFile` (resumable, confirmed by
 hash and size). Every failure becomes a queue item with backoff and parking (`src/sync/queue.js`, `backoff.js`); the queue is kept in the state
-(`state.sync.queue`). It starts when the phone comes back online (`reconnected` brings waiting items forward within 15 s), every 30 s while there is
+(`state.sync.queue`). It starts when the phone comes back online (`reconnected` brings waiting items forward to a random moment within 15 s, and `schedule.js` runs again at +1 s, +16 s and whenever the next waiting item is due), every 30 s while there is
 something unsent, a few seconds after a result is saved, and on "Sync now" (which also retries what failed). It stops at once, between files and between
 chunks, when the camera screen opens. The old whole-file `POST /v1/media` was removed from the server on 9 Dec (owner decision): every upload goes through the signed, resumable route, which checks the device binding and the signed declaration.
 

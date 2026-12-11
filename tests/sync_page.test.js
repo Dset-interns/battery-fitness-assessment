@@ -31,6 +31,8 @@ describe("the sync the page runs", () => {
     expect(page).toMatch(/scheduleSync\(8_000\);/);
     expect(page).toMatch(/if \(!notSaved\) scheduleSync\(SYNC_AFTER_RESULT_MS\);/);
     expect(fn("onlineAgain")).toMatch(/reconnected\(state\.sync\.queue, Date\.now\(\)\)/);      // what only waited for the network is brought forward
+    expect(fn("onlineAgain")).toMatch(/reconnectRuns\(\)[\s\S]*scheduleSync\(first\);\s*scheduleSync\(last, "reconnect"\)/);      // the numbers are tested in tests/sync/schedule.test.js (fake clock); this only checks the page uses them
+    expect(fn("syncRun")).toMatch(/delayAfterRun\(\{ outcome: r\.outcome, queue: state\.sync\.queue, now: Date\.now\(\) \}\)[\s\S]*scheduleSync\(again\)/);
   });
   it("the timer and the automatic runs respect the assessor's switch and a missing server address or key", () => {
     expect(fn("scheduleSync")).toMatch(/if \(!syncOn\(\) \|\| !state\.sync\.auto\) return;/);

@@ -203,7 +203,7 @@ phone today. The details and the gaps are in [LLD.md](LLD.md) sections E and J.
 
 **Queue (built, not yet used by the page).** An item is added once. Failures are retried with exponential backoff and jitter (2 s, doubling,
 capped at 15 minutes); the server's `Retry-After` is honoured (capped at an hour); a request rejected for its content is parked for a retry by
-hand; and when the network returns, the items that were waiting for it are tried within 15 s (target: a sync within 30 s).
+hand; and when the network returns, the items that were waiting for it are tried within about 16 s (target: a sync within 30 s; src/sync/schedule.js, tested with a fake clock).
 
 **Resumable, chunked upload with byte ranges (built and tested against the real backend).** The phone starts an upload, sends the bytes in order,
 resumes from the server's offset after any break, and may delete its local video **only** on the server's confirmation of the same SHA-256 and size

@@ -514,6 +514,7 @@ body.cam .rotate{display:none!important}
     import { athleteFingerprint } from "./src/sync/fingerprint.js";
     import { enqueue, reconnected, retryByHand, summary as queueSummary } from "./src/sync/queue.js";
     import { removalBlocked, queueAfterRemoval, batchSentEffects } from "./src/sync/removal.js";
+    import { SYNC_TICK_MS, reconnectRuns, delayAfterRun } from "./src/sync/schedule.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff } from "./src/measure/broadJump.js";
@@ -3272,7 +3273,7 @@ body.cam .rotate{display:none!important}
     // Results go first, then the signed videos (the one of the attempt that counted in each test, and the scale photo: ruling C42), each upload resumable. A lost connection
     // only means "try again later" (backoff); the queue lives in the state, so a restart loses nothing. It runs when the phone comes back online, every SYNC_TICK_MS while
     // there is something unsent, a few seconds after a result is saved, and when the assessor presses Sync now. It never runs on the camera screen: the live analysis comes first.
-    const SYNC_TICK_MS = 30_000;            // own design: how often an online phone looks for something unsent; the "within 30 s of reconnection" target is met by the online event, not by this
+    // SYNC_TICK_MS and the rules for the runs after a reconnection are in src/sync/schedule.js (tested with a fake clock): the "within 30 s of reconnection" target is met by those, about 16 s at the longest.
     const SYNC_AFTER_RESULT_MS = 4_000;     // own design: a short wait after a result is saved, so a quick second attempt does not start an upload at once
     const syncOn = () => !!(syncUrl() && state.sync.key.trim());
     const testResultsOf = a => Object.fromEntries(BATTERY_TESTS.map(te => [te.key, state.results[cellKey(a.id, te.key)]]).filter(([, r]) => r));
@@ -3352,11 +3353,13 @@ body.cam .rotate{display:none!important}
         if (r.athletes || r.attempts || r.uploaded) state.sync.last = { at: new Date().toISOString(), athletes: r.athletes, attempts: r.attempts, media: r.uploaded, rejected: r.rejected.map(x => ({ local_id: x.local_id, reason: x.reason })) };
         for (const p of r.problems) logEvent("warn", "SYNC_PROBLEM", { text: p });
         persist(); syncReport(r, manual);
+        const again = delayAfterRun({ outcome: r.outcome, queue: state.sync.queue, now: Date.now() });      // a run that left something waiting by time: the next run is when it is due, not at the next 30 s tick
+        if (again !== null) scheduleSync(again);
       } catch (e) { logEvent("error", "SYNC_RUN_FAILED", { message: errText(e) }); if (manual) setSyncMsg(`${t("Not sent", "नहीं भेजा गया")}: ${errText(e)}`, true); }
       finally { VW.syncing = false; if (manual) render(); else refreshSyncMsg(); }
     }
-    function scheduleSync(delay) { if (!syncOn() || !state.sync.auto) return; clearTimeout(scheduleSync.t); scheduleSync.t = setTimeout(() => syncRun(false), delay); }
-    function onlineAgain() { state.sync.queue = reconnected(state.sync.queue, Date.now()); persist(); scheduleSync(1_000); }      // what only waited for the network is tried within seconds
+    function scheduleSync(delay, slot = "next") { if (!syncOn() || !state.sync.auto) return; scheduleSync.timers = scheduleSync.timers || {}; clearTimeout(scheduleSync.timers[slot]); scheduleSync.timers[slot] = setTimeout(() => syncRun(false), delay); }
+    function onlineAgain() { state.sync.queue = reconnected(state.sync.queue, Date.now()); persist(); const [first, last] = reconnectRuns(); scheduleSync(first); scheduleSync(last, "reconnect"); }      // what only waited for the network: a run at once, and one after the end of the random spread, so none waits for the 30 s tick
     function syncTick() { if (!syncOn() || !state.sync.auto || VW.syncing || state.route === "capture" || navigator.onLine === false) return; if (syncWork()) syncRun(false); }
 
 

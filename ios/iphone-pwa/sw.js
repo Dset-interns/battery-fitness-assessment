@@ -15,6 +15,7 @@ const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.p
 const MODULES = [
   "src/sync/runner.js",
   "src/sync/removal.js",
+  "src/sync/schedule.js",
   "src/sync/mediaItems.js",
   "src/sync/fingerprint.js",
   "src/integrity/continuity.js", "src/integrity/cameraSource.js",
