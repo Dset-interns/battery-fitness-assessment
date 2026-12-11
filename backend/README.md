@@ -102,6 +102,7 @@ refuses to send to a plain `http://` server from an `https://` page.
 | `BFA_CORS_ORIGINS` | `*` | Restrict to the app's origin in production |
 | `BFA_MAX_BATCH_ATHLETES` | 500 | Per sync request |
 | `BFA_DATA_KEY` | none | Encrypts the identity number at rest (AES-256-GCM). 64 hexadecimal characters or base64 of 32 bytes |
+| `BFA_ALLOW_PLAINTEXT_IDS` | none | Set to `1` to start WITHOUT `BFA_DATA_KEY` (identity numbers stored as plain text). Without the key and without this the service refuses to start. For tests and throw-away demos only |
 | `BFA_TLS_CERT`, `BFA_TLS_KEY` | none | Serve HTTPS directly (both or neither) |
 | `BFA_HOST`, `BFA_PORT`, `BFA_WORKERS` | `0.0.0.0`, 8000, 2 | Read by `python -m app.serve` |
 

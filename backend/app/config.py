@@ -36,6 +36,9 @@ class Settings:
     # The key that encrypts the identity number of every athlete before it is stored (AES-256-GCM, see crypto.py): 64 hexadecimal characters, or base64 of 32 bytes.
     # Keep it out of the database, the image and the analytics zone, and never lose it: without it a stored number cannot be read.
     data_key: str = field(default_factory=lambda: os.environ.get("BFA_DATA_KEY", ""))
+    # Without BFA_DATA_KEY the service does not start (children's identity numbers must not be stored in plain text by mistake). BFA_ALLOW_PLAINTEXT_IDS=1 is the explicit
+    # choice to run without it: the tests and a throw-away demo set it, a real deployment never does.
+    allow_plaintext_ids: bool = field(default_factory=lambda: os.environ.get("BFA_ALLOW_PLAINTEXT_IDS", "") == "1")
 
 
 def get_settings() -> Settings:

@@ -1,6 +1,7 @@
 import os
 
 os.environ["BFA_AUTOSTART"] = "0"   # do not build the module-level app on import
+os.environ["BFA_ALLOW_PLAINTEXT_IDS"] = "1"   # the tests build many apps with no data key; the one test of the refusal passes allow_plaintext_ids=False
 
 import datetime as dt  # noqa: E402
 from collections.abc import Callable  # noqa: E402

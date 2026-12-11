@@ -20,7 +20,7 @@ from app.main import create_app  # noqa: E402
 
 def main() -> None:
     port, media = int(sys.argv[1]), sys.argv[2]
-    app = create_app(Settings(database_url="sqlite:///:memory:", api_keys="dk:device,ek:export,ak:admin", pseudonym_secret="test-secret", media_dir=media, dev_open=False))
+    app = create_app(Settings(database_url="sqlite:///:memory:", api_keys="dk:device,ek:export,ak:admin", pseudonym_secret="test-secret", media_dir=media, dev_open=False, allow_plaintext_ids=True))
     print("ready", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 

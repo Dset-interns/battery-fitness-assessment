@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -132,6 +133,24 @@ def test_a_service_with_no_keys_at_all_does_not_warn_about_the_data_key(make_cli
     with caplog.at_level("WARNING", logger="bfa"):
         make_client(api_keys="", dev_open=True)
     assert "BFA_DATA_KEY" not in caplog.text
+
+
+def test_the_service_refuses_to_start_without_a_data_key_unless_plain_text_is_explicitly_allowed(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    base: dict[str, Any] = dict(database_url="sqlite:///:memory:", api_keys="dk:device", pseudonym_secret="s", media_dir=str(tmp_path / "m"), data_key="")
+    with pytest.raises(DataKeyError, match="BFA_ALLOW_PLAINTEXT_IDS"):
+        create_app(Settings(**base, allow_plaintext_ids=False))
+    with caplog.at_level("WARNING", logger="bfa"):
+        create_app(Settings(**base, allow_plaintext_ids=True))      # an explicit choice (tests, a throw-away demo): it starts, and says so
+    assert "BFA_DATA_KEY is not set" in caplog.text
+    create_app(Settings(**{**base, "data_key": KEY_HEX}, allow_plaintext_ids=False))      # with a key there is nothing to allow
+
+
+def test_the_environment_variable_that_allows_plain_text_is_read_as_one_and_nothing_else(monkeypatch: pytest.MonkeyPatch) -> None:
+    for value, expected in (("1", True), ("0", False), ("true", False), ("", False)):
+        monkeypatch.setenv("BFA_ALLOW_PLAINTEXT_IDS", value)
+        assert Settings().allow_plaintext_ids is expected, value
+    monkeypatch.delenv("BFA_ALLOW_PLAINTEXT_IDS")
+    assert Settings().allow_plaintext_ids is False
 
 
 def test_a_malformed_key_stops_the_service_from_starting() -> None:

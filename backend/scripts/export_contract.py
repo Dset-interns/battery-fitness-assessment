@@ -47,7 +47,7 @@ def schema_sql() -> str:
 
 def render() -> dict[str, str]:
     """The content of every generated file, keyed by its path."""
-    spec = create_app(Settings(database_url="sqlite:///:memory:")).openapi()
+    spec = create_app(Settings(database_url="sqlite:///:memory:", allow_plaintext_ids=True)).openapi()
     sql = schema_sql()
     return {
         os.path.join(ROOT, "openapi.json"): json.dumps(spec, indent=2, ensure_ascii=False) + "\n",

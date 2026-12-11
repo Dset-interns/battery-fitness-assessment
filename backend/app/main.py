@@ -26,7 +26,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from . import __version__, schemas
 from .config import Settings, get_settings
-from .crypto import has_data_key, parse_data_key, set_data_key
+from .crypto import DataKeyError, has_data_key, parse_data_key, set_data_key
 from .db import Database
 from .declaration import check_attempt_declaration
 from .deid import best_attempt, deidentify_subject, pseudonym
@@ -67,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     # The identity number is encrypted before it is stored once a key is set (crypto.py). A key that cannot be read stops the service: it never starts half-protected.
     set_data_key(parse_data_key(settings.data_key))
+    if not settings.data_key and not settings.allow_plaintext_ids:      # fail closed: a service that would store children's identity numbers in plain text does not start by mistake
+        raise DataKeyError("BFA_DATA_KEY is not set. Set it (openssl rand -hex 32), or set BFA_ALLOW_PLAINTEXT_IDS=1 to run on purpose with identity numbers stored as plain text")
     if settings.api_keys and not settings.data_key:
         logging.getLogger("bfa").warning("BFA_DATA_KEY is not set: identity numbers are stored as plain text. Set it before real data is sent.")
     app.state.db = Database(settings)
