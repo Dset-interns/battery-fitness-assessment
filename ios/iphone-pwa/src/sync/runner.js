@@ -126,7 +126,8 @@ export async function runSync(d) {
         const uids = out && out.athlete_uids && typeof out.athlete_uids === "object" ? out.athlete_uids : {};
         const rejected = Array.isArray(out && out.rejected) ? out.rejected : [];
         /** @type {Record<string, string>} */ const fps = {};
-        for (const c of chunk) fps[String(c.id)] = c.fp;
+        const refused = new Set(rejected.map((/** @type {{local_id: unknown}} */ x) => String(x && x.local_id)));
+        for (const c of chunk) if (!refused.has(String(c.id))) fps[String(c.id)] = c.fp;      // a rejected athlete is NOT marked as sent: the next run sends it again (senior MINOR-7)
         d.onBatchSent({ ids: chunk.map(c => c.id), fps, uids, accepted: Number(out && out.accepted_athletes) || 0, attempts: Number(out && out.attempts_upserted) || 0, rejected });
         res.athletes += Number(out && out.accepted_athletes) || 0; res.attempts += Number(out && out.attempts_upserted) || 0; res.rejected.push(...rejected);
       }

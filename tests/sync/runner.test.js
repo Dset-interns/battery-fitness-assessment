@@ -174,3 +174,15 @@ describe("the page changes the queue while a run is in progress (senior MAJOR-1)
     expect(P.queue.map(i => i.id)).toContain("withdrawal:9");
   });
 });
+
+describe("an athlete the server rejected (senior MINOR-7)", () => {
+  it("gets no fingerprint, so the next run sends it again; the accepted athlete is marked as sent", async () => {
+    const answer = { accepted_athletes: 1, attempts_upserted: 0, athlete_uids: { "2": "uid-2" }, rejected: [{ local_id: "1", reason: "consent incomplete" }] };
+    const P = makePhone({ base: "http://x", fetchFn: /** @type {any} */ (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => answer, text: async () => "" })), bridge: null });
+    P.addAthlete("1"); P.addAthlete("2");
+    const r = await P.run({ mediaCandidates: () => [] });
+    expect(r.rejected).toEqual([{ local_id: "1", reason: "consent incomplete" }]);
+    expect(Object.keys(P.sent)).toEqual(["2"]);
+    expect(P.changed().map(c => c.id)).toEqual(["1"]);      // still to be sent
+  });
+});
