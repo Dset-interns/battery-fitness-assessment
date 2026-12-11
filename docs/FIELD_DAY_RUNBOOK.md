@@ -151,6 +151,7 @@ Common to every test: phone steady on the stand and not touched during recording
 - **How:** on the back, knees bent under 90 degrees, heels within 30 cm of the buttocks (measure with the ruler and write the cm), fingers clasped behind the neck, partner holding the feet. Curl up until the elbows touch the knees; return with the elbows flat. Voice cues: "ready", "go", "stop"; volume up.
 - **Reference:** two counters count valid sit-ups aloud independently from the side; one stopwatch checks the 45 s. Write both counts.
 - **Plan:** mix the sets on purpose and write the kind: clean; hands off the neck; elbows pushed into the floor; elbows not reaching the knees; not lying flat between reps.
+- **Start rule until the Ready tap ships:** this build has a fixed countdown after Start (there is no Ready tap yet). **Press Start only when the athlete is already in position (lying, knees bent, fingers clasped) and the partner is holding the feet.** Do not press Start while the athlete is still getting into position: the countdown runs on and the 45 s start without them.
 - **Rules:** a technical rejection (phone moved, athlete not in frame) does not use the attempt. If the participant did not get a fair chance (interrupted, did not hear the start), press **Retake: not a fair opportunity**, pick the reason, record again.
 
 ### 5.10 800 m endurance run (1 attempt; report-only)
@@ -258,6 +259,8 @@ Everything in sections 4, 6, 7 and 8 applies (consent first, IDs, end of day). C
 - हर प्रतिभागी को आईडी (P001, P002 ...) दें; हर शीट पर केवल आईडी लिखें।
 - फ़ोन पर नाम की जगह आईडी (P001) दर्ज करें; एथलीट की पंक्ति पर ऐप का **प्रतिभागी कोड** (P और छह अंक) दिखेगा, उसे लॉग में लिखें (P001 = फ़ोन A का कोड = फ़ोन B का कोड)। फिर प्रतिभागी (या अभिभावक) स्क्रीन पर सहमति पढ़कर हस्ताक्षर करे। ऐप में **"Consent recorded"** दिखना चाहिए; न दिखे तो उस व्यक्ति को रिकॉर्ड न करें।
 - ज़ोर से बताकर "हाँ" लें: वीडियो इसी फ़ोन पर रहते हैं, किसी क्लाउड या AI सेवा को नहीं भेजे जाते, और वे कभी भी अपनी सहमति वापस ले सकते हैं।
+
+**सिट-अप शुरू करने का नियम (जब तक Ready बटन नहीं आता):** Start तभी दबाएँ जब एथलीट पूरी स्थिति में हो (लेटा, घुटने मुड़े, उँगलियाँ गुँथी) और साथी पैर पकड़े हो। एथलीट के तैयार होने से पहले Start न दबाएँ।
 
 **हर प्रयास पर**
 - फ़ोन स्टैंड पर स्थिर रखें और रिकॉर्डिंग के दौरान न छुएँ; फ़्रेम में केवल प्रतिभागी (और जहाँ ज़रूरी हो वहाँ साथी) हो।
