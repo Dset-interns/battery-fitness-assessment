@@ -168,29 +168,33 @@ export const BJ_TAKEOFF_PLACE_MS = 250;
  * before any settling or balance step, so that a forward step after landing is not read as a step back (CTO T2). Own design, invented, tune from calibration.
  */
 export const BJ_LANDING_PLACE_MS = 150;
+/** A place is the median of at least this many frames when the recording has them (a 2-frame median is a mean: senior review of T1/T2). Own design. */
+export const BJ_PLACE_MIN_FRAMES = 3;
+/** ... but never reaches further than this from the take-off or landing frame (a gap in the recording must not pull in a far-away frame). Own design. */
+export const BJ_PLACE_MAX_GAP_MS = 400;
 
 /** @param {number[]} v @returns {number} the median (NaN when empty) */
 const med = v => { const s = v.filter(Number.isFinite).sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m])) : NaN; };
 
 /**
- * Where the athlete took off from: the median ankle x of the frames within BJ_TAKEOFF_PLACE_MS before the take-off frame, and at least the frame just before it.
+ * Where the athlete took off from: the median ankle x of the frames within BJ_TAKEOFF_PLACE_MS before the take-off frame, at least BJ_PLACE_MIN_FRAMES of them when the recording has them (within BJ_PLACE_MAX_GAP_MS), and at least the frame just before it.
  * @param {number[]} ankX the (smoothed) ankle x per frame (px) @param {number[]} tMs the frame times @param {number} takeIdx the take-off frame
  * @returns {number} px; the take-off frame's own value when there is no earlier frame
  */
 export function takeOffPlace(ankX, tMs, takeIdx) {
   if (takeIdx <= 0) return ankX[Math.max(0, takeIdx)];
   /** @type {number[]} */ const v = [];
-  for (let i = takeIdx - 1; i >= 0 && (tMs[takeIdx] - tMs[i] <= BJ_TAKEOFF_PLACE_MS || v.length === 0); i--) v.push(ankX[i]);
+  for (let i = takeIdx - 1; i >= 0 && (tMs[takeIdx] - tMs[i] <= BJ_TAKEOFF_PLACE_MS || v.length < BJ_PLACE_MIN_FRAMES) && tMs[takeIdx] - tMs[i] <= BJ_PLACE_MAX_GAP_MS; i--) v.push(ankX[i]);
   return med(v);
 }
 
 /**
- * Where the athlete landed: the median ankle x of the frames within BJ_LANDING_PLACE_MS from the landing frame (the landing frame included; at least 2 frames if there are).
+ * Where the athlete landed: the median ankle x of the frames within BJ_LANDING_PLACE_MS from the landing frame (the landing frame included; at least BJ_PLACE_MIN_FRAMES if there are, within BJ_PLACE_MAX_GAP_MS).
  * @param {number[]} ankX @param {number[]} tMs @param {number} landIdx @returns {number}
  */
 export function landingPlace(ankX, tMs, landIdx) {
   /** @type {number[]} */ const v = [];
-  for (let i = landIdx; i < ankX.length && (tMs[i] - tMs[landIdx] <= BJ_LANDING_PLACE_MS || v.length < 2); i++) v.push(ankX[i]);
+  for (let i = landIdx; i < ankX.length && (tMs[i] - tMs[landIdx] <= BJ_LANDING_PLACE_MS || v.length < BJ_PLACE_MIN_FRAMES) && tMs[i] - tMs[landIdx] <= BJ_PLACE_MAX_GAP_MS; i++) v.push(ankX[i]);
   return med(v);
 }
 
