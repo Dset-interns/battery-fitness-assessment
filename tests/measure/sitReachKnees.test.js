@@ -48,3 +48,24 @@ describe('"Both knees must remain fully extended": a bend that lasts is a foul',
     expect(SITREACH_KNEE_REACH_MIN_DEG).toBe(162);
   });
 });
+
+describe("the hold trigger and the boundaries (senior review of 12 Dec, M5 and M6)", () => {
+  it("a knee at 164 degrees (under the 165 of the hold, over the 162 of the reach) for a third of the attempt is rejected by the HOLD share, and the angle shown is under 165", () => {
+    const r = run(dip(60, 120, 164));
+    expect(codes(r)).toEqual(["SITREACH_KNEES"]);
+    expect(r.reject.params.kneeDeg).toBeLessThan(SITREACH_KNEE_STRAIGHT_DEG);
+  });
+  it("a knee at 164 degrees for only a few frames is amber SITREACH_KNEE_DIP, not a foul", () => {
+    const r = run(dip(120, 3, 164));
+    expect(r.reject).toBeUndefined();
+    expect(codes(r)).toContain("SITREACH_KNEE_DIP");
+  });
+  it("exactly at the straight limit (165) is not bent; one degree under it for the whole attempt is", () => {
+    expect(run(165).reject).toBeUndefined();
+    expect(codes(run(164))).toEqual(["SITREACH_KNEES"]);
+  });
+  it("the reach limit: 162 is not under it; 161 for the whole attempt is a foul", () => {
+    expect(codes(run(162))).toEqual(["SITREACH_KNEES"]);      // 162 is still under the hold's 165, so the hold share rejects it
+    expect(codes(run(161))).toEqual(["SITREACH_KNEES"]);
+  });
+});
