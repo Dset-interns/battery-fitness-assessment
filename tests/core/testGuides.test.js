@@ -51,10 +51,11 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
   it("vertical jump: plain words for a school teacher: the phone place, the A4 paper and the exact buttons to tap, and 'no step, no run' said BEFORE the jump (12 Dec rewrite)", () => {
     const en = guideSteps("vertical_jump", "en"), hi = guideSteps("vertical_jump", "hi");
     expect(en).toHaveLength(5); expect(hi).toHaveLength(5);
-    expect(en[0]).toMatch(/about 3 metres from the wall, facing the wall/); expect(en[0]).toMatch(/Do not hold it in your hand/);
-    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/"Setup and calibration"/); expect(en[1]).toMatch(/"Tap A4 \/ Tape \/ Ruler Ends"/); expect(en[1]).toMatch(/"A4 \(29\.7\)"/); expect(en[1]).toMatch(/do not move the phone/);
-    expect(hi[1]).toMatch(/"सेटअप और कैलिब्रेशन"/); expect(hi[1]).toMatch(/"A4 \/ टेप के सिरों पर टैप करें"/); expect(hi[1]).toMatch(/"A4 \(29\.7\)"/);
-    expect(en.findIndex(x => /First stretch/.test(x))).toBeLessThan(en.findIndex(x => /no step, no run/.test(x)));
+    expect(en[0]).toMatch(/on a stand, a stool or a pile of books, facing the wall/); expect(en[0]).toMatch(/Do not hold it in your hand/);
+    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/"Set the scale on the wall"/); expect(en[1]).toMatch(/"A4 long side"/); expect(en[1]).toMatch(/do not move the phone/);
+    expect(hi[1]).toMatch(/"दीवार पर स्केल तय करें"/); expect(hi[1]).toMatch(/"A4 की लंबी भुजा"/);
+    expect(en[2]).toMatch(/Point 1, the standing reach/); expect(en[3]).toMatch(/Point 2, the jump reach/); expect(en[3]).toMatch(/point 2 minus point 1/);
+    expect(en.findIndex(x => /Point 1/.test(x))).toBeLessThan(en.findIndex(x => /no step, no run/.test(x)));
     expect(en[4]).toMatch(/heels came off the floor/);
     expect(hi.join(" ")).toMatch(/कोई कदम नहीं, दौड़ नहीं/);
   });

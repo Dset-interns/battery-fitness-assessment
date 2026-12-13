@@ -5,8 +5,8 @@ const PHASE = {
   scale:  { en: ["Step 1 · Set the scale", "Tap the two ends of the A4 sheet on the wall, then press Start"], hi: ["चरण 1 · स्केल तय करें", "दीवार पर लगी A4 शीट के दोनों सिरों पर टैप करें, फिर शुरू दबाएँ"] },
   side:   { en: ["Get ready", "Stand beside the wall with your whole body in the picture"], hi: ["तैयार हों", "दीवार के पास खड़े हों, पूरा शरीर फ़्रेम में"] },
   arm:    { en: ["Raise your hand", "Put your jumping hand straight up, as high as you can, heels flat"], hi: ["हाथ ऊपर उठाएँ", "कूदने वाला हाथ सीधा ऊपर, जितना ऊँचा हो सके, एड़ियाँ ज़मीन पर"] },
-  hold:   { en: ["Keep your hand up and stay still", "Do not move your hand or feet until the timer ends"], hi: ["हाथ ऊपर रखें और स्थिर रहें", "टाइमर खत्म होने तक हाथ या पैर न हिलाएँ"] },
-  jump:   { en: ["Now jump", "Jump straight up once, reach as high as you can, land on both feet"], hi: ["अब कूदें", "एक बार सीधे ऊपर कूदें, जितना ऊँचा हो सके पहुँचें, दोनों पैरों पर उतरें"] },
+  hold:   { en: ["Keep your hand up and stay still", "Point 1: your standing reach. Do not move your hand or feet until the timer ends"], hi: ["हाथ ऊपर रखें और स्थिर रहें", "बिंदु 1: खड़े होकर पहुँच। टाइमर खत्म होने तक हाथ या पैर न हिलाएँ"] },
+  jump:   { en: ["Now jump", "Point 2: jump straight up from the spot and reach as high as you can with the same hand"], hi: ["अब कूदें", "बिंदु 2: उसी जगह से सीधा ऊपर कूदें और उसी हाथ से जितना ऊँचा हो सके पहुँचें"] },
   landed: { en: ["Landed", "Stay still for a moment"], hi: ["उतर गए", "एक पल स्थिर रहें"] },
   done:   { en: ["Done", "Checking the attempt…"], hi: ["हो गया", "प्रयास जाँचा जा रहा है…"] },
 };

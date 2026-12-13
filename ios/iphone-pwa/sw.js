@@ -9,7 +9,7 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v35";
+const CACHE = "bfa-shell-v36";
 const SHELL = ["./", "index.html", "manifest.json", "sai-logo.png", "dset_logo.png", "apple-touch-icon.png", "a4_marker.html"];
 // The measurement modules the page imports (ios/iphone-pwa/src). tests/build_files.test.js fails if one is missing here.
 const MODULES = [
@@ -61,7 +61,9 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;
   if (req.method === "HEAD") { e.respondWith(caches.match(req, { ignoreMethod: true, ignoreSearch: true }).then(r => r || fetch(req))); return; }
   if (req.method !== "GET") return;
-  const shell = req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/");
+  // The page and the app's own modules (src/...js) are asked for first from the network (the app's own files, so it is instant) and kept as the offline copy: a changed
+  // module is never hidden by an old cached one when the cache name was not raised. Large vendor files and models stay cache-first.
+  const shell = req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/") || /\/src\/.+\.js$/.test(url.pathname);
   if (shell) {
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

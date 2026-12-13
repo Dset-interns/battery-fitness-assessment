@@ -57,18 +57,18 @@ export const TEST_GUIDES = Object.freeze({
   },
   vertical_jump: {
     en: [
-      "Put the phone on a stand, a stool or a pile of books, about 3 metres from the wall, facing the wall, as high as your waist. Do not hold it in your hand. The student and the wall above their head must both be in the picture.",
-      "Stick a plain A4 paper straight up and down on the wall, beside the place where the student will jump. In the app tap \"Setup and calibration\", then \"Tap A4 / Tape / Ruler Ends\". Tap the top end and the bottom end of the paper on the screen, then choose \"A4 (29.7)\". After this, do not move the phone.",
-      "First stretch: the student stands sideways to the wall with both heels on the floor, stretches the arm that is nearest the wall straight up as high as possible, and stays still while you count to 1.",
-      "Then the student lowers the arm and jumps straight up from the same spot: no step, no run, no small hops before. In the air, touch the wall as high as possible.",
-      "Three tries; the best one counts. If the heels came off the floor at the first stretch, or the student stepped before jumping, do that try again.",
+      "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist. Do not hold it in your hand. The whole student and the space above their head must be in the picture.",
+      "Stick a plain A4 paper straight on the wall beside the place where the student will jump. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone.",
+      "Point 1, the standing reach: the student stands beside the wall, both heels flat, raises the jumping hand straight up and keeps it still until the timer ends.",
+      "Point 2, the jump reach: the student jumps straight up from the same spot, no step, no run, and reaches as high as possible with the same hand. The score is point 2 minus point 1.",
+      "Three tries; the best one counts. If the heels came off the floor at point 1, or the student stepped before jumping, do that try again.",
     ],
     hi: [
-      "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें: दीवार से लगभग 3 मीटर दूर, दीवार की ओर, कमर की ऊँचाई पर। फ़ोन को हाथ में न पकड़ें। विद्यार्थी और उसके सिर के ऊपर की दीवार, दोनों स्क्रीन में दिखें।",
-      "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा (लंबी तरफ़ ऊपर-नीचे) चिपकाएँ। ऐप में \"सेटअप और कैलिब्रेशन\" दबाएँ, फिर \"A4 / टेप के सिरों पर टैप करें\"। स्क्रीन पर काग़ज़ के ऊपरी सिरे और निचले सिरे पर टैप करें, फिर \"A4 (29.7)\" चुनें। इसके बाद फ़ोन को न हिलाएँ।",
-      "पहले हाथ ऊपर: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, दीवार के पास वाला हाथ जितना ऊपर जा सके उतना सीधा उठाए, और 1 गिनने तक बिना हिले रुके।",
-      "फिर हाथ नीचे करे और उसी जगह से सीधा ऊपर कूदे: कोई कदम नहीं, दौड़ नहीं, पहले छोटी उछल-कूद नहीं। हवा में दीवार को जितना ऊँचा हो सके छुए।",
-      "तीन प्रयास; सबसे अच्छा गिना जाता है। अगर पहले हाथ उठाते समय एड़ियाँ उठ गईं, या कूदने से पहले कदम चला, तो वह प्रयास दोबारा करें।",
+      "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर। फ़ोन को हाथ में न पकड़ें। पूरा विद्यार्थी और उसके सिर के ऊपर की जगह स्क्रीन में दिखे।",
+      "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ।",
+      "बिंदु 1, खड़े होकर पहुँच: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, कूदने वाला हाथ सीधा ऊपर उठाए और टाइमर खत्म होने तक स्थिर रखे।",
+      "बिंदु 2, कूद की पहुँच: विद्यार्थी उसी जगह से सीधा ऊपर कूदे, कोई कदम नहीं, दौड़ नहीं, और उसी हाथ से जितना ऊँचा हो सके पहुँचे। स्कोर = बिंदु 2 घटा बिंदु 1।",
+      "तीन प्रयास; सबसे अच्छा गिना जाता है। अगर बिंदु 1 पर एड़ियाँ उठ गईं, या कूदने से पहले कदम चला, तो वह प्रयास दोबारा करें।",
     ],
   },
   broad_jump: {

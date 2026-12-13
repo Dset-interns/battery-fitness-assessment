@@ -47,4 +47,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).not.toMatch(/renderTapPanel/);
     expect(sw).toContain("src/core/scalePick.js");
   });
+  it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
+    expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v36"/);
+  });
 });
