@@ -518,9 +518,12 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
 .vj .cfold .cfoldb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
-.jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
+.jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
-.jgr{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}.jgr:first-child{border-top:0}.jgm{font-weight:700;width:20px;text-align:center}
+.jgr{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.jgt{flex:1;min-width:0;overflow-wrap:anywhere}
+.jgc{overflow-wrap:anywhere}
+.jgrp .btn{width:100%}.jgr:first-child{border-top:0}.jgm{font-weight:700;width:20px;text-align:center}
 .jgr.ok .jgm{color:var(--green)}.jgr.bad .jgm{color:var(--red)}.jgr.na .jgm{color:var(--muted)}.jgv{color:var(--ink-2);font-size:var(--fs-s)}.jgh{color:var(--amber);font-size:var(--fs-s)}.jgc{font-size:var(--fs-s);color:var(--muted);margin-bottom:12px}
 .cam-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .cam-wrap .capzone{position:absolute;left:8%;right:8%;top:20%;bottom:16%;border:3px solid transparent;border-radius:24px;pointer-events:none;transition:border-color .15s}
@@ -4387,12 +4390,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         catch (e) { logEvent("warn", "GYRO_CAL_READ_FAILED", { message: errText(e) }); return null; }
       }
       function saveGyroCal(fit) { try { localStorage.setItem(GYRO_CAL_KEY, JSON.stringify({ ...fit, at: Date.now() })); } catch (e) { logEvent("warn", "GYRO_CAL_SAVE_FAILED", { message: errText(e) }); } }
-      let jgLastWhy = "", jgMarks = { start: null, hold: null, jump: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
+      let jgLastWhy = "", jgMarks = { start: null, arm: null, hold: null, jump: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: scaleMovedCounts(test.key) && !!calibMoved[test.key] });
       function jgStart() {
         window.scrollTo(0, 0);      // the page never starts a recording scrolled sideways or down
-        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, hold: null, jump: null, landed: null };
+        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, arm: null, hold: null, jump: null, landed: null };
         jgTilt = [];
         jgTiltOn = e => { if (e.beta != null) jgTilt.push({ at: e.timeStamp || performance.now(), beta: e.beta }); };
         window.addEventListener("deviceorientation", jgTiltOn);
@@ -4417,6 +4420,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
         if (r.phase !== jgLastPhase || (r.why && r.why !== jgLastWhy)) { jgLastWhy = r.why || ""; jgPhases.push([r.phase + (r.why ? ":" + r.why : ""), Math.round(now - recStartedAt)]); }
         if (jgMarks.start === null) jgMarks.start = now;
+        if (r.phase !== jgLastPhase && r.phase === "arm" && jgMarks.arm === null) jgMarks.arm = now;
         if (r.phase !== jgLastPhase && r.phase === "hold") jgMarks.hold = now;
         if (r.phase !== jgLastPhase && r.phase === "jump") jgMarks.jump = now;
         if (r.phase !== jgLastPhase && r.phase === "landed") jgMarks.landed = now;
@@ -4471,7 +4475,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
       function jgShowReport(att, camShiftMaxPx) {
         const cal = state.calib?.[test.key], tapped = jgScaleOk(), hi = state.lang === "hi";
-        const rows = jumpChecklist(jgLog, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null });
+        const rows = jumpChecklist(jgLog, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null, analysis: att && att.meta ? att.meta.analysis : null });
         const codes = ((att && att.reasons) || []).map(x => x.code).filter(Boolean);
         const headline = att && att.valid ? `${att.value} ${att.unit}${att.confidence ? " · " + att.confidence : ""}` : t("No jump counted", "कूद नहीं गिनी गई");
         const box = document.createElement("div"); box.innerHTML = reportHtml(rows, { headline, codes }, hi ? "hi" : "en");

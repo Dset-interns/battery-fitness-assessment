@@ -6,19 +6,19 @@ const CM = 0.2;       // 5 px per cm
 const sample = (o = {}) => ({ present: true, sideOn: true, sideRatio: 0.1, armUp: true, tipY: 400, heelRaisePx: 2, footY: 1000, bodyPx: 800, ...o });
 /**
  * A clip at 30 fps: `lead` ms standing with the arm up, then a jump of `liftPx` at the feet and `reachPx` at the fingertip, then `tail` ms standing.
- * @param {{lead?: number, armUp?: boolean, liftPx?: number, reachPx?: number, jitter?: number, heel?: number, side?: boolean, shake?: (t: number) => number}} [o]
+ * @param {{pre?: number, heelPre?: number, lead?: number, armUp?: boolean, liftPx?: number, reachPx?: number, jitter?: number, heel?: number, side?: boolean, shake?: (t: number) => number}} [o]
  */
 function clip(o = {}) {
-  const { lead = 2000, armUp = true, liftPx = 120, reachPx = 220, heel = 2, side = true, shake = () => 0, jitter = 0 } = o;
+  const { pre = 0, heelPre = 2, lead = 2000, armUp = true, liftPx = 120, reachPx = 220, heel = 2, side = true, shake = () => 0, jitter = 0 } = o;
   const dt = 1000 / 30, frames = [];
-  const total = lead + 700 + 1200;
+  const total = pre + lead + 700 + 1200;
   for (let t = 0; t < total; t += dt) {
-    const air = t >= lead && t < lead + 700;
-    const k = air ? Math.sin(Math.PI * (t - lead) / 700) : 0;      // 0 -> 1 -> 0 over the flight
+    const air = t >= pre + lead && t < pre + lead + 700, standing = t < pre;      // standing: the arm is down, before it goes up
+    const k = air ? Math.sin(Math.PI * (t - pre - lead) / 700) : 0;      // 0 -> 1 -> 0 over the flight
     const sh = shake(t);
     frames.push({ t, camY: sh, s: sample({
-      armUp: armUp || air, sideOn: side, heelRaisePx: heel,
-      footY: 1000 - liftPx * k + sh + (jitter ? ((t | 0) % 3) * jitter : 0), tipY: air || armUp ? 400 - reachPx * k + sh : null,
+      armUp: standing ? false : (armUp || air), sideOn: side, heelRaisePx: standing ? heelPre : heel,
+      footY: 1000 - liftPx * k + sh + (jitter ? ((t | 0) % 3) * jitter : 0), tipY: !standing && (air || armUp) ? 400 - reachPx * k + sh : null,
     }) });
   }
   return frames;
@@ -44,9 +44,19 @@ describe("analyzeJump", () => {
     const r = analyzeJump(clip({ liftPx: 0, reachPx: 0 }), ctx);
     expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_NO_JUMP");
   });
-  it("rejects raised heels at the standing reach and says by how much", () => {
-    const r = analyzeJump(clip({ heel: 40 }), ctx);       // 40 px = 8 cm
-    expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe("VJ_HEELS_RAISED"); expect(r.params).toMatchObject({ cm: 8, maxCm: 4 }); }
+  it("rejects heels that came up from the athlete's own flat stance, and says by how much", () => {
+    const r = analyzeJump(clip({ pre: 800, heelPre: 2, heel: 40 }), ctx);       // 2 px when standing, 40 px at the reach: 7.6 cm up
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe("VJ_HEELS_RAISED"); expect(r.params).toMatchObject({ cm: 7.6, maxCm: 4 }); }
+  });
+  it("does not blame a foot that always looks heel-high in the picture (turned towards the camera): only the change from standing counts", () => {
+    const r = analyzeJump(clip({ pre: 800, heelPre: 40, heel: 42 }), ctx);       // 8 cm in the picture both standing and at the reach
+    expect(r.ok).toBe(true); if (r.ok) { expect(r.numbers.heelCm).toBeLessThan(1); expect(r.numbers.heelBaseCm).toBe(8); }
+  });
+  it("without a standing baseline, only a gross heel reading (twice the limit) rejects; a middling one is amber, not seen fairly", () => {
+    const mid = analyzeJump(clip({ heel: 40 }), ctx);       // 8 cm, no frames with the arm down before
+    expect(mid.ok).toBe(true); if (mid.ok) expect(mid.reasons.map(x => x.code)).toContain("VJ_HEELS_NOT_SEEN");
+    const gross = analyzeJump(clip({ heel: 55 }), ctx);     // 11 cm
+    expect(gross.ok).toBe(false); if (!gross.ok) expect(gross.code).toBe("VJ_HEELS_RAISED");
   });
   it("scores a front-on athlete and a guessed scale, but only amber, with both reasons", () => {
     const r = analyzeJump(clip({ side: false }), { ...ctx, scaleTapped: false });

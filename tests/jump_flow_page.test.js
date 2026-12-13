@@ -59,4 +59,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page.match(/scaleMovedCounts\(/g)?.length).toBeGreaterThanOrEqual(2);
     expect(page).toMatch(/pictureShifted: !!calibMoved\[test\.key\]/);
   });
+  it("keeps the report within the screen: rows wrap, nothing scrolls sideways", () => {
+    expect(page).toMatch(/\.jgt\{flex:1;min-width:0;overflow-wrap:anywhere\}/);
+    expect(page).toMatch(/\.jgrp\{[^}]*overflow-y:auto;overflow-x:hidden/);
+    expect(page).toMatch(/analysis: att && att\.meta \? att\.meta\.analysis : null/);
+  });
 });

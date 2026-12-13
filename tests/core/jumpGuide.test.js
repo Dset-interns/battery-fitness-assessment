@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/measure/verticalJump.js";
-import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
+import { jumpSample, newGuide, stepGuide, readWindow, READ_ARM_BEFORE_MAX_MS, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
 
 const W = 720, H = 1280;
 /** A full set of 33 points, all seen, side-on (shoulders almost on top of each other), the arm up or down. @param {{arm?: boolean, side?: boolean, footY?: number}} [o] */
@@ -129,6 +129,10 @@ describe("readWindow", () => {
   it("is from just before the hold to just after the landing, with every frame read from the start of the jump step", () => {
     const w = readWindow({ start: 100000, hold: 108000, jump: 109500, landed: 112000 }, 30000);
     expect(w).toEqual({ fromMs: 8000 - READ_BEFORE_HOLD_MS, strideUntilMs: 9500, toMs: 12000 + READ_AFTER_LANDING_MS });
+  });
+  it("starts at the moment the athlete stood ready with the arm down, but no more than four seconds before the hold", () => {
+    expect(readWindow({ start: 100000, arm: 105000, hold: 108000, jump: 109500, landed: 112000 }, 30000)?.fromMs).toBe(5000 - READ_BEFORE_HOLD_MS);
+    expect(readWindow({ start: 100000, arm: 101000, hold: 108000, jump: 109500, landed: 112000 }, 30000)?.fromMs).toBe(8000 - READ_ARM_BEFORE_MAX_MS - READ_BEFORE_HOLD_MS);
   });
   it("starts at zero when the hold began early, and ends at the end of the clip when the landing was late", () => {
     expect(readWindow({ start: 0, hold: 100, jump: 1600, landed: 9800 }, 10000)).toEqual({ fromMs: 0, strideUntilMs: 1600, toMs: 10000 });

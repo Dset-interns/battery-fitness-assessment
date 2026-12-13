@@ -18,6 +18,8 @@ export const JA_REACH_LOOKBACK_MS = STANDING_REACH_MAX_BEFORE_JUMP_MS;
 export const JA_REACH_BAND_CM = STANDING_REACH_MAX_DRIFT_CM;
 /** At least this many frames in the busiest band, or there is no standing reach. Provisional. */
 export const JA_REACH_MIN_FRAMES = 5;
+/** The heel raise is measured against the athlete's own flat stance when at least this many frames with the arm down came before the arm went up. Provisional. */
+export const JA_HEEL_BASE_MIN_FRAMES = 3;
 /** The busiest band must hold at least this share of the arm-up frames, or the standing reach is called unsure (amber). Provisional. */
 export const JA_REACH_SURE_SHARE = 0.5;
 /** The shake of the picture (p5 to p95 of its vertical shift) in the standing reach second and in the jump, up to which nothing is said. Provisional: to be set from the still-person shake test. */
@@ -108,12 +110,23 @@ export function analyzeJump(frames, ctx) {
   if (shake > JA_SHAKE_OK_PX) reasons.push({ code: "VJ_SHAKE_CORRECTED", params: { px: shake } });
   if (best.range > STANDING_REACH_MAX_DRIFT_CM || bestSet.length < JA_REACH_SURE_SHARE * armIdx.length) reasons.push({ code: "VJ_STANDING_REACH_UNSURE" });
 
-  // Heels down at the standing reach (handbook: "without raising heels")
+  // Heels down at the standing reach (handbook: "without raising heels"). The heel point and the toe point of a flat foot are NOT at the same height in the picture: seen from a phone
+  // held higher than the floor, a foot turned a little towards the camera shows its toe lower than its heel. So the heel raise is measured AGAINST THE ATHLETE'S OWN FLAT STANCE,
+  // taken from the frames before the arm went up: how much more the heel is above the toe at the standing reach than it was when standing. Without such frames (the recording
+  // began with the arm already up) the absolute reading is used, and only a gross one (twice the limit) rejects; anything in between is amber, "could not be checked fairly".
   const heels = bestSet.map(k => rows[k].heel).filter(/** @returns {x is number} */ x => x !== null);
   if (!heels.length) reasons.push({ code: "VJ_HEELS_NOT_SEEN" });
   else {
-    const heelCm = median(heels) * cm; numbers.heelCm = Math.round(heelCm * 10) / 10;
-    if (heelCm > VJ_HEEL_RAISE_MAX_CM) return { ...fail("VJ_HEELS_RAISED", { cm: Math.round(heelCm * 10) / 10, maxCm: VJ_HEEL_RAISE_MAX_CM }) };
+    const before = rows.filter(r => r.t < rows[bestSet[0]].t && r.tip === null && r.heel !== null).map(r => /** @type {number} */ (r.heel));
+    numbers.heelAbsCm = Math.round(median(heels) * cm * 10) / 10;
+    if (before.length >= JA_HEEL_BASE_MIN_FRAMES) {
+      const heelCm = (median(heels) - median(before)) * cm; numbers.heelCm = Math.round(heelCm * 10) / 10; numbers.heelBaseCm = Math.round(median(before) * cm * 10) / 10;
+      if (heelCm > VJ_HEEL_RAISE_MAX_CM) return { ...fail("VJ_HEELS_RAISED", { cm: Math.round(heelCm * 10) / 10, maxCm: VJ_HEEL_RAISE_MAX_CM }) };
+    } else {
+      const absCm = median(heels) * cm; numbers.heelCm = Math.round(absCm * 10) / 10;
+      if (absCm > 2 * VJ_HEEL_RAISE_MAX_CM) return { ...fail("VJ_HEELS_RAISED", { cm: Math.round(absCm * 10) / 10, maxCm: VJ_HEEL_RAISE_MAX_CM }) };
+      if (absCm > VJ_HEEL_RAISE_MAX_CM) reasons.push({ code: "VJ_HEELS_NOT_SEEN" });
+    }
   }
 
   // The jump reach: the highest fingertip while in the air

@@ -11,7 +11,7 @@ const r1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
 
 /**
  * @param {LogRow[]} log one row per analysed frame while recording
- * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, camShiftMaxPx?: number|null}} ctx
+ * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, camShiftMaxPx?: number|null, analysis?: {armFrames?: number, holdMs?: number, driftCm?: number, reachShare?: number, heelCm?: number, heelBaseCm?: number}|null}} ctx
  * @returns {Rule[]}
  */
 export function jumpChecklist(log, ctx) {
@@ -34,18 +34,22 @@ export function jumpChecklist(log, ctx) {
   /** @type {LogRow[]} */ let best = [], cur = [];
   const heelsOk = (/** @type {LogRow} */ r) => r.heelRaisePx === null || r.heelRaisePx * ctx.cmPerPx <= VJ_HEEL_RAISE_MAX_CM;
   for (const r of log) { if (r.present && r.armUp && heelsOk(r)) { cur.push(r); if (cur.length > best.length) best = cur.slice(); } else cur = []; }
-  const armMs = best.length > 1 ? best[best.length - 1].t - best[0].t : 0;
+  // When the clip was read again, the three rules below use the numbers it was judged on (the most common fingertip height, the heel raise against the athlete's own stance),
+  // so the report never disagrees with the result. Without them (the read did not run) the live log is used.
+  const an = ctx.analysis && ctx.analysis.armFrames !== undefined ? ctx.analysis : null;
+  const armMs = an && an.holdMs !== undefined ? an.holdMs : best.length > 1 ? best[best.length - 1].t - best[0].t : 0;
   add({ id: "arm", en: "Arm raised and held (standing reach)", hi: "हाथ ऊपर और रुका हुआ (स्टैंडिंग रीच)", ok: armMs >= STANDING_REACH_HOLD_MS, value: `${r1(armMs / 1000)} s`, need: `at least ${STANDING_REACH_HOLD_MS / 1000} s, before the jump`,
     hint: "Raise the arm fully, heels down, and hold still for a second before jumping.", hintHi: "हाथ पूरा ऊपर, एड़ियाँ ज़मीन पर, कूदने से पहले एक सेकंड रुकें।" });
 
   const tips = best.map(r => /** @type {number} */ (r.tipY));
-  const drift = tips.length ? (Math.max(...tips) - Math.min(...tips)) * ctx.cmPerPx : null;
-  add({ id: "steady", en: "Fingertip steady during the hold", hi: "रुकते समय उँगली स्थिर", ok: drift === null ? null : drift <= STANDING_REACH_MAX_DRIFT_CM, value: drift === null ? "no hold" : `${r1(drift)} cm`, need: `at most ${STANDING_REACH_MAX_DRIFT_CM} cm`,
+  const drift = an && an.driftCm !== undefined ? an.driftCm : tips.length ? (Math.max(...tips) - Math.min(...tips)) * ctx.cmPerPx : null;
+  const steadyOk = drift === null ? null : drift <= STANDING_REACH_MAX_DRIFT_CM && (an && an.reachShare !== undefined ? an.reachShare >= 0.5 : true);
+  add({ id: "steady", en: "Fingertip steady during the hold", hi: "रुकते समय उँगली स्थिर", ok: steadyOk, value: drift === null ? "no hold" : `${r1(drift)} cm${an && an.reachShare !== undefined ? `, ${Math.round(an.reachShare * 100)} % of the time at one height` : ""}`, need: `at most ${STANDING_REACH_MAX_DRIFT_CM} cm${an ? ", at one height at least half the time" : ""}`,
     hint: "Keep the hand still while you count to one.", hintHi: "एक गिनने तक हाथ स्थिर रखें।" });
 
   const hr = best.filter(r => r.heelRaisePx !== null).map(r => /** @type {number} */ (r.heelRaisePx) * ctx.cmPerPx);
-  const heel = hr.length ? hr.sort((a, b) => a - b)[Math.floor(hr.length / 2)] : null;
-  add({ id: "heels", en: "Heels down at the standing reach", hi: "स्टैंडिंग रीच पर एड़ियाँ ज़मीन पर", ok: heel === null ? null : heel <= VJ_HEEL_RAISE_MAX_CM, value: heel === null ? "heels not seen" : `${r1(heel)} cm up`, need: `at most ${VJ_HEEL_RAISE_MAX_CM} cm`,
+  const heel = an && an.heelCm !== undefined ? an.heelCm : hr.length ? hr.sort((a, b) => a - b)[Math.floor(hr.length / 2)] : null;
+  add({ id: "heels", en: "Heels down at the standing reach", hi: "स्टैंडिंग रीच पर एड़ियाँ ज़मीन पर", ok: heel === null ? null : heel <= VJ_HEEL_RAISE_MAX_CM, value: heel === null ? "heels not seen" : `${r1(heel)} cm up${an && an.heelBaseCm !== undefined ? " compared with standing" : ""}`, need: `at most ${VJ_HEEL_RAISE_MAX_CM} cm`,
     hint: "Keep both heels flat on the floor while reaching.", hintHi: "हाथ ऊपर करते समय दोनों एड़ियाँ ज़मीन पर रखें।" });
 
   const t = jumpTrace(rows.filter(r => r.footY !== null && r.bodyPx !== null).map(r => ({ postureOk: true, footY: /** @type {number} */ (r.footY), shToFootPx: /** @type {number} */ (r.bodyPx) })), { cmPerPx: ctx.cmPerPx }, ctx.refHeightCm);

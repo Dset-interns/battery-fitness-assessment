@@ -31,4 +31,19 @@ describe("jumpChecklist", () => {
     const r = byId(jumpChecklist([], ctx));
     expect(r.inview.ok).toBe(false); expect(r.side.ok).toBe(null); expect(r.heels.ok).toBe(null);
   });
+
+describe("jumpChecklist with the numbers of the read clip", () => {
+  const log = [{ t: 0, present: true, sideOn: true, armUp: false, tipY: null, heelRaisePx: 30, footY: 900, bodyPx: 700 }];
+  const base = { cmPerPx: 0.25, scaleTapped: true, refHeightCm: 170 };
+  it("passes the hold, the fingertip and the heels on the clip's own numbers, so the report agrees with the result", () => {
+    const rows = jumpChecklist(log, { ...base, analysis: { armFrames: 60, holdMs: 1700, driftCm: 2.2, reachShare: 0.62, heelCm: 0.4, heelBaseCm: 7.5 } });
+    const by = Object.fromEntries(rows.map(r => [r.id, r]));
+    expect(by.arm.ok).toBe(true); expect(by.steady.ok).toBe(true); expect(by.heels.ok).toBe(true);
+    expect(by.heels.value).toMatch(/compared with standing/);
+  });
+  it("fails the fingertip when it was at one height less than half the time, even if the spread is small", () => {
+    const rows = jumpChecklist(log, { ...base, analysis: { armFrames: 60, holdMs: 1700, driftCm: 2.2, reachShare: 0.3, heelCm: 0.4 } });
+    expect(rows.find(r => r.id === "steady")?.ok).toBe(false);
+  });
+});
 });
