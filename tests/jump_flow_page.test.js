@@ -81,4 +81,9 @@ describe("the vertical jump flow on the capture page", () => {
     const kt = fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt"), "utf8");
     expect(kt).toMatch(/setSupportZoom\(false\)/); expect(kt).toMatch(/builtInZoomControls = false/);
   });
+  it("side-on, the far side of the body is hidden: the screen does not show the red full-body gate when the near side is seen, but the frame is still recorded as it was read", () => {
+    expect(page).toMatch(/ev\.gate === "GATE_FULL_BODY" && jumpSample\(lm, W, H\)\.present\) evView = \{ \.\.\.ev, postureOk: true/);
+    expect(page).toMatch(/showEval\(evView \|\| ev\)/);
+    expect(page).toMatch(/const rec = \{ \.\.\.ev, t: tFrame/);
+  });
 });

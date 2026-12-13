@@ -5719,7 +5719,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (res) {
             const masks = res.segmentationMasks || [];
             try {
-              let ev;
+              let ev, evView = null;      // evView: what the screen shows, when it differs from the frame's own reading (vertical jump, side-on)
               const people = res.landmarks || [];
               if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
@@ -5757,16 +5757,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
                 seg("eval", tE);
                 if (ev.postureOk) latestValidEv = ev;
-                const skelOk = ev.postureOk && ev.kneeOk !== false;
+                // Vertical jump, side-on: the far shoulder, hip, knee and ankle are hidden behind the body, so the frozen live check says "full body needed" (red). The jump is read from
+                // the near side only (src/core/jumpGuide.js jumpSample), so when that side is seen the screen does not show the red gate. The frame's own reading is kept as it was.
+                if (test.key === "vertical_jump" && ev.gate === "GATE_FULL_BODY" && jumpSample(lm, W, H).present) evView = { ...ev, postureOk: true, kneeOk: undefined, liveMetric: t("Side view: the near side is seen", "बगल से: पास का हिस्सा दिख रहा है"), reason: "" };
+                const shown = evView || ev;
+                const skelOk = shown.postureOk && shown.kneeOk !== false;
                 const tD = performance.now();
                 drawSkeleton(lm, skelOk ? "#00E6A8" : "#FF4D4F");
-                drawMeasureOverlay(ev);
+                drawMeasureOverlay(shown);
                 seg("draw", tD);
                 if (isBroad) drawSprintLines(W, H, null);      // the take-off line the assessor tapped
               }
               latestLiveEv = ev;
               const tS = performance.now();
-              showEval(ev);
+              showEval(evView || ev);
               seg("show", tS);
               // The phone's tilt is kept with each frame so a result can be rejected when the phone itself moved
               if (isRecording) {
