@@ -436,7 +436,7 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .cfold>summary::-webkit-details-marker{display:none}
 .cfold>summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 2px 0 6px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);transition:transform .15s}
 .cfold[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}
-.cfold>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
+.cfold>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600;white-space:nowrap}
 .cfold .cfoldb{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-s)}
 .att.rej{color:var(--ink-2)}
 .att .rt{margin-left:auto;font-size:var(--fs-s);font-weight:600;color:var(--primary);min-height:44px;padding:0 6px}
@@ -4490,6 +4490,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <div class="cfoldb">
             <div class="spmain"><button class="spgo" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              <div class="sphelp" id="calStatusLong" role="status"></div>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
 
             ${test.key === "height" ? `
@@ -4743,6 +4744,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ? t(`No scale set. Using the athlete's saved height (${hVal} cm) instead: less exact, so the result is amber at best.`, `स्केल तय नहीं है। खिलाड़ी की सहेजी ऊँचाई (${hVal} cm) उपयोग हो रही है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।`)
             : t("No scale set. Using an estimate from the athlete's body: less exact, so the result is amber at best.", "स्केल तय नहीं है। खिलाड़ी के शरीर से अनुमान उपयोग हो रहा है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।");
           el.style.color = "var(--primary)";
+        }
+        // The row shows a short status; the full sentence goes inside the section, where it has room.
+        const longEl = document.getElementById("calStatusLong");
+        if (longEl) {
+          const stale = !!(c && c.cmPerPx && ["stale", "size_changed", "other_session", "moved"].includes(cst));
+          longEl.innerHTML = el.innerHTML; longEl.style.color = el.style.color;
+          el.textContent = stale ? t("⚠ Set it again", "⚠ फिर तय करें") : (c && c.cmPerPx) ? t("✓ Set", "✓ तय") : test.key === "height" ? t("Guided", "निर्देशित") : t("⚠ Not set", "⚠ तय नहीं");
         }
         const savedBanner = document.getElementById("savedRefBanner");
         const savedTitle = document.getElementById("savedRefTitle");
