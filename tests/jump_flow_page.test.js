@@ -95,4 +95,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/localStorage\.setItem\("bfa\.shiftLog"/);
     expect(page).toMatch(/\.cam-wrap\{position:relative;[^}]*overflow:clip/);
   });
+  it("a rejected clip keeps its per-frame numbers, and the sideways watcher only judges the full-screen camera by its position", () => {
+    expect(page).toMatch(/const trace = an\.ok \? null : \{ t: samples\.map/);
+    expect(page).toMatch(/\(full && row\.cwl !== 0\)/);
+  });
 });
