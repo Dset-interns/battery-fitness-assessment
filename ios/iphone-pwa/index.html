@@ -442,12 +442,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .att.rej{color:var(--ink-2)}
 .att .rt{margin-left:auto;font-size:var(--fs-s);font-weight:600;color:var(--primary);min-height:44px;padding:0 6px}
 /* the camera in the vertical-jump flow: a plain preview with one status line */
-.vj .cam-hud-top,.vj .cam-hud-bottom,.cam-wrap.fs .hud-live-metric,.cam-wrap.fs .capzone .zl{display:none}
-.vj #vidQuality,.vj #storageNote{font-size:var(--fs-s);font-weight:600}
-.vj #declCard{gap:8px;box-shadow:none}
-.vj #declCard .small,.vj #declCard span{font-size:var(--fs-s)}
-.vj #btnRecToggle{display:none}
-.vj #btnStartCapture{position:sticky;bottom:calc(8px + var(--sb));z-index:6}
+.vj .cam-hud-top,.vj .cam-hud-bottom,.cam-wrap.fs .cam-hud-top,.cam-wrap.fs .cam-hud-bottom,.cam-wrap.fs .hud-live-metric,.cam-wrap.fs .capzone .zl{display:none}
+.gcam #vidQuality,.gcam #storageNote{font-size:var(--fs-s);font-weight:600}
+.gcam #declCard{gap:8px;box-shadow:none}
+.gcam #declCard .small,.gcam #declCard span{font-size:var(--fs-s)}
+.gcam #btnRecToggle{display:none}
+.gcam #btnStartCapture{position:sticky;bottom:calc(8px + var(--sb));z-index:6}
 /* the full-screen camera before recording: a status line on top, Cancel and the round record button at the bottom */
 .cam-wrap.rd .cam-hud-top,.cam-wrap.rd .hud-live-metric,.cam-wrap.rd .cam-hud-bottom,.cam-wrap.rd .capzone .zl{display:none}
 .jr{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;color:#fff}
@@ -519,7 +519,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .cfold .lang-btn{display:flex;align-items:center;justify-content:center}
 .spmain .spgo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
-.vj .cfold .cfoldb>:not(.spmain){display:none}
+.gcam .cfold .cfoldb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
@@ -4421,6 +4421,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let jgLastWhy = "", jgMarks = { start: null, arm: null, hold: null, jump: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: scaleMovedCounts(test.key) && !!calibMoved[test.key] });
+      // The other camera tests have no guided steps: the full-screen camera shows the test's name, the same calm status line and the elapsed time, and the same two round buttons.
+      let ovObs = [];
+      function ovStart() {
+        window.scrollTo(0, 0);
+        const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (!wrap || !ov) return;
+        wrap.classList.remove("rd"); wrap.classList.add("fs");
+        document.getElementById("jgTitle").textContent = state.lang === "hi" ? test.nameHi : test.nameEn; document.getElementById("jgSub").textContent = ""; document.getElementById("jgTimer").textContent = "";
+        ov.className = "jg t-wait";
+        const timerEl = document.getElementById("hudTimer");
+        if (timerEl) {
+          const sync = () => { const txt = noDash(timerEl.textContent || ""), warn = /stops in|रुकेगा/.test(txt); document.getElementById("jgTimer").textContent = warn ? "" : txt.split(" / ")[0]; document.getElementById("jgHint").textContent = warn ? txt.replace("⚠", "").trim() : ""; };
+          const o = new MutationObserver(sync); o.observe(timerEl, { childList: true, characterData: true, subtree: true }); ovObs.push(o); sync();
+        }
+      }
       function jgStart() {
         window.scrollTo(0, 0);      // the page never starts a recording scrolled sideways or down
         jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, arm: null, hold: null, jump: null, landed: null };
@@ -4429,7 +4443,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         window.addEventListener("deviceorientation", jgTiltOn);
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap) wrap.classList.remove("rd"); if (wrap && ov) wrap.classList.add("fs");
       }
-      function jgEnd() { if (jgTiltOn) { window.removeEventListener("deviceorientation", jgTiltOn); jgTiltOn = null; } const wrap = document.querySelector(".cam-wrap"); if (wrap) { wrap.classList.remove("fs"); wrap.classList.remove("rd"); } document.body.style.overflow = ""; }
+      function jgEnd() { ovObs.forEach(o => o.disconnect()); ovObs = []; if (jgTiltOn) { window.removeEventListener("deviceorientation", jgTiltOn); jgTiltOn = null; } const wrap = document.querySelector(".cam-wrap"); if (wrap) { wrap.classList.remove("fs"); wrap.classList.remove("rd"); } document.body.style.overflow = ""; }
       function jgTick(lm, W, H, now) {
         const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
         const s = jumpSample(lm || [], W, H);
@@ -4523,7 +4537,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let lineMoved = false;       // broad jump: the picture no longer matches the one saved when the line was tapped (checked once a second before recording)
 
       root.innerHTML = `
-        <div class="scr${test.key === "vertical_jump" ? " vj" : ""}">
+        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + " " + t("of", "/") + " " + test.attempts}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
@@ -4671,13 +4685,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricTitle"></span>
             <span id="hudMetricVal"></span>
           </div>
-          ${test.key === "vertical_jump" ? `<div class="jr" id="jrOv"><div class="jrtop"><b>${t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में")}</span></div>
-            <div class="jrbot"><button id="jrCancel" type="button">${t("Back", "वापस")}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>` : ""}
-          ${test.key === "vertical_jump" ? `<div class="jg" id="jgOverlay" role="status" aria-live="polite">
-            <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
+          <div class="jr" id="jrOv"><div class="jrtop"><b>${t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${test.key === "vertical_jump" ? t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में") : t("Get in position, then press the red button", "अपनी जगह पर आएँ, फिर लाल बटन दबाएँ")}</span></div>
+            <div class="jrbot"><button id="jrCancel" type="button">${t("Back", "वापस")}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
+          <div class="jg" id="jgOverlay" role="status" aria-live="polite">
+            <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : ""}</div>
             <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
             <div class="jgbot"><button id="jgCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
-          </div>` : ""}
+          </div>
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
@@ -4695,7 +4709,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         </div>
 
         <button class="btn primary" id="btnRecToggle">${test.key === "sit_ups" ? `▶ ${t("Start sit-ups (ready… go)", "सिट-अप शुरू करें (तैयार… शुरू)")}` : `● ${t("Start Recording Attempt", "प्रयास रिकॉर्डिंग शुरू करें")}`}</button>
-        ${test.key === "vertical_jump" ? `<button class="btn primary" id="btnStartCapture" type="button">${IC.cam}${t("Start capture", "कैप्चर शुरू करें")}</button>` : ""}
+        <button class="btn primary" id="btnStartCapture" type="button">${IC.cam}${t("Start capture", "कैप्चर शुरू करें")}</button>
         </main></div>
       `;
 
@@ -5616,6 +5630,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         hudMetric.className = `hud-live-metric ${foul ? "bad" : ""}`;
         hudMetricVal.textContent = text;
         const jrs = document.getElementById("jrStatus"); if (jrs) jrs.textContent = text;
+        if (test.key !== "vertical_jump" && isRecording) { const sub = document.getElementById("jgSub"), ovr = document.getElementById("jgOverlay"); if (sub) sub.textContent = text; if (ovr) ovr.className = `jg t-${foul ? "fix" : "wait"}`; }      // the guided jump writes its own lines (jgTick)
       }
       function showEval(ev) {
         const isFoul =!ev.postureOk || ev.kneeOk === false;
@@ -6115,7 +6130,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recKey = `v:${athlete.id}:${test.key}:${attemptNo0}:${Date.now().toString(36)}`;      // unique per recording, so resetting attempts can never overwrite earlier evidence
           recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
-          if (test.key === "vertical_jump") jgStart();
+          if (test.key === "vertical_jump") jgStart(); else ovStart();
           recStartedAt = performance.now();
           take = newTake(recStartedAt);
           captureElapsed = 0;

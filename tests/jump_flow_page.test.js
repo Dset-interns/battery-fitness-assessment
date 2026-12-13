@@ -40,7 +40,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/id="btnStartCapture"/);
     expect(page).toMatch(/startCapBtn\.onclick = \(\) => \{\s*if \(!readyOk\(\)\)[^\n]*\n\s*window\.scrollTo\(0, 0\); wrapEl\.classList\.add\("rd"\)/);
     expect(page).toMatch(/jrGoBtn\.onclick = \(\) => \{ if \(btnRec\.disabled\)[^\n]*btnRec\.click\(\); \}/);
-    expect(page).toMatch(/\.vj #btnRecToggle\{display:none\}/);
+    expect(page).toMatch(/\.gcam #btnRecToggle\{display:none\}/);
     expect(page).toMatch(/\.vj \.cam-hud-top,\.vj \.cam-hud-bottom/);
   });
   it("sets the scale with two draggable handles, a magnifier and presets instead of tapping points into a panel", () => {
@@ -104,5 +104,13 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.jg\.t-fix \.jgsub\{/); expect(page).toMatch(/\.jg\.p-hold \.jgbar\{display:block\}/); expect(page).toMatch(/\.jg\.p-jump \.jgtimer\{/);
     expect(page).not.toMatch(/\.jg\.(fix|hold|jump) /);
     expect(page).toMatch(/\.wait\{width:22px;height:22px/);      // the global rule that made the clash: it still exists, so the overlay must never carry a bare "wait"
+  });
+  it("every camera test, not only the jump, uses the same flow: Start capture, a full-screen ready view, a recording view with Cancel and a round Stop, and the calm status line", () => {
+    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}">/);
+    expect(page).toMatch(/<div class="jr" id="jrOv">/); expect(page).toMatch(/<div class="jg" id="jgOverlay"/);
+    expect(page).toMatch(/<button class="btn primary" id="btnStartCapture" type="button">/);
+    expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgStart\(\); else ovStart\(\);/);
+    expect(page).toMatch(/test\.key !== "vertical_jump" && isRecording\) \{ const sub = document\.getElementById\("jgSub"\)/);
+    expect(page).toMatch(/\.cam-wrap\.fs \.cam-hud-top,\.cam-wrap\.fs \.cam-hud-bottom/);
   });
 });
