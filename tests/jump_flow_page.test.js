@@ -76,7 +76,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/function failNoJump[\s\S]*?discardRecording\(\); jgEnd\(\); stopCamera\(\)[\s\S]*?btnStartCapture"\)\?\.click\(\)/);
   });
   it("the camera screen cannot be zoomed or panned sideways: no double-tap zoom, the fixed screen is as wide as the window, and the app's WebView has zoom off", () => {
-    expect(page).toMatch(/html\{touch-action:manipulation\}/);
+    expect(page).toMatch(/html\{touch-action:manipulation;overflow-x:clip\}/);
     expect(page).toMatch(/\.cam-wrap\.fs,\.cam-wrap\.rd\{position:fixed;inset:0;z-index:60;width:100%;[^}]*touch-action:none\}/);
     const kt = fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt"), "utf8");
     expect(kt).toMatch(/setSupportZoom\(false\)/); expect(kt).toMatch(/builtInZoomControls = false/);
@@ -89,5 +89,10 @@ describe("the vertical jump flow on the capture page", () => {
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
     expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
     expect(page).toMatch(/notes: \(\(att && att\.reasons\) \|\| \[\]\)\.map\(x => noDash\(renderReason/);
+  });
+  it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
+    expect(page).toMatch(/\(function watchShift\(\)/);
+    expect(page).toMatch(/localStorage\.setItem\("bfa\.shiftLog"/);
+    expect(page).toMatch(/\.cam-wrap\{position:relative;[^}]*overflow:clip/);
   });
 });

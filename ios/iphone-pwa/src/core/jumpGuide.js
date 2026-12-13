@@ -7,6 +7,8 @@ import { SIDE_ON_MAX_SHOULDER_RATIO, STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_
 /** A condition (side-on, arm up) must hold this long before the guide moves on, so one good frame is not enough. Invented; tune from the field days. */
 /** How many of the latest standing readings of the heel are kept as the athlete's own flat stance. Provisional. */
 export const GUIDE_HEEL_BASE_KEEP = 30;
+/** A dip in a step's condition shorter than this (ms) does not start the step's count again. Provisional. */
+export const GUIDE_STABLE_GAP_MS = 200;
 export const GUIDE_STABLE_MS = 400;
 /** The timer the athlete sees while holding still: the handbook hold plus a margin, because the scoring wants a steady 1 s inside it. Invented. */
 export const GUIDE_HOLD_MS = STANDING_REACH_HOLD_MS + 500;
@@ -64,10 +66,10 @@ export function jumpSample(lm, W, H) {
 
 /**
  * @typedef {"scale"|"side"|"arm"|"hold"|"jump"|"landed"|"done"} Phase
- * @typedef {{phase: Phase, since: number, okSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], heelBase: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null, lostSince: number|null, heelSince: number|null, lastAt: number|null, msg: string|null, msgUntil: number, liftSince: number|null, groundSince: number|null}} GuideState
+ * @typedef {{phase: Phase, since: number, okSince: number|null, badSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], heelBase: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null, lostSince: number|null, heelSince: number|null, lastAt: number|null, msg: string|null, msgUntil: number, liftSince: number|null, groundSince: number|null}} GuideState
  */
 /** @returns {GuideState} */
-export function newGuide() { return { phase: "scale", since: 0, okSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], heelBase: [], airSince: null, landedAt: null, jumpedAt: null, lostSince: null, heelSince: null, lastAt: null, msg: null, msgUntil: 0, liftSince: null, groundSince: null }; }
+export function newGuide() { return { phase: "scale", since: 0, okSince: null, badSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], heelBase: [], airSince: null, landedAt: null, jumpedAt: null, lostSince: null, heelSince: null, lastAt: null, msg: null, msgUntil: 0, liftSince: null, groundSince: null }; }
 
 /**
  * Move the guide on by one sample.
@@ -81,7 +83,13 @@ export function stepGuide(g, s, now, cfg) {
   /** @type {GuideState} */
   let st = { ...g, tips: g.tips, baseFeet: g.baseFeet };
   const go = (/** @type {Phase} */ p) => { st = { ...newGuide(), phase: p, since: now, heelBase: st.heelBase }; };
-  const stable = (/** @type {boolean} */ cond) => { if (!cond) { st.okSince = null; return false; } if (st.okSince === null) st.okSince = now; return now - st.okSince >= GUIDE_STABLE_MS; };
+  // A step is passed after the condition has held GUIDE_STABLE_MS. A dip of up to GUIDE_STABLE_GAP_MS (one or two frames of a flickering joint) does not start the count again.
+  const stable = (/** @type {boolean} */ cond) => {
+    if (!cond) { if (st.okSince === null) return false; if (st.badSince === null) st.badSince = now; if (now - st.badSince > GUIDE_STABLE_GAP_MS) { st.okSince = null; st.badSince = null; } return false; }
+    st.badSince = null; if (st.okSince === null) st.okSince = now; return now - st.okSince >= GUIDE_STABLE_MS;
+  };
+  // Raising the arm turns the shoulders a little, so at the arm step the side-on limit is the same wider one the hold step uses
+  const sideLoose = s.sideRatio === null || s.sideRatio === undefined ? s.sideOn !== false : s.sideRatio <= SIDE_ON_MAX_SHOULDER_RATIO * GUIDE_SIDE_HOLD_FACTOR;
   let why = null, holdLeft = null, jumpLeft = null;
   // The athlete's own flat stance, from the readings before the arm went up: the heel point of a flat foot can look several cm above the toe when the foot is turned a little
   // towards the camera, so the heel check below judges the CHANGE from this, not the raw reading
@@ -93,8 +101,8 @@ export function stepGuide(g, s, now, cfg) {
     if (stable(s.present && s.sideOn !== false)) go("arm"); else why = !s.present ? "nobody" : "side";
   } else if (st.phase === "arm") {
     if (!s.present) { if (st.lostSince === null) st.lostSince = now; why = "nobody"; if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) go("side"); }
-    else if (stable(s.armUp && s.sideOn !== false)) { st = { ...st, phase: "hold", since: now, okSince: null, holdFrom: now, tips: [], baseFeet: [] }; }
-    else why = s.armUp ? "side" : "arm";
+    else if (stable(s.armUp && sideLoose)) { st = { ...st, phase: "hold", since: now, okSince: null, holdFrom: now, tips: [], baseFeet: [] }; }
+    else why = s.armUp && !sideLoose ? "side" : "arm";
   }
   if (st.phase === "hold") {
     const dt = st.lastAt === null ? 0 : Math.max(0, now - st.lastAt);

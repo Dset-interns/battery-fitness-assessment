@@ -190,4 +190,21 @@ describe("the hold step timer", () => {
     for (let i = 0; i < 80; i++) { now += 33; const r = stepGuide(st, up, now, cfg); st = r.state; if (r.why === "heels") heels = true; }
     expect(heels).toBe(true);
   });
+  it("raising the arm turns the shoulders a little: at the arm step a ratio just over the side-on limit still counts, a front-on body does not", () => {
+    const up = jumpSample(body({ arm: true }), W, H);
+    const slightly = { ...up, sideOn: false, sideRatio: SIDE_ON_MAX_SHOULDER_RATIO * 1.3 }, front = { ...up, sideOn: false, sideRatio: 1.4 };
+    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
+    for (let i = 0; i < 30; i++) { now += 33; const r = stepGuide(st, slightly, now, cfg); st = r.state; phase = r.phase; }
+    expect(phase).toBe("hold");
+    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st2 = { ...newGuide(), phase: "arm", since: 0 }; now = 0;
+    for (let i = 0; i < 60; i++) { now += 33; const r = stepGuide(st2, front, now, cfg); st2 = r.state; phase = r.phase; }
+    expect(phase).toBe("arm");
+  });
+  it("one or two frames of a flickering joint do not start the step's count again", () => {
+    const up = jumpSample(body({ arm: true }), W, H), gone = { ...up, armUp: false, tipY: null, wristY: null };
+    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
+    const seq = [up, up, up, up, gone, up, up, up, up, up, up, up, up, up, up];      // 33 ms a frame: 400 ms of good frames, with one lost frame in it
+    for (const f of seq) { now += 33; const r = stepGuide(st, f, now, cfg); st = r.state; phase = r.phase; }
+    expect(phase).toBe("hold");
+  });
 });

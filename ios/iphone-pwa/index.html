@@ -420,9 +420,9 @@ button.rec-r:active{background:var(--surface-2)}
 .audit-table th,.audit-table td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:center;font-weight:600}
 /* camera surface (engine-owned canvas + HUD) restyled to the v2 capture look */
-.cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden}
+.cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden;overflow:clip}      /* clip: nothing inside can scroll the screen sideways, not even focus() on a field */
 .cam-wrap video{width:100%;height:100%;object-fit:contain}
-html{touch-action:manipulation}      /* no double-tap zoom: a zoomed page moves the fixed camera screen to one side */
+html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zoomed page moves the fixed camera screen to one side */
 .cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0;z-index:60;width:100%;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none}
 /* Standard sizes on every screen. Corners: 8 (chips, small), 12 (buttons, inputs, cards, lists), 16 (sheets, the camera). Text: title 1.125rem, body 1rem, small .875rem. */
 :root{--r-sm:8px;--r-md:12px;--r-lg:12px;--r-xl:16px;--fs-t:1.125rem;--fs-b:1rem;--fs-s:.875rem}
@@ -844,6 +844,27 @@ body.cam .rotate{display:none!important}
       if (takeBreak) toast(t(renderReason(takeBreak, "en"), renderReason(takeBreak, "hi")));      // the reason is a whole sentence and says the result is amber
     }
 
+
+    // Watches for the screen sliding sideways (zoomed, scrolled, or the camera screen scrolled inside itself). It puts the scroll back at once, and keeps the NUMBERS of the last
+    // 20 times in localStorage "bfa.shiftLog" (no picture, nothing about the athlete) so the cause can be read from the phone afterwards.
+    (function watchShift() {
+      let last = "";
+      setInterval(() => {
+        try {
+          const vv = window.visualViewport, cw = document.querySelector(".cam-wrap"), r = cw ? cw.getBoundingClientRect() : null, de = document.documentElement;
+          if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+          if (cw && cw.scrollLeft !== 0) cw.scrollLeft = 0;
+          const row = { vvl: vv ? Math.round(vv.offsetLeft) : 0, vvs: vv ? Math.round(vv.scale * 100) / 100 : 1, sx: Math.round(window.scrollX), sw: de.scrollWidth, iw: window.innerWidth, cwl: r ? Math.round(r.left) : null, cwsl: cw ? cw.scrollLeft : null, cls: document.body.className };
+          const bad = row.vvl !== 0 || row.vvs !== 1 || row.sx !== 0 || row.sw > row.iw + 1 || (row.cwl !== null && row.cwl !== 0);
+          const sig = bad ? JSON.stringify({ ...row, cls: "" }) : "";
+          if (!bad || sig === last) { if (!bad) last = ""; return; }
+          last = sig;
+          const wide = [...document.querySelectorAll("body *")].find(e => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > row.iw + 1; });
+          const log = JSON.parse(localStorage.getItem("bfa.shiftLog") || "[]"); log.push({ at: Date.now(), ...row, wide: wide ? `${wide.tagName}#${wide.id}.${String(wide.className).slice(0, 24)}` : null });
+          localStorage.setItem("bfa.shiftLog", JSON.stringify(log.slice(-20)));
+        } catch (e) { void e; /* the watcher never stops the app */ }
+      }, 400);
+    })();
 
     function cellKey(athleteId, testKey) {
       return `${athleteId}:${testKey}`;
