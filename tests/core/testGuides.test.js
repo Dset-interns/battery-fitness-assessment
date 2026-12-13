@@ -80,4 +80,11 @@ describe("the page shows them", () => {
     expect(page).toMatch(/<ol class="guide-steps"/);
     expect(page).toMatch(/\$\{testGuideHtml\(bt\)\}/);
   });
+  it("every camera test's guide names the buttons of the full-screen flow: Start capture and then the red button (the jump says it as its own steps)", () => {
+    for (const k of ["height", "sit_and_reach", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]) {
+      expect(all(k, "en")).toMatch(/Start capture/); expect(all(k, "hi")).toMatch(/Start capture/);
+      expect(all(k, "en")).toMatch(/red button/); expect(all(k, "hi")).toMatch(/लाल बटन/);
+      expect(all(k, "en")).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
 });
