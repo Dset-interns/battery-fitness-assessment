@@ -195,3 +195,42 @@ describe("an athlete the server rejected (senior MINOR-7)", () => {
     expect(Object.keys(seen.fps)).toEqual(["2"]);
   });
 });
+
+describe("a withdrawal that cannot reach the server (sync fix T1)", () => {
+  /** @param {number|null} status */
+  const answers = status => /** @type {any} */ (async () => { if (status === null) throw new Error("Failed to fetch"); return { ok: false, status, headers: { get: () => null }, text: async () => "no", json: async () => ({}) }; });
+  const wd = () => [{ id: "withdrawal:1::", kind: "withdrawal", athleteId: "1", key: "uid-1", state: "pending", failures: 0 }];
+  it("with no connection, the withdrawal waits run after run and is never parked, however many runs", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: answers(null), bridge: null });
+    P.queue = wd();
+    for (let i = 0; i < 40; i++) { await P.run(); P.advance(16 * 60_000); }
+    expect(P.queue).toHaveLength(1);
+    expect(P.queue[0]).toMatchObject({ kind: "withdrawal", state: "waiting", failures: 0 });
+  });
+  it("a server that refuses it for good (422, then 401) keeps it in the queue, still waiting", async () => {
+    for (const status of [422, 401]) {
+      const P = makePhone({ base: "http://x", fetchFn: answers(status), bridge: null });
+      P.queue = wd();
+      for (let i = 0; i < 20; i++) { await P.run(); P.advance(16 * 60_000); }
+      expect(P.queue[0], String(status)).toMatchObject({ kind: "withdrawal", state: "waiting" });
+    }
+  });
+  it("one that an earlier version parked as failed is tried again on the next run, and leaves the queue when the server confirms", async () => {
+    const P = makePhone({ base: "http://x", fetchFn: /** @type {any} */ (async () => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({}) })), bridge: null });
+    P.queue = [{ ...wd()[0], state: "failed", failures: 12, lastError: "HTTP 422" }];
+    const r = await P.run();
+    expect(r.withdrawn).toBe(1);
+    expect(P.queue).toEqual([]);
+  });
+  it("a video that cannot reach the server is not counted against the 12-try limit either", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    for (let i = 0; i < 30; i++) { await P.run({ upload: async () => ({ ok: false, status: null, error: "Failed to fetch" }) }); P.advance(16 * 60_000); }
+    expect(P.queue[0]).toMatchObject({ state: "waiting", failures: 0 });
+  });
+  it("an athlete the server never received has its video wait with an ordinary count: it is not 'no connection'", async () => {
+    const P = phoneWith([{ key: "v1" }]);
+    P.uids = {};
+    for (let i = 0; i < 12; i++) { await P.run(); P.advance(16 * 60_000); }
+    expect(P.queue[0].state).toBe("failed");
+  });
+});

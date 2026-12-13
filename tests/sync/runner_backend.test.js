@@ -83,7 +83,7 @@ describe.skipIf(!PY)("a sync run against the real backend", () => {
     const first = await P.run();
     expect(first.outcome).toBe("partial");
     const item = P.queue.find(i => i.kind === "video");
-    expect(item).toMatchObject({ state: "waiting", failures: 1, waitingForNetwork: true });
+    expect(item).toMatchObject({ state: "waiting", failures: 0, networkFailures: 1, waitingForNetwork: true });      // a dropped connection is not a failed try (T1)
     expect(/** @type {number} */ (item.notBefore)).toBeGreaterThan(P.clock.t);
     expect(first.uploaded).toBe(0);
     P.requests.length = 0;
@@ -186,13 +186,13 @@ describe.skipIf(!PY)("a sync run against the real backend", () => {
     expect((await stats()).athletes).toBe(before - 1);
   });
 
-  it("another device's withdrawal is refused by the server, and the item is parked as failed rather than retried for ever", async () => {
+  it("another device's withdrawal is refused by the server, and the item keeps waiting (a withdrawal is never parked, T1; the banner says it is waiting)", async () => {
     const A = newPhone(), B = newPhone();
     await withVideo(A); await A.run();
     B.queue = [{ id: "withdrawal:9::", kind: "withdrawal", athleteId: "9", key: A.uids["1"], state: "pending", failures: 0 }];
     const r = await B.run();
     expect(r.outcome).toBe("auth");      // 403 is a refusal of the key's right to do this
-    expect(B.queue[0]).toMatchObject({ state: "failed" });
+    expect(B.queue[0]).toMatchObject({ kind: "withdrawal", state: "waiting" });
     expect((await fetch(`${BASE}/v1/athletes/${A.uids["1"]}`, { headers: { "x-api-key": "ak" } })).status).toBe(200);
   });
 

@@ -5,7 +5,8 @@
 export const BASE_DELAY_MS = 2_000;
 /** The longest wait between tries, in ms: a phone back in range is tried again within a quarter of an hour at the latest. Own design. */
 export const MAX_DELAY_MS = 15 * 60_000;
-/** After this many failed tries an item is parked as failed and shown to the assessor, who can retry it by hand. Own design. */
+/** After this many failed tries an item is parked as failed and shown to the assessor, who can retry it by hand. Own design. A try that got no answer at all (no connection) is not a failed try
+ *  (sync fix T1): it is counted apart, so a phone that is out of range for a day does not park its queue. A withdrawal is never parked (see `neverPark` below). */
 export const MAX_ATTEMPTS = 12;
 /** A Retry-After longer than this is not obeyed blindly (a server bug or an attack could park the queue for days): the cap applies. */
 export const MAX_RETRY_AFTER_MS = 60 * 60_000;
@@ -39,6 +40,14 @@ export function isRetryable(status) {
 }
 
 /**
+ * Did this try get no answer because the connection is missing? A status of null means that, unless the caller says otherwise (`network: false`: a null status for another reason,
+ * such as "the athlete has not been sent yet", which is an ordinary failed try).
+ * @param {{ok?: boolean, status: number|null, network?: boolean}} outcome
+ * @returns {boolean}
+ */
+export function isNoConnection(outcome) { return outcome.status === null && outcome.network !== false; }
+
+/**
  * How long to wait before try number `failures + 1`. Full jitter between half and the whole of the exponential step, so a hundred phones that
  * come back together do not all retry at the same instant; never less than the server's Retry-After.
  * @param {{failures: number, retryAfterMs?: number|null, random?: () => number}} a  failures: tries that have failed so far (1 after the first)
@@ -54,24 +63,31 @@ export function nextDelayMs({ failures, retryAfterMs = null, random = Math.rando
 /**
  * @typedef {object} QueueItem
  * @property {"pending"|"waiting"|"done"|"failed"} state
- * @property {number} failures
+ * @property {number} failures  tries the server answered (or the phone could not make for another reason) and that failed: the 12-try limit counts these
+ * @property {number} [networkFailures]  tries that got no answer because there was no connection: they lengthen the wait but never count toward the limit
  * @property {number} [notBefore]  ms since the epoch: do not try before this
  * @property {string} [lastError]
  */
 /**
  * The state of a queue item after a try.
+ * A try with no connection (isNoConnection) lengthens the wait but is not counted toward MAX_ATTEMPTS and never parks the item (sync fix T1).
+ * With `neverPark` (a withdrawal: consent withdrawal must reach the server) nothing parks the item: not a request the server will never accept, not the number of tries. It keeps
+ * waiting, at most MAX_DELAY_MS between tries, until the server confirms.
  * @param {QueueItem} item
- * @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string}} outcome
+ * @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, network?: boolean}} outcome
  * @param {number} nowMs
  * @param {() => number} [random]
+ * @param {{neverPark?: boolean}} [opts]
  * @returns {QueueItem}
  */
-export function afterAttempt(item, outcome, nowMs, random = Math.random) {
+export function afterAttempt(item, outcome, nowMs, random = Math.random, opts = {}) {
   if (outcome.ok) return { state: "done", failures: item.failures };
-  const failures = item.failures + 1, lastError = outcome.error || (outcome.status === null ? "no connection" : `HTTP ${outcome.status}`);
-  if (!isRetryable(outcome.status) || failures >= MAX_ATTEMPTS) return { state: "failed", failures, lastError };
-  const wait = nextDelayMs({ failures, retryAfterMs: parseRetryAfter(outcome.retryAfter, nowMs), random });
-  return { state: "waiting", failures, notBefore: nowMs + wait, lastError };
+  const offline = isNoConnection(outcome), apart = (item.networkFailures ?? 0) + (offline ? 1 : 0);
+  const failures = item.failures + (offline ? 0 : 1), lastError = outcome.error || (outcome.status === null ? "no connection" : `HTTP ${outcome.status}`);
+  const counts = { failures, ...(apart ? { networkFailures: apart } : {}) };
+  if (!opts.neverPark && !offline && (!isRetryable(outcome.status) || failures >= MAX_ATTEMPTS)) return { state: "failed", ...counts, lastError };
+  const wait = nextDelayMs({ failures: failures + apart, retryAfterMs: parseRetryAfter(outcome.retryAfter, nowMs), random });
+  return { state: "waiting", ...counts, notBefore: nowMs + wait, lastError };
 }
 
 /** Is this item due now? A new item and a failed-by-hand retry are; a waiting one only after notBefore; done and failed never. @param {QueueItem} item @param {number} nowMs */

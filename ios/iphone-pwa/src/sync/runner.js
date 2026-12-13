@@ -12,7 +12,7 @@
 // A run stops at once when the page says so (the camera screen opened: the upload must not compete with the live analysis) and never throws: every failure is an outcome.
 import { sha256Blob } from "../integrity/sha256.js";
 import { isDue } from "./backoff.js";
-import { canDeleteLocal, enqueue, recordOutcome, summary } from "./queue.js";
+import { canDeleteLocal, enqueue, recordOutcome, reviveWithdrawals, summary } from "./queue.js";
 import { uploadFile } from "./uploader.js";
 
 /** Athletes per request. The server takes up to 500; 50 keeps one request small on a slow link. The number the page always used. */
@@ -88,14 +88,15 @@ export async function runSync(d) {
   /** @param {(q: Item[]) => Item[]} change */
   const keep = change => { d.setQueue(change(cur())); };
   const drop = (/** @type {string} */ id) => keep(q => q.filter(i => i.id !== id));
-  /** @param {string} id @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean}} o */
+  /** @param {string} id @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean, network?: boolean}} o */
   const record = (id, o) => keep(q => recordOutcome(q, id, o, d.now(), d.random));
   const jsonHeaders = { ...d.headers, "content-type": "application/json" };
   const dueOf = (/** @type {(i: Item) => boolean} */ pick) => cur().find(i => pick(i) && isDue(i, d.now()));
   const finish = (/** @type {SyncResult["outcome"]} */ outcome) => { res.outcome = outcome; res.queue = summary(cur()); return res; };
   const authStop = (/** @type {string} */ what) => { res.problems.push(`The server refused the key (${what}).`); d.log({ code: "SYNC_AUTH_REFUSED", what }); return finish("auth"); };
 
-  // ---- 1. withdrawals
+  // ---- 1. withdrawals (never parked: one that an earlier version parked as failed is tried again)
+  keep(reviveWithdrawals);
   for (let it = dueOf(i => i.kind === "withdrawal"); it && !d.shouldStop(); it = dueOf(i => i.kind === "withdrawal")) {
     const r = await call(d.fetchFn, "POST", `${d.base}/v1/athletes/${encodeURIComponent(String(it.key))}/withdraw`, jsonHeaders, JSON.stringify({ device_id: d.deviceId }));
     const done = r.ok || r.status === 404;           // erased now, or already gone: both are what was asked for
@@ -148,7 +149,8 @@ export async function runSync(d) {
     for (const r of added.refused) d.log({ code: "SYNC_VIDEO_NOT_QUEUED", id: r.id, reason: r.reason });
     for (let it = dueOf(i => i.kind === "video" || i.kind === "photo"); it && !d.shouldStop(); it = dueOf(i => i.kind === "video" || i.kind === "photo")) {
       const uid = d.uidOf(it.athleteId);
-      if (!uid) { record(it.id, { ok: false, status: null, error: "the athlete has not been sent yet" }); continue; }
+      // network: false, because this null status is not a lost connection: it counts as a failed try
+      if (!uid) { record(it.id, { ok: false, status: null, network: false, error: "the athlete has not been sent yet" }); continue; }
       const loaded = await d.loadBlob(it);
       if (!loaded) { record(it.id, { ok: false, status: 404, error: "the file is not stored on this phone" }); res.problems.push(`A ${it.kind} is not stored on this phone, so it cannot be sent.`); continue; }
       if (it.kind === "video" && typeof it.bytes === "number" && loaded.blob.size !== it.bytes) {

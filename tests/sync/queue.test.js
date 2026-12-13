@@ -118,3 +118,41 @@ describe("canDeleteLocal: only after the server confirmed the very bytes that we
     const noHash = { ...done, sha256: undefined }; expect(Q.canDeleteLocal(noHash, { sha256: undefined, bytes: 1000 })).toBe(false);
   });
 });
+
+describe("withdrawals (sync fix T1)", () => {
+  const wd = () => Q.enqueue([], [{ kind: "withdrawal", athleteId: 3, key: "uid-3" }]).queue;
+  it("recordOutcome never parks a withdrawal, whatever the answer and however often it fails", () => {
+    let q = wd();
+    for (const status of [401, 422, 400, 403, 409, 503, null]) q = Q.recordOutcome(q, q[0].id, { ok: false, status }, NOW, () => 1);
+    for (let i = 0; i < MAX_ATTEMPTS * 3; i++) q = Q.recordOutcome(q, q[0].id, { ok: false, status: 503 }, NOW, () => 1);
+    expect(q[0].state).toBe("waiting");
+  });
+  it("a video still parks on a rejection, so the rule is only for withdrawals", () => {
+    const q = Q.enqueue([], [vid(1)]).queue;
+    expect(Q.recordOutcome(q, q[0].id, { ok: false, status: 422 }, NOW, () => 1)[0].state).toBe("failed");
+  });
+  it("a withdrawal that failed and was parked by an earlier version is brought back as pending, and nothing else is touched", () => {
+    const parked = { ...wd()[0], state: /** @type {const} */ ("failed"), failures: MAX_ATTEMPTS, lastError: "HTTP 422" };
+    const video = { ...Q.enqueue([], [vid(1)]).queue[0], state: /** @type {const} */ ("failed"), failures: MAX_ATTEMPTS };
+    const out = Q.reviveWithdrawals([parked, video]);
+    expect(out[0]).toMatchObject({ kind: "withdrawal", state: "pending", failures: 0, lastError: "" });
+    expect(out[1]).toEqual(video);
+  });
+  it("withdrawalsWaiting counts the withdrawals still in the queue, for the banner", () => {
+    expect(Q.withdrawalsWaiting([])).toBe(0);
+    expect(Q.withdrawalsWaiting([...wd(), ...Q.enqueue([], [vid(1)]).queue])).toBe(1);
+  });
+});
+
+describe("offline tries (sync fix T1)", () => {
+  it("an item that is offline for ever stays waiting for the network, and a reconnection brings it forward", () => {
+    let q = Q.enqueue([], [vid(1)]).queue;
+    for (let i = 0; i < MAX_ATTEMPTS * 3; i++) q = Q.recordOutcome(q, q[0].id, { ok: false, status: null }, NOW, () => 1);
+    expect(q[0]).toMatchObject({ state: "waiting", failures: 0, waitingForNetwork: true });
+    expect(/** @type {number} */ (Q.reconnected(q, NOW + 1, () => 0)[0].notBefore)).toBe(NOW + 1);
+  });
+  it("retry by hand clears the offline count too", () => {
+    const failed = { ...Q.enqueue([], [vid(1)]).queue[0], state: /** @type {const} */ ("failed"), failures: 3, networkFailures: 9 };
+    expect(Q.retryByHand([failed], failed.id)[0]).toMatchObject({ state: "pending", failures: 0, networkFailures: 0 });
+  });
+});

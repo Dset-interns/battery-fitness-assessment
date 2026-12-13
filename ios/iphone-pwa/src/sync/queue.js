@@ -5,7 +5,7 @@
 //     (the target is a sync within 30 s of reconnection), while items the server asked to wait (429, 503 with Retry-After) keep their wait;
 //   - a video is deleted from the phone only after the server has confirmed it with the same SHA-256 and size that the signed declaration carries.
 // Pure: the clock and the random source are passed in.
-import { afterAttempt, isDue } from "./backoff.js";
+import { afterAttempt, isDue, isNoConnection } from "./backoff.js";
 
 /** After the phone regains the network, items that were waiting for it are tried within this many ms (a spread, so many phones do not arrive together). Own design: half of the 30 s target. */
 export const RECONNECT_SPREAD_MS = 15_000;
@@ -22,6 +22,7 @@ export const RECONNECT_SPREAD_MS = 15_000;
  * @property {number} [bytes]
  * @property {"pending"|"waiting"|"done"|"failed"} state
  * @property {number} failures
+ * @property {number} [networkFailures]  tries that found no connection (not counted toward the limit)
  * @property {number} [notBefore]
  * @property {string} [lastError]
  * @property {boolean} [waitingForNetwork]  the last failure was "no connection": reconnection can bring the next try forward
@@ -57,15 +58,16 @@ export function due(queue, now, online, limit = 1) {
 /**
  * Record the outcome of a try.
  * @param {Item[]} queue @param {string} id
- * @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean}} outcome  confirmed: the server's answer carried the matching hash and size
+ * @param {{ok: boolean, status: number|null, retryAfter?: string|null, error?: string, confirmed?: boolean, network?: boolean}} outcome  confirmed: the server's answer carried the matching hash and size; network: false marks a null status that is not a lost connection
  * @param {number} now @param {() => number} [random]
  * @returns {Item[]}
  */
 export function recordOutcome(queue, id, outcome, now, random = Math.random) {
   return queue.map(i => {
     if (i.id !== id) return i;
-    const next = afterAttempt({ state: i.state, failures: i.failures, ...(i.notBefore !== undefined ? { notBefore: i.notBefore } : {}) }, outcome, now, random);
-    return { ...i, ...next, waitingForNetwork: next.state === "waiting" && outcome.status === null, confirmed: outcome.ok && outcome.confirmed === true };
+    const next = afterAttempt({ state: i.state, failures: i.failures, ...(i.networkFailures !== undefined ? { networkFailures: i.networkFailures } : {}), ...(i.notBefore !== undefined ? { notBefore: i.notBefore } : {}) },
+      outcome, now, random, { neverPark: i.kind === "withdrawal" });
+    return { ...i, ...next, waitingForNetwork: next.state === "waiting" && isNoConnection(outcome), confirmed: outcome.ok && outcome.confirmed === true };
   });
 }
 
@@ -75,7 +77,20 @@ export function reconnected(queue, now, random = Math.random) {
 }
 
 /** A failed item the assessor chose to retry by hand: back to the start. @param {Item[]} queue @param {string} id */
-export function retryByHand(queue, id) { return queue.map(i => (i.id === id && i.state === "failed" ? { ...i, state: /** @type {const} */ ("pending"), failures: 0, lastError: "" } : i)); }
+export function retryByHand(queue, id) { return queue.map(i => (i.id === id && i.state === "failed" ? { ...i, state: /** @type {const} */ ("pending"), failures: 0, networkFailures: 0, lastError: "" } : i)); }
+
+/**
+ * A withdrawal is never parked (sync fix T1). One that an earlier version had parked as failed is made pending again, so the next run sends it.
+ * @param {Item[]} queue
+ */
+export function reviveWithdrawals(queue) {
+  return queue.some(i => i.kind === "withdrawal" && i.state === "failed")
+    ? queue.map(i => (i.kind === "withdrawal" && i.state === "failed" ? { ...i, state: /** @type {const} */ ("pending"), failures: 0, networkFailures: 0, lastError: "" } : i))
+    : queue;
+}
+
+/** How many withdrawals the server has not yet confirmed (a confirmed one leaves the queue), for the banner that says an athlete's erase is still waiting. @param {Item[]} queue */
+export function withdrawalsWaiting(queue) { return queue.filter(i => i.kind === "withdrawal" && i.state !== "done").length; }
 
 /**
  * May the local copy of a video be deleted? Only when the server has confirmed the same bytes that the signed declaration describes. Fails closed.

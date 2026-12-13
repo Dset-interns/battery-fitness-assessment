@@ -104,7 +104,7 @@ export function toMarkdown(t) {
   return out.join("\n") + "\n";
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop() || "?")) {
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop() || "?")) {
   const a = process.argv.slice(2), refs = [], files = []; let json = false;
   for (let i = 0; i < a.length; i++) { if (a[i] === "--json") json = true; else if (a[i] === "--reference") { while (a[i + 1] && !a[i + 1].startsWith("--")) refs.push(a[++i]); } else files.push(a[i]); }
   if (!files.length) { process.stderr.write("usage: rejections_table.mjs results.csv [...] [--reference reference.csv ...] [--json]\n"); process.exit(2); }

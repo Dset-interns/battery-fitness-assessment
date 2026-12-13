@@ -55,9 +55,9 @@ describe("afterAttempt", () => {
   /** @type {import("@src/sync/backoff.js").QueueItem} */
   const item = { state: "pending", failures: 0 };
   it("a success finishes the item", () => { expect(B.afterAttempt(item, { ok: true, status: 201 }, now)).toEqual({ state: "done", failures: 0 }); });
-  it("a network failure waits and counts", () => {
+  it("a network failure waits, is counted apart from the tries, and does not use up the limit (T1)", () => {
     const r = B.afterAttempt(item, { ok: false, status: null }, now, () => 1);
-    expect(r).toEqual({ state: "waiting", failures: 1, notBefore: now + 2000, lastError: "no connection" });
+    expect(r).toEqual({ state: "waiting", failures: 0, networkFailures: 1, notBefore: now + 2000, lastError: "no connection" });
   });
   it("honours Retry-After on a 429", () => {
     const r = B.afterAttempt(item, { ok: false, status: 429, retryAfter: "90" }, now, () => 0);
@@ -82,4 +82,53 @@ describe("isDue", () => {
     expect(B.isDue({ state: "done", failures: 0 }, 1e12)).toBe(false);
     expect(B.isDue({ state: "failed", failures: 12 }, 1e12)).toBe(false);
   });
+});
+
+describe("no connection is not a failed try (sync fix T1)", () => {
+  const now = 1_000_000;
+  /** @param {import("@src/sync/backoff.js").QueueItem} item @param {{ok: boolean, status: number|null, network?: boolean}} outcome @param {number} n */
+  const times = (item, outcome, n) => { let it = item; for (let i = 0; i < n; i++) it = { ...it, ...B.afterAttempt(it, outcome, now, () => 1) }; return it; };
+  it("an item offline for a day of tries is still waiting, never parked as failed", () => {
+    const r = times({ state: "pending", failures: 0 }, { ok: false, status: null }, B.MAX_ATTEMPTS * 5);
+    expect(r.state).toBe("waiting"); expect(r.failures).toBe(0); expect(r.networkFailures).toBe(B.MAX_ATTEMPTS * 5);
+  });
+  it("the wait still grows while there is no connection, up to the longest wait", () => {
+    const early = B.afterAttempt({ state: "pending", failures: 0 }, { ok: false, status: null }, now, () => 1);
+    const late = times({ state: "pending", failures: 0 }, { ok: false, status: null }, 30);
+    expect(/** @type {number} */ (early.notBefore) - now).toBe(B.BASE_DELAY_MS);
+    expect(/** @type {number} */ (late.notBefore) - now).toBe(B.MAX_DELAY_MS);
+  });
+  it("the server's own failures still count: the limit is reached by 12 of them however many offline tries come between", () => {
+    let it = /** @type {import("@src/sync/backoff.js").QueueItem} */ ({ state: "pending", failures: 0 });
+    for (let k = 0; k < B.MAX_ATTEMPTS - 1; k++) { it = times(it, { ok: false, status: 503 }, 1); it = times(it, { ok: false, status: null }, 3); expect(it.state).toBe("waiting"); }
+    expect(it.failures).toBe(B.MAX_ATTEMPTS - 1);
+    expect(times(it, { ok: false, status: 503 }, 1).state).toBe("failed");
+  });
+  it("a null status that is not a lost connection (network: false) counts like any failure", () => {
+    const r = times({ state: "pending", failures: 0 }, { ok: false, status: null, network: false }, B.MAX_ATTEMPTS);
+    expect(r.state).toBe("failed");
+  });
+  it("a request the server rejects for good (422) is still parked at once for an ordinary item", () => {
+    expect(B.afterAttempt({ state: "pending", failures: 0 }, { ok: false, status: 422 }, now).state).toBe("failed");
+  });
+  it("isNoConnection: only a missing answer that is not marked otherwise", () => {
+    expect(B.isNoConnection({ ok: false, status: null })).toBe(true);
+    expect(B.isNoConnection({ ok: false, status: null, network: false })).toBe(false);
+    expect(B.isNoConnection({ ok: false, status: 503 })).toBe(false);
+  });
+});
+
+describe("a withdrawal is never parked (sync fix T1)", () => {
+  const now = 1_000_000, never = { neverPark: true };
+  it("a status the server will never accept (400, 401, 403, 409, 422) waits and is retried, with the longest wait as the limit", () => {
+    for (const status of [400, 401, 403, 409, 413, 422, 501]) {
+      const r = B.afterAttempt({ state: "pending", failures: 0 }, { ok: false, status }, now, () => 1, never);
+      expect(r.state, String(status)).toBe("waiting"); expect(/** @type {number} */ (r.notBefore) - now).toBeLessThanOrEqual(B.MAX_DELAY_MS);
+    }
+  });
+  it("not after any number of tries either", () => {
+    const r = B.afterAttempt({ state: "waiting", failures: B.MAX_ATTEMPTS * 10 }, { ok: false, status: 503 }, now, () => 1, never);
+    expect(r).toMatchObject({ state: "waiting", notBefore: now + B.MAX_DELAY_MS });
+  });
+  it("success still finishes it", () => { expect(B.afterAttempt({ state: "waiting", failures: 3 }, { ok: true, status: 200 }, now, () => 1, never).state).toBe("done"); });
 });

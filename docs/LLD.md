@@ -380,6 +380,9 @@ state for the screen.
 that return together do not retry together. The server's `Retry-After` (seconds or an HTTP date) is honoured, capped at an hour. After 12
 failures (`MAX_ATTEMPTS`) the item is parked as failed. A network error, 408, 425, 429 and 5xx except 501 are retried; 400, 401, 403, 404,
 409, 413 and 422 are not (the same request would get the same answer, and a 401 or 403 needs the key fixed).
+Sync fix T1: a try that gets no answer at all (no connection; `isNoConnection`) lengthens the wait but is counted apart (`networkFailures`) and never toward the 12, so a phone out of range
+does not park its queue. A withdrawal is never parked (`neverPark`): whatever the answer, it stays waiting (at most 15 minutes between tries) until the server confirms, and the sync card shows a
+banner while one is waiting (`withdrawalsWaiting`). A withdrawal that an earlier build had parked as failed is made pending again at the start of the next run (`reviveWithdrawals`).
 
 **Resumable chunked upload** (`uploader.js: uploadFile`; server side `backend/app/uploads.py`):
 
