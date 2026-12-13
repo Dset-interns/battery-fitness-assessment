@@ -20,8 +20,9 @@ describe("needsBodyMask", () => {
 describe("the page", () => {
   it("sets the outline before the pose model is used by a test, and ships the module", () => {
     expect(page).toMatch(/from "\.\/src\/core\/poseOptions\.js"/);
-    expect(page).toMatch(/setOptions\(\{ outputSegmentationMasks: want \}\)/);
-    expect(page).toMatch(/await setPoseMask\(test\.key\);/);
+    expect(page).toMatch(/outputSegmentationMasks: wantMask/);
+    expect(page).toMatch(/await ensureMediaPipeLoaded\(test\.key\);/);
+    expect(page).not.toMatch(/setOptions\(/);      // switching it on a running model blocked recording on a test phone (12 Dec)
     expect(sw).toContain('"src/core/poseOptions.js"');
   });
   it("only the tests in MASK_TESTS read a body outline in the page (a mask is never needed by another test)", () => {

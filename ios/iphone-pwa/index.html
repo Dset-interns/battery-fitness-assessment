@@ -793,8 +793,17 @@ body.cam .rotate{display:none!important}
     // Settings of the pose model: up to two people (the partner in sit-ups), 0.55 confidence (empirical, see docs/MODEL_CARDS.md),
     // and the body mask that the Height and Sit and Reach tests use to find the head top and the fingertip.
     const POSE_OPTIONS = { runningMode: "VIDEO", numPoses: 2, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55, outputSegmentationMasks: true };
-    async function ensureMediaPipeLoaded() {
-      if (poseLandmarker) return poseLandmarker;
+    // The body outline costs a lot of frame time (8 frames per second with it on, 24 with it off on the same phone and test), so the model is created with the outline only for the
+    // tests that read it (src/core/poseOptions.js). Switching it on a running model (setOptions) disturbed the camera's frame-rate reading and blocked recording, so the model is
+    // created again, with the other setting, only when the assessor moves between a test that needs the outline and one that does not.
+    let poseMaskOn = true;
+    async function ensureMediaPipeLoaded(testKey) {
+      const wantMask = needsBodyMask(testKey);
+      if (poseLandmarker && poseMaskOn === wantMask) return poseLandmarker;
+      if (poseLandmarker) {
+        try { poseLandmarker.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); }
+        poseLandmarker = null;
+      }
       let vision;
       try { vision = await import(VENDOR_BASE + "vision_bundle.mjs"); }
       catch (e) {
@@ -805,15 +814,15 @@ body.cam .rotate{display:none!important}
       const open = async (id, delegate) => {
         const m = MODEL_MANIFEST[id];
         const bytes = await fetchVerified(APP_BASE + m.file, m);
-        return vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes, delegate }, ...POSE_OPTIONS });
+        return vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes, delegate }, ...POSE_OPTIONS, outputSegmentationMasks: wantMask });
       };
       // The full model on the GPU, then the lite model on the GPU, then the lite model on the CPU.
       let last = null;
       for (const [id, delegate] of [["full", "GPU"], ["lite", "GPU"], ["lite", "CPU"]]) {
         try {
           poseLandmarker = await open(id, delegate);
-          poseDevice = { model: id, delegate };
-          logEvent("info", "POSE_MODEL_READY", { model: id, delegate });
+          poseDevice = { model: id, delegate }; poseMaskOn = wantMask;
+          logEvent("info", "POSE_MODEL_READY", { model: id, delegate, mask: wantMask });
           return poseLandmarker;
         } catch (e) {
           if (e instanceof ModelError) { logEvent("error", "POSE_" + e.code, { model: id, detail: e.detail }); throw e; }   // a missing or altered file is never worked around
@@ -822,15 +831,6 @@ body.cam .rotate{display:none!important}
         }
       }
       throw last;
-    }
-
-    // The body outline costs frame time on every frame, so it is on only for the tests that read it (src/core/poseOptions.js). The model starts with it on.
-    let poseMaskOn = true;
-    async function setPoseMask(testKey) {
-      const want = needsBodyMask(testKey);
-      if (!poseLandmarker || want === poseMaskOn) return;
-      try { await poseLandmarker.setOptions({ outputSegmentationMasks: want }); poseMaskOn = want; logEvent("info", "POSE_MASK_SET", { testKey, on: want }); }
-      catch (e) { logEvent("warn", "POSE_MASK_SET_FAILED", { testKey, on: want, message: String(e && e.message) }); }
     }
 
     async function enableTiltSensor() {
@@ -4941,12 +4941,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           hudFps.textContent = t("Motion timing ready", "मोशन टाइमिंग तैयार");
           // The 30 m run and the shuttle stop the clock when the torso crosses the line (C48): the pose model is loaded in the background and
           // read only near the finish. Without it the timing still works from the motion alone and is rated amber with the reason.
-          if (torsoFinish) ensureMediaPipeLoaded().then(async () => { await setPoseMask(test.key); poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
+          if (torsoFinish) ensureMediaPipeLoaded(test.key).then(() => { poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
           schedule(); return;
         }
         try {
-          await ensureMediaPipeLoaded();
-          await setPoseMask(test.key);
+          await ensureMediaPipeLoaded(test.key);
           hudFps.textContent = t("Pose AI ready", "पोज़ AI तैयार");
         } catch (err) {
           hudLive.textContent = err instanceof ModelError ? err.message : t("The pose AI could not start on this phone.", "इस फ़ोन पर पोज़ AI शुरू नहीं हो सका।");
