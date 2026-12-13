@@ -431,6 +431,14 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .sub,.note,.att,.li,.btn{font-size:var(--fs-b)}
 .small,.tag,.badge,.lang-btn,.input-row label{font-size:var(--fs-s)}
 .lang-btn{border-radius:var(--r-md)}
+@media (orientation:landscape) and (max-height:480px){.jg .jgtimer{font-size:2rem;min-height:2rem}.jg .jgbot #jgStop,.jr #jrGo{width:56px;height:56px}.jg .jgtop,.jr .jrtop{padding-top:6px;padding-bottom:6px}.jg .jgbot,.jr .jrbot{padding-top:6px;padding-bottom:8px}}
+.cline .row{gap:8px}
+.cline .row .btn{flex:1;min-height:var(--touch);border-radius:var(--r-md)}
+.cline .small,.cline .sphelp{font-size:var(--fs-s);line-height:1.4;color:var(--ink-2)}
+.sphelp.lft{text-align:left}
+.cmore{box-shadow:none;background:var(--bg)}
+.cmore [style*="font-size"]{font-size:var(--fs-s)!important}
+.cmore .lang-btn{min-height:var(--touch);width:100%;justify-content:center;text-align:center;white-space:normal}
 .cfold .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
 .cfold{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
 .cfold>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b);list-style:none}
@@ -519,7 +527,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .cfold .lang-btn{display:flex;align-items:center;justify-content:center}
 .spmain .spgo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
-.gcam .cfold .cfoldb>:not(.spmain){display:none}
+.vj .cfold .cfoldb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
@@ -4542,22 +4550,22 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         <main class="main" style="gap:14px">
 
         ${isSprint ? `
-          <details class="card stack" style="gap:8px" ${(trackL() && trackL().startX != null && trackL().finishX != null) ? "" : "open"}>
-            <summary>${isBall ? t("Set up the throw", "थ्रो सेट करें") : isEndurance ? t("Set up the line", "रेखा सेट करें") : isShuttle ? t("Set up the course", "कोर्स सेट करें") : t("Set up the track", "ट्रैक सेट करें")}</summary>
+          <details class="cfold cline" ${(trackL() && trackL().startX != null && trackL().finishX != null) ? "" : "open"}>
+            <summary><span>${isBall ? t("Set up the throw", "थ्रो सेट करें") : isEndurance ? t("Set up the line", "रेखा सेट करें") : isShuttle ? t("Set up the course", "कोर्स सेट करें") : t("Set up the track", "ट्रैक सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
             <span class="small">${isBall ? t("Phone on a stand or a fixed surface at the side of the throwing lane, in landscape, seeing the line, the whole flight and the landing. Tap the throw line, then a marker of known distance on the tape, both on the ground in the video.", "फ़ोन को थ्रो लेन के किनारे स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, रेखा, पूरी उड़ान और गिरने की जगह दिखे। वीडियो में ज़मीन पर थ्रो रेखा पर, फिर टेप पर ज्ञात दूरी के मार्कर पर टैप करें।") : isEndurance ? t("Phone on a stand or a fixed surface beside the start and finish line, in landscape, one athlete at a time. Tap the button, then tap the line on the video, and choose the lap length of the course.", "फ़ोन को शुरुआती और फ़िनिश रेखा के पास स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर रेखा पर टैप करें, और कोर्स के चक्कर की लंबाई चुनें।") : isShuttle ? t("Phone on a stand or a fixed surface, in landscape, both lines in view, one athlete at a time. Tap a button, then tap that line on the video. The lines must be 10 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 10 मीटर दूर हों।") : t("Phone on a stand or a fixed surface, in landscape, both lines in view. Tap a button, then tap that line on the video. The lines must be 30 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 30 मीटर दूर हों।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${isBall ? t("Set throw line", "थ्रो रेखा") : isEndurance ? t("Set start / finish line", "शुरू / फ़िनिश रेखा") : t("Set start line", "शुरुआती रेखा")}</button><button class="btn s" id="btnSetFinish" style="min-height:48px;${isEndurance ? "display:none" : ""}">${isBall ? t("Set marker", "मार्कर") : isShuttle ? t("Set far line", "दूर की रेखा") : t("Set finish line", "फ़िनिश रेखा")}</button></div>
             ${isBall ? `<div class="field"><label for="markSel">${t("Distance from the throw line to the marker", "थ्रो रेखा से मार्कर की दूरी")}</label><select id="markSel" style="min-height:48px;border:0;border-radius:12px;padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:1rem">${[3, 4, 5, 6, 8, 10, 12, 15].map(m => `<option value="${m}" ${((trackL() || {}).refM || 5) === m ? "selected" : ""}>${m} m</option>`).join("")}</select></div>` : ""}
             ${isEndurance ? `<div class="seg" id="lapSeg">${[[400, t("400 m laps · 2 laps", "400 मी चक्कर · 2 चक्कर")], [200, t("200 m laps · 4 laps", "200 मी चक्कर · 4 चक्कर")]].map(([m, l]) => `<button data-lap="${m}" aria-pressed="${((trackL() || {}).lapM || 400) === m}">${l}</button>`).join("")}</div>` : ""}
-            <div class="row" style="justify-content:space-between"><span class="small" id="sprintStatus" style="font-weight:700"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
-          </details>
+            <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
+          </div></details>
         ` : ""}
         ${isBroad ? `
-          <details class="card stack" style="gap:8px" ${(trackL() && trackL().startX != null) ? "" : "open"}>
-            <summary>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</summary>
+          <details class="cfold cline" ${(trackL() && trackL().startX != null) ? "" : "open"}>
+            <summary><span>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
             <span class="small">${t("Phone fixed to the side of the jump, seeing the take-off line and the landing. Tap the take-off line on the ground in the video: the distance is measured from this line to the back of the heels. Put the camera square to the take-off line (looking straight across it, not at an angle) with the line near the middle of the picture, so the near and far foot are judged fairly. Do not move the phone after setting it.", "फ़ोन कूद के किनारे स्थिर रखें, ताकि टेक-ऑफ़ रेखा और उतरने की जगह दिखे। वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें: दूरी इसी रेखा से एड़ियों के पीछे तक नापी जाती है। कैमरा टेक-ऑफ़ रेखा के सीधा (समकोण पर) रखें, तिरछा नहीं, और रेखा तस्वीर के बीच के पास रखें, ताकि पास और दूर के पैर का न्याय ठीक से हो। रेखा तय करने के बाद फ़ोन न हिलाएँ।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
-            <div class="row" style="justify-content:space-between"><span class="small" id="sprintStatus" style="font-weight:700"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
-          </details>
+            <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
+          </div></details>
         ` : ""}
         ${supportsCalib ? `
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
@@ -4568,6 +4576,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <div class="sphelp" id="calStatusLong" role="status"></div>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
 
+            ${test.key === "height" ? `<details class="cfold cmore"><summary><span>${t("More ways to set the scale", "स्केल तय करने के और तरीके")}</span></summary><div class="cfoldb">` : ""}
             ${test.key === "height" ? `
               <div id="savedRefBanner" style="display:${state.calib?.height?.method === "sticky150" ? "flex" : "none"};gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,230,168,0.12);border:1px solid #00E6A8;">
                 ${state.calib?.height?.thumbDataUrl ? `<img id="savedRefThumb" src="${state.calib.height.thumbDataUrl}" alt="Ref" style="width:42px;height:74px;object-fit:cover;border-radius:5px;border:1.5px solid #00E6A8;" />` : ""}
@@ -4646,6 +4655,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               
               ${test.key === "height" ? `<button class="lang-btn" id="btnCalPerson" style="font-size:11px;padding:5px 8px;">👤 ${t("Calibrate with Known Height", "ज्ञात ऊँचाई से कैलिब्रेट करें")}</button>` : ""}
             </div>
+            ${test.key === "height" ? `</div></details>` : ""}
             ${test.key === "sit_and_reach" ? `
               <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
                 <label style="font-size:11px;font-weight:700;">${t(`Tape mark on the heel line (cm), ${sitReachRules().heelLineCm} per the handbook`, `एड़ी रेखा पर टेप का निशान (cm), हैंडबुक में ${sitReachRules().heelLineCm}`)}</label>
@@ -5059,6 +5069,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function refreshSprintStatus() {
         const el = document.getElementById("sprintStatus"); if (!el) return;
         const L = trackL() || {};
+        const sum = document.getElementById("sprintSum"); if (sum) { const ok = isBroad ? L.startX != null : isEndurance ? L.lineX != null : isBall ? L.lineX != null && L.refX != null : L.startX != null && L.finishX != null; sum.textContent = ok ? t("Set", "तय है") : t("Not set", "तय नहीं"); sum.style.color = ok ? "var(--green)" : "var(--amber)"; }
         el.textContent = sprintSet ? (sprintSet === "start" ? (isBall ? t("Tap the THROW LINE on the ground in the video", "वीडियो में ज़मीन पर थ्रो रेखा पर टैप करें") : isEndurance ? t("Tap the START / FINISH line on the video", "वीडियो पर शुरू / फ़िनिश रेखा पर टैप करें") : t("Tap the START line on the video", "वीडियो पर शुरुआती रेखा पर टैप करें")) : (isBall ? t("Tap the MARKER on the ground in the video", "वीडियो में ज़मीन पर मार्कर पर टैप करें") : isShuttle ? t("Tap the FAR line on the video", "वीडियो पर दूर की रेखा पर टैप करें") : t("Tap the FINISH line on the video", "वीडियो पर फ़िनिश रेखा पर टैप करें")))
           : `${L.startX != null ? "✅" : "○"} ${t("Start", "शुरू")}   ${L.finishX != null ? "✅" : "○"} ${isShuttle ? t("Far line", "दूर की रेखा") : t("Finish", "फ़िनिश")}`;
         if (isEndurance && !sprintSet) el.textContent = `${L.lineX != null ? "✅" : "○"} ${t("Start / finish line", "शुरू / फ़िनिश रेखा")} · ${L.lapM || 400} m ${t("laps", "चक्कर")}`;
@@ -5548,6 +5559,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // The same count as text beside the canvas, for a screen reader (a polite live region) and for tests; written only when it changes, so a reader hears each rep once.
         const lrc = document.getElementById("liveRepCount"), lrcText = `${t("REPS", "सिट-अप")} ${reps} · ${t("FOULS", "फाउल")} ${fouls}`;
         if (lrc && lrc.textContent !== lrcText) lrc.textContent = lrcText;
+        const stp = document.getElementById("jgStep"); if (stp && stp.textContent !== lrcText) stp.textContent = lrcText;      // the count in the full-screen recording view too
         const bh = Math.round(fs * 2.4), cy = 8 + bh / 2, F = (k) => `bold ${Math.round(fs * k)}px -apple-system, sans-serif`;
         const parts = [
           { txt: t("REPS", "सिट-अप"), font: F(0.8), color: "#9FB2D8", gap: 0.8 },

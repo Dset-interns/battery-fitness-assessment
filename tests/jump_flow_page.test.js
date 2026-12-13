@@ -113,4 +113,15 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/test\.key !== "vertical_jump" && isRecording\) \{ const sub = document\.getElementById\("jgSub"\)/);
     expect(page).toMatch(/\.cam-wrap\.fs \.cam-hud-top,\.cam-wrap\.fs \.cam-hud-bottom/);
   });
+  it("the line-setting cards and the height's extra scale options use the same folded style as the scale, and the legacy scale options are only hidden for the jump", () => {
+    expect(page).toMatch(/<details class="cfold cline"/);
+    expect(page).toMatch(/id="sprintSum"/);
+    expect(page).toMatch(/More ways to set the scale/);
+    expect(page).toMatch(/\.vj \.cfold \.cfoldb>:not\(\.spmain\)\{display:none\}/);
+    expect(page).not.toMatch(/\.gcam \.cfold \.cfoldb>/);
+    expect(page).toMatch(/@media \(orientation:landscape\) and \(max-height:480px\)/);
+  });
+  it("sit-ups: the count is also shown in the full-screen recording view", () => {
+    expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
+  });
 });
