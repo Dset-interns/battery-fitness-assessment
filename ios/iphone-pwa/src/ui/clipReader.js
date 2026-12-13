@@ -11,6 +11,8 @@ export const READ_MIN_RATE = 0.12;
 export const READ_MAX_RATE = 1;
 /** The part of the clip before the window is played at this speed, with no analysis. */
 export const SKIP_RATE = 4;
+/** In the part before the jump step (the standing reach), only every this-many-th frame is read: the fingertip height there needs a few frames, not all of them. */
+export const REACH_STRIDE = 3;
 /** The camera's shift is measured every this many frames and held between (it costs about 12 ms a frame). */
 export const SHIFT_EVERY = 2;
 /** A gap between two read frames of more than this many times the usual gap is counted as skipped frames (for the record only; the speed follows the measured time per frame). */
@@ -36,10 +38,10 @@ const seen = (el, ev, ms) => once(el, ev, ms).then(() => true, () => false);
 
 /**
  * @param {Blob} blob the recording
- * @param {{pose: {detectForVideo: (v: HTMLVideoElement, ts: number) => {landmarks?: Array<Array<{x: number, y: number, visibility?: number}>>}}, onProgress?: (share: number) => void, window?: {fromMs: number, toMs: number}|null}} o
- * @returns {Promise<{frames: Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number, camOk: boolean}>, W: number, H: number, readMs: number, rate: number, skipped: number, durationMs: number, window: {fromMs: number, toMs: number}|null, tailMs: number|null, procMs: number, alignShare: number}>}
+ * @param {{pose: {detectForVideo: (v: HTMLVideoElement, ts: number) => {landmarks?: Array<Array<{x: number, y: number, visibility?: number}>>}}, onProgress?: (share: number) => void, window?: {fromMs: number, strideUntilMs?: number, toMs: number}|null, tsBase?: number}} o
+ * @returns {Promise<{frames: Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number, camOk: boolean}>, W: number, H: number, readMs: number, rate: number, skipped: number, durationMs: number, window: {fromMs: number, strideUntilMs?: number, toMs: number}|null, seekMs: number|null, tailMs: number|null, procMs: number, alignShare: number}>}
  */
-export async function readClip(blob, { pose, onProgress, window: win = null }) {
+export async function readClip(blob, { pose, onProgress, window: win = null, tsBase = 0 }) {
   const url = URL.createObjectURL(blob);
   const v = document.createElement("video");
   v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
@@ -54,11 +56,18 @@ export async function readClip(blob, { pose, onProgress, window: win = null }) {
     if (!W || !H || !("requestVideoFrameCallback" in v)) throw new Error("the clip cannot be stepped on this phone");
     /** @type {Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number, camOk: boolean}>} */ const frames = [];
     /** @type {ReturnType<typeof stripProfile>|null} */ let ref = null;
-    let lastCamOk = false, lastTs = -1, lastMt = -1, skipped = 0, alignTried = 0, alignOk = 0, rate = READ_START_RATE, n = 0, lastCamY = 0;
+    let lastCamOk = false, lastTs = -1, lastMt = -1, skipped = 0, alignTried = 0, alignOk = 0, rate = READ_START_RATE, n = 0, kShift = 0, lastCamY = 0;
     const tail = !win && durationMs > TAIL_MS ? durationMs - TAIL_MS : 0;
     const from = win ? win.fromMs : tail, to = win ? win.toMs : Infinity;
     let proc = 45;      // ms the pose model and the picture step take per frame, averaged
-    v.playbackRate = from > 0 ? SKIP_RATE : rate;
+    const strideUntil = win && win.strideUntilMs !== undefined ? win.strideUntilMs : 0;
+    let seekMs = null;
+    if (from > 0) {
+      // Straight to the start of the part that matters; if the phone cannot jump there, play up to it fast with no analysis
+      const s0 = performance.now(); v.currentTime = from / 1000;
+      const ok = await seen(v, "seeked", 4000); seekMs = ok ? Math.round(performance.now() - s0) : null;
+    }
+    v.playbackRate = from > 0 && seekMs === null ? SKIP_RATE : rate;
     await new Promise((resolve, reject) => {
       const guard = setTimeout(() => resolve(undefined), READ_MAX_MS);
       const done = () => { clearTimeout(guard); resolve(undefined); };
@@ -74,16 +83,17 @@ export async function readClip(blob, { pose, onProgress, window: win = null }) {
             if (lastMt >= 0 && mt - lastMt > FRAME_GAP_MS * SKIP_GAP_FACTOR) skipped++;
             lastMt = mt;
             const p0 = performance.now();
-            const ts = Math.max(lastTs + 1, Math.round(mt)); lastTs = ts;
+            const stride = mt < strideUntil && (n++ % REACH_STRIDE !== 0);
+            if (stride) { proc = 0.85 * proc + 0.15 * (performance.now() - p0); if (!v.ended) v.requestVideoFrameCallback(step); return; }
+            const ts = Math.max(lastTs + 1, Math.round(mt) + tsBase); lastTs = ts;
             const res = pose.detectForVideo(v, ts);
-            if (n % SHIFT_EVERY === 0) {
+            if (kShift++ % SHIFT_EVERY === 0) {
               const g = sprGray(v), prof = stripProfile(g, res.landmarks && res.landmarks[0] ? res.landmarks[0] : null);
               if (prof && !ref && prof.texture >= MIN_TEXTURE) ref = prof;
               const d = ref && prof ? profileShift(ref, prof) : null;
               lastCamOk = d !== null; if (d !== null) lastCamY = d * H / g.h;
               if (ref && prof) { alignTried++; if (d !== null) alignOk++; }
             }
-            n++;
             proc = 0.85 * proc + 0.15 * (performance.now() - p0);
             const want = Math.min(READ_MAX_RATE, Math.max(READ_MIN_RATE, FRAME_GAP_MS / (proc * RATE_MARGIN)));
             if (Math.abs(want - rate) / rate > 0.1) { rate = want; v.playbackRate = rate; }
@@ -97,7 +107,7 @@ export async function readClip(blob, { pose, onProgress, window: win = null }) {
       v.play().catch(reject);
     });
     v.pause();
-    return { frames, W, H, readMs: Math.round(performance.now() - t0), rate: Math.round(rate * 100) / 100, skipped, durationMs: Math.round(durationMs), window: win, tailMs: tail || null, procMs: Math.round(proc), alignShare: alignTried ? Math.round(100 * alignOk / alignTried) / 100 : 0 };
+    return { frames, W, H, readMs: Math.round(performance.now() - t0), rate: Math.round(rate * 100) / 100, skipped, durationMs: Math.round(durationMs), window: win, seekMs, tailMs: tail || null, procMs: Math.round(proc), alignShare: alignTried ? Math.round(100 * alignOk / alignTried) / 100 : 0 };
   } finally {
     v.removeAttribute("src"); v.load(); v.remove(); URL.revokeObjectURL(url);
   }

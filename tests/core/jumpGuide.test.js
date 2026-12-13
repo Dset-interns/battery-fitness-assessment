@@ -96,17 +96,17 @@ describe("stepGuide", () => {
 });
 
 describe("readWindow", () => {
-  it("is the part from before the hold to after the landing, as time in the clip", () => {
-    const w = readWindow({ start: 100000, hold: 108000, landed: 112000 }, 30000);
-    expect(w).toEqual({ fromMs: 8000 - READ_BEFORE_HOLD_MS, toMs: 12000 + READ_AFTER_LANDING_MS });
+  it("is from just before the hold to just after the landing, with every frame read from the start of the jump step", () => {
+    const w = readWindow({ start: 100000, hold: 108000, jump: 109500, landed: 112000 }, 30000);
+    expect(w).toEqual({ fromMs: 8000 - READ_BEFORE_HOLD_MS, strideUntilMs: 9500, toMs: 12000 + READ_AFTER_LANDING_MS });
   });
   it("starts at zero when the hold began early, and ends at the end of the clip when the landing was late", () => {
-    expect(readWindow({ start: 0, hold: 1000, landed: 9000 }, 10000)).toEqual({ fromMs: 0, toMs: 10000 });
+    expect(readWindow({ start: 0, hold: 100, jump: 1600, landed: 9800 }, 10000)).toEqual({ fromMs: 0, strideUntilMs: 1600, toMs: 10000 });
   });
-  it("reads the whole clip (null) when the guide did not see a hold followed by a landing", () => {
-    expect(readWindow({ start: 0, hold: null, landed: 5000 }, 9000)).toBe(null);
-    expect(readWindow({ start: 0, hold: 5000, landed: null }, 9000)).toBe(null);
-    expect(readWindow({ start: 0, hold: 6000, landed: 5000 }, 9000)).toBe(null);
-    expect(readWindow({ start: 0, hold: 20000, landed: 22000 }, 9000)).toBe(null);
+  it("reads the tail of the clip (null) when the guide did not see a hold followed by a landing", () => {
+    expect(readWindow({ start: 0, hold: null, jump: null, landed: 5000 }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 5000, jump: null, landed: null }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 6000, jump: 7000, landed: 5000 }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 20000, jump: 21000, landed: 22000 }, 9000)).toBe(null);
   });
 });

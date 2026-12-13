@@ -3,7 +3,7 @@
 // athlete never gives). It reads the near side of the body on every frame of the recording, after it, with the camera's own shake taken out, and it reuses the
 // existing reason codes so a result reads the same everywhere. Thresholds that exist already are imported from src/measure/verticalJump.js; the few new ones
 // are named here and marked provisional (docs/TUNABLES.md): they are not validated against a tape measure yet.
-import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, MIN_SIDE_ON_SHARE, VJ_REACH_BRIDGE_MS } from "../measure/verticalJump.js";
+import { STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, MIN_SIDE_ON_SHARE } from "../measure/verticalJump.js";
 import { median, pct, medianFilter } from "./numeric.js";
 
 /** Both feet must be off the floor at least this long to count as a jump (handbook audit V4.6: 0.06 s). */
@@ -12,16 +12,24 @@ export const JA_MIN_AIR_MS = 60;
 export const JA_LIFT_CM = 3.2;
 /** The running floor is the 75th percentile of the ankle height over this window on each side (ms). */
 export const JA_FLOOR_WINDOW_MS = 700;
+/** The standing reach is read from the fingertip heights in this long before take-off. Provisional (the live scoring pairs a hold with a jump at most 6 s later). */
+export const JA_REACH_LOOKBACK_MS = STANDING_REACH_MAX_BEFORE_JUMP_MS;
+/** Fingertip heights within this band (cm, total width) are the same height. Provisional: the live scoring's 3 cm drift limit. */
+export const JA_REACH_BAND_CM = STANDING_REACH_MAX_DRIFT_CM;
+/** At least this many frames in the busiest band, or there is no standing reach. Provisional. */
+export const JA_REACH_MIN_FRAMES = 5;
+/** The busiest band must hold at least this share of the arm-up frames, or the standing reach is called unsure (amber). Provisional. */
+export const JA_REACH_SURE_SHARE = 0.5;
 /** The shake of the picture (p5 to p95 of its vertical shift) in the standing reach second and in the jump, up to which nothing is said. Provisional: to be set from the still-person shake test. */
 export const JA_SHAKE_OK_PX = 8;
 /** Up to this shake (with the alignment trusted on most of those frames) the jump is scored with the shake taken out, amber (VJ_SHAKE_CORRECTED); above it the take is VJ_PHONE_MOVED. Provisional. */
 export const JA_SHAKE_AMBER_PX = 60;
 /** The image alignment must have been trusted on at least this share of the frames of the standing reach and the jump, or a shake over JA_SHAKE_OK_PX cannot be corrected. Provisional. */
 export const JA_ALIGN_MIN_SHARE = 0.6;
+/** Of the standing-reach frames, only those in this long before take-off count for the shake (ms). Provisional. */
+export const JA_SHAKE_REACH_MS = 1500;
 /** The jump window used for the shake: from this long before take-off to this long after landing (ms). */
 export const JA_SHAKE_JUMP_PAD_MS = 150;
-/** A fingertip range over the drift limit but within this many times it is a standing reach that was not held quite still: scored, amber. Provisional. */
-export const JA_UNSURE_DRIFT_FACTOR = 2;
 const G = 9.81;
 
 /**
@@ -63,41 +71,33 @@ export function analyzeJump(frames, ctx) {
     }
   }
 
-  // The standing reach: the arm up for a second or more before the jump, with short dropouts bridged
-  /** @type {Array<{a: number, b: number}>} */ const holds = [];
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].tip === null) continue;
-    let j = i;
-    while (j + 1 < rows.length && (rows[j + 1].tip !== null || (() => { let k = j + 1; while (k < rows.length && rows[k].tip === null) k++; return k < rows.length && rows[k].t - rows[j].t <= VJ_REACH_BRIDGE_MS; })())) j++;
-    if (rows[j].t - rows[i].t >= STANDING_REACH_HOLD_MS) holds.push({ a: i, b: j });
-    i = j;
-  }
-  numbers.holds = holds.length; numbers.airRuns = runs.length;
-
-  if (!runs.length) return fail(holds.length ? "VJ_NO_JUMP" : "VJ_NO_STANDING_REACH");
+  // The standing reach: the MOST COMMON fingertip height while the arm was up before the jump (not a strict still second, and not one frame): the fingertip heights in
+  // the last JA_REACH_LOOKBACK_MS before take-off are grouped, and the busiest group (JA_REACH_BAND_CM wide) is the standing reach. A hand that drifted is still read; it
+  // only makes the result amber.
+  numbers.airRuns = runs.length;
+  if (!runs.length) return fail(rows.some(r => r.tip !== null) ? "VJ_NO_JUMP" : "VJ_NO_STANDING_REACH");
   const jump = runs.reduce((p, r) => (r.lift > p.lift ? r : p));
   const takeT = rows[jump.a].t, landT = rows[jump.b].t;
   numbers.liftCm = Math.round(jump.lift * cm * 10) / 10; numbers.flightMs = Math.round(landT - takeT);
 
-  // The last hold that ended before take-off (and not longer than the pairing limit before it)
-  const before = holds.filter(h => rows[h.a].t < takeT && takeT - rows[h.b].t <= STANDING_REACH_MAX_BEFORE_JUMP_MS);
-  if (!before.length) return fail("VJ_NO_STANDING_REACH");
-  const h = before[before.length - 1], hb = Math.min(h.b, jump.a - 1);
-  // The steadiest second inside it (the latest of the equally steady ones)
-  let best = null;
-  for (let i = h.a; i <= hb; i++) {
-    let j = i; while (j < hb && rows[j].t - rows[i].t < STANDING_REACH_HOLD_MS) j++;
-    if (rows[j].t - rows[i].t < STANDING_REACH_HOLD_MS * 0.9) break;
-    const tips = rows.slice(i, j + 1).map(r => r.tip).filter(/** @returns {x is number} */ x => x !== null);
-    if (tips.length < 3) continue;
-    const range = (pct(tips, 0.9) - pct(tips, 0.1)) * cm;
-    if (!best || range <= best.range + 0.05) best = { i, j, range, tip: median(tips) };      // equally steady: the latest one, nearest the jump
+  const armIdx = rows.map((r, i) => i).filter(i => rows[i].tip !== null && rows[i].t < takeT && takeT - rows[i].t <= JA_REACH_LOOKBACK_MS);
+  numbers.armFrames = armIdx.length;
+  if (armIdx.length < JA_REACH_MIN_FRAMES) return fail("VJ_NO_STANDING_REACH");
+  const bandPx = JA_REACH_BAND_CM / cm;
+  let bestSet = /** @type {number[]} */ ([]);
+  for (const i of armIdx) {
+    const v = /** @type {number} */ (rows[i].tip);
+    const set = armIdx.filter(k => { const w = /** @type {number} */ (rows[k].tip); return w >= v - bandPx / 2 && w <= v + bandPx / 2; });
+    if (set.length > bestSet.length || (set.length === bestSet.length && rows[i].t > rows[bestSet[0]].t)) bestSet = set;
   }
-  if (!best || best.range > STANDING_REACH_MAX_DRIFT_CM * JA_UNSURE_DRIFT_FACTOR) { numbers.driftCm = best ? Math.round(best.range * 10) / 10 : null; return fail("VJ_NO_STANDING_REACH"); }
-  numbers.driftCm = Math.round(best.range * 10) / 10; numbers.holdMs = Math.round(rows[hb].t - rows[h.a].t);
+  if (bestSet.length < JA_REACH_MIN_FRAMES) return fail("VJ_NO_STANDING_REACH");
+  const clusterTips = bestSet.map(k => /** @type {number} */ (rows[k].tip));
+  const best = { i: bestSet[0], j: bestSet[bestSet.length - 1], range: (pct(clusterTips, 0.9) - pct(clusterTips, 0.1)) * cm, tip: median(clusterTips) };
+  numbers.driftCm = Math.round(best.range * 10) / 10;
+  numbers.holdMs = Math.round(rows[best.j].t - rows[best.i].t); numbers.reachShare = Math.round(100 * bestSet.length / armIdx.length) / 100;
 
-  // The shake of the picture counts only where it matters: the standing reach second and the jump. A shake while setting up, or after landing, is nobody's business.
-  const critical = [...rows.slice(best.i, best.j + 1), ...rows.filter(r => r.t >= takeT - JA_SHAKE_JUMP_PAD_MS && r.t <= landT + JA_SHAKE_JUMP_PAD_MS)];
+  // The shake of the picture counts only where it matters: the frames of the standing reach and the jump. A shake while setting up, or after landing, is nobody's business.
+  const critical = [...bestSet.map(k => rows[k]).filter(r => takeT - r.t <= JA_SHAKE_REACH_MS), ...rows.filter(r => r.t >= takeT - JA_SHAKE_JUMP_PAD_MS && r.t <= landT + JA_SHAKE_JUMP_PAD_MS)];
   const camVals = critical.filter(r => r.camOk).map(r => r.cam), shake = camVals.length >= 3 ? pct(camVals, 0.95) - pct(camVals, 0.05) : 0;      // only where the background could be followed
   const alignShare = critical.length ? critical.filter(r => r.camOk).length / critical.length : 1;
   numbers.shakePx = Math.round(shake * 10) / 10; numbers.alignShare = Math.round(alignShare * 100) / 100;
@@ -106,10 +106,10 @@ export function analyzeJump(frames, ctx) {
 
   /** @type {Reason[]} */ const reasons = [];
   if (shake > JA_SHAKE_OK_PX) reasons.push({ code: "VJ_SHAKE_CORRECTED", params: { px: shake } });
-  if (best.range > STANDING_REACH_MAX_DRIFT_CM) reasons.push({ code: "VJ_STANDING_REACH_UNSURE" });
+  if (best.range > STANDING_REACH_MAX_DRIFT_CM || bestSet.length < JA_REACH_SURE_SHARE * armIdx.length) reasons.push({ code: "VJ_STANDING_REACH_UNSURE" });
 
   // Heels down at the standing reach (handbook: "without raising heels")
-  const heels = rows.slice(best.i, best.j + 1).map(r => r.heel).filter(/** @returns {x is number} */ x => x !== null);
+  const heels = bestSet.map(k => rows[k].heel).filter(/** @returns {x is number} */ x => x !== null);
   if (!heels.length) reasons.push({ code: "VJ_HEELS_NOT_SEEN" });
   else {
     const heelCm = median(heels) * cm; numbers.heelCm = Math.round(heelCm * 10) / 10;
@@ -121,7 +121,7 @@ export function analyzeJump(frames, ctx) {
   const aroundAir = rows.filter(r => r.t >= takeT - 150 && r.t <= landT + 50).map(r => r.tip).filter(/** @returns {x is number} */ x => x !== null);
   const apexSet = aroundAir.length ? aroundAir : air;
   if (!apexSet.length) return fail("VJ_TIP_NOT_VISIBLE");
-  const apex = Math.min(...apexSet);
+  const top3 = [...apexSet].sort((x, y) => x - y).slice(0, 3), apex = top3.length >= 3 ? top3[1] : top3[0];      // the middle of the three highest readings: one spike frame cannot set the reach
   const jumpCm = (best.tip - apex) * cm;
   numbers.jumpCm = Math.round(jumpCm * 10) / 10;
   if (!(jumpCm > 0)) return fail("VJ_REACH_NOT_ABOVE");
@@ -129,7 +129,7 @@ export function analyzeJump(frames, ctx) {
   const flightMs = landT - takeT, flightCm = G * (flightMs / 1000) ** 2 / 8 * 100;
   numbers.ankleCm = Math.round(jump.lift * cm * 10) / 10; numbers.flightCm = Math.round(flightCm * 10) / 10;
 
-  const span = rows.filter(r => r.t >= rows[h.a].t && r.t <= landT).filter(r => r.side !== null);
+  const span = rows.filter(r => r.t >= rows[best.i].t && r.t <= landT).filter(r => r.side !== null);
   const share = span.length ? span.filter(r => r.side === true).length / span.length : null;
   numbers.sideShare = share === null ? null : Math.round(share * 100) / 100;
   if (share !== null && share < MIN_SIDE_ON_SHARE) reasons.push({ code: "NOT_SIDE_ON", params: { share } });

@@ -92,4 +92,25 @@ describe("analyzeJump", () => {
       expect(r.ok).toBe(true); if (r.ok) expect(r.reasons).toEqual([]);
     });
   });
+
+  describe("accepting a take first: the most common height, not a strict hold", () => {
+    it("reads the standing reach from the busiest height when the hand drifted a little, and scores it amber", () => {
+      const f = clip().map(x => (x.t < 1500 && x.s.tipY !== null ? { ...x, s: { ...x.s, tipY: x.s.tipY + x.t / 100 } } : x));       // 15 px of drift over the first 1.5 s, then steady
+      const r = analyzeJump(f, ctx);
+      expect(r.ok).toBe(true); if (r.ok) expect(r.value).toBeGreaterThan(38);
+    });
+    it("reads a standing reach from only half a second of arm up", () => {
+      const f = clip({ lead: 2000 }).map(x => (x.t < 1400 ? { ...x, s: { ...x.s, armUp: false, tipY: null } } : x));
+      const r = analyzeJump(f, ctx);
+      expect(r.ok).toBe(true);
+    });
+    it("is not moved by one spike frame at the top of the jump", () => {
+      const base = clip(), a = analyzeJump(base, ctx);
+      const peak = base.reduce((m, x, i) => ((x.s.tipY ?? 1e9) < (base[m].s.tipY ?? 1e9) ? i : m), 0);
+      const spiked = base.map((x, i) => (i === peak ? { ...x, s: { ...x.s, tipY: /** @type {number} */ (x.s.tipY) - 200 } } : x));
+      const b = analyzeJump(spiked, ctx);
+      expect(a.ok && b.ok).toBe(true);
+      if (a.ok && b.ok) expect(Math.abs(a.value - b.value)).toBeLessThan(2);
+    });
+  });
 });
