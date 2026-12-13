@@ -496,6 +496,8 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp #spLoupe{position:absolute;inset:auto;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #fff;display:none;background:#000;box-sizing:border-box}
 .sp .spbot{position:absolute;left:0;right:0;bottom:0;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:var(--surface);color:var(--ink);border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;gap:8px}
 .sp .spq{font-size:var(--fs-s);font-weight:600;color:var(--ink-2)}
+.sp .spfind{min-height:44px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--primary);background:var(--surface);color:var(--primary);font-size:var(--fs-s);font-weight:700;width:100%;margin-bottom:8px;display:flex;align-items:center;justify-content:center}
+.sp .spfind[disabled]{opacity:.6}
 .sp .spseg{display:flex;gap:8px}
 .sp .spseg button{flex:1;min-height:48px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-s);font-weight:600;line-height:1.25;padding:4px 6px}
 .sp button{text-align:center}
@@ -590,6 +592,7 @@ body.cam .rotate{display:none!important}
     import { readClip } from "./src/ui/clipReader.js";
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
+    import { detectA4, agree } from "./src/core/a4Detect.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4624,6 +4627,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
             <div class="spbot">
+              <button id="spFind" type="button" class="spfind">${t("Find the A4 sheet automatically", "A4 शीट अपने आप खोजें")}</button>
               <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape, ruler", "टेप, रूलर")}</button></div>
               <label class="spother" id="spOther"><span>${t("Length in cm", "लंबाई cm में")}</span><input id="spLen" type="text" inputmode="decimal" value="${state.lastRefCm && !SCALE_PRESETS.some(q => q.cm === state.lastRefCm) ? state.lastRefCm : ""}"></label>
               <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${t("Save scale", "स्केल सहेजें")}</button></div>
@@ -4831,7 +4835,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const W = frameW, H = frameH, h = [document.getElementById("spH0"), document.getElementById("spH1")];
         const line = document.getElementById("spLine"), info = document.getElementById("spHelp"), save = document.getElementById("spSave"), loupe = document.getElementById("spLoupe"), lctx = loupe.getContext("2d");
         const seg = [...ov.querySelectorAll(".spseg button")], other = document.getElementById("spOther"), len = document.getElementById("spLen");
-        let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null;
+        let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null, note = "";
         const lengthNow = () => seg.find(b => b.getAttribute("aria-checked") === "true")?.dataset.len === "other" ? parseLengthCm(len.value) : cm;
         function draw() {
           const b = pts.map(p => toBox(p, fit));
@@ -4840,7 +4844,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
           save.disabled = !r.ok;
           info.className = r.ok ? "" : "bad";
-          info.textContent = r.ok ? t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")
+          info.textContent = r.ok ? (note || t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।"))
             : r.code === "TOO_SHORT" ? t(`The dots are ${Math.round(r.px)} px apart; at least ${r.needPx} are needed. Put them on the very ends, or move the phone closer.`, `बिंदु ${Math.round(r.px)} px दूर हैं; कम से कम ${r.needPx} चाहिए। उन्हें बिल्कुल सिरों पर रखें, या फ़ोन पास लाएँ।`)
             : t("Type a length from 5 to 300 cm.", "5 से 300 cm लिखें।");
         }
@@ -4866,6 +4870,28 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           draw();
         });
         len.oninput = draw;
+        // Automatic: the sheet is found in three pictures of the live camera (src/core/a4Detect.js) and the dots are put on its two ends; the assessor still checks them and presses Save.
+        const find = document.getElementById("spFind"); let finding = false;
+        async function autoFind() {
+          if (finding) return; finding = true; find.disabled = true; note = ""; info.className = ""; info.textContent = t("Looking for the sheet...", "शीट खोज रहे हैं...");
+          const cw = 320, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+          const cx = cv.getContext("2d", { willReadFrequently: true }), got = [];
+          for (let k = 0; k < 3; k++) {
+            cx.drawImage(videoEl, 0, 0, cw, ch);
+            const d = cx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+            for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+            const f = detectA4(g, cw, ch); if (f.ok) got.push(f);
+            await new Promise(res => setTimeout(res, 150));
+          }
+          const hit = got.length === 3 ? agree(got, cw) : null;
+          if (hit) {
+            const k = W / cw; pts = hit.ends.map(p => clampToPicture({ x: p.x * k, y: p.y * k }, W, H));
+            cm = SCALE_PRESETS[0].cm; seg.forEach((b, i) => b.setAttribute("aria-checked", String(i === 0))); other.classList.remove("on");
+            note = t("Found the sheet. Check that the dots are on its two ends, then Save.", "शीट मिल गई। देखें कि बिंदु उसके दोनों सिरों पर हैं, फिर सहेजें।");
+          } else note = t("Could not find the sheet. Put the dots on its two ends by hand.", "शीट नहीं मिली। बिंदुओं को उसके दोनों सिरों पर हाथ से रखें।");
+          finding = false; find.disabled = false; draw();
+        }
+        find.onclick = autoFind;
         const close = () => { wrap.classList.remove("spm"); document.body.style.overflow = ""; };
         document.getElementById("spClose").onclick = document.getElementById("spCancel").onclick = close;
         save.onclick = () => {
@@ -4877,6 +4903,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         wrap.classList.add("spm"); document.body.style.overflow = "hidden";
         fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H);
         draw();
+        if (!spPts) autoFind();
       }
 
       function renderWallPanel() {

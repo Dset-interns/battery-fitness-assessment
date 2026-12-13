@@ -64,4 +64,10 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.jgrp\{[^}]*overflow-y:auto;overflow-x:hidden/);
     expect(page).toMatch(/analysis: att && att\.meta \? att\.meta\.analysis : null/);
   });
+  it("the scale picker can find the A4 sheet by itself, from three pictures that agree, and still waits for Save", () => {
+    expect(page).toMatch(/id="spFind"/);
+    expect(page).toMatch(/import \{ detectA4, agree \} from "\.\/src\/core\/a4Detect\.js"/);
+    expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
+    expect(page).toMatch(/if \(!spPts\) autoFind\(\);/);
+  });
 });
