@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/measure/verticalJump.js";
 import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
 
 const W = 720, H = 1280;
@@ -59,17 +60,25 @@ describe("stepGuide", () => {
     expect(run(rep(side, 100)).phase).toBe("side");
     expect(run(rep(side, GUIDE_STABLE_MS + 300)).phase).toBe("arm");
   });
-  it("moves a front-facing athlete on as well, with a soft hint to turn, because side-on is advice and never holds anyone back", () => {
-    const r = run(rep(front, 1500)); expect(r.phase).toBe("arm");
-    expect(stepGuide(r.state, front, r.t + 60, cfg).hint).toBe("side");
-    expect(stepGuide(r.state, side, r.t + 60, cfg).hint).toBe(null);
+  it("holds a front-facing athlete at the first step, asking them to turn, and moves on once side-on", () => {
+    const r = run(rep(front, 1500)); expect(r.phase).toBe("side"); expect(r.why).toBe("side");
+    expect(run(rep(side, 700)).phase).toBe("arm");
   });
-  it("does not send the athlete back when the shoulders turn towards the camera during the hold", () => {
+  it("does not send the athlete back for a small turn of the shoulders when the arm goes up, but does for a full turn to the camera", () => {
     const toHold = run([...rep(side, 900), ...rep(arm, 800)]);
     expect(toHold.phase).toBe("hold");
-    const armFront = jumpSample(body({ arm: true, side: false }), W, H);
-    const r = run(rep(armFront, 900), toHold.state, toHold.t);
-    expect(["hold", "jump"]).toContain(r.phase);
+    const slight = { ...arm, sideOn: false, sideRatio: SIDE_ON_MAX_SHOULDER_RATIO * 1.3 };
+    expect(["hold", "jump"]).toContain(run(rep(slight, 900), toHold.state, toHold.t).phase);
+    const full = jumpSample(body({ arm: true, side: false }), W, H);
+    expect(run(rep(full, GUIDE_LOSS_GRACE_MS + 300), toHold.state, toHold.t).phase).toBe("side");
+  });
+  it("does not take one jittery frame of the ankle for a jump, and gives five seconds to jump", () => {
+    let r = run([...rep(side, 900), ...rep(arm, 800), ...rep(arm, GUIDE_HOLD_MS + 300)]);
+    expect(r.phase).toBe("jump");
+    const blip = jumpSample(body({ arm: true, footY: 0.8 }), W, H), down = jumpSample(body({ arm: true }), W, H);
+    r = run([blip, down, down, down], r.state, r.t); expect(r.phase).toBe("jump");
+    expect(r.jumpLeftMs).toBeLessThanOrEqual(5000); expect(r.jumpLeftMs).toBeGreaterThan(4000);
+    const late = run(rep(down, 5400), r.state, r.t); expect(late.phase).not.toBe("jump");      // the five seconds ran out: back to the arm step, which a raised arm passes at once
   });
   it("counts down the time left to jump after the hold", () => {
     const r = run([...rep(side, 900), ...rep(arm, 800), ...rep(arm, GUIDE_HOLD_MS + 300)]);
@@ -111,7 +120,7 @@ describe("stepGuide", () => {
     expect(r.phase).toBe("jump");
     const up = jumpSample(body({ arm: true, footY: 0.8 }), W, H), down = jumpSample(body({ arm: true }), W, H);
     r = run(rep(up, 300), r.state, r.t); expect(r.phase).toBe("jump");
-    r = run(rep(down, 120), r.state, r.t); expect(r.phase).toBe("landed");
+    r = run(rep(down, 240), r.state, r.t); expect(r.phase).toBe("landed");
     r = run(rep(down, GUIDE_AFTER_LANDING_MS + 200), r.state, r.t); expect(r.phase).toBe("done");
   });
 });

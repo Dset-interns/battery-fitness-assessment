@@ -3,7 +3,7 @@ import { analyzeJump } from "@src/core/jumpAnalysis.js";
 
 const CM = 0.2;       // 5 px per cm
 /** One sample. @param {object} o */
-const sample = (o = {}) => ({ present: true, sideOn: true, armUp: true, tipY: 400, heelRaisePx: 2, footY: 1000, bodyPx: 800, ...o });
+const sample = (o = {}) => ({ present: true, sideOn: true, sideRatio: 0.1, armUp: true, tipY: 400, heelRaisePx: 2, footY: 1000, bodyPx: 800, ...o });
 /**
  * A clip at 30 fps: `lead` ms standing with the arm up, then a jump of `liftPx` at the feet and `reachPx` at the fingertip, then `tail` ms standing.
  * @param {{lead?: number, armUp?: boolean, liftPx?: number, reachPx?: number, jitter?: number, heel?: number, side?: boolean, shake?: (t: number) => number}} [o]
