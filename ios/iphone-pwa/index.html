@@ -478,6 +478,7 @@ body.cam .rotate{display:none!important}
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { needsBodyMask, posesFor } from "./src/core/poseOptions.js";
+    import { jumpTrace } from "./src/core/jumpTrace.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -5659,6 +5660,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (usable.some(f => f.gx != null && isFinite(f.gx))) attemptOut.meta.camPct = Math.round(camMove(usable) * 100) / 100;
           let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
           if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
+          if (test.key === "vertical_jump") attemptOut.meta.why = jumpTrace(recordedFrames, calibUsed, getAthleteRefHeightCm(athlete));      // the numbers behind the result, for tracing a rejection
           if (frameW > 0 && frameH > 0) { attemptOut.meta.camFrameW = frameW; attemptOut.meta.camFrameH = frameH; }      // the analysis picture the shift is in
         }
         // The video is stored and read back BEFORE the result is counted. If it cannot be kept, the attempt is not counted at all.
