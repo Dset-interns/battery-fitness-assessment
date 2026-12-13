@@ -430,7 +430,7 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sub,.note,.att,.li,.btn{font-size:var(--fs-b)}
 .small,.tag,.badge,.lang-btn,.input-row label{font-size:var(--fs-s)}
 .lang-btn{border-radius:var(--r-md)}
-.sec .lang-btn{justify-content:flex-start;text-align:left;min-height:var(--touch);width:100%}
+.sec .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
 .sec{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
 .sec>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b)}
 .sec>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
@@ -467,17 +467,17 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp{position:absolute;inset:0;display:none;color:#fff;touch-action:none}
 .cam-wrap.spm .sp{display:block}
 .sp .sptop{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:flex-start;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:rgba(0,0,0,.55)}
-.sp .sptop b{display:block;font-size:var(--fs-t)}.sp .sptop span{font-size:var(--fs-s);opacity:.9}
-.sp .sptop button{flex:none;width:44px;height:44px;border-radius:var(--r-md);border:0;background:transparent;color:#fff;font-size:1.25rem}
+.sp .sptop b{display:block;font-size:var(--fs-t)}.sp .sptop span{display:block;font-size:var(--fs-s);opacity:.9}.sp .sptop span.bad{color:#FFD166}
+.sp .sptop button{flex:none;width:44px;height:44px;margin:-2px 0 0 -6px;border-radius:var(--r-md);border:0;background:transparent;color:#fff;font-size:1.25rem}
 .sp svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .sp .sph{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.12);touch-action:none}
 .sp .sph::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FFD166}
 .sp .sph.on{border-color:#FFD166}
-.sp canvas{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #fff;display:none;background:#000}
-.sp .spbot{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(14px,env(safe-area-inset-bottom));background:var(--surface);color:var(--ink);border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;gap:10px}
+.sp #spLoupe{position:absolute;inset:auto;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #fff;display:none;background:#000;box-sizing:border-box}
+.sp .spbot{position:absolute;left:0;right:0;bottom:0;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:var(--surface);color:var(--ink);border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;gap:8px}
 .sp .spq{font-size:var(--fs-s);font-weight:600;color:var(--ink-2)}
 .sp .spseg{display:flex;gap:8px}
-.sp .spseg button{flex:1;min-height:56px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-s);font-weight:600;line-height:1.25;padding:4px 6px}
+.sp .spseg button{flex:1;min-height:48px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-s);font-weight:600;line-height:1.25;padding:4px 6px}
 .sp .spseg button b{display:block;font-size:var(--fs-b)}
 .sp .spseg button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--primary);background:var(--primary-soft);color:var(--primary)}
 .sp .spother{display:none;align-items:center;gap:10px;font-size:var(--fs-s);font-weight:600}
@@ -485,13 +485,13 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp .spother input{width:96px;min-height:44px;border:0;border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--line-strong);padding:0 12px;font-size:var(--fs-b);background:var(--surface);color:var(--ink)}
 .sp .spinfo{font-size:var(--fs-s);color:var(--ink-2);min-height:1.3em}.sp .spinfo.bad{color:var(--red)}
 .sp .spact{display:flex;gap:10px}
-.sp .spact button{flex:1;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;font-size:var(--fs-b);font-weight:600}
+.sp .spact button{flex:1;min-height:var(--touch);border-radius:var(--r-md);border:0;font-size:var(--fs-b);font-weight:600}
 .sp #spSave{background:var(--primary);color:var(--on-primary)}.sp #spSave:disabled{opacity:.45}
 .sp #spCancel{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 /* the scale row in the setup section */
 .spmain{display:flex;flex-direction:column;gap:8px}
 .spmain .spgo{min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
-.spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2)}
+.spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
 .vj .sec .secb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
@@ -4581,15 +4581,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <canvas id="camCanvas"></canvas>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
-            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Set the scale", "स्केल तय करें")}</b><span>${t("Drag the two dots onto the two ends of something of known length, such as an A4 sheet stuck flat on the wall.", "दोनों बिंदुओं को किसी ज्ञात लंबाई की चीज़ के दोनों सिरों पर खींचें, जैसे दीवार पर चिपकी A4 शीट।")}</span></div></div>
+            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
             <svg id="spSvg" aria-hidden="true"><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
             <div class="spbot">
-              <div class="spq">${t("What is between the two dots?", "दोनों बिंदुओं के बीच क्या है?")}</div>
-              <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape or ruler", "टेप या रूलर")}</button></div>
+              <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape, ruler", "टेप, रूलर")}</button></div>
               <label class="spother" id="spOther"><span>${t("Length in cm", "लंबाई cm में")}</span><input id="spLen" type="text" inputmode="decimal" value="${state.lastRefCm && !SCALE_PRESETS.some(q => q.cm === state.lastRefCm) ? state.lastRefCm : ""}"></label>
-              <div class="spinfo" id="spInfo" role="status"></div>
               <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${t("Save scale", "स्केल सहेजें")}</button></div>
             </div>
           </div>
@@ -4781,7 +4779,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const wrap = videoEl.closest(".cam-wrap"), ov = document.getElementById("spOv");
         if (!wrap || !ov || !frameW) return capHint(t("The camera is not ready yet.", "कैमरा अभी तैयार नहीं है।"));
         const W = frameW, H = frameH, h = [document.getElementById("spH0"), document.getElementById("spH1")];
-        const line = document.getElementById("spLine"), info = document.getElementById("spInfo"), save = document.getElementById("spSave"), loupe = document.getElementById("spLoupe"), lctx = loupe.getContext("2d");
+        const line = document.getElementById("spLine"), info = document.getElementById("spHelp"), save = document.getElementById("spSave"), loupe = document.getElementById("spLoupe"), lctx = loupe.getContext("2d");
         const seg = [...ov.querySelectorAll(".spseg button")], other = document.getElementById("spOther"), len = document.getElementById("spLen");
         let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null;
         const lengthNow = () => seg.find(b => b.getAttribute("aria-checked") === "true")?.dataset.len === "other" ? parseLengthCm(len.value) : cm;
@@ -4791,10 +4789,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
           const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
           save.disabled = !r.ok;
-          info.className = "spinfo" + (r.ok ? "" : " bad");
-          info.textContent = r.ok ? t(`1 cm is about ${(1 / r.cmPerPx).toFixed(1)} pixels on the picture.`, `1 cm लगभग ${(1 / r.cmPerPx).toFixed(1)} पिक्सेल है।`)
-            : r.code === "TOO_SHORT" ? t("The dots are too close together. Use the whole length of the sheet.", "बिंदु बहुत पास हैं। शीट की पूरी लंबाई लें।")
-            : t("Type a length between 5 and 300 cm.", "5 से 300 cm के बीच लंबाई लिखें।");
+          info.className = r.ok ? "" : "bad";
+          info.textContent = r.ok ? t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")
+            : r.code === "TOO_SHORT" ? t("The dots are too close. Use the whole length.", "बिंदु बहुत पास हैं। पूरी लंबाई लें।")
+            : t("Type a length from 5 to 300 cm.", "5 से 300 cm लिखें।");
         }
         function showLoupe() {
           if (drag < 0) { loupe.style.display = "none"; return; }
