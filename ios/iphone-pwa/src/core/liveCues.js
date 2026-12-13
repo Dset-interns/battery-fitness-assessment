@@ -30,7 +30,7 @@ export function situpLiveCue(ev) {
  * @returns {string}
  */
 export function situpNumbersText(ev, kneeAmberDeg, lang = "en") {
-  const n = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(0)}°` : "—");
+  const n = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(0)}°` : "-");
   if (lang === "hi") return `घुटना ${n(ev && ev.kneeDeg)} (${kneeAmberDeg}° या कम मोड़ें) · धड़ ${n(ev && ev.torsoDeg)}`;
   return `Knee ${n(ev && ev.kneeDeg)} (bend to ${kneeAmberDeg}° or less) · Torso ${n(ev && ev.torsoDeg)}`;
 }

@@ -22,9 +22,9 @@ describe("sit-up live cue: one short plain word for the frame", () => {
 });
 
 describe("the numbers panel keeps the angles", () => {
-  it("knee and torso with the limit; a dash for a number not read", () => {
+  it("knee and torso with the limit; a hyphen for a number not read", () => {
     expect(situpNumbersText({ kneeDeg: 95.4, torsoDeg: 40.2 }, 90)).toBe("Knee 95° (bend to 90° or less) · Torso 40°");
-    expect(situpNumbersText({}, 90)).toBe("Knee — (bend to 90° or less) · Torso —");
+    expect(situpNumbersText({}, 90)).toBe("Knee - (bend to 90° or less) · Torso -");
     expect(situpNumbersText({ kneeDeg: 95.4, torsoDeg: 40.2 }, 90, "hi")).toMatch(/घुटना 95°.*धड़ 40°/);
   });
 });

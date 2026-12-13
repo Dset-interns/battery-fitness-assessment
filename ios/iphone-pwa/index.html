@@ -1039,6 +1039,8 @@ body.cam .rotate{display:none!important}
       return null;
     }
 
+    // No long dashes in anything shown: a pair around a phrase becomes brackets, one between two parts becomes a colon. (The scoring functions are frozen, so their texts are cleaned where they are shown.)
+    const noDash = s => String(s ?? "").replace(/\s—\s(.+?)\s—\s/g, " ($1) ").replace(/\s—\s/g, ": ").replace(/—/g, "-");
     // How the scale was set, in plain words (shown on the setup screen).
     function calibLabel(c) {
       if (!c) return "";
@@ -3687,7 +3689,7 @@ body.cam .rotate{display:none!important}
     }
     function retestList() { const q = []; TESTS.forEach(te => ATH.forEach(a => { const r = a.r[te.id]; if (r.retest) q.push({ a, te, why: r.retest }); })); return q; }
     const fmtDate = d => new Date(d + "T00:00").toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
-    const idStr = a => a.idType === "none" ? t("ID not provided", "ID उपलब्ध नहीं") : `${a.idType} · ${a.idNo || "—"}`;
+    const idStr = a => a.idType === "none" ? t("ID not provided", "ID उपलब्ध नहीं") : `${a.idType} · ${a.idNo || "-"}`;
     const headline = sm => `${sm.rec} ${t("of 10 tests recorded", "/10 टेस्ट दर्ज")} · ${sm.ai} ${t("measured by AI", "AI द्वारा मापे")} · ` + (sm.rt.length ? `${sm.rt.length} ${t("to re-test", "दोबारा टेस्ट")}` : t("nothing to re-test", "दोबारा टेस्ट नहीं"));
     const sessDate = () => state.session?.date || todayISO();
 
@@ -3834,7 +3836,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
  <div class="field"><label for="f-sch">${t("School or club", "स्कूल या क्लब")}</label><input id="f-sch" data-f="school" value="${esc(R.school)}"></div>
  <div class="field"><span class="lab">${t("Programme ID", "कार्यक्रम ID")}</span><div class="seg">${["APAAR", "Aadhaar", "NSRS", "none"].map(g => `<button aria-pressed="${R.idType === g}" data-act="reg" data-k="idType" data-v="${g}">${g === "none" ? t("None", "कोई नहीं") : g}</button>`).join("")}</div>
   ${R.idType === "none" ? `<span class="hint">${t('The report will show "ID not provided".', 'रिपोर्ट में "ID उपलब्ध नहीं" दिखेगा।')}</span>` : `<input aria-label="${t("ID number", "ID संख्या")}" placeholder="${R.idType} ${t("number", "संख्या")}" data-f="idNo" value="${esc(R.idNo)}" inputmode="numeric" style="width:100%;min-height:54px;border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);border-radius:12px;padding:0 14px;font-size:1.0625rem;background:var(--surface);color:var(--ink)">${R.idType === "Aadhaar" ? `<span class="hint">${t("Only the last 4 digits are saved and printed.", "केवल अंतिम 4 अंक सहेजे और छापे जाते हैं।")}</span>` : ""}`}</div>
-${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with the time and the assessor's name. Recorded results and the consent are not changed.", "हर बदलाव समय और मूल्यांकनकर्ता के नाम के साथ रखा जाता है। दर्ज परिणाम और सहमति नहीं बदलते।")}</span></div>${edited.length ? `<div class="hint">${t("Earlier changes", "पहले के बदलाव")}: ${edited.slice(-5).map(e => `${esc(String(e.field))} ${esc(String(e.from ?? "—"))} → ${esc(String(e.to ?? "—"))} (${esc(String(e.by || "—"))}, ${new Date(e.at).toISOString().slice(0, 16).replace("T", " ")})`).join("; ")}</div>` : ""}` : ""}
+${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with the time and the assessor's name. Recorded results and the consent are not changed.", "हर बदलाव समय और मूल्यांकनकर्ता के नाम के साथ रखा जाता है। दर्ज परिणाम और सहमति नहीं बदलते।")}</span></div>${edited.length ? `<div class="hint">${t("Earlier changes", "पहले के बदलाव")}: ${edited.slice(-5).map(e => `${esc(String(e.field))} ${esc(String(e.from ?? "-"))} → ${esc(String(e.to ?? "-"))} (${esc(String(e.by || "-"))}, ${new Date(e.at).toISOString().slice(0, 16).replace("T", " ")})`).join("; ")}</div>` : ""}` : ""}
 </main>
 <div class="bb"><button class="btn p" id="btnSaveAth" data-act="saveath" ${regOK() ? "" : "disabled"}>${editing ? t("Save changes", "बदलाव सहेजें") : t("Save and continue", "सहेजें और आगे बढ़ें")}</button></div></div>`;
     };
@@ -4502,12 +4504,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                     ✅ ${t("Using Saved Reference Photo Automatically", "सहेजी गई संदर्भ फोटो स्वतः उपयोग में")}: ${state.calib?.height?.refLabel || ((state.calib?.height?.markCm || 150) + " cm")}
                   </div>
                   <div style="color:var(--text-sub);margin-top:2px;">
-                    ${t("Kept active for all height attempts — no need to upload again unless you want to change it.", "सभी प्रयासों के लिए सक्रिय — बदलने की आवश्यकता नहीं है।")}
+                    ${t("Kept active for all height attempts (no need to upload again unless you want to change it.", "सभी प्रयासों के लिए सक्रिय) बदलने की आवश्यकता नहीं है।")}
                   </div>
                 </div>
               </div>
               <details style="margin-top:8px;line-height:1.45;" ${(state.calib?.height?.method === "wall" || state.calib?.height?.method === "sticky150") ? "" : "open"}>
-                <summary style="font-weight:800;cursor:pointer;">📋 ${t("Teacher setup — SAI Wall Stadiometer (do once per station)", "शिक्षक सेटअप — SAI दीवार स्टेडियोमीटर (प्रति स्टेशन एक बार)")}</summary>
+                <summary style="font-weight:800;cursor:pointer;">📋 ${t("Teacher setup (SAI Wall Stadiometer (do once per station)", "शिक्षक सेटअप) SAI दीवार स्टेडियोमीटर (प्रति स्टेशन एक बार)")}</summary>
                 <ol style="margin:6px 0 0 18px;padding:0;">
                   <li>${t("Stick a measuring tape (or two marks) on a flat wall: one at the floor (0 cm) and one at <b>150 cm</b>.", "समतल दीवार पर टेप लगाएँ: एक निशान फ़र्श (0 cm) पर और एक <b>150 cm</b> पर।")}</li>
                   <li>${t("Mark a spot on the floor <b>2.5 m</b> from the wall. Hold the phone there (or rest it on a stool or stand) at about <b>waist height (≈100 cm)</b>, upright and level (Tilt ≈ 0°).", "दीवार से <b>2.5 m</b> पर फ़र्श पर निशान लगाएँ। फ़ोन को वहाँ स्टैंड या स्थिर सतह (स्टूल) पर रखकर <b>कमर की ऊँचाई (≈100 cm)</b> पर सीधा और समतल रखें।")}</li>
@@ -4530,7 +4532,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <div style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;">
                 <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;">
                   <input type="checkbox" id="chkA4" ${state.useA4Marker ? "checked" : ""} />
-                  📐 ${t("Use A4 marker — printed frame, or a plain white A4 sheet on a coloured wall (scale from the sheet, no distance needed)", "A4 मार्कर उपयोग करें — छपा फ्रेम, या रंगीन दीवार पर सादा सफ़ेद A4 शीट (शीट से स्केल, दूरी की ज़रूरत नहीं)")}
+                  📐 ${t("Use A4 marker (printed frame, or a plain white A4 sheet on a coloured wall (scale from the sheet, no distance needed)", "A4 मार्कर उपयोग करें) छपा फ्रेम, या रंगीन दीवार पर सादा सफ़ेद A4 शीट (शीट से स्केल, दूरी की ज़रूरत नहीं)")}
                 </label>
                 <div id="a4Row" style="display:${state.useA4Marker ? "flex" : "none"};gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;">
                   <span style="font-weight:700;">${t("Height of the TOP edge from the floor (cm): the frame's outer top edge, or the plain sheet's top edge", "ऊपरी किनारे की फ़र्श से ऊँचाई (cm): फ्रेम का बाहरी ऊपरी किनारा, या सादी शीट का ऊपरी किनारा")}</span>
@@ -4603,7 +4605,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           <div class="cam-hud-top">
             <span class="hud-pill" id="hudTimer">00:00 / min ${test.minSec}s</span>
-            <span class="hud-pill" id="hudTilt">—</span>
+            <span class="hud-pill" id="hudTilt">-</span>
             <span class="hud-pill" id="hudFps">${t("Loading Pose AI...", "पोज़ AI लोड हो रहा है...")}</span>
           </div>
           <div class="hud-live-metric bad" id="hudMetric">
@@ -4619,7 +4621,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         </div>
 
         ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>
-        <details class="small" id="liveNumbers"><summary>${t("Numbers", "संख्याएँ")}</summary><div id="liveNumbersBody" class="num">—</div></details>` : ""}
+        <details class="small" id="liveNumbers"><summary>${t("Numbers", "संख्याएँ")}</summary><div id="liveNumbersBody" class="num">-</div></details>` : ""}
         <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
         <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
@@ -4739,7 +4741,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           el.innerHTML = `✅ ${calibLabel(c)} · ${c.cmPerPx.toFixed(3)} cm/px`;
           el.style.color = "var(--green-fg, #137333)";
         } else if (test.key === "height") {
-          el.innerHTML = `✅ ${t("Guided 2.50 m Floor-Zone Gate Active — keep heels in Green Zone (or Lock Wall / Tape)", "2.50 मी फ़र्श-ज़ोन गेट सक्रिय — एड़ी हरे ज़ोन में रखें")}`;
+          el.innerHTML = `✅ ${t("Guided 2.50 m Floor-Zone Gate Active (keep heels in Green Zone (or Lock Wall / Tape)", "2.50 मी फ़र्श-ज़ोन गेट सक्रिय) एड़ी हरे ज़ोन में रखें")}`;
           el.style.color = "var(--primary)";
         } else {
           const hVal = state.results[cellKey(athlete.id, "height")]?.value;
@@ -5245,7 +5247,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ctx.moveTo(0, ev.soleY); ctx.lineTo(frameW, ev.soleY);
             ctx.stroke();
             ctx.fillText(`▲ VERTEX (${ev.vertexSource})`, 14, Math.max(22, ev.vertexY - 8));
-            ctx.fillText(`▼ ${ev.liveMetric}`, 14, Math.min(frameH - 10, ev.soleY + 24));
+            ctx.fillText(`▼ ${noDash(ev.liveMetric)}`, 14, Math.min(frameH - 10, ev.soleY + 24));
 
             if (isRecording) {
               const bw = Math.min(frameW - 24, 620);
@@ -5255,7 +5257,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               ctx.fillRect(bx, by, bw, Math.round(fontMain * 2.5));
               ctx.fillStyle = "#FFFFFF";
               ctx.textAlign = "center";
-              ctx.fillText(ev.liveMetric, frameW / 2, by + Math.round(fontMain * 1.6));
+              ctx.fillText(noDash(ev.liveMetric), frameW / 2, by + Math.round(fontMain * 1.6));
               ctx.textAlign = "left";
             }
           } else {
@@ -5272,11 +5274,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ctx.fillStyle = "#FFFFFF";
             ctx.textAlign = "center";
             ctx.font = `bold ${Math.round(fontMain * 1.1)}px -apple-system, sans-serif`;
-            ctx.fillText(`🚫 BLOCKED: ${ev.liveMetric}`, frameW / 2, by + Math.round(fontMain * 1.45));
+            ctx.fillText(`🚫 BLOCKED: ${noDash(ev.liveMetric)}`, frameW / 2, by + Math.round(fontMain * 1.45));
             ctx.font = `bold ${Math.round(fontMain * 0.85)}px -apple-system, sans-serif`;
             ctx.fillText(
               isRecording
-                ? t("⏸ Recording PAUSED — Adjust position to continue!", "⏸ रिकॉर्डिंग रुकी है — जारी रखने के लिए स्थिति सुधारें!")
+                ? t("⏸ Recording PAUSED (Adjust position to continue!", "⏸ रिकॉर्डिंग रुकी है) जारी रखने के लिए स्थिति सुधारें!")
                 : t("Stand next to your 150 cm sticky note (or place heels in Green Zone)!", "150 सेमी स्टिकी नोट के पास खड़े हों (या एड़ी हरे ज़ोन में रखें)!"),
               frameW / 2,
               by + Math.round(fontMain * 2.85)
@@ -5295,8 +5297,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               ctx.font = `bold ${fontMain}px -apple-system, sans-serif`;
               ctx.fillText(
                 ev.soleY > targetY
-                  ? `▼ YOUR HEELS${distTxt} — ⬆️ STEP BACK INTO GREEN ZONE!`
-                  : `▼ YOUR HEELS${distTxt} — ⬇️ STEP CLOSER INTO GREEN ZONE!`,
+                  ? `▼ YOUR HEELS${distTxt}: ⬆️ STEP BACK INTO GREEN ZONE!`
+                  : `▼ YOUR HEELS${distTxt}: ⬇️ STEP CLOSER INTO GREEN ZONE!`,
                 14,
                 Math.min(frameH - 12, Math.max(30, ev.soleY - 10))
               );
@@ -5333,7 +5335,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ctx.fillStyle = "#FFFFFF";
             ctx.textAlign = "center";
             ctx.font = `bold ${Math.round(fontMain * 1.05)}px -apple-system, sans-serif`;
-            ctx.fillText(ev.liveMetric, frameW / 2, by + Math.round(fontMain * 1.35));
+            ctx.fillText(noDash(ev.liveMetric), frameW / 2, by + Math.round(fontMain * 1.35));
             ctx.font = `bold ${Math.round(fontMain * 0.85)}px -apple-system, sans-serif`;
             ctx.fillText(t("Turn 90° sideways so you jump across the screen (left ↔ right)!", "90° बगल की ओर मुड़ें ताकि आप स्क्रीन के पार कूद सकें!"), frameW / 2, by + Math.round(fontMain * 2.55));
             ctx.textAlign = "left";
@@ -5412,7 +5414,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ctx.stroke();
             ctx.fillStyle = "#00E6A8";
             ctx.font = `bold ${Math.max(14, Math.round(frameH * 0.016))}px -apple-system, sans-serif`;
-            ctx.fillText(t("🎯 VALID HEEL ZONE — Or stick a 150 cm yellow note on the wall!", "🎯 मान्य एड़ी ज़ोन — या दीवार पर 150 सेमी पीला नोट लगाएँ!"), 12, yTop - 6);
+            ctx.fillText(t("🎯 VALID HEEL ZONE (Or stick a 150 cm yellow note on the wall!", "🎯 मान्य एड़ी ज़ोन) या दीवार पर 150 सेमी पीला नोट लगाएँ!"), 12, yTop - 6);
           }
           ctx.restore();
         }
@@ -5532,10 +5534,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function showEval(ev) {
         const isFoul =!ev.postureOk || ev.kneeOk === false;
         hudFps.textContent = `${Math.round(fps)} fps · ${!isFoul ? t("POSE VALID", "पोज़ मान्य") : t("FOUL / GATE BLOCKED", "फाउल / गेट अवरुद्ध")}`;
-        hudShow(isFoul, ev.liveMetric || t("Waiting for pose", "पोज़ की प्रतीक्षा"));
+        hudShow(isFoul, noDash(ev.liveMetric) || t("Waiting for pose", "पोज़ की प्रतीक्षा"));
         const camWrapEl = document.querySelector(".cam-wrap");
         if (camWrapEl) { camWrapEl.classList.toggle("ok", !isFoul); camWrapEl.classList.toggle("out", isFoul); const zl = document.getElementById("capZoneLbl"); if (zl) zl.textContent = isFoul ? t("Out of zone", "ज़ोन से बाहर") : t("In position", "सही स्थिति"); }
-        hudLive.textContent = ev.reason;
+        hudLive.textContent = noDash(ev.reason);
       }
 
       // Before recording, once a second: has the picture shifted against the scene saved when the reference was set? Then the reference is void.
@@ -5678,8 +5680,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (!people.length) {
                 ev = fail(
                   stickyNote
-                    ? t("📌 150 cm Note Locked — Step into frame!", "📌 150 सेमी नोट लॉक — फ्रेम में आएँ!")
-                    : t("NO PERSON — Step into frame", "कोई व्यक्ति नहीं — फ्रेम में आएँ"),
+                    ? t("📌 150 cm Note Locked (Step into frame!", "📌 150 सेमी नोट लॉक) फ्रेम में आएँ!")
+                    : t("NO PERSON (Step into frame", "कोई व्यक्ति नहीं) फ्रेम में आएँ"),
                   stickyNote
                     ? t("✅ 150.0 cm wall note detected! Stand next to the note so your head is visible.", "✅ 150.0 सेमी निशान मिल गया! नोट के पास खड़े हों।")
                     : t("Step into the frame (or point at your 150 cm yellow sticky note).", "फ्रेम में आएँ (या 150 सेमी पीले स्टिकी नोट की ओर कैमरा करें)।")
@@ -6043,7 +6045,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const hp = holdProgress(test.key, { elapsedSec: captureElapsed, validSec, validFrames: validCount });
               hudTimer.textContent = isCurrentlyValid
                 ? `✅ ${validSec}s / ${HOLD_REQUIRED[test.key].sec}s (${validCount} ${t("valid frames", "मान्य फ्रेम")})`
-                : `⏸ ${t("PAUSED — Adjust Distance", "रुका है — दूरी सुधारें")} (${validCount} ${t("valid", "मान्य")})`;
+                : `⏸ ${t("PAUSED (Adjust Distance", "रुका है) दूरी सुधारें")} (${validCount} ${t("valid", "मान्य")})`;
               if (captureElapsed >= 2) {
                 btnRec.disabled = false;
               }
@@ -6051,7 +6053,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 finishRecording();
                 return;
               } else if (!isCurrentlyValid) {
-                btnRec.textContent = `🚫 ${latestLiveEv?.liveMetric || t("Adjust position into Green Zone", "हरे ज़ोन में आएँ")} (■ ${t("Stop", "रोकें")})`;
+                btnRec.textContent = `🚫 ${noDash(latestLiveEv?.liveMetric) || t("Adjust position into Green Zone", "हरे ज़ोन में आएँ")} (■ ${t("Stop", "रोकें")})`;
               } else if (hp.holdMet) {
                 btnRec.textContent = `✅ ${t("Done standing. Recording ends in", "खड़े रहना पूरा। रिकॉर्डिंग रुकेगी")} ${hp.minSecLeft}s`;
               } else {
@@ -6063,7 +6065,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             hudTimer.textContent = isEndurance ? `${Math.floor(captureElapsed / 60)}:${String(captureElapsed % 60).padStart(2, "0")} / ${Math.floor(test.maxSec / 60)}:00` : `${captureElapsed}s / ${test.minSec}–${test.maxSec}s (${validCount} ${t("valid", "मान्य")})`;
             if (captureElapsed >= 2) btnRec.disabled = false;
             if (srHold) {
-              btnRec.textContent = `✅ ${t("2 s hold captured — sit back to finish", "2 सेकंड ठहराव दर्ज — पीछे बैठें, अपने आप रुकेगा")}`;
+              btnRec.textContent = `✅ ${t("2 s hold captured (sit back to finish", "2 सेकंड ठहराव दर्ज) पीछे बैठें, अपने आप रुकेगा")}`;
             } else if (captureElapsed >= test.minSec) {
               btnRec.textContent = `■ ${t("Stop & Compute Score", "रोकें और स्कोर निकालें")} (${captureElapsed}s)`;
             } else if (captureElapsed >= 2) {
@@ -6167,7 +6169,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const rt = sm.rt.map(te => `<li><b>${tname(a, te)}:</b> ${esc(a.r[te.id].retest)}</li>`).concat(sm.lim.map(te => `<li><b>${tname(a, te)}:</b> ${esc(a.r[te.id].limit)}</li>`));
       return `<div class="rec">
  <div class="rec-ath">
-  <div class="rec-det"><div class="nm"><span>${t("Athlete", "एथलीट")}</span><b>${esc(a.name)}</b></div><div><span>${t("Age · Gender", "आयु · लिंग")}</span><b>${a.age} · ${a.g}</b></div><div style="grid-column:1/-1"><span>${t("Parental height", "माता-पिता की ऊँचाई")}</span><b style="font-size:.85em;font-weight:600">${parH(a)}</b></div><div><span>${t("School", "स्कूल")}</span><b>${esc(a.school) || "—"}</b></div><div><span>${t("Programme ID", "कार्यक्रम ID")}</span><b>${a.idType === "none" ? t("Not provided", "उपलब्ध नहीं") : esc(a.idType + " · " + (a.idNo || "—"))}</b></div><div><span>${t("Assessed", "मूल्यांकन")}</span><b>${fmtDate(a.date)}</b></div><div style="grid-column:1/-1"><span>${t("Consent", "सहमति")}</span><b style="font-size:.85em;font-weight:600">${a.consent ? `${t("Signed by", "हस्ताक्षर:")} ${esc(a.consent.signer)} (${relLabel(a.consent.rel)}) · ${new Date(a.consent.at).toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}` : t("Not recorded", "दर्ज नहीं")}</b></div></div>
+  <div class="rec-det"><div class="nm"><span>${t("Athlete", "एथलीट")}</span><b>${esc(a.name)}</b></div><div><span>${t("Age · Gender", "आयु · लिंग")}</span><b>${a.age} · ${a.g}</b></div><div style="grid-column:1/-1"><span>${t("Parental height", "माता-पिता की ऊँचाई")}</span><b style="font-size:.85em;font-weight:600">${parH(a)}</b></div><div><span>${t("School", "स्कूल")}</span><b>${esc(a.school) || "-"}</b></div><div><span>${t("Programme ID", "कार्यक्रम ID")}</span><b>${a.idType === "none" ? t("Not provided", "उपलब्ध नहीं") : esc(a.idType + " · " + (a.idNo || "-"))}</b></div><div><span>${t("Assessed", "मूल्यांकन")}</span><b>${fmtDate(a.date)}</b></div><div style="grid-column:1/-1"><span>${t("Consent", "सहमति")}</span><b style="font-size:.85em;font-weight:600">${a.consent ? `${t("Signed by", "हस्ताक्षर:")} ${esc(a.consent.signer)} (${relLabel(a.consent.rel)}) · ${new Date(a.consent.at).toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}` : t("Not recorded", "दर्ज नहीं")}</b></div></div>
   <div class="rec-don">${donutH(sm)}<ul>${leg.map(([b, n, l]) => `<li>${shape(b, 12)}<span>${l}<b>${n}</b></span></li>`).join("")}</ul></div>
  </div>
  <div class="rec-sum">${headline(sm)}</div>
@@ -6195,7 +6197,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   <div class="rec-top"><div class="grow">${LOGO.sai(t("National Hackathon on AI-Powered Battery Fitness Assessment", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन"))}</div></div>
   <div class="rec-ti" style="text-align:left"><b style="font-size:1.25rem">${t("Battery Fitness Report Card", "बैटरी फिटनेस रिपोर्ट कार्ड")}</b>${triH}</div>
   ${recordBody(a, true)}
-  <div class="small">${t("Assessor", "मूल्यांकनकर्ता")}: <b style="color:var(--ink)">${esc(state.assessor) || "—"}</b></div>
+  <div class="small">${t("Assessor", "मूल्यांकनकर्ता")}: <b style="color:var(--ink)">${esc(state.assessor) || "-"}</b></div>
   <div class="rec-by">${LOGO.dset(t("Assessment platform by DSeT Consulting", "मूल्यांकन प्लेटफ़ॉर्म: DSeT Consulting"))}</div>
  </article>
  <p class="small" style="padding:0 4px">${t("Tap any row for every attempt, the method and the rule audit.", "हर प्रयास, तरीका और नियम ऑडिट देखने के लिए किसी पंक्ति को दबाएँ।")}</p>
@@ -6285,11 +6287,11 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  <div class="det"><div class="nm"><span>${t("Session", "सत्र")}</span><b>${fmtDate(sessDate())}</b></div><div><span>${t("Athletes", "एथलीट")}</span><b>${ATH.length}</b></div><div><span>${t("Tests recorded", "दर्ज टेस्ट")}</span><b>${rec} / ${ATH.length * 10} · ${ai} ${t("by AI", "AI से")}</b></div></div>
  <div class="sum"><b>${bw.G} ${s.g} · ${bw.A} ${s.am} · ${bw.R} ${s.rj}</b><span class="cf">${shape("G", 11)}${bw.G}</span><span class="cf">${shape("A", 11)}${bw.A}</span><span class="cf">${shape("R", 11)}${bw.R}</span><span class="cf">${shape("P", 11)}${bw.P}</span></div>
  <table class="rtp"><thead><tr><th>${t("Athlete", "एथलीट")}</th>${TESTS.map(te => `<th>${te.n}</th>`).join("")}<th>${t("Rec.", "दर्ज")}</th></tr></thead><tbody>
- ${ATH.map(a => `<tr><td><b>${esc(a.name)}</b><br><span style="font-size:8.5pt;color:#3D4A59">${a.age} · ${a.g}${a.school ? "<br>" + esc(a.school) : ""}</span></td>${TESTS.map(te => { const b = bandOf(a, te.id), r = a.r[te.id]; return `<td><span class="cv">${shape(b, 11)}<span style="${b === "A" ? "font-style:italic;font-weight:400" : ""}">${b === "G" ? fmtV(te, r.best).v : b === "A" ? "≈" + fmtV(te, r.best).v : "—"}</span></span></td>`; }).join("")}<td><b>${athSummary(a).rec}/10</b></td></tr>`).join("")}
+ ${ATH.map(a => `<tr><td><b>${esc(a.name)}</b><br><span style="font-size:8.5pt;color:#3D4A59">${a.age} · ${a.g}${a.school ? "<br>" + esc(a.school) : ""}</span></td>${TESTS.map(te => { const b = bandOf(a, te.id), r = a.r[te.id]; return `<td><span class="cv">${shape(b, 11)}<span style="${b === "A" ? "font-style:italic;font-weight:400" : ""}">${b === "G" ? fmtV(te, r.best).v : b === "A" ? "≈" + fmtV(te, r.best).v : "-"}</span></span></td>`; }).join("")}<td><b>${athSummary(a).rec}/10</b></td></tr>`).join("")}
  </tbody></table>
  <div><h3>${t("Tests", "टेस्ट")}</h3><div class="key">${TESTS.map(te => `<span><b>${te.n}</b> ${esc(te.en)} (${te.id === "run" ? "min" : UNIT[te.u] || te.u})</span>`).join("")}</div></div>
  <div><h3>${t("Re-test suggested", "दोबारा टेस्ट सुझाया")}</h3><ul>${retestList().map(x => `<li><b>${esc(x.a.name)} · ${tname(x.a, x.te)}:</b> ${esc(x.why)}</li>`).join("") || `<li>${t("None", "कोई नहीं")}</li>`}</ul></div>
- <p class="nb">${t("Raw measurements only. No grades, percentiles or norms. ≈ = estimate. — = not recorded or rejected.", "केवल वास्तविक माप। कोई ग्रेड, पर्सेंटाइल या मानक नहीं। ≈ = अनुमान। — = दर्ज नहीं या अस्वीकृत।")}</p>
+ <p class="nb">${t("Raw measurements only. No grades, percentiles or norms. ≈ = estimate. (= not recorded or rejected.", "केवल वास्तविक माप। कोई ग्रेड, पर्सेंटाइल या मानक नहीं। ≈ = अनुमान।) = दर्ज नहीं या अस्वीकृत।")}</p>
  </div>${pdfFoot(i, n, false)}</section>`;
     }
 
@@ -6356,12 +6358,12 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function consentPage(a, sigUrl) {
       const c = a.consent, items = consentItems(a);
       return `<section class="page">${pdfHead(t("Consent form", "सहमति फ़ॉर्म"))}<div class="pb" style="gap:4mm">
- <div class="det"><div class="nm"><span>${t("Athlete", "एथलीट")}</span><b>${esc(a.name)}</b></div><div><span>${t("Age · Gender", "आयु · लिंग")}</span><b>${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}</b></div><div><span>${t("School", "स्कूल")}</span><b>${esc(a.school) || "—"}</b></div><div><span>${t("Programme ID", "कार्यक्रम ID")}</span><b>${a.idType && a.idType !== "LOCAL" ? esc(a.idType + " · " + (a.externalId || "—")) : t("Not provided", "उपलब्ध नहीं")}</b></div></div>
+ <div class="det"><div class="nm"><span>${t("Athlete", "एथलीट")}</span><b>${esc(a.name)}</b></div><div><span>${t("Age · Gender", "आयु · लिंग")}</span><b>${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}</b></div><div><span>${t("School", "स्कूल")}</span><b>${esc(a.school) || "-"}</b></div><div><span>${t("Programme ID", "कार्यक्रम ID")}</span><b>${a.idType && a.idType !== "LOCAL" ? esc(a.idType + " · " + (a.externalId || "-")) : t("Not provided", "उपलब्ध नहीं")}</b></div></div>
  <p style="font-size:9.5pt;line-height:1.45">${c.minor ? t("The athlete is under 18. This consent is given by the athlete's parent or guardian.", "एथलीट 18 वर्ष से कम है। यह सहमति एथलीट के माता-पिता या अभिभावक द्वारा दी गई है।") : t("This consent is given by the athlete.", "यह सहमति एथलीट द्वारा दी गई है।")}</p>
  <div style="display:flex;flex-direction:column;gap:2.4mm">${items.map(it => `<div style="display:grid;grid-template-columns:6mm 1fr;gap:2mm;font-size:9.5pt;line-height:1.4"><b style="font-size:12pt;line-height:1">${c.items[it.k] ? "☑" : "☐"}</b><span>${t(it.en, it.hi)}</span></div>`).join("")}</div>
  <p style="font-size:8.5pt;color:#3D4A59">${t("Consent can be withdrawn at any time by telling the assessor or the school. Data is handled under SAI's data-protection procedures.", "सहमति किसी भी समय मूल्यांकनकर्ता या स्कूल को बताकर वापस ली जा सकती है। डेटा SAI की डेटा-सुरक्षा प्रक्रियाओं के अनुसार संभाला जाता है।")}</p>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:4mm"><div><div style="height:22mm;border-bottom:1pt solid #0B0F14;display:flex;align-items:flex-end">${sigUrl ? `<img src="${sigUrl}" alt="" style="max-height:21mm;max-width:100%">` : ""}</div><div style="font-size:8.5pt;margin-top:1.4mm"><b>${esc(c.signer)}</b> · ${relLabel(c.rel)}<br><span style="color:#3D4A59">${t("Signed", "हस्ताक्षर")} ${new Date(c.at).toLocaleString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div></div>
- <div><div style="height:22mm;border-bottom:1pt solid #0B0F14"></div><div style="font-size:8.5pt;margin-top:1.4mm"><b>${esc(c.assessor) || "—"}</b> · ${t("Assessor", "मूल्यांकनकर्ता")}</div></div></div>
+ <div><div style="height:22mm;border-bottom:1pt solid #0B0F14"></div><div style="font-size:8.5pt;margin-top:1.4mm"><b>${esc(c.assessor) || "-"}</b> · ${t("Assessor", "मूल्यांकनकर्ता")}</div></div></div>
  </div>${pdfFoot(1, 1, false).replace(/<div class="sig">[\s\S]*?<\/div><div class="fl">/, '<div class="fl">')}</section>`;
     }
 
