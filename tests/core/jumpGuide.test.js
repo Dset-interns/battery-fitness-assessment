@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
+import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
 
 const W = 720, H = 1280;
 /** A full set of 33 points, all seen, side-on (shoulders almost on top of each other), the arm up or down. @param {{arm?: boolean, side?: boolean, footY?: number}} [o] */
@@ -68,7 +68,22 @@ describe("stepGuide", () => {
   it("puts the athlete back one step when the arm comes down during the hold", () => {
     const toHold = run([...rep(side, 900), ...rep(arm, 800)]);
     expect(toHold.phase).toBe("hold");
-    expect(run(rep(side, 200), toHold.state, toHold.t).phase).toBe("arm");
+    expect(run(rep(side, GUIDE_LOSS_GRACE_MS + 300), toHold.state, toHold.t).phase).toBe("arm");
+  });
+  it("does not send the athlete back for a dropout shorter than the grace time (a noisy frame or two)", () => {
+    const toHold = run([...rep(side, 900), ...rep(arm, 800)]);
+    expect(toHold.phase).toBe("hold");
+    const blip = run(rep(side, 180), toHold.state, toHold.t);
+    expect(blip.phase).toBe("hold");
+    expect(run(rep(arm, 300), blip.state, blip.t).phase).toBe("hold");
+  });
+  it("does not restart the hold timer for a heel point that flickers, only for heels up for a while", () => {
+    const up = jumpSample(body({ arm: true }), W, H); up.heelRaisePx = 40;       // 8 cm at 0.2 cm/px: over the limit
+    const toHold = run([...rep(side, 900), ...rep(arm, 800)]);
+    const a = run(rep(up, 180), toHold.state, toHold.t);
+    expect(a.holdLeftMs).toBeLessThan(toHold.holdLeftMs ?? Infinity);              // a short flicker: the timer went on counting down
+    const c = run(rep(up, GUIDE_HEEL_RESET_MS + 200), a.state, a.t);
+    expect(c.why).toBe("heels"); expect(c.holdLeftMs ?? 0).toBeGreaterThan(1000);      // heels up for a while: the timer started again
   });
   it("sees take-off and landing, then finishes after the settle time", () => {
     let r = run([...rep(side, 900), ...rep(arm, 800), ...rep(arm, GUIDE_HOLD_MS + 300)]);

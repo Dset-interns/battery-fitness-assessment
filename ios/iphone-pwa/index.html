@@ -4346,7 +4346,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const scored = an.ok
             ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
             : rejected(test, an.code, an.params);
-          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
       function jgShowReport(att, camShiftMaxPx) {
@@ -5740,6 +5740,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         isRecording = false;
         const takeEvidence = closeTake();      // here, before the scoring below takes its time
         jgEnd();
+        const recEndAt = performance.now();
         const calibUsed = isSprint ? { trackLines: (state.trackLines || {})[test.key] } : currentCalib();
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
@@ -5757,7 +5758,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
         writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
         // A clip shorter than the minimum is still analysed (ruling C27), but a green result is capped at amber and says why.
-        const clipSec = (performance.now() - recStartedAt) / 1000;
+        const clipSec = (recEndAt - recStartedAt) / 1000;      // when the recording stopped, not when the reading of it after it ended
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
         const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
@@ -5821,7 +5822,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return toast(t("All permitted attempts were already used, so this attempt was not counted. The video is kept.", "अनुमत सभी प्रयास पहले ही हो चुके थे, इसलिए यह प्रयास गिना नहीं गया। वीडियो रखा गया है।"));
         }
         const notSaved = await countAttempt(recKey, key, cellResult(test.key, ap.history, permittedN));
-        if (test.key === "vertical_jump") jgShowReport(attemptOut, attemptOut && attemptOut.meta ? attemptOut.meta.camShiftMaxPx : null);
+        if (test.key === "vertical_jump") jgShowReport(attemptOut, attemptOut && attemptOut.meta && attemptOut.meta.analysis && attemptOut.meta.analysis.alignShare >= 0.3 ? attemptOut.meta.analysis.shakePx : null);      // the shake of the background in the standing reach and the jump; null: the wall had nothing to follow, so it was not measured
         showCounted(notSaved, shortClip, test.key);
         if (!notSaved) tellTakeBreak(firstReportedBreak(takeCheck));
         if (!notSaved) scheduleSync(SYNC_AFTER_RESULT_MS);      // a result is saved: send it a few seconds from now, when the assessor is not recording

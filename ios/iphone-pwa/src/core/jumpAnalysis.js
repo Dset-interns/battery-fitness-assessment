@@ -98,7 +98,7 @@ export function analyzeJump(frames, ctx) {
 
   // The shake of the picture counts only where it matters: the standing reach second and the jump. A shake while setting up, or after landing, is nobody's business.
   const critical = [...rows.slice(best.i, best.j + 1), ...rows.filter(r => r.t >= takeT - JA_SHAKE_JUMP_PAD_MS && r.t <= landT + JA_SHAKE_JUMP_PAD_MS)];
-  const camVals = critical.map(r => r.cam), shake = camVals.length ? pct(camVals, 0.95) - pct(camVals, 0.05) : 0;
+  const camVals = critical.filter(r => r.camOk).map(r => r.cam), shake = camVals.length >= 3 ? pct(camVals, 0.95) - pct(camVals, 0.05) : 0;      // only where the background could be followed
   const alignShare = critical.length ? critical.filter(r => r.camOk).length / critical.length : 1;
   numbers.shakePx = Math.round(shake * 10) / 10; numbers.alignShare = Math.round(alignShare * 100) / 100;
   numbers.shakeSetupPx = Math.round((pct(rows.map(r => r.cam), 0.95) - pct(rows.map(r => r.cam), 0.05)) * 10) / 10;

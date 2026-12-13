@@ -78,8 +78,13 @@ describe("analyzeJump", () => {
       const r = analyzeJump(shaken(t => (t > 2000 && t < 2700 ? 120 * Math.sin(t / 25) : 0)), ctx);
       expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_PHONE_MOVED");
     });
-    it("rejects a shake that cannot be corrected because the alignment was not trusted", () => {
+    it("does not judge the shake when the background could not be followed at all (a plain wall): the jump is scored and the numbers say it was not measured", () => {
       const r = analyzeJump(shaken(t => (t > 2000 && t < 2700 ? 30 * Math.sin(t / 25) : 0), false), ctx);
+      expect(r.ok).toBe(true); if (r.ok) { expect(r.numbers.alignShare).toBe(0); expect(r.numbers.shakePx).toBe(0); }
+    });
+    it("rejects a shake over the silent limit that was followed on only some of the frames, as not correctable", () => {
+      const half = clip({ shake: t => (t > 2000 && t < 2700 ? 30 * Math.sin(t / 25) : 0) }).map((f, i) => ({ ...f, camOk: i % 2 === 0 }));
+      const r = analyzeJump(half, ctx);
       expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_PHONE_MOVED");
     });
     it("says nothing for a shake under the silent limit", () => {

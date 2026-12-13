@@ -10,6 +10,10 @@ export const GUIDE_STABLE_MS = 400;
 export const GUIDE_HOLD_MS = STANDING_REACH_HOLD_MS + 500;
 /** After "jump", the ankles must rise this far (cm) to count as take-off, and come back within half of it to count as landed. As the scoring: 3.2 cm. */
 export const GUIDE_LIFT_CM = 3.2;
+/** A lost condition (side-on, arm up) must stay lost this long before the guide sends the athlete back a step, so one noisy frame does not. Invented; tune from the field days. */
+export const GUIDE_LOSS_GRACE_MS = 500;
+/** The heels must be seen up this long, in a row, before the hold timer starts again (the pose model's heel point flickers by a few cm). Invented. */
+export const GUIDE_HEEL_RESET_MS = 700;
 /** The recording goes on this long after landing, then the guide says done. */
 export const GUIDE_AFTER_LANDING_MS = 1200;
 /** The jump must start within this long of "jump" (the scoring pairs the standing reach with a jump at most this long after it). */
@@ -45,10 +49,10 @@ export function jumpSample(lm, W, H) {
 
 /**
  * @typedef {"scale"|"side"|"arm"|"hold"|"jump"|"landed"|"done"} Phase
- * @typedef {{phase: Phase, since: number, okSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null}} GuideState
+ * @typedef {{phase: Phase, since: number, okSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null, lostSince: number|null, heelSince: number|null}} GuideState
  */
 /** @returns {GuideState} */
-export function newGuide() { return { phase: "scale", since: 0, okSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], airSince: null, landedAt: null, jumpedAt: null }; }
+export function newGuide() { return { phase: "scale", since: 0, okSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], airSince: null, landedAt: null, jumpedAt: null, lostSince: null, heelSince: null }; }
 
 /**
  * Move the guide on by one sample.
@@ -70,16 +74,24 @@ export function stepGuide(g, s, now, cfg) {
   if (st.phase === "side") {
     if (stable(s.present && s.sideOn === true)) go("arm"); else why = !s.present ? "nobody" : "side";
   } else if (st.phase === "arm") {
-    if (!s.present || s.sideOn === false) { go("side"); why = !s.present ? "nobody" : "side"; }
+    if (!s.present || s.sideOn === false) { if (st.lostSince === null) st.lostSince = now; why = !s.present ? "nobody" : "side"; if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) go("side"); }
     else if (stable(s.armUp)) { st = { ...st, phase: "hold", since: now, okSince: null, holdFrom: now, tips: [], baseFeet: [] }; }
     else why = "arm";
   }
   if (st.phase === "hold") {
     const heelsDown = s.heelRaisePx === null || s.heelRaisePx * cfg.cmPerPx <= VJ_HEEL_RAISE_MAX_CM;
-    if (!s.present || s.sideOn === false) { go("side"); why = "side"; }
-    else if (!s.armUp) { go("arm"); why = "arm"; }
-    else if (!heelsDown) { st.holdFrom = now; st.tips = []; st.baseFeet = []; why = "heels"; }
-    else {
+    const lostNow = !s.present || s.sideOn === false || !s.armUp;
+    if (lostNow) {
+      if (st.lostSince === null) st.lostSince = now;
+      why = !s.present ? "nobody" : s.sideOn === false ? "side" : "arm";
+      if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) { go(s.sideOn === false || !s.present ? "side" : "arm"); }
+    } else {
+      st.lostSince = null;
+      if (!heelsDown) {
+        if (st.heelSince === null) st.heelSince = now;
+        why = "heels";
+        if (now - st.heelSince >= GUIDE_HEEL_RESET_MS) { st.holdFrom = now; st.tips = []; st.baseFeet = []; st.heelSince = null; }
+      } else st.heelSince = null;
       st.tips = [...st.tips, /** @type {number} */ (s.tipY)]; st.baseFeet = [...st.baseFeet, /** @type {number} */ (s.footY)];
       const range = Math.max(...st.tips) - Math.min(...st.tips);
       if (range * cfg.cmPerPx > STANDING_REACH_MAX_DRIFT_CM * 2) { st.holdFrom = now; st.tips = [s.tipY ?? 0]; st.baseFeet = [s.footY ?? 0]; why = "still"; }   // twice the scoring's limit: this only restarts the timer
