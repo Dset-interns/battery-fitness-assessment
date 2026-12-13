@@ -40,4 +40,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.vj #btnRecToggle\{position:sticky/);
     expect(page).toMatch(/\.vj \.cam-hud-top,\.vj \.cam-hud-bottom/);
   });
+  it("sets the scale with two draggable handles, a magnifier and presets instead of tapping points into a panel", () => {
+    expect(page).toMatch(/function openScalePicker\(\)/);
+    expect(page).toMatch(/document\.getElementById\("btnCalTap"\)\.onclick = \(\) => openScalePicker\(\);/);
+    expect(page).toMatch(/saveCalib\("tape", L, r\.px\)/);
+    expect(page).not.toMatch(/renderTapPanel/);
+    expect(sw).toContain("src/core/scalePick.js");
+  });
 });

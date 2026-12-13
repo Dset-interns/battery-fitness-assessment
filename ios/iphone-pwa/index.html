@@ -423,17 +423,15 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden}
 .cam-wrap video{width:100%;height:100%;object-fit:contain}
 .cam-wrap.fs{position:fixed;inset:0;z-index:60;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0}
-/* Flat v3: one small corner, no shadows, three text sizes (title 1.125rem, body 1rem, small .875rem). Applies to every screen through the tokens and the shared classes. */
-:root{--r-sm:4px;--r-md:4px;--r-lg:4px;--r-xl:6px;--e1:0 0 0 1px var(--line);--e2:0 0 0 1px var(--line);--fs-t:1.125rem;--fs-b:1rem;--fs-s:.875rem}
-.card,.list{box-shadow:none;border:1px solid var(--line)}
+/* Standard sizes on every screen. Corners: 8 (chips, small), 12 (buttons, inputs, cards, lists), 16 (sheets, the camera). Text: title 1.125rem, body 1rem, small .875rem. */
+:root{--r-sm:8px;--r-md:12px;--r-lg:12px;--r-xl:16px;--fs-t:1.125rem;--fs-b:1rem;--fs-s:.875rem}
 .eyebrow{font-size:var(--fs-s);letter-spacing:0;text-transform:none;font-weight:700;color:var(--ink-2)}
 .h2{font-size:var(--fs-t)}
 .sub,.note,.att,.li,.btn{font-size:var(--fs-b)}
 .small,.tag,.badge,.lang-btn,.input-row label{font-size:var(--fs-s)}
-.lang-btn{border-radius:4px}
+.lang-btn{border-radius:var(--r-md)}
 .sec .lang-btn{justify-content:flex-start;text-align:left;min-height:var(--touch);width:100%}
-.sheet{box-shadow:none;border-top:1px solid var(--line-strong)}
-.sec{border:1px solid var(--line);background:var(--surface)}
+.sec{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
 .sec>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b)}
 .sec>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
 .sec .secb{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-s)}
@@ -462,10 +460,42 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .jg.hold .jgtimer,.jg.jump .jgtimer{display:block}
 .jg.jump .jgtimer{color:#3BE08A}
 .jg .jgbot{padding:10px 14px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:auto;background:rgba(0,0,0,.55)}
-.jg .jgbot button{min-height:48px;padding:0 28px;border-radius:4px;border:1px solid #fff8;background:transparent;color:#fff;font-size:var(--fs-b);font-weight:600}
+.jg .jgbot button{min-height:48px;padding:0 28px;border-radius:var(--r-md);border:1px solid #fff8;background:transparent;color:#fff;font-size:var(--fs-b);font-weight:600}
+/* the scale picker: the camera picture full screen, two handles, a magnifier, and a card at the bottom */
+.cam-wrap.spm{position:fixed;inset:0;z-index:60;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0}
+.cam-wrap.spm .cam-hud-top,.cam-wrap.spm .hud-live-metric,.cam-wrap.spm .cam-hud-bottom,.cam-wrap.spm .capzone{display:none}
+.sp{position:absolute;inset:0;display:none;color:#fff;touch-action:none}
+.cam-wrap.spm .sp{display:block}
+.sp .sptop{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:flex-start;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:rgba(0,0,0,.55)}
+.sp .sptop b{display:block;font-size:var(--fs-t)}.sp .sptop span{font-size:var(--fs-s);opacity:.9}
+.sp .sptop button{flex:none;width:44px;height:44px;border-radius:var(--r-md);border:0;background:transparent;color:#fff;font-size:1.25rem}
+.sp svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sp .sph{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.12);touch-action:none}
+.sp .sph::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FFD166}
+.sp .sph.on{border-color:#FFD166}
+.sp canvas{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #fff;display:none;background:#000}
+.sp .spbot{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(14px,env(safe-area-inset-bottom));background:var(--surface);color:var(--ink);border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;gap:10px}
+.sp .spq{font-size:var(--fs-s);font-weight:600;color:var(--ink-2)}
+.sp .spseg{display:flex;gap:8px}
+.sp .spseg button{flex:1;min-height:56px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-s);font-weight:600;line-height:1.25;padding:4px 6px}
+.sp .spseg button b{display:block;font-size:var(--fs-b)}
+.sp .spseg button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--primary);background:var(--primary-soft);color:var(--primary)}
+.sp .spother{display:none;align-items:center;gap:10px;font-size:var(--fs-s);font-weight:600}
+.sp .spother.on{display:flex}
+.sp .spother input{width:96px;min-height:44px;border:0;border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--line-strong);padding:0 12px;font-size:var(--fs-b);background:var(--surface);color:var(--ink)}
+.sp .spinfo{font-size:var(--fs-s);color:var(--ink-2);min-height:1.3em}.sp .spinfo.bad{color:var(--red)}
+.sp .spact{display:flex;gap:10px}
+.sp .spact button{flex:1;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;font-size:var(--fs-b);font-weight:600}
+.sp #spSave{background:var(--primary);color:var(--on-primary)}.sp #spSave:disabled{opacity:.45}
+.sp #spCancel{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+/* the scale row in the setup section */
+.spmain{display:flex;flex-direction:column;gap:8px}
+.spmain .spgo{min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
+.spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2)}
+.vj .sec .secb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
-.jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border:1px solid var(--line)}
+.jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
 .jgr{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}.jgr:first-child{border-top:0}.jgm{font-weight:700;width:20px;text-align:center}
 .jgr.ok .jgm{color:var(--green)}.jgr.bad .jgm{color:var(--red)}.jgr.na .jgm{color:var(--muted)}.jgv{color:var(--ink-2);font-size:var(--fs-s)}.jgh{color:var(--amber);font-size:var(--fs-s)}.jgc{font-size:var(--fs-s);color:var(--muted);margin-bottom:12px}
 .cam-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -531,6 +561,7 @@ body.cam .rotate{display:none!important}
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
     import { readClip } from "./src/ui/clipReader.js";
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
+    import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4449,7 +4480,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <details class="sec" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="secb">
-            <button class="lang-btn" id="btnCalClear">${t("Reset the scale", "स्केल रीसेट करें")}</button>
+            <div class="spmain"><button class="spgo" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
+              <div class="sphelp">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
+
             ${test.key === "height" ? `
               <div id="savedRefBanner" style="display:${state.calib?.height?.method === "sticky150" ? "flex" : "none"};gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,230,168,0.12);border:1px solid #00E6A8;">
                 ${state.calib?.height?.thumbDataUrl ? `<img id="savedRefThumb" src="${state.calib.height.thumbDataUrl}" alt="Ref" style="width:42px;height:74px;object-fit:cover;border-radius:5px;border:1.5px solid #00E6A8;" />` : ""}
@@ -4525,7 +4559,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 </button>
                 <button class="lang-btn" id="btnCalWall" style="font-size:11px;padding:5px 8px;font-weight:800;">📌 ${t("1-Tap Wall Mark / Sticky Note", "1-टैप दीवार निशान / स्टिकी नोट")}</button>
               ` : ""}
-              <button class="lang-btn" id="btnCalTap" style="font-size:11px;padding:5px 8px;">📐 ${t("Tap A4 / Tape / Ruler Ends (GREEN)", "A4 / टेप के सिरों पर टैप करें")}</button>
+              
               ${test.key === "height" ? `<button class="lang-btn" id="btnCalPerson" style="font-size:11px;padding:5px 8px;">👤 ${t("Calibrate with Known Height", "ज्ञात ऊँचाई से कैलिब्रेट करें")}</button>` : ""}
             </div>
             ${test.key === "sit_and_reach" ? `
@@ -4546,6 +4580,19 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
+          <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
+            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Set the scale", "स्केल तय करें")}</b><span>${t("Drag the two dots onto the two ends of something of known length, such as an A4 sheet stuck flat on the wall.", "दोनों बिंदुओं को किसी ज्ञात लंबाई की चीज़ के दोनों सिरों पर खींचें, जैसे दीवार पर चिपकी A4 शीट।")}</span></div></div>
+            <svg id="spSvg" aria-hidden="true"><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
+            <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div>
+            <canvas id="spLoupe" width="112" height="112"></canvas>
+            <div class="spbot">
+              <div class="spq">${t("What is between the two dots?", "दोनों बिंदुओं के बीच क्या है?")}</div>
+              <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape or ruler", "टेप या रूलर")}</button></div>
+              <label class="spother" id="spOther"><span>${t("Length in cm", "लंबाई cm में")}</span><input id="spLen" type="text" inputmode="decimal" value="${state.lastRefCm && !SCALE_PRESETS.some(q => q.cm === state.lastRefCm) ? state.lastRefCm : ""}"></label>
+              <div class="spinfo" id="spInfo" role="status"></div>
+              <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${t("Save scale", "स्केल सहेजें")}</button></div>
+            </div>
+          </div>
           <div class="cam-hud-top">
             <span class="hud-pill" id="hudTimer">00:00 / min ${test.minSec}s</span>
             <span class="hud-pill" id="hudTilt">—</span>
@@ -4679,7 +4726,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           el.innerHTML = `⚠ ${why}`;
           el.style.color = "var(--amber, #B45309)";
         } else if (c && c.cmPerPx) {
-          el.innerHTML = `✅ ${calibLabel(c)} · ${c.cmPerPx.toFixed(4)} cm/px (GREEN)`;
+          el.innerHTML = `✅ ${calibLabel(c)} · ${c.cmPerPx.toFixed(3)} cm/px`;
           el.style.color = "var(--green-fg, #137333)";
         } else if (test.key === "height") {
           el.innerHTML = `✅ ${t("Guided 2.50 m Floor-Zone Gate Active — keep heels in Green Zone (or Lock Wall / Tape)", "2.50 मी फ़र्श-ज़ोन गेट सक्रिय — एड़ी हरे ज़ोन में रखें")}`;
@@ -4728,58 +4775,60 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         refreshCalStatus();
       }
 
-      function renderTapPanel() {
-        const n = cal.pts.length;
-        const refPx = n === 2 ? dist2D(cal.pts[0], cal.pts[1]) : 0;
-        calPanel.style.display = "block";
-        calPanel.innerHTML = `
-          <div style="font-weight:700;margin-bottom:4px;">
-            ${n < 2
-              ? t(`Tap point ${n === 0 ? "A" : "B"} on the reference object in the video (e.g. A4 sheet = 29.7 cm, or 100 cm wall tape).`,
-                  `वीडियो में संदर्भ वस्तु पर बिंदु ${n === 0 ? "A" : "B"} टैप करें (जैसे A4 शीट = 29.7 cm, या 100 cm टेप)।`)
-              : `A–B = ${refPx.toFixed(1)} px`}
-          </div>
-          ${n === 2 ? `
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
-              <span>${t("Fine-tune", "सूक्ष्म समायोजन")}:</span>
-              <button class="lang-btn" data-sel="0" style="font-size:11px;padding:3px 8px;${cal.active === 0 ? "outline:2px solid var(--primary);" : ""}">A</button>
-              <button class="lang-btn" data-sel="1" style="font-size:11px;padding:3px 8px;${cal.active === 1 ? "outline:2px solid var(--primary);" : ""}">B</button>
-              <button class="lang-btn" data-mv="0,-2" style="padding:3px 8px;">▲</button>
-              <button class="lang-btn" data-mv="0,2" style="padding:3px 8px;">▼</button>
-              <button class="lang-btn" data-mv="-2,0" style="padding:3px 8px;">◀</button>
-              <button class="lang-btn" data-mv="2,0" style="padding:3px 8px;">▶</button>
-            </div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <label style="font-weight:700;">${t("Length A–B (cm)", "A–B लंबाई (cm)")}</label>
-              <input id="inpRefLen" type="number" step="0.1" value="${state.lastRefCm || 29.7}" style="width:75px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-              <button class="lang-btn" data-preset="29.7" style="font-size:10px;padding:3px 6px;">A4 (29.7)</button>
-              <button class="lang-btn" data-preset="30" style="font-size:10px;padding:3px 6px;">30 cm</button>
-              <button class="lang-btn" data-preset="100" style="font-size:10px;padding:3px 6px;">100 cm</button>
-            </div>
-            <div style="display:flex;gap:6px;margin-top:6px;">
-              <button class="btn primary" id="btnTapSave" style="margin-top:0;">${t("Save Scale (GREEN)", "स्केल सहेजें")}</button>
-              <button class="btn secondary" id="btnTapReset" style="margin-top:0;">${t("Re-tap", "फिर टैप करें")}</button>
-            </div>
-          ` : ""}
-        `;
-        calPanel.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { cal.active = Number(b.dataset.sel); renderTapPanel(); });
-        calPanel.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
-          const [dx, dy] = b.dataset.mv.split(",").map(Number);
-          cal.pts[cal.active].x += dx;
-          cal.pts[cal.active].y += dy;
-          renderTapPanel();
-        });
-        calPanel.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { document.getElementById("inpRefLen").value = b.dataset.preset; });
-        const saveBtn = document.getElementById("btnTapSave");
-        if (saveBtn) {
-          saveBtn.onclick = () => {
-            const cm = parseFloat(document.getElementById("inpRefLen").value);
-            if (!(cm > 0)) return;
-            state.lastRefCm = cm;
-            saveCalib("tape", cm, dist2D(cal.pts[0], cal.pts[1]));
-          };
-          document.getElementById("btnTapReset").onclick = () => { cal.pts = []; renderTapPanel(); };
+      // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
+      let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
+      function openScalePicker() {
+        const wrap = videoEl.closest(".cam-wrap"), ov = document.getElementById("spOv");
+        if (!wrap || !ov || !frameW) return capHint(t("The camera is not ready yet.", "कैमरा अभी तैयार नहीं है।"));
+        const W = frameW, H = frameH, h = [document.getElementById("spH0"), document.getElementById("spH1")];
+        const line = document.getElementById("spLine"), info = document.getElementById("spInfo"), save = document.getElementById("spSave"), loupe = document.getElementById("spLoupe"), lctx = loupe.getContext("2d");
+        const seg = [...ov.querySelectorAll(".spseg button")], other = document.getElementById("spOther"), len = document.getElementById("spLen");
+        let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null;
+        const lengthNow = () => seg.find(b => b.getAttribute("aria-checked") === "true")?.dataset.len === "other" ? parseLengthCm(len.value) : cm;
+        function draw() {
+          const b = pts.map(p => toBox(p, fit));
+          h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
+          line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
+          const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
+          save.disabled = !r.ok;
+          info.className = "spinfo" + (r.ok ? "" : " bad");
+          info.textContent = r.ok ? t(`1 cm is about ${(1 / r.cmPerPx).toFixed(1)} pixels on the picture.`, `1 cm लगभग ${(1 / r.cmPerPx).toFixed(1)} पिक्सेल है।`)
+            : r.code === "TOO_SHORT" ? t("The dots are too close together. Use the whole length of the sheet.", "बिंदु बहुत पास हैं। शीट की पूरी लंबाई लें।")
+            : t("Type a length between 5 and 300 cm.", "5 से 300 cm के बीच लंबाई लिखें।");
         }
+        function showLoupe() {
+          if (drag < 0) { loupe.style.display = "none"; return; }
+          const b = toBox(pts[drag], fit), v = loupeView(pts[drag], b, 112);
+          loupe.style.display = "block"; loupe.style.left = v.cx + "px"; loupe.style.top = v.cy + "px";
+          lctx.drawImage(videoEl, v.sx, v.sy, v.sw, v.sh, 0, 0, 112, 112);
+          lctx.strokeStyle = "#FFD166"; lctx.lineWidth = 1; lctx.beginPath(); lctx.moveTo(56, 40); lctx.lineTo(56, 72); lctx.moveTo(40, 56); lctx.lineTo(72, 56); lctx.stroke();
+        }
+        h.forEach((el, i) => {
+          el.onpointerdown = e => { drag = i; start = { x: e.clientX, y: e.clientY, p: { ...pts[i] } }; el.setPointerCapture(e.pointerId); e.preventDefault(); draw(); showLoupe(); };
+          el.onpointermove = e => {
+            if (drag !== i || !start) return;
+            pts[i] = clampToPicture({ x: start.p.x + (e.clientX - start.x) / fit.s, y: start.p.y + (e.clientY - start.y) / fit.s }, W, H);
+            draw(); showLoupe();
+          };
+          el.onpointerup = el.onpointercancel = () => { drag = -1; start = null; draw(); showLoupe(); };
+        });
+        seg.forEach(b => b.onclick = () => {
+          seg.forEach(x => x.setAttribute("aria-checked", String(x === b)));
+          if (b.dataset.len === "other") { other.classList.add("on"); len.focus(); } else { other.classList.remove("on"); cm = Number(b.dataset.len); }
+          draw();
+        });
+        len.oninput = draw;
+        const close = () => { wrap.classList.remove("spm"); document.body.style.overflow = ""; };
+        document.getElementById("spClose").onclick = document.getElementById("spCancel").onclick = close;
+        save.onclick = () => {
+          const L = lengthNow(); if (L === null) return;
+          const r = scaleFrom(L, pts[0], pts[1], H); if (!r.ok) return;
+          spPts = pts.map(p => ({ ...p })); state.lastRefCm = L;
+          saveCalib("tape", L, r.px); close();
+        };
+        wrap.classList.add("spm"); document.body.style.overflow = "hidden";
+        fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H);
+        draw();
       }
 
       function renderWallPanel() {
@@ -4930,7 +4979,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         refreshSprintStatus();
       }
       canvasEl.addEventListener("pointerdown", (e) => {
-        if ((cal.mode !== "tap" && cal.mode !== "wall") || !frameW) return;
+        if (cal.mode !== "wall" || !frameW) return;
         const rect = canvasEl.getBoundingClientRect();
         const s = Math.min(rect.width / frameW, rect.height / frameH);
         const ox = (rect.width - frameW * s) / 2, oy = (rect.height - frameH * s) / 2;
@@ -4947,7 +4996,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // The tapped position belongs to the picture at THIS moment, so remember the phone tilt now
         // (the Lock button is pressed later, after the phone has usually been handled and re-tilted).
         cal.tapPitch = currentPitchDeg();
-        if (cal.mode === "wall") renderWallPanel(); else renderTapPanel();
+        renderWallPanel();
       });
 
       function renderPersonPanel() {
@@ -5039,12 +5088,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             refreshCalStatus();
           };
         }
-        document.getElementById("btnCalTap").onclick = () => {
-          cal.mode = "tap";
-          cal.pts = [];
-          canvasEl.style.pointerEvents = "auto";
-          renderTapPanel();
-        };
+        document.getElementById("btnCalTap").onclick = () => openScalePicker();
         const bw = document.getElementById("btnCalWall");
         if (bw) bw.onclick = () => {
           enableTiltSensor();
@@ -5293,7 +5337,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
 
       function drawCalibOverlay() {
-        const c = (cal.mode === "tap" || cal.mode === "wall") ? cal.pts : [];
+        const c = cal.mode === "wall" ? cal.pts : [];
         const wc = state.calib?.height;
         const liveSticky = (_autoStickyCalib && _autoStickyCalib.liveDetected)
           ? _autoStickyCalib
