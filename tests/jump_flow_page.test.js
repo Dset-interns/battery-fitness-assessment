@@ -19,7 +19,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/isRecording = true;\s*if \(test\.key === "vertical_jump"\) jgStart\(\);/);
     expect(page).toMatch(/closeTake\(\);[^\n]*\n\s*jgEnd\(\);/);
     expect(page).toMatch(/discardRecording\(\); jgEnd\(\);/);
-    expect(page).toContain(".cam-wrap.fs{position:fixed;inset:0");
+    expect(page).toContain(".cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0");
   });
   it("warns before recording without a scale, and goes on only when Start is pressed again", () => {
     expect(page).toMatch(/test\.key === "vertical_jump" && !jgScaleOk\(\) && !jgAckNoScale/);
@@ -35,9 +35,12 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/if \(analysisNote\) attemptOut\.meta\.analysis = analysisNote;/);
     expect(sw).toContain("src/core/jumpAnalysis.js"); expect(sw).toContain("src/ui/clipReader.js");
   });
-  it("starts nothing by itself and shows a plain camera preview with one Start bar, not a ready panel", () => {
+  it("starts nothing by itself: Start capture on the setup page opens the full-screen camera, and only the round button there records", () => {
     expect(page).not.toMatch(/id="jgReady"/);
-    expect(page).toMatch(/\.vj #btnRecToggle\{position:sticky/);
+    expect(page).toMatch(/id="btnStartCapture"/);
+    expect(page).toMatch(/startCapBtn\.onclick = \(\) => \{\s*if \(!readyOk\(\)\)[^\n]*\n\s*window\.scrollTo\(0, 0\); wrapEl\.classList\.add\("rd"\)/);
+    expect(page).toMatch(/jrGoBtn\.onclick = \(\) => \{ if \(btnRec\.disabled\)[^\n]*btnRec\.click\(\); \}/);
+    expect(page).toMatch(/\.vj #btnRecToggle\{display:none\}/);
     expect(page).toMatch(/\.vj \.cam-hud-top,\.vj \.cam-hud-bottom/);
   });
   it("sets the scale with two draggable handles, a magnifier and presets instead of tapping points into a panel", () => {
