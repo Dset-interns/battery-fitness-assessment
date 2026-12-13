@@ -28,8 +28,8 @@ describe("the phone is on a stand or a fixed surface, never held (owner decision
   for (const k of CAMERA) {
     it(`${k}: the first step puts the phone on a stand or a fixed surface, with a distance or place, in both languages`, () => {
       const en = guideSteps(k, "en")[0], hi = guideSteps(k, "hi")[0];
-      expect(en).toMatch(/on a stand or a fixed surface/);
-      expect(hi).toMatch(/स्टैंड या (किसी )?स्थिर सतह पर/);
+      expect(en).toMatch(/on a stand( or a fixed surface|, a stool or a pile of books)/);      // the vertical jump guide is in plain words for a school teacher (12 Dec)
+      expect(hi).toMatch(/स्टैंड( या (किसी )?स्थिर सतह|, स्टूल या किताबों के ढेर) पर/);
       expect(en).toMatch(/\d+(\.\d+)?( to \d+)? ?m\b|\bfloor\b|\bwall\b|\blane\b|\btrack\b|\bline\b/i);
     });
   }
@@ -48,12 +48,15 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
   it("Sit and Reach: the two heel marks 15 cm each side of the tape", () => {
     expect(all("sit_and_reach", "en")).toMatch(/15 cm to each side/); expect(all("sit_and_reach", "hi")).toMatch(/15 cm/);
   });
-  it("vertical jump: the phone place, the wall scale and its reference, and 'from the spot, no shuffling' said BEFORE the jump", () => {
-    const en = guideSteps("vertical_jump", "en");
-    expect(en[0]).toMatch(/facing the wall, about 3 m/); expect(en[1]).toMatch(/wall scale/); expect(en[1]).toMatch(/reference/);
-    expect(en.findIndex(x => /from the spot, no shuffling/.test(x))).toBeGreaterThan(-1);
-    expect(en.findIndex(x => /Standing reach/.test(x))).toBeLessThan(en.findIndex(x => /from the spot, no shuffling/.test(x)));
-    expect(all("vertical_jump", "hi")).toMatch(/बिना खिसके/);
+  it("vertical jump: plain words for a school teacher: the phone place, the A4 paper and the exact buttons to tap, and 'no step, no run' said BEFORE the jump (12 Dec rewrite)", () => {
+    const en = guideSteps("vertical_jump", "en"), hi = guideSteps("vertical_jump", "hi");
+    expect(en).toHaveLength(5); expect(hi).toHaveLength(5);
+    expect(en[0]).toMatch(/about 3 metres from the wall, facing the wall/); expect(en[0]).toMatch(/Do not hold it in your hand/);
+    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/"Setup and calibration"/); expect(en[1]).toMatch(/"Tap A4 \/ Tape \/ Ruler Ends"/); expect(en[1]).toMatch(/"A4 \(29\.7\)"/); expect(en[1]).toMatch(/do not move the phone/);
+    expect(hi[1]).toMatch(/"सेटअप और कैलिब्रेशन"/); expect(hi[1]).toMatch(/"A4 \/ टेप के सिरों पर टैप करें"/); expect(hi[1]).toMatch(/"A4 \(29\.7\)"/);
+    expect(en.findIndex(x => /First stretch/.test(x))).toBeLessThan(en.findIndex(x => /no step, no run/.test(x)));
+    expect(en[4]).toMatch(/heels came off the floor/);
+    expect(hi.join(" ")).toMatch(/कोई कदम नहीं, दौड़ नहीं/);
   });
   it("broad jump: the camera distance, the take-off line marker, and the heels visible on landing", () => {
     expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/small cross/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);

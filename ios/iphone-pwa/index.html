@@ -477,7 +477,7 @@ body.cam .rotate{display:none!important}
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
-    import { needsBodyMask } from "./src/measure/poseOptions.js";
+    import { needsBodyMask } from "./src/core/poseOptions.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -824,7 +824,7 @@ body.cam .rotate{display:none!important}
       throw last;
     }
 
-    // The body outline costs frame time on every frame, so it is on only for the tests that read it (src/measure/poseOptions.js). The model starts with it on.
+    // The body outline costs frame time on every frame, so it is on only for the tests that read it (src/core/poseOptions.js). The model starts with it on.
     let poseMaskOn = true;
     async function setPoseMask(testKey) {
       const want = needsBodyMask(testKey);

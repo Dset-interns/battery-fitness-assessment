@@ -57,18 +57,18 @@ export const TEST_GUIDES = Object.freeze({
   },
   vertical_jump: {
     en: [
-      "Put the phone on a stand or a fixed surface facing the wall, about 3 m away, with the lens at waist height. The whole body and the wall scale up to the highest reach must be in the picture.",
-      "The wall scale (in cm) is fixed on a flat wall and the scale reference is set on the screen. A scale guessed from the athlete's height can never give a green result.",
-      "Standing reach: the athlete stands side-on to the wall, raises the arm nearest the wall fully, heels flat on the floor, and holds still for 1 second.",
-      "Say it before the jump: from the spot, no shuffling and no steps. The athlete lowers the arm and jumps straight up from the same place, reaching as high as possible.",
-      "Three attempts; chalk on the middle finger. Heels up at the standing reach is not accepted: record again.",
+      "Put the phone on a stand, a stool or a pile of books, about 3 metres from the wall, facing the wall, as high as your waist. Do not hold it in your hand. The student and the wall above their head must both be in the picture.",
+      "Stick a plain A4 paper straight up and down on the wall, beside the place where the student will jump. In the app tap \"Setup and calibration\", then \"Tap A4 / Tape / Ruler Ends\". Tap the top end and the bottom end of the paper on the screen, then choose \"A4 (29.7)\". After this, do not move the phone.",
+      "First stretch: the student stands sideways to the wall with both heels on the floor, stretches the arm that is nearest the wall straight up as high as possible, and stays still while you count to 1.",
+      "Then the student lowers the arm and jumps straight up from the same spot: no step, no run, no small hops before. In the air, touch the wall as high as possible.",
+      "Three tries; the best one counts. If the heels came off the floor at the first stretch, or the student stepped before jumping, do that try again.",
     ],
     hi: [
-      "फ़ोन को स्टैंड या स्थिर सतह पर दीवार की ओर रखें, लगभग 3 मीटर दूर, लेंस कमर की ऊँचाई पर। पूरा शरीर और सबसे ऊँची पहुँच तक दीवार का स्केल तस्वीर में हो।",
-      "दीवार का स्केल (cm में) समतल दीवार पर पक्का लगा हो और स्क्रीन पर स्केल संदर्भ तय हो। एथलीट की ऊँचाई से अंदाज़े वाला स्केल कभी हरा नतीजा नहीं दे सकता।",
-      "स्टैंडिंग रीच: एथलीट दीवार के बगल में खड़ा हो, दीवार के पास वाला हाथ पूरा ऊपर उठाए, एड़ियाँ ज़मीन पर, और 1 सेकंड स्थिर रहे।",
-      "कूदने से पहले बोलें: अपनी जगह से, बिना खिसके और बिना कदम बढ़ाए। एथलीट हाथ नीचे करे और उसी जगह से सीधा ऊपर कूदे, जितना ऊँचा हो सके पहुँचे।",
-      "तीन प्रयास; बीच की उँगली पर चॉक। स्टैंडिंग रीच पर एड़ियाँ उठी हों तो स्वीकार नहीं: दोबारा रिकॉर्ड करें।",
+      "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें: दीवार से लगभग 3 मीटर दूर, दीवार की ओर, कमर की ऊँचाई पर। फ़ोन को हाथ में न पकड़ें। विद्यार्थी और उसके सिर के ऊपर की दीवार, दोनों स्क्रीन में दिखें।",
+      "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा (लंबी तरफ़ ऊपर-नीचे) चिपकाएँ। ऐप में \"सेटअप और कैलिब्रेशन\" दबाएँ, फिर \"A4 / टेप के सिरों पर टैप करें\"। स्क्रीन पर काग़ज़ के ऊपरी सिरे और निचले सिरे पर टैप करें, फिर \"A4 (29.7)\" चुनें। इसके बाद फ़ोन को न हिलाएँ।",
+      "पहले हाथ ऊपर: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, दीवार के पास वाला हाथ जितना ऊपर जा सके उतना सीधा उठाए, और 1 गिनने तक बिना हिले रुके।",
+      "फिर हाथ नीचे करे और उसी जगह से सीधा ऊपर कूदे: कोई कदम नहीं, दौड़ नहीं, पहले छोटी उछल-कूद नहीं। हवा में दीवार को जितना ऊँचा हो सके छुए।",
+      "तीन प्रयास; सबसे अच्छा गिना जाता है। अगर पहले हाथ उठाते समय एड़ियाँ उठ गईं, या कूदने से पहले कदम चला, तो वह प्रयास दोबारा करें।",
     ],
   },
   broad_jump: {

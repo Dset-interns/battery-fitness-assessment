@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { MASK_TESTS, needsBodyMask } from "@src/measure/poseOptions.js";
+import { MASK_TESTS, needsBodyMask } from "@src/core/poseOptions.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
 const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
@@ -19,10 +19,10 @@ describe("needsBodyMask", () => {
 
 describe("the page", () => {
   it("sets the outline before the pose model is used by a test, and ships the module", () => {
-    expect(page).toMatch(/from "\.\/src\/measure\/poseOptions\.js"/);
+    expect(page).toMatch(/from "\.\/src\/core\/poseOptions\.js"/);
     expect(page).toMatch(/setOptions\(\{ outputSegmentationMasks: want \}\)/);
     expect(page).toMatch(/await setPoseMask\(test\.key\);/);
-    expect(sw).toContain('"src/measure/poseOptions.js"');
+    expect(sw).toContain('"src/core/poseOptions.js"');
   });
   it("only the tests in MASK_TESTS read a body outline in the page (a mask is never needed by another test)", () => {
     const uses = [...page.matchAll(/evalHeight\(|evalSitReach\(|evalSitUps\(|detectWallStickyNote\(videoEl, mask/g)].length;
