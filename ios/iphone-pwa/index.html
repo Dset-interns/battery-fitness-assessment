@@ -4255,6 +4255,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let poseForFinish = false;   // the pose model is loaded and may be read near the finish line
       let shuttleLengths = 0;      // shuttle: lengths seen so far, from the live analysis (the pose is read only on the last run)
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
+      const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
+      let lastAlign = null, alignCount = 0;
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
       const cal = { mode: null, pts: [], active: 0 };
@@ -5475,16 +5477,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (isRecording) {
                 const rec = { ...ev, t: tFrame, ori: currentOrientation() };
                 if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
+                  // Reading the camera frame into a canvas costs about 32 ms on a test phone (13 Dec), as much as the pose model itself, so the shift against the first
+                  // frame is found on every ALIGN_EVERY_N_FRAMESth recorded frame and the last one is reused between (the phone is on a stand, so the shift changes slowly).
                   const tG = performance.now();
-                  const gc = sprGray(videoEl);
+                  const refresh = !lastAlign || alignCount++ % ALIGN_EVERY_N_FRAMES === 0;
+                  const gc = refresh ? sprGray(videoEl) : lastAlign;
                   seg("gray", tG);
-                  if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) {
+                  if (!refresh) { /* reuse the last shift */ } else if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) {
                     poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true };
                     if (isBroad && !takeOffAtStart) {      // the take-off line, put on the first recorded frame's grid (every later frame is aligned to it)
                       const L0 = trackL(), lref = L0 && L0.startX != null ? trackRefLoad(test.key, gc.w, gc.h) : null;
                       takeOffAtStart = resolveTakeOffLine({ xFrac: L0 ? L0.startX : null, shift: lref ? sprShift(lref, gc) : null, w: gc.w, h: gc.h, frameW: W });
                     }
                   } else gc.G = sprShift(poseRef, gc);
+                  if (refresh) lastAlign = gc;
                   alignPose(rec, gc.G, W, H, gc.w, gc.h);
                 }
                 recordedFrames.push(rec);
@@ -5741,7 +5747,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           take = newTake(recStartedAt);
           captureElapsed = 0;
           let validSec = 0;
-          recordedFrames.length = 0; shuttleLengths = 0;
+          recordedFrames.length = 0; lastAlign = null; alignCount = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
           recMeta.mime = recMime;
