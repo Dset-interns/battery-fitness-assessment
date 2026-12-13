@@ -158,7 +158,7 @@ describe("the hold step timer", () => {
   });
   it("starts the timer again when the hand moves too much, and keeps saying why for a moment", () => {
     const h = toHold();
-    const high = jumpSample(body({ arm: true }), W, H), moved = { ...high, tipY: (high.tipY ?? 0) - 120 };
+    const high = jumpSample(body({ arm: true }), W, H), moved = { ...high, tipY: (high.tipY ?? 0) - 120, wristY: (high.wristY ?? 0) - 120 };
     const a = run(rep(arm, 600), h.state, h.t);
     expect(a.holdLeftMs).toBeLessThan(GUIDE_HOLD_MS - 300);          // the timer had been running
     let st = a.state, now = a.t, firstStill = null, seen = 0;
@@ -168,10 +168,26 @@ describe("the hold step timer", () => {
   });
   it("does not restart for one jittery frame", () => {
     const h = toHold();
-    const high = jumpSample(body({ arm: true }), W, H), spike = { ...high, tipY: (high.tipY ?? 0) - 200 };
+    const high = jumpSample(body({ arm: true }), W, H), spike = { ...high, tipY: (high.tipY ?? 0) - 200, wristY: (high.wristY ?? 0) - 200 };
     const a = run(rep(arm, 300), h.state, h.t);
     const b = run([spike], a.state, a.t), c = run(rep(arm, 100), b.state, b.t);
     expect(c.state.msg).toBe(null);
   });
 });
+  it("judges the heels against the athlete's own stance: a foot that always looks heel-high does not restart the hold", () => {
+    const flat = { ...jumpSample(body({}), W, H), heelRaisePx: 40 };           // 40 px (about 10 cm) heel above toe, all the time: a foot turned to the camera
+    const armHigh = { ...jumpSample(body({ arm: true }), W, H), heelRaisePx: 40 };
+    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, restarted = false, reached = false;
+    for (let i = 0; i < 30; i++) { now += 33; st = stepGuide(st, flat, now, cfg).state; }
+    for (let i = 0; i < 120; i++) { now += 33; const r = stepGuide(st, armHigh, now, cfg); st = r.state; if (r.why === "heels") restarted = true; if (r.phase === "jump") { reached = true; break; } }
+    expect(restarted).toBe(false); expect(reached).toBe(true);
+  });
+  it("still restarts the hold when the heels really come up from the stance", () => {
+    const flat = { ...jumpSample(body({}), W, H), heelRaisePx: 4 };
+    const up = { ...jumpSample(body({ arm: true }), W, H), heelRaisePx: 60 };
+    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, heels = false;
+    for (let i = 0; i < 30; i++) { now += 33; st = stepGuide(st, flat, now, cfg).state; }
+    for (let i = 0; i < 80; i++) { now += 33; const r = stepGuide(st, up, now, cfg); st = r.state; if (r.why === "heels") heels = true; }
+    expect(heels).toBe(true);
+  });
 });

@@ -70,4 +70,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
     expect(page).toMatch(/if \(!spPts\) autoFind\(\);/);
   });
+  it("when the time runs out before the jump, nothing is analysed or counted: it is told as failed and the camera opens again", () => {
+    expect(page).toMatch(/if \(lim === "at_max"\) finishRecording\(\);/);
+    expect(page).toMatch(/test\.key === "vertical_jump" && durationState\(test\.key, captureElapsed\) === "at_max" && jgLastPhase !== "landed" && jgLastPhase !== "done"\) return failNoJump\(jgLastPhase\)/);
+    expect(page).toMatch(/function failNoJump[\s\S]*?discardRecording\(\); jgEnd\(\); stopCamera\(\)[\s\S]*?btnStartCapture"\)\?\.click\(\)/);
+  });
 });

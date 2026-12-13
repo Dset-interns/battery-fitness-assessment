@@ -5919,10 +5919,26 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           : t("The recording could not be saved on this phone: this attempt was not counted. Record it again.", "रिकॉर्डिंग इस फ़ोन पर सहेजी नहीं जा सकी: यह प्रयास गिना नहीं गया। फिर रिकॉर्ड करें।"));
       }
 
+      // The time ran out before the jump was done (still raising the arm, holding it, or waiting to jump): there is nothing to analyse. No attempt is counted and no clip is
+      // read; the assessor is told why in one line, and the camera opens again for the next try.
+      function failNoJump(phase) {
+        const rec = recorder; recorder = null;
+        if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (e) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(e) }); } }
+        isRecording = false;
+        unwatchTake(); take = null;
+        discardRecording(); jgEnd(); stopCamera();
+        logEvent("info", "VJ_TIME_UP_BEFORE_JUMP", { phase });
+        nav("cell", {}, true);
+        toast(phase === "jump" ? t("Failed: no jump was seen in time. Try again.", "असफल: समय पर कूद नहीं दिखी। फिर कोशिश करें।")
+          : phase === "hold" ? t("Failed: the hand was not held still for the full time. Try again.", "असफल: हाथ पूरे समय स्थिर नहीं रहा। फिर कोशिश करें।")
+          : t("Failed: the hand was not raised side-on to the wall in time. Try again.", "असफल: समय पर हाथ दीवार के बगल में ऊपर नहीं उठा। फिर कोशिश करें।"));
+        setTimeout(() => document.getElementById("btnStartCapture")?.click(), 700);
+      }
       async function finishRecording() {
         // Can be reached from the timer, the Stop button and the Sit & Reach auto-stop: score the attempt only once
         if (finishedOnce) return;
         finishedOnce = true;
+        if (test.key === "vertical_jump" && durationState(test.key, captureElapsed) === "at_max" && jgLastPhase !== "landed" && jgLastPhase !== "done") return failNoJump(jgLastPhase);
         isRecording = false;
         const takeEvidence = closeTake();      // here, before the scoring below takes its time
         jgEnd();
