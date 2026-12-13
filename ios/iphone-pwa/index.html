@@ -499,7 +499,7 @@ body.cam .rotate{display:none!important}
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { needsBodyMask, posesFor } from "./src/core/poseOptions.js";
     import { jumpTrace } from "./src/core/jumpTrace.js";
-    import { jumpSample, newGuide, stepGuide } from "./src/core/jumpGuide.js";
+    import { jumpSample, newGuide, stepGuide, readWindow } from "./src/core/jumpGuide.js";
     import { jumpChecklist } from "./src/core/jumpChecklist.js";
     import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
@@ -4284,11 +4284,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
       let lastAlign = null, alignCount = 0;
       // ---- Vertical jump: the guided steps (src/core/jumpGuide.js) run on the raw body points while recording; none of this feeds the scoring ----
-      let jgLastWhy = "";
+      let jgLastWhy = "", jgMarks = { start: null, hold: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
       function jgStart() {
-        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = [];
+        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, hold: null, landed: null };
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap && ov) wrap.classList.add("fs");
       }
       function jgEnd() { const wrap = document.querySelector(".cam-wrap"); if (wrap) wrap.classList.remove("fs"); }
@@ -4307,6 +4307,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
         [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
         if (r.phase !== jgLastPhase || (r.why && r.why !== jgLastWhy)) { jgLastWhy = r.why || ""; jgPhases.push([r.phase + (r.why ? ":" + r.why : ""), Math.round(now - recStartedAt)]); }
+        if (jgMarks.start === null) jgMarks.start = now;
+        if (r.phase !== jgLastPhase && r.phase === "hold") jgMarks.hold = now;
+        if (r.phase !== jgLastPhase && r.phase === "landed") jgMarks.landed = now;
         if (r.phase !== jgLastPhase) { jgLastPhase = r.phase; if (navigator.vibrate && (r.phase === "jump" || r.phase === "hold")) navigator.vibrate(60); }
         if (r.phase === "done" && captureElapsed >= test.minSec) setTimeout(finishRecording, 0);
       }
@@ -4333,7 +4336,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         let pl = null;
         try {
           pl = await openAnalysisPose();
-          const clip = await readClip(blob, { pose: pl, onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
+          const clip = await readClip(blob, { pose: pl, window: readWindow(jgMarks, 0), onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
           const samples = clip.frames.map(f => ({ t: f.t, camY: f.camY, s: jumpSample(f.lm || [], clip.W, clip.H) }));
           const tapped = jgScaleOk(), cal = state.calib?.[test.key], ref = getAthleteRefHeightCm(athlete);
           const bodies = samples.map(x => x.s.bodyPx).filter(b => b).sort((a, b) => a - b), bodyPx = bodies.length ? bodies[bodies.length >> 1] : 0;
@@ -4343,7 +4346,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const scored = an.ok
             ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
             : rejected(test, an.code, an.params);
-          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, clipMs: clip.durationMs, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
       function jgShowReport(att, camShiftMaxPx) {

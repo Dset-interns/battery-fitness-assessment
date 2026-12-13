@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpSample, newGuide, stepGuide, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
+import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
 
 const W = 720, H = 1280;
 /** A full set of 33 points, all seen, side-on (shoulders almost on top of each other), the arm up or down. @param {{arm?: boolean, side?: boolean, footY?: number}} [o] */
@@ -77,5 +77,21 @@ describe("stepGuide", () => {
     r = run(rep(up, 300), r.state, r.t); expect(r.phase).toBe("jump");
     r = run(rep(down, 120), r.state, r.t); expect(r.phase).toBe("landed");
     r = run(rep(down, GUIDE_AFTER_LANDING_MS + 200), r.state, r.t); expect(r.phase).toBe("done");
+  });
+});
+
+describe("readWindow", () => {
+  it("is the part from before the hold to after the landing, as time in the clip", () => {
+    const w = readWindow({ start: 100000, hold: 108000, landed: 112000 }, 30000);
+    expect(w).toEqual({ fromMs: 8000 - READ_BEFORE_HOLD_MS, toMs: 12000 + READ_AFTER_LANDING_MS });
+  });
+  it("starts at zero when the hold began early, and ends at the end of the clip when the landing was late", () => {
+    expect(readWindow({ start: 0, hold: 1000, landed: 9000 }, 10000)).toEqual({ fromMs: 0, toMs: 10000 });
+  });
+  it("reads the whole clip (null) when the guide did not see a hold followed by a landing", () => {
+    expect(readWindow({ start: 0, hold: null, landed: 5000 }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 5000, landed: null }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 6000, landed: 5000 }, 9000)).toBe(null);
+    expect(readWindow({ start: 0, hold: 20000, landed: 22000 }, 9000)).toBe(null);
   });
 });

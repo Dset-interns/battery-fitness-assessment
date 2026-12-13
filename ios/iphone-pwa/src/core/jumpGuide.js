@@ -96,3 +96,21 @@ export function stepGuide(g, s, now, cfg) {
   }
   return { state: st, phase: st.phase, holdLeftMs: holdLeft, why };
 }
+
+/** The part of the recording that is read again after it: from this long before the hold begins to this long after the landing. Invented; the standing reach and the jump both sit inside it. */
+export const READ_BEFORE_HOLD_MS = 2500;
+export const READ_AFTER_LANDING_MS = 2000;
+
+/**
+ * Which part of the clip to read, from the times the guide noted (all in the same clock; the first sample of the recording is time zero of the clip).
+ * @param {{start: number|null, hold: number|null, landed: number|null}} marks  start: the first sample's time; hold: the last time the hold began; landed: when the landing was seen
+ * @param {number} clipMs the length of the clip (0 when not known)
+ * @returns {{fromMs: number, toMs: number}|null} null: read the whole clip (the guide never saw a hold and a landing)
+ */
+export function readWindow(marks, clipMs) {
+  if (marks.start === null || marks.hold === null || marks.landed === null || marks.landed <= marks.hold) return null;
+  const fromMs = Math.max(0, marks.hold - marks.start - READ_BEFORE_HOLD_MS);
+  const toMs = marks.landed - marks.start + READ_AFTER_LANDING_MS;
+  if (clipMs && fromMs >= clipMs) return null;
+  return { fromMs, toMs: clipMs ? Math.min(clipMs, toMs) : toMs };
+}
