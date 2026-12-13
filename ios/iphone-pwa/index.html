@@ -502,6 +502,8 @@ body.cam .rotate{display:none!important}
     import { jumpSample, newGuide, stepGuide } from "./src/core/jumpGuide.js";
     import { jumpChecklist } from "./src/core/jumpChecklist.js";
     import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
+    import { analyzeJump } from "./src/core/jumpAnalysis.js";
+    import { readClip } from "./src/ui/clipReader.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4308,6 +4310,42 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (r.phase !== jgLastPhase) { jgLastPhase = r.phase; if (navigator.vibrate && (r.phase === "jump" || r.phase === "hold")) navigator.vibrate(60); }
         if (r.phase === "done" && captureElapsed >= test.minSec) setTimeout(finishRecording, 0);
       }
+      // ---- After the recording: the clip is read again, every frame, side-on, and measured (src/core/jumpAnalysis.js). The live scoring of this test is kept as the fallback. ----
+      let analysing = false;
+      async function openAnalysisPose() {
+        const vision = await import(VENDOR_BASE + "vision_bundle.mjs");
+        const fileset = await vision.FilesetResolver.forVisionTasks(VENDOR_BASE + "wasm");
+        for (const [id, delegate] of [["full", "GPU"], ["lite", "GPU"], ["lite", "CPU"]]) {
+          try {
+            const m = MODEL_MANIFEST[id], bytes = await fetchVerified(APP_BASE + m.file, m);
+            // Lower confidence limits than the live pass (0.55), so a side-on body, with the far side half hidden, is kept rather than lost between frames. Provisional.
+            return await vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes, delegate }, runningMode: "VIDEO", numPoses: 1,
+              minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4, outputSegmentationMasks: false });
+          } catch (e) { if (e instanceof ModelError) throw e; logEvent("warn", "ANALYSIS_POSE_FALLBACK", { model: id, delegate, message: String(e && e.message) }); }
+        }
+        throw new Error("no pose model could be opened");
+      }
+      async function analyseVerticalJump(blob) {
+        const box = document.createElement("div"); box.className = "jgrp"; box.id = "jgBusy";
+        box.innerHTML = `<h2>${t("Checking the recording…", "रिकॉर्डिंग की जाँच हो रही है…")}</h2><div class="jgs" id="jgBusyN">0 %</div><div class="jgs">${t("Keep the screen on. This takes up to a minute.", "स्क्रीन चालू रखें। इसमें एक मिनट तक लग सकता है।")}</div>`;
+        document.body.appendChild(box);
+        analysing = true;
+        let pl = null;
+        try {
+          pl = await openAnalysisPose();
+          const clip = await readClip(blob, { pose: pl, onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
+          const samples = clip.frames.map(f => ({ t: f.t, camY: f.camY, s: jumpSample(f.lm || [], clip.W, clip.H) }));
+          const tapped = jgScaleOk(), cal = state.calib?.[test.key], ref = getAthleteRefHeightCm(athlete);
+          const bodies = samples.map(x => x.s.bodyPx).filter(b => b).sort((a, b) => a - b), bodyPx = bodies.length ? bodies[bodies.length >> 1] : 0;
+          const cmPerPx = tapped && cal && cal.cmPerPx ? cal.cmPerPx : (bodyPx ? (ref * 0.78) / bodyPx : 0.25);
+          const an = analyzeJump(samples, { cmPerPx, scaleTapped: tapped, refHeightCm: ref });
+          jgLog = samples.map(x => ({ t: x.t, ...x.s }));
+          const scored = an.ok
+            ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
+            : rejected(test, an.code, an.params);
+          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, clipMs: clip.durationMs, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+        } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
+      }
       function jgShowReport(att, camShiftMaxPx) {
         const cal = state.calib?.[test.key], tapped = jgScaleOk(), hi = state.lang === "hi";
         const rows = jumpChecklist(jgLog, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null });
@@ -5417,6 +5455,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       function onFrame(nowArg, meta) {
         if (token !== captureToken) return;
+        if (analysing) { schedule(); return; }      // the recording is being read again: the live pass waits
         const now = performance.now();
         loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
@@ -5705,7 +5744,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        const scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        let analysisNote = null;      // vertical jump: the numbers of the pass over the saved clip (meta.analysis); its result replaces the live one, which stays as the fallback
+        if (test.key === "vertical_jump") {
+          try { const A = await analyseVerticalJump(await wholeVideo); scored = A.scored; analysisNote = A.note; }
+          catch (e) { logEvent("warn", "CLIP_ANALYSIS_FAILED", { message: errText(e) }); analysisNote = { ok: false, failed: String(e && e.message) }; }
+        }
         // A toe over the take-off line costs the attempt on an invented 3 cm: the numbers are logged so a false foul on a correct jump can be traced in field validation
         if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
         writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
@@ -5726,6 +5770,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (usable.some(f => f.gx != null && isFinite(f.gx))) attemptOut.meta.camPct = Math.round(camMove(usable) * 100) / 100;
           let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
           if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
+          if (analysisNote) attemptOut.meta.analysis = analysisNote;
           if (test.key === "vertical_jump") attemptOut.meta.guide = jgPhases.slice(0, 60);      // which step the athlete was in, and when (ms), for tracing a stall
           if (test.key === "vertical_jump") attemptOut.meta.why = jumpTrace(recordedFrames, calibUsed, getAthleteRefHeightCm(athlete));      // the numbers behind the result, for tracing a rejection
           if (frameW > 0 && frameH > 0) { attemptOut.meta.camFrameW = frameW; attemptOut.meta.camFrameH = frameH; }      // the analysis picture the shift is in

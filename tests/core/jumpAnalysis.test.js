@@ -1,0 +1,64 @@
+import { describe, it, expect } from "vitest";
+import { analyzeJump } from "@src/core/jumpAnalysis.js";
+
+const CM = 0.2;       // 5 px per cm
+/** One sample. @param {object} o */
+const sample = (o = {}) => ({ present: true, sideOn: true, armUp: true, tipY: 400, heelRaisePx: 2, footY: 1000, bodyPx: 800, ...o });
+/**
+ * A clip at 30 fps: `lead` ms standing with the arm up, then a jump of `liftPx` at the feet and `reachPx` at the fingertip, then `tail` ms standing.
+ * @param {{lead?: number, armUp?: boolean, liftPx?: number, reachPx?: number, jitter?: number, heel?: number, side?: boolean, shake?: (t: number) => number}} [o]
+ */
+function clip(o = {}) {
+  const { lead = 2000, armUp = true, liftPx = 120, reachPx = 220, heel = 2, side = true, shake = () => 0, jitter = 0 } = o;
+  const dt = 1000 / 30, frames = [];
+  const total = lead + 700 + 1200;
+  for (let t = 0; t < total; t += dt) {
+    const air = t >= lead && t < lead + 700;
+    const k = air ? Math.sin(Math.PI * (t - lead) / 700) : 0;      // 0 -> 1 -> 0 over the flight
+    const sh = shake(t);
+    frames.push({ t, camY: sh, s: sample({
+      armUp: armUp || air, sideOn: side, heelRaisePx: heel,
+      footY: 1000 - liftPx * k + sh + (jitter ? ((t | 0) % 3) * jitter : 0), tipY: air || armUp ? 400 - reachPx * k + sh : null,
+    }) });
+  }
+  return frames;
+}
+const ctx = { cmPerPx: CM, scaleTapped: true, refHeightCm: 170 };
+
+describe("analyzeJump", () => {
+  it("measures a clean side-on jump: reach gain = fingertip rise x scale, green with a tapped scale", () => {
+    const r = analyzeJump(clip(), ctx);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.value).toBeGreaterThan(40); expect(r.value).toBeLessThan(46); expect(r.reasons).toEqual([]); expect(r.method.code).toBe("METHOD_VJUMP"); }
+  });
+  it("takes the camera's shake out: the same jump with a 60 px shake at the top reads the same", () => {
+    const plain = analyzeJump(clip(), ctx), shaken = analyzeJump(clip({ shake: t => (t > 2100 && t < 2600 ? 60 : 0) }), ctx);
+    expect(plain.ok && shaken.ok).toBe(true);
+    if (plain.ok && shaken.ok) expect(Math.abs(plain.value - shaken.value)).toBeLessThan(1.5);
+  });
+  it("rejects with the standing-reach code when the arm was never held up before the jump", () => {
+    const r = analyzeJump(clip({ armUp: false }), ctx);
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_NO_STANDING_REACH");
+  });
+  it("rejects with the no-jump code when the arm is held but the feet never leave the floor", () => {
+    const r = analyzeJump(clip({ liftPx: 0, reachPx: 0 }), ctx);
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_NO_JUMP");
+  });
+  it("rejects raised heels at the standing reach and says by how much", () => {
+    const r = analyzeJump(clip({ heel: 40 }), ctx);       // 40 px = 8 cm
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe("VJ_HEELS_RAISED"); expect(r.params).toMatchObject({ cm: 8, maxCm: 4 }); }
+  });
+  it("scores a front-on athlete and a guessed scale, but only amber, with both reasons", () => {
+    const r = analyzeJump(clip({ side: false }), { ...ctx, scaleTapped: false });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.reasons.map(x => x.code).sort()).toEqual(["NOT_SIDE_ON", "NO_TAPE_REFERENCE"]);
+  });
+  it("rejects a fingertip that did not rise above the standing reach", () => {
+    const r = analyzeJump(clip({ reachPx: -20 }), ctx);
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_REACH_NOT_ABOVE");
+  });
+  it("gives no result for a clip with almost no usable frames", () => {
+    const r = analyzeJump(clip().slice(0, 5), ctx);
+    expect(r.ok).toBe(false);
+  });
+});

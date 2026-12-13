@@ -231,3 +231,13 @@ Sit-up thresholds have their own section above ("Sit-ups"); each constant cites 
 | Name | File | Value | Why | What to look at / how to change it | Status |
 |---|---|---|---|---|---|
 | `ALIGN_EVERY_N_FRAMES` | `ios/iphone-pwa/index.html` (capture) | 3 | Reading the camera frame into a canvas to find its shift against the first frame took 32 ms of a 75 ms frame on a test phone (13 Dec; `segMs.gray` in the attempt record), as much as the pose model. The vertical and broad jump now do it on every third recorded frame and reuse the last shift between (the phone is on a stand). | `meta.loopMs`, `meta.segMs.gray` and the live fps of an attempt. Set to 1 to restore the old behaviour. | Provisional: measured on one phone, not validated against a tape measure. |
+
+## Vertical jump read from the saved clip (side-on)
+
+| Name | File | Value | Why | What to look at / how to change it | Status |
+|---|---|---|---|---|---|
+| `JA_MIN_AIR_MS`, `JA_LIFT_CM` | `src/core/jumpAnalysis.js` | 60 ms, 3.2 cm (or 2.6 % of the shoulder-to-foot size) | The same limits as the live scoring (handbook audit V4.6): a jump is both ankles above the running floor for at least 0.06 s. | `meta.analysis.liftCm`, `flightMs` of an attempt. | Taken over from the live scoring; not validated side-on. |
+| `JA_FLOOR_WINDOW_MS` | same | 700 ms | The running floor is the 75th percentile of the ankle height 0.7 s each way (the live scoring uses 20 frames each way). | Same. | Provisional. |
+| `JA_UNSURE_DRIFT_FACTOR` | same | 2 | A standing reach whose fingertip moved over 3 cm but under 6 cm is scored amber (`VJ_STANDING_REACH_UNSURE`), over 6 cm it is `VJ_NO_STANDING_REACH`. | `meta.analysis.driftCm`. | Provisional. |
+| `READ_START_RATE`, `READ_MIN_RATE`, `SKIP_GAP_FACTOR`, `READ_MAX_MS` | `src/ui/clipReader.js` | 0.5, 0.12, 1.7, 180 s | The clip is played at half speed and slowed down when frames are skipped, so nearly every frame is read. | `meta.analysis.readFrames` against `clipMs`, `rate`, `skipped`. | Provisional: measured on one phone. |
+| confidence limits of the clip pass | `index.html` (`openAnalysisPose`) | 0.4 (live pass: 0.55) | A side-on body has its far side half hidden; the lower limit keeps the pose between frames. | `meta.analysis.usable` against `frames`. | Provisional. |

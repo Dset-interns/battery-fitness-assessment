@@ -28,4 +28,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(finishRecording, 0\)/);
     expect(page).toMatch(/jgShowReport\(attemptOut[^\n]*\n\s*showCounted\(notSaved, shortClip, test\.key\);/);
   });
+  it("reads the saved clip after the recording and lets that result replace the live one, keeping the live one when the read fails", () => {
+    expect(page).toMatch(/const A = await analyseVerticalJump\(await wholeVideo\); scored = A\.scored; analysisNote = A\.note;/);
+    expect(page).toMatch(/logEvent\("warn", "CLIP_ANALYSIS_FAILED"/);
+    expect(page).toMatch(/if \(analysing\) \{ schedule\(\); return; \}/);
+    expect(page).toMatch(/if \(analysisNote\) attemptOut\.meta\.analysis = analysisNote;/);
+    expect(sw).toContain("src/core/jumpAnalysis.js"); expect(sw).toContain("src/ui/clipReader.js");
+  });
 });
