@@ -22,9 +22,12 @@ describe("video quality on the capture screen", () => {
     expect(page).toMatch(/applyVideoQuality\(applyPhoneLimits\(shortened/);
     expect(page).toMatch(/camW: vq\.width, camH: vq\.height, camFps:/);
   });
-  it("tells the assessor in both languages, and says plainly when the phone cannot record the test", () => {
-    expect(page).toMatch(/is a little below the required 30 fps\. Recording is allowed; the result is rated amber\./);
-    expect(page).toMatch(/आवश्यक 30 fps से थोड़ा कम है/);
-    expect(page).toMatch(/This phone cannot record this test\./);
+  it("tells the assessor in both languages what to do: a brighter place for a low frame rate, the back camera for a small picture, once and not twice", () => {
+    expect(page).toMatch(/a little below 30 fps\. A brighter place helps\. You can record; the result is rated amber\./);
+    expect(page).toMatch(/30 fps से थोड़ा कम। अधिक रोशनी से मदद मिलती है/);
+    expect(page).toMatch(/Move to a brighter place and wait a few seconds\./);
+    expect(page).toMatch(/Use the back camera\./);
+    expect(page).not.toMatch(/cannot record this test/);
+    expect(page).toMatch(/videoAction\(vq\) === "block" \? "" :/);     // the line under the camera says it; the hint under the declaration stays empty
   });
 });

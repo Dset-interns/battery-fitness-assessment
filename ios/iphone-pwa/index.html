@@ -4662,7 +4662,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (isRecording) return;
         btnRec.disabled = !readyOk();
         const h = document.getElementById("declHint");
-        if (h) h.textContent = readyOk() ? "" : storageSt.state === "full" ? t("There is not enough storage on this phone to record. Free some space first.", "इस फ़ोन में रिकॉर्ड करने के लिए पर्याप्त स्टोरेज नहीं है। पहले जगह खाली करें।") : videoAction(vq) === "block" ? t(`This phone's camera is below 1280×720 or below ${BLOCK_BELOW_FPS} fps, so this test cannot be recorded on it.`, `इस फ़ोन का कैमरा 1280×720 से कम या ${BLOCK_BELOW_FPS} fps से कम है, इसलिए इस पर यह टेस्ट रिकॉर्ड नहीं हो सकता।`) : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
+        if (h) h.textContent = readyOk() ? "" : storageSt.state === "full" ? t("There is not enough storage on this phone to record. Free some space first.", "इस फ़ोन में रिकॉर्ड करने के लिए पर्याप्त स्टोरेज नहीं है। पहले जगह खाली करें।") : videoAction(vq) === "block" ? "" : (isSprint && !linesOk() ? (isBall ? t("Set the throw line and the marker first.", "पहले थ्रो रेखा और मार्कर तय करें।") : isEndurance ? t("Set the start and finish line first.", "पहले शुरुआती और फ़िनिश रेखा तय करें।") : isShuttle ? t("Set the start line and the far line first, 10 m apart.", "पहले शुरुआती रेखा और दूर की रेखा तय करें, 10 मीटर दूर।") : t("Set the start and finish lines first, about 30 m apart.", "पहले शुरुआती और फ़िनिश रेखा तय करें, लगभग 30 मीटर दूर।")) : t("Both confirmations and the coach name are needed to record.", "रिकॉर्ड करने के लिए दोनों पुष्टि और कोच का नाम ज़रूरी है।"));
       };
       // A message on the capture screen itself (a toast would redraw the screen and restart the camera).
       const capHint = msg => { const h = document.getElementById("declHint"); if (h) h.textContent = msg; };
@@ -4697,8 +4697,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         el.style.color = act === "allow" ? "var(--green-fg, #137333)" : act === "warn" ? "var(--amber, #B45309)" : "var(--red, #B3261E)";
         el.textContent = !vq.known && vq.ok ? `${t("Video", "वीडियो")}: ${videoText(vq)}` :
           act === "allow" ? `✅ ${t("Video", "वीडियो")}: ${videoText(vq)}` :
-          act === "warn" ? `⚠ ${t(`Video ${videoText(vq)} is a little below the required 30 fps. Recording is allowed; the result is rated amber.`, `वीडियो ${videoText(vq)} आवश्यक 30 fps से थोड़ा कम है। रिकॉर्डिंग हो सकती है; नतीजा एम्बर रहेगा।`)}` :
-          `⛔ ${t(`Video ${videoText(vq)} is below the required 1280×720 and 27 fps minimum. This phone cannot record this test.`, `वीडियो ${videoText(vq)} आवश्यक न्यूनतम 1280×720 और 27 fps से कम है। यह फ़ोन यह टेस्ट रिकॉर्ड नहीं कर सकता।`)}`;
+          act === "warn" ? `⚠ ${t(`Video ${videoText(vq)}, a little below 30 fps. A brighter place helps. You can record; the result is rated amber.`, `वीडियो ${videoText(vq)}, 30 fps से थोड़ा कम। अधिक रोशनी से मदद मिलती है। रिकॉर्ड कर सकते हैं; नतीजा एम्बर रहेगा।`)}` :
+          `⚠ ${vq.meetsResolution === false
+            ? t(`The camera picture is ${videoText(vq)}, smaller than 1280×720. Use the back camera.`, `कैमरे की तस्वीर ${videoText(vq)} है, 1280×720 से छोटी। पीछे वाला कैमरा उपयोग करें।`)
+            : t(`The camera is giving ${videoText(vq)}; ${BLOCK_BELOW_FPS} fps or more is needed. Move to a brighter place and wait a few seconds.`, `कैमरा ${videoText(vq)} दे रहा है; ${BLOCK_BELOW_FPS} fps या अधिक चाहिए। अधिक रोशनी वाली जगह जाएँ और कुछ सेकंड रुकें।`)}`;
         syncDecl();
       }
       // Frame rate from the decoder: the frames the video element has shown over a few seconds, not the rate asked for.
