@@ -430,11 +430,11 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sub,.note,.att,.li,.btn{font-size:var(--fs-b)}
 .small,.tag,.badge,.lang-btn,.input-row label{font-size:var(--fs-s)}
 .lang-btn{border-radius:var(--r-md)}
-.sec .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
-.sec{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
-.sec>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b)}
-.sec>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
-.sec .secb{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-s)}
+.cfold .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
+.cfold{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
+.cfold>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b)}
+.cfold>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
+.cfold .cfoldb{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-s)}
 .att.rej{color:var(--ink-2)}
 .att .rt{margin-left:auto;font-size:var(--fs-s);font-weight:600;color:var(--primary);min-height:44px;padding:0 6px}
 /* the camera in the vertical-jump flow: a plain preview with one status line */
@@ -490,9 +490,9 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp #spCancel{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 /* the scale row in the setup section */
 .spmain{display:flex;flex-direction:column;gap:8px}
-.spmain .spgo{min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
+.spmain .spgo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
-.vj .sec .secb>:not(.spmain){display:none}
+.vj .cfold .cfoldb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
@@ -3941,7 +3941,7 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       const waiting = view.awaiting !== null ? `<div class="note" id="attemptsAwaiting">${IC.info}<span>${t(`Attempt ${view.awaiting} was set aside. Record a new attempt to replace it.`, `प्रयास ${view.awaiting} अलग रखा गया। उसकी जगह नया प्रयास रिकॉर्ड करें।`)}</span></div>` : "";
       const head = view.latest ? `${t("Readings so far", "अब तक की रीडिंग")} · ${view.entries.length}` : `${t("Attempts so far", "अब तक के प्रयास")} · ${view.slotsUsed}/${view.permitted}`;
       const latestNote = view.latest ? `<div class="note" id="attemptsLatest">${IC.info}<span>${t("No limit: the latest valid reading counts. Earlier readings stay in the audit with their time.", "कोई सीमा नहीं: नवीनतम मान्य रीडिंग गिनी जाती है। पहले की रीडिंग समय के साथ ऑडिट में रहती हैं।")}</span></div>` : "";
-      const rest = other.length ? `<details class="sec" id="attemptsOther"><summary><span>${t("Rejected and set aside", "अस्वीकृत और अलग रखे")}</span><span class="grow">${other.length}</span></summary><div class="secb">${rows(other)}</div></details>` : "";
+      const rest = other.length ? `<details class="cfold" id="attemptsOther"><summary><span>${t("Rejected and set aside", "अस्वीकृत और अलग रखे")}</span><span class="grow">${other.length}</span></summary><div class="cfoldb">${rows(other)}</div></details>` : "";
       return `<div class="card stack" style="gap:8px"><span class="eyebrow">${head}</span>${good.length ? rows(good) : `<span class="small">${t("No accepted attempt yet.", "अभी कोई स्वीकृत प्रयास नहीं।")}</span>`}${rest}${latestNote}${waiting}${full}</div>`;
     }
     // The panel that asks why an attempt was not a fair opportunity (a bottom sheet, so the list does not grow).
@@ -4477,9 +4477,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </details>
         ` : ""}
         ${supportsCalib ? `
-          <details class="sec" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
+          <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
-            <div class="secb">
+            <div class="cfoldb">
             <div class="spmain"><button class="spgo" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
