@@ -35,4 +35,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/if \(analysisNote\) attemptOut\.meta\.analysis = analysisNote;/);
     expect(sw).toContain("src/core/jumpAnalysis.js"); expect(sw).toContain("src/ui/clipReader.js");
   });
+  it("starts nothing by itself: a ready panel with a big round button is the only way in, and it takes the assessor to the declaration when that is not ticked", () => {
+    expect(page).toMatch(/id="jgReady"/);
+    expect(page).toMatch(/\.cam-wrap\.fs \.jgready\{display:none\}/);
+    expect(page).toMatch(/jgGoBtn\.onclick = \(\) => \{[^]*?if \(!btnRec\.disabled\) return btnRec\.click\(\);[^]*?scrollIntoView/);
+  });
 });
