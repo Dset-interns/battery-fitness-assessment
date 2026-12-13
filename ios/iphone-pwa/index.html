@@ -45,7 +45,7 @@
 
 /* ============ 2. BASE ============ */
 *{box-sizing:border-box;margin:0;padding:0}
-html{font-family:var(--font);font-size:100%;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink)}
+html{overflow-x:hidden;font-family:var(--font);font-size:100%;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink)}
 body{min-height:100dvh;font-size:1rem;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;text-align:inherit;-webkit-user-select:none;user-select:none}
@@ -459,8 +459,11 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .jg .jgdots{display:flex;gap:6px;margin-top:8px}
 .jg .jgdots i{width:24px;height:3px;background:#fff4}
 .jg .jgdots i.on{background:#3BE08A}.jg .jgdots i.now{background:#fff}
-.jg .jgtimer{font-size:3rem;font-weight:700;text-align:center;line-height:1;margin:auto;display:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}
-.jg.hold .jgtimer,.jg.jump .jgtimer{display:block}
+.jg .jgmid{margin:auto;width:min(70%,260px);display:flex;flex-direction:column;align-items:center;gap:10px}
+.jg .jgtimer{font-size:3rem;font-weight:700;text-align:center;line-height:1;min-height:3rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}
+.jg .jgbar{display:none;width:100%;height:6px;border-radius:3px;background:#fff4;overflow:hidden}
+.jg.hold .jgbar{display:block}
+.jg .jgbar i{display:block;height:100%;width:0;background:#3BE08A}
 .jg.jump .jgtimer{color:#3BE08A}
 .jg .jgbot{padding:10px 14px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:auto;background:rgba(0,0,0,.55)}
 .jg .jgbot button{min-height:48px;padding:0 28px;border-radius:var(--r-md);border:1px solid #fff8;background:transparent;color:#fff;font-size:var(--fs-b);font-weight:600}
@@ -563,7 +566,7 @@ body.cam .rotate{display:none!important}
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { needsBodyMask, posesFor } from "./src/core/poseOptions.js";
     import { jumpTrace } from "./src/core/jumpTrace.js";
-    import { jumpSample, newGuide, stepGuide, readWindow } from "./src/core/jumpGuide.js";
+    import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_HOLD_MS } from "./src/core/jumpGuide.js";
     import { jumpChecklist } from "./src/core/jumpChecklist.js";
     import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
@@ -4371,6 +4374,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
       function jgStart() {
+        window.scrollTo(0, 0);      // the page never starts a recording scrolled sideways or down
         jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, hold: null, jump: null, landed: null };
         jgTilt = [];
         jgTiltOn = e => { if (e.beta != null) jgTilt.push({ at: e.timeStamp || performance.now(), beta: e.beta }); };
@@ -4390,6 +4394,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         document.getElementById("jgTitle").textContent = o.title; document.getElementById("jgSub").textContent = o.sub;
         document.getElementById("jgStep").textContent = o.step; document.getElementById("jgHint").textContent = o.hint;
         document.getElementById("jgTimer").textContent = o.timer || "";
+        const fill = document.getElementById("jgBarFill"); if (fill) fill.style.width = r.phase === "hold" && r.holdLeftMs !== null ? Math.round((1 - r.holdLeftMs / GUIDE_HOLD_MS) * 100) + "%" : "0%";
         ov.className = `jg ${o.tone} ${r.phase}`;
         const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
         [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
@@ -4614,7 +4619,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           ${test.key === "vertical_jump" ? `<div class="jg" id="jgOverlay" role="status" aria-live="polite">
             <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
-            <div class="jgtimer" id="jgTimer"></div>
+            <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
             <div class="jgbot"><button id="jgStop">■ ${t("Stop", "रोकें")}</button></div>
           </div>` : ""}
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>

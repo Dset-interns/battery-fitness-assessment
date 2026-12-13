@@ -14,6 +14,10 @@ export const GUIDE_LIFT_CM = 3.2;
 export const GUIDE_LOSS_GRACE_MS = 500;
 /** The heels must be seen up this long, in a row, before the hold timer starts again (the pose model's heel point flickers by a few cm). Invented. */
 export const GUIDE_HEEL_RESET_MS = 700;
+/** In the hold step the timer starts again when the fingertip has moved more than this far (cm), judged on a 5-reading moving middle so one jittery frame does not count. The scoring's own limit is 3 cm; this is a little looser. Provisional. */
+export const GUIDE_HOLD_DRIFT_CM = 4;
+/** After the timer started again, the reason stays on the screen this long (ms), so it can be read. Provisional. */
+export const GUIDE_MSG_MS = 1800;
 /** The recording goes on this long after landing, then the guide says done. */
 export const GUIDE_AFTER_LANDING_MS = 1200;
 /** The jump must start within this long of "jump" (the scoring pairs the standing reach with a jump at most this long after it). */
@@ -54,10 +58,10 @@ export function jumpSample(lm, W, H) {
 
 /**
  * @typedef {"scale"|"side"|"arm"|"hold"|"jump"|"landed"|"done"} Phase
- * @typedef {{phase: Phase, since: number, okSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null, lostSince: number|null, heelSince: number|null}} GuideState
+ * @typedef {{phase: Phase, since: number, okSince: number|null, holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], airSince: number|null, landedAt: number|null, jumpedAt: number|null, lostSince: number|null, heelSince: number|null, lastAt: number|null, msg: string|null, msgUntil: number}} GuideState
  */
 /** @returns {GuideState} */
-export function newGuide() { return { phase: "scale", since: 0, okSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], airSince: null, landedAt: null, jumpedAt: null, lostSince: null, heelSince: null }; }
+export function newGuide() { return { phase: "scale", since: 0, okSince: null, holdFrom: null, tips: [], base: null, baseFeet: [], airSince: null, landedAt: null, jumpedAt: null, lostSince: null, heelSince: null, lastAt: null, msg: null, msgUntil: 0 }; }
 
 /**
  * Move the guide on by one sample.
@@ -84,24 +88,34 @@ export function stepGuide(g, s, now, cfg) {
     else why = "arm";
   }
   if (st.phase === "hold") {
+    const dt = st.lastAt === null ? 0 : Math.max(0, now - st.lastAt);
     const heelsDown = s.heelRaisePx === null || s.heelRaisePx * cfg.cmPerPx <= VJ_HEEL_RAISE_MAX_CM;
     const lostNow = !s.present || !s.armUp;
+    const restart = (/** @type {string} */ key) => { st.holdFrom = now; st.tips = s.tipY === null ? [] : [s.tipY]; st.baseFeet = s.footY === null ? [] : [s.footY]; st.msg = key; st.msgUntil = now + GUIDE_MSG_MS; };
     if (lostNow) {
+      // A short loss freezes the timer where it was (it does not run on, and it does not blank); a long one sends the athlete back to raising the arm
       if (st.lostSince === null) st.lostSince = now;
+      st.holdFrom = /** @type {number} */ (st.holdFrom) + dt;
       why = !s.present ? "nobody" : "arm";
       if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) { go(!s.present ? "side" : "arm"); }
     } else {
       st.lostSince = null;
+      st.tips = [...st.tips, /** @type {number} */ (s.tipY)]; st.baseFeet = [...st.baseFeet, /** @type {number} */ (s.footY)];
       if (!heelsDown) {
         if (st.heelSince === null) st.heelSince = now;
         why = "heels";
-        if (now - st.heelSince >= GUIDE_HEEL_RESET_MS) { st.holdFrom = now; st.tips = []; st.baseFeet = []; st.heelSince = null; }
+        if (now - st.heelSince >= GUIDE_HEEL_RESET_MS) { restart("heels"); st.heelSince = null; }
       } else st.heelSince = null;
-      st.tips = [...st.tips, /** @type {number} */ (s.tipY)]; st.baseFeet = [...st.baseFeet, /** @type {number} */ (s.footY)];
-      const range = Math.max(...st.tips) - Math.min(...st.tips);
-      if (range * cfg.cmPerPx > STANDING_REACH_MAX_DRIFT_CM * 2) { st.holdFrom = now; st.tips = [s.tipY ?? 0]; st.baseFeet = [s.footY ?? 0]; why = "still"; }   // twice the scoring's limit: this only restarts the timer
+      // the middle of every 5 readings in a row, so a single jittery frame cannot restart the timer
+      const mids = [];
+      for (let i = 0; i + 5 <= st.tips.length; i++) { const w = st.tips.slice(i, i + 5).sort((x, y) => x - y); mids.push(w[2]); }
+      if (mids.length && (Math.max(...mids) - Math.min(...mids)) * cfg.cmPerPx > Math.max(GUIDE_HOLD_DRIFT_CM, STANDING_REACH_MAX_DRIFT_CM)) restart("still");
+    }
+    if (st.phase === "hold") {
+      st.lastAt = now;
+      if (!why && st.msg && now < st.msgUntil) why = st.msg;
       holdLeft = Math.max(0, GUIDE_HOLD_MS - (now - /** @type {number} */ (st.holdFrom)));
-      if (holdLeft === 0) { const f = [...st.baseFeet].sort((a, b) => a - b); st = { ...st, phase: "jump", since: now, base: f[Math.floor(f.length / 2)] }; }
+      if (holdLeft === 0 && !lostNow) { const f = [...st.baseFeet].sort((a, b) => a - b); st = { ...st, phase: "jump", since: now, base: f[Math.floor(f.length / 2)] }; }
     }
   } else if (st.phase === "jump" || st.phase === "landed") {
     const lift = (st.base ?? 0) - (s.footY ?? st.base ?? 0), thr = Math.max(GUIDE_LIFT_CM / cfg.cmPerPx, 0.026 * (s.bodyPx ?? 0));

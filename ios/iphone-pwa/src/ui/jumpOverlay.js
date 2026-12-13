@@ -3,19 +3,19 @@
 
 const PHASE = {
   scale:  { en: ["Step 1 · Set the scale", "Tap the two ends of the A4 sheet on the wall, then press Start"], hi: ["चरण 1 · स्केल तय करें", "दीवार पर लगी A4 शीट के दोनों सिरों पर टैप करें, फिर शुरू दबाएँ"] },
-  side:   { en: ["Get ready", "Stand next to the wall, side-on if you can, whole body in the picture"], hi: ["तैयार हों", "दीवार के पास खड़े हों, हो सके तो बगल से, पूरा शरीर फ़्रेम में"] },
-  arm:    { en: ["Raise your jumping arm straight up", "Heels flat on the floor"], hi: ["कूदने वाला हाथ सीधा ऊपर उठाएँ", "एड़ियाँ ज़मीन पर"] },
-  hold:   { en: ["Hold still…", "Arm up, heels down, do not move"], hi: ["रुके रहें…", "हाथ ऊपर, एड़ियाँ नीचे, हिलें नहीं"] },
-  jump:   { en: ["JUMP now!", "Straight up from the spot, reach as high as you can"], hi: ["अब कूदें!", "अपनी जगह से सीधे ऊपर, जितना ऊँचा हो सके पहुँचें"] },
-  landed: { en: ["Landed. Stay still", "Checking the jump…"], hi: ["उतर गए। रुके रहें", "कूद जाँची जा रही है…"] },
+  side:   { en: ["Get ready", "Stand beside the wall with your whole body in the picture"], hi: ["तैयार हों", "दीवार के पास खड़े हों, पूरा शरीर फ़्रेम में"] },
+  arm:    { en: ["Raise your hand", "Put your jumping hand straight up, as high as you can, heels flat"], hi: ["हाथ ऊपर उठाएँ", "कूदने वाला हाथ सीधा ऊपर, जितना ऊँचा हो सके, एड़ियाँ ज़मीन पर"] },
+  hold:   { en: ["Keep your hand up and stay still", "Do not move your hand or feet until the timer ends"], hi: ["हाथ ऊपर रखें और स्थिर रहें", "टाइमर खत्म होने तक हाथ या पैर न हिलाएँ"] },
+  jump:   { en: ["Now jump", "Jump straight up once, reach as high as you can, land on both feet"], hi: ["अब कूदें", "एक बार सीधे ऊपर कूदें, जितना ऊँचा हो सके पहुँचें, दोनों पैरों पर उतरें"] },
+  landed: { en: ["Landed", "Stay still for a moment"], hi: ["उतर गए", "एक पल स्थिर रहें"] },
   done:   { en: ["Done", "Checking the attempt…"], hi: ["हो गया", "प्रयास जाँचा जा रहा है…"] },
 };
 const WHY = {
   nobody: { en: "Step into the picture, head to feet", hi: "फ़्रेम में आएँ, सिर से पैर तक" },
   side:   { en: "Turn a little more side-on to the wall", hi: "दीवार की ओर थोड़ा और बगल से मुड़ें" },
   arm:    { en: "Raise the arm fully above the head", hi: "हाथ को सिर के ऊपर पूरा उठाएँ" },
-  heels:  { en: "Put both heels flat on the floor", hi: "दोनों एड़ियाँ ज़मीन पर रखें" },
-  still:  { en: "Keep the hand still", hi: "हाथ स्थिर रखें" },
+  heels:  { en: "Heels moved. Put both flat on the floor: the timer starts again", hi: "एड़ियाँ उठीं। दोनों ज़मीन पर रखें: टाइमर फिर शुरू होगा" },
+  still:  { en: "Hand moved. Keep it still: the timer starts again", hi: "हाथ हिला। स्थिर रखें: टाइमर फिर शुरू होगा" },
   late:   { en: "Too late. Raise the arm again", hi: "देर हो गई। हाथ फिर उठाएँ" },
   scale:  { en: "Set the scale first", hi: "पहले स्केल तय करें" },
 };

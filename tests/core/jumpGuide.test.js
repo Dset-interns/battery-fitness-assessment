@@ -130,4 +130,35 @@ describe("readWindow", () => {
     expect(readWindow({ start: 0, hold: 6000, jump: 7000, landed: 5000 }, 9000)).toBe(null);
     expect(readWindow({ start: 0, hold: 20000, jump: 21000, landed: 22000 }, 9000)).toBe(null);
   });
+
+describe("the hold step timer", () => {
+  const side = jumpSample(body({ arm: false }), W, H), arm = jumpSample(body({ arm: true }), W, H);
+  const toHold = () => run([...rep(side, 900), ...rep(arm, 800)]);
+  it("freezes where it was while the hand is briefly lost, shows a number all the time, and carries on when the hand returns", () => {
+    const h = toHold(); expect(h.phase).toBe("hold");
+    const a = run(rep(arm, 400), h.state, h.t), left0 = a.holdLeftMs;
+    const none = jumpSample(body({ arm: false }), W, H);
+    let st = a.state, now = a.t + 33, lastLeft = left0;
+    for (let i = 0; i < 6; i++) { now += 33; const r = stepGuide(st, none, now, cfg); st = r.state; expect(r.holdLeftMs).not.toBe(null); expect(r.holdLeftMs).toBeCloseTo(left0 ?? 0, -1); lastLeft = r.holdLeftMs; }
+    now += 33; const back = stepGuide(st, arm, now, cfg);
+    expect(back.phase).toBe("hold"); expect(back.holdLeftMs).toBeLessThanOrEqual(lastLeft ?? 0);
+  });
+  it("starts the timer again when the hand moves too much, and keeps saying why for a moment", () => {
+    const h = toHold();
+    const high = jumpSample(body({ arm: true }), W, H), moved = { ...high, tipY: (high.tipY ?? 0) - 120 };
+    const a = run(rep(arm, 600), h.state, h.t);
+    expect(a.holdLeftMs).toBeLessThan(GUIDE_HOLD_MS - 300);          // the timer had been running
+    let st = a.state, now = a.t, firstStill = null, seen = 0;
+    for (let i = 0; i < 40; i++) { now += 33; const x = stepGuide(st, moved, now, cfg); st = x.state; if (x.why === "still") { seen++; if (firstStill === null) firstStill = x.holdLeftMs; } }
+    expect(firstStill).toBeGreaterThan(GUIDE_HOLD_MS - 100);          // it started again from the full time
+    expect(seen).toBeGreaterThan(30);                                 // and the reason stayed on the screen for a while, not for one frame
+  });
+  it("does not restart for one jittery frame", () => {
+    const h = toHold();
+    const high = jumpSample(body({ arm: true }), W, H), spike = { ...high, tipY: (high.tipY ?? 0) - 200 };
+    const a = run(rep(arm, 300), h.state, h.t);
+    const b = run([spike], a.state, a.t), c = run(rep(arm, 100), b.state, b.t);
+    expect(c.state.msg).toBe(null);
+  });
+});
 });
