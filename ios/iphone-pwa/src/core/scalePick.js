@@ -8,8 +8,8 @@ export const SCALE_PRESETS = Object.freeze([
 /** The lengths typed in by hand must lie between these (cm). Provisional. */
 export const SCALE_MIN_CM = 5;
 export const SCALE_MAX_CM = 300;
-/** A reference shorter than this share of the picture's height is too small to scale from: one pixel of error would be a large share of it. Provisional. */
-export const SCALE_MIN_PX_SHARE = 0.08;
+/** A reference shorter than this share of the picture's height is refused. At 3 m a phone picture 1280 px tall covers about 4 m, so an A4 long side (29.7 cm) is about 90 px, 7 % of the height: the limit must let that through. Two px of placing error on 64 px is about 3 %, under 1.5 cm on a 40 cm jump. Provisional. */
+export const SCALE_MIN_PX_SHARE = 0.05;
 /** A handle is picked up when the finger lands within this many screen px of it (a 56 px circle). */
 export const HANDLE_GRAB_PX = 44;
 /** The magnifier shows this many picture px across, and sits this many screen px above the handle. */
@@ -63,12 +63,12 @@ export function parseLengthCm(v) {
 /**
  * The scale from a known length and where its two ends were put.
  * @param {number} cm @param {Pt} a picture px @param {Pt} b picture px @param {number} H the picture's height
- * @returns {{ok: true, cmPerPx: number, px: number} | {ok: false, code: "TOO_SHORT"|"BAD_LENGTH", px: number}}
+ * @returns {{ok: true, cmPerPx: number, px: number} | {ok: false, code: "TOO_SHORT"|"BAD_LENGTH", px: number, needPx?: number}}
  */
 export function scaleFrom(cm, a, b, H) {
   const px = Math.hypot(a.x - b.x, a.y - b.y);
   if (!(cm >= SCALE_MIN_CM && cm <= SCALE_MAX_CM)) return { ok: false, code: "BAD_LENGTH", px };
-  if (px < SCALE_MIN_PX_SHARE * H) return { ok: false, code: "TOO_SHORT", px };
+  if (px < SCALE_MIN_PX_SHARE * H) return { ok: false, code: "TOO_SHORT", px, needPx: Math.ceil(SCALE_MIN_PX_SHARE * H) };
   return { ok: true, cmPerPx: cm / px, px };
 }
 

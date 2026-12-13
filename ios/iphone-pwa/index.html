@@ -4841,7 +4841,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           save.disabled = !r.ok;
           info.className = r.ok ? "" : "bad";
           info.textContent = r.ok ? t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")
-            : r.code === "TOO_SHORT" ? t("The dots are too close. Use the whole length.", "बिंदु बहुत पास हैं। पूरी लंबाई लें।")
+            : r.code === "TOO_SHORT" ? t(`The dots are ${Math.round(r.px)} px apart; at least ${r.needPx} are needed. Put them on the very ends, or move the phone closer.`, `बिंदु ${Math.round(r.px)} px दूर हैं; कम से कम ${r.needPx} चाहिए। उन्हें बिल्कुल सिरों पर रखें, या फ़ोन पास लाएँ।`)
             : t("Type a length from 5 to 300 cm.", "5 से 300 cm लिखें।");
         }
         function showLoupe() {
