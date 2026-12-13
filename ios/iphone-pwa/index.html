@@ -4282,10 +4282,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
       let lastAlign = null, alignCount = 0;
       // ---- Vertical jump: the guided steps (src/core/jumpGuide.js) run on the raw body points while recording; none of this feeds the scoring ----
-      let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "";
+      let jgLastWhy = "";
+      let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
       function jgStart() {
-        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = "";
+        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = [];
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap && ov) wrap.classList.add("fs");
       }
       function jgEnd() { const wrap = document.querySelector(".cam-wrap"); if (wrap) wrap.classList.remove("fs"); }
@@ -4303,6 +4304,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ov.className = `jg ${o.tone} ${r.phase}`;
         const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
         [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
+        if (r.phase !== jgLastPhase || (r.why && r.why !== jgLastWhy)) { jgLastWhy = r.why || ""; jgPhases.push([r.phase + (r.why ? ":" + r.why : ""), Math.round(now - recStartedAt)]); }
         if (r.phase !== jgLastPhase) { jgLastPhase = r.phase; if (navigator.vibrate && (r.phase === "jump" || r.phase === "hold")) navigator.vibrate(60); }
         if (r.phase === "done" && captureElapsed >= test.minSec) setTimeout(finishRecording, 0);
       }
@@ -5724,6 +5726,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (usable.some(f => f.gx != null && isFinite(f.gx))) attemptOut.meta.camPct = Math.round(camMove(usable) * 100) / 100;
           let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
           if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
+          if (test.key === "vertical_jump") attemptOut.meta.guide = jgPhases.slice(0, 60);      // which step the athlete was in, and when (ms), for tracing a stall
           if (test.key === "vertical_jump") attemptOut.meta.why = jumpTrace(recordedFrames, calibUsed, getAthleteRefHeightCm(athlete));      // the numbers behind the result, for tracing a rejection
           if (frameW > 0 && frameH > 0) { attemptOut.meta.camFrameW = frameW; attemptOut.meta.camFrameH = frameH; }      // the analysis picture the shift is in
         }
