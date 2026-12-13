@@ -71,7 +71,7 @@ describe("page wiring", () => {
     expect(page).toMatch(/const torsoFinish = test\.key === "sprint_30m" \|\| test\.key === "shuttle_run"/);
   });
   it("loads the pose model in the background for those two runs, and logs when it is unavailable instead of failing the run", () => {
-    expect(page).toMatch(/if \(torsoFinish\) ensureMediaPipeLoaded\(\)\.then\(\(\) => \{ poseForFinish = true; \}, err => logEvent\("warn", "POSE_FINISH_UNAVAILABLE"/);
+    expect(page).toMatch(/if \(torsoFinish\) ensureMediaPipeLoaded\(\)\.then\(async \(\) => \{ await setPoseMask\(test\.key\); poseForFinish = true; \}, err => logEvent\("warn", "POSE_FINISH_UNAVAILABLE"/);
   });
   it("records the torso x on the frame, so the analysers need no second data path", () => {
     expect(page).toMatch(/rec\.tx = tx/);

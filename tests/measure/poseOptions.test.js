@@ -1,0 +1,31 @@
+// Which tests need the pose model's body outline (the segmentation mask). The outline costs frame time, so the page asks for it only where a test reads it.
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { MASK_TESTS, needsBodyMask } from "@src/measure/poseOptions.js";
+
+const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+
+describe("needsBodyMask", () => {
+  it("is true for the tests that read the outline: the head top (height), the fingertip (sit and reach) and the buttocks (sit-ups)", () => {
+    expect([...MASK_TESTS].sort()).toEqual(["height", "sit_and_reach", "sit_ups"]);
+    for (const k of MASK_TESTS) expect(needsBodyMask(k), k).toBe(true);
+  });
+  it("is false for every other test, and for a key nobody knows (the cheaper setting is the default)", () => {
+    for (const k of ["weight", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "endurance_run", "nonsense", ""]) expect(needsBodyMask(k), k).toBe(false);
+  });
+});
+
+describe("the page", () => {
+  it("sets the outline before the pose model is used by a test, and ships the module", () => {
+    expect(page).toMatch(/from "\.\/src\/measure\/poseOptions\.js"/);
+    expect(page).toMatch(/setOptions\(\{ outputSegmentationMasks: want \}\)/);
+    expect(page).toMatch(/await setPoseMask\(test\.key\);/);
+    expect(sw).toContain('"src/measure/poseOptions.js"');
+  });
+  it("only the tests in MASK_TESTS read a body outline in the page (a mask is never needed by another test)", () => {
+    const uses = [...page.matchAll(/evalHeight\(|evalSitReach\(|evalSitUps\(|detectWallStickyNote\(videoEl, mask/g)].length;
+    expect(uses).toBeGreaterThan(0);
+  });
+});

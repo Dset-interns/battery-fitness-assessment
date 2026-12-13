@@ -477,6 +477,7 @@ body.cam .rotate{display:none!important}
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
+    import { needsBodyMask } from "./src/measure/poseOptions.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -821,6 +822,15 @@ body.cam .rotate{display:none!important}
         }
       }
       throw last;
+    }
+
+    // The body outline costs frame time on every frame, so it is on only for the tests that read it (src/measure/poseOptions.js). The model starts with it on.
+    let poseMaskOn = true;
+    async function setPoseMask(testKey) {
+      const want = needsBodyMask(testKey);
+      if (!poseLandmarker || want === poseMaskOn) return;
+      try { await poseLandmarker.setOptions({ outputSegmentationMasks: want }); poseMaskOn = want; logEvent("info", "POSE_MASK_SET", { testKey, on: want }); }
+      catch (e) { logEvent("warn", "POSE_MASK_SET_FAILED", { testKey, on: want, message: String(e && e.message) }); }
     }
 
     async function enableTiltSensor() {
@@ -4931,11 +4941,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           hudFps.textContent = t("Motion timing ready", "मोशन टाइमिंग तैयार");
           // The 30 m run and the shuttle stop the clock when the torso crosses the line (C48): the pose model is loaded in the background and
           // read only near the finish. Without it the timing still works from the motion alone and is rated amber with the reason.
-          if (torsoFinish) ensureMediaPipeLoaded().then(() => { poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
+          if (torsoFinish) ensureMediaPipeLoaded().then(async () => { await setPoseMask(test.key); poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
           schedule(); return;
         }
         try {
           await ensureMediaPipeLoaded();
+          await setPoseMask(test.key);
           hudFps.textContent = t("Pose AI ready", "पोज़ AI तैयार");
         } catch (err) {
           hudLive.textContent = err instanceof ModelError ? err.message : t("The pose AI could not start on this phone.", "इस फ़ोन पर पोज़ AI शुरू नहीं हो सका।");
@@ -5619,7 +5630,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10 };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
           // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).
