@@ -15,6 +15,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -68,7 +69,13 @@ class WebAppActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
             setGeolocationEnabled(true)                    // only used for a person who ticked the location item of the consent (the page decides)
+            // No pinch or double-tap zoom: a zoomed page moves the fixed camera screen (the capture button and every text on it) to one side, and the assessor cannot tell why
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
         }
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        web.isHorizontalScrollBarEnabled = false
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
 
         web.webViewClient = object : WebViewClient() {

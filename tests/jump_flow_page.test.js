@@ -75,4 +75,10 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/test\.key === "vertical_jump" && durationState\(test\.key, captureElapsed\) === "at_max" && jgLastPhase !== "landed" && jgLastPhase !== "done"\) return failNoJump\(jgLastPhase\)/);
     expect(page).toMatch(/function failNoJump[\s\S]*?discardRecording\(\); jgEnd\(\); stopCamera\(\)[\s\S]*?btnStartCapture"\)\?\.click\(\)/);
   });
+  it("the camera screen cannot be zoomed or panned sideways: no double-tap zoom, the fixed screen is as wide as the window, and the app's WebView has zoom off", () => {
+    expect(page).toMatch(/html\{touch-action:manipulation\}/);
+    expect(page).toMatch(/\.cam-wrap\.fs,\.cam-wrap\.rd\{position:fixed;inset:0;z-index:60;width:100%;[^}]*touch-action:none\}/);
+    const kt = fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt"), "utf8");
+    expect(kt).toMatch(/setSupportZoom\(false\)/); expect(kt).toMatch(/builtInZoomControls = false/);
+  });
 });

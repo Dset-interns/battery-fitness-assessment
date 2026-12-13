@@ -422,7 +422,8 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 /* camera surface (engine-owned canvas + HUD) restyled to the v2 capture look */
 .cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden}
 .cam-wrap video{width:100%;height:100%;object-fit:contain}
-.cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0;z-index:60;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0}
+html{touch-action:manipulation}      /* no double-tap zoom: a zoomed page moves the fixed camera screen to one side */
+.cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0;z-index:60;width:100%;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none}
 /* Standard sizes on every screen. Corners: 8 (chips, small), 12 (buttons, inputs, cards, lists), 16 (sheets, the camera). Text: title 1.125rem, body 1rem, small .875rem. */
 :root{--r-sm:8px;--r-md:12px;--r-lg:12px;--r-xl:16px;--fs-t:1.125rem;--fs-b:1rem;--fs-s:.875rem}
 .eyebrow{font-size:var(--fs-s);letter-spacing:0;text-transform:none;font-weight:700;color:var(--ink-2)}
