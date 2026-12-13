@@ -517,9 +517,10 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .hud-pill{background:rgba(0,0,0,.6);color:#fff;padding:5px 10px;border-radius:999px;font-size:.75rem;font-weight:600;backdrop-filter:blur(6px)}
 .hud-pill.warn{background:#B45309}
 #hudTimer{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:1.125rem;font-weight:700;border-radius:12px;padding:4px 12px}
-.hud-live-metric{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:row;justify-content:center;align-items:baseline;gap:10px;text-align:center;background:rgba(0,0,0,.55);color:#fff;padding:8px 12px;border-radius:0;font-size:var(--fs-s);font-weight:600}
+.hud-live-metric{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:row;justify-content:center;align-items:baseline;gap:10px;text-align:center;background:rgba(0,0,0,.55);color:#fff;padding:8px 12px;border-radius:0;font-size:var(--fs-s);font-weight:600;height:40px;align-items:center;white-space:nowrap;overflow:hidden}
 .hud-live-metric.bad{box-shadow:inset 4px 0 0 #FF8A80}
-#hudMetricVal{font-size:var(--fs-b)}
+#hudMetricTitle{display:none}
+#hudMetricVal{font-size:var(--fs-s);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cam-hud-bottom{position:absolute;bottom:10px;left:10px;right:10px;background:rgba(0,0,0,.66);color:#fff;padding:10px 12px;border-radius:12px;font-size:.8125rem;line-height:1.35;backdrop-filter:blur(6px)}
 #btnRecToggle{min-height:84px;background:#E5372B;color:#fff;font-size:1.0625rem;border-radius:var(--r-lg)}
 #btnRecToggle[disabled]{background:#7E8894}
@@ -4606,8 +4607,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span class="hud-pill" id="hudFps">${t("Loading Pose AI...", "पोज़ AI लोड हो रहा है...")}</span>
           </div>
           <div class="hud-live-metric bad" id="hudMetric">
-            <span id="hudMetricTitle">${t("Waiting for pose...", "पोज़ की प्रतीक्षा...")}</span>
-            <span id="hudMetricVal">—</span>
+            <span id="hudMetricTitle"></span>
+            <span id="hudMetricVal"></span>
           </div>
           ${test.key === "vertical_jump" ? `<div class="jg" id="jgOverlay" role="status" aria-live="polite">
             <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
@@ -5514,14 +5515,26 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         sitTimers.push(setTimeout(() => { sitUi.phase = "go"; sitUi.goPending = true; playCue("go", { ctx: sitUi.ctx, lang: state.lang }); }, GO_AT_MS));
       }
 
+      // The status line over the camera: one line in a panel of one fixed size. It changes calmly: a flip between fine and foul is shown only after it has held
+      // HUD_FLIP_MS, and the words or numbers are renewed at most every HUD_TEXT_MS, so the panel does not flicker from frame to frame (provisional, docs/TUNABLES.md).
+      const HUD_FLIP_MS = 300, HUD_TEXT_MS = 400;
+      let hudShown = null, hudPendSince = 0;
+      function hudShow(foul, text) {
+        const now = performance.now();
+        if (hudShown && foul !== hudShown.foul) {
+          if (!hudPendSince) hudPendSince = now;
+          if (now - hudPendSince < HUD_FLIP_MS) return;
+        } else if (hudShown && now - hudShown.at < HUD_TEXT_MS) { hudPendSince = 0; return; }
+        hudPendSince = 0; hudShown = { foul, at: now };
+        hudMetric.className = `hud-live-metric ${foul ? "bad" : ""}`;
+        hudMetricVal.textContent = text;
+      }
       function showEval(ev) {
         const isFoul =!ev.postureOk || ev.kneeOk === false;
         hudFps.textContent = `${Math.round(fps)} fps · ${!isFoul ? t("POSE VALID", "पोज़ मान्य") : t("FOUL / GATE BLOCKED", "फाउल / गेट अवरुद्ध")}`;
-        hudMetric.className = `hud-live-metric ${!isFoul ? "" : "bad"}`;
+        hudShow(isFoul, ev.liveMetric || t("Waiting for pose", "पोज़ की प्रतीक्षा"));
         const camWrapEl = document.querySelector(".cam-wrap");
         if (camWrapEl) { camWrapEl.classList.toggle("ok", !isFoul); camWrapEl.classList.toggle("out", isFoul); const zl = document.getElementById("capZoneLbl"); if (zl) zl.textContent = isFoul ? t("Out of zone", "ज़ोन से बाहर") : t("In position", "सही स्थिति"); }
-        hudMetricTitle.textContent = !isFoul ? t("LIVE AI READOUT:", "लाइव AI रीडआउट:") : t("🚫 FOUL / ADJUST POSITION:", "🚫 फाउल / स्थिति सुधारें:");
-        hudMetricVal.textContent = ev.liveMetric;
         hudLive.textContent = ev.reason;
       }
 
