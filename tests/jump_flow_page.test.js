@@ -99,4 +99,10 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/const trace = an\.ok \? null : \{ t: samples\.map/);
     expect(page).toMatch(/\(full && row\.cwl !== 0\)/);
   });
+  it("the guide overlay's state classes cannot collide with the page's global classes (a bare .wait is a 22 px dashed circle that once shrank the whole overlay to it)", () => {
+    expect(page).toMatch(/ov\.className = `jg t-\$\{o\.tone\} p-\$\{r\.phase\}`/);
+    expect(page).toMatch(/\.jg\.t-fix \.jgsub\{/); expect(page).toMatch(/\.jg\.p-hold \.jgbar\{display:block\}/); expect(page).toMatch(/\.jg\.p-jump \.jgtimer\{/);
+    expect(page).not.toMatch(/\.jg\.(fix|hold|jump) /);
+    expect(page).toMatch(/\.wait\{width:22px;height:22px/);      // the global rule that made the clash: it still exists, so the overlay must never carry a bare "wait"
+  });
 });

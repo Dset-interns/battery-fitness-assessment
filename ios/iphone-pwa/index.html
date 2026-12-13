@@ -466,7 +466,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .jg .jgstep{font-size:var(--fs-s);opacity:.8}
 .jg .jgtitle{font-size:var(--fs-t);font-weight:700;line-height:1.25}
 .jg .jgsub{font-size:var(--fs-s);margin-top:2px;opacity:.9}
-.jg.fix .jgsub{color:#FFD166;font-weight:600}
+.jg.t-fix .jgsub{color:#FFD166;font-weight:600}
 .jg .jghint{font-size:var(--fs-s);color:#FFD166;min-height:0}
 .jg .jghint:empty{display:none}
 .jg .jgdots{display:flex;gap:6px;margin-top:8px}
@@ -475,9 +475,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .jg .jgmid{margin:auto;width:min(70%,260px);display:flex;flex-direction:column;align-items:center;gap:10px}
 .jg .jgtimer{font-size:3rem;font-weight:700;text-align:center;line-height:1;min-height:3rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}
 .jg .jgbar{display:none;width:100%;height:6px;border-radius:3px;background:#fff4;overflow:hidden}
-.jg.hold .jgbar{display:block}
+.jg.p-hold .jgbar{display:block}
 .jg .jgbar i{display:block;height:100%;width:0;background:#3BE08A}
-.jg.jump .jgtimer{color:#3BE08A}
+.jg.p-jump .jgtimer{color:#3BE08A}
 .jg .jgbot{padding:10px 14px max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;pointer-events:auto;background:rgba(0,0,0,.55)}
 .jg .jgbot #jgCancel{justify-self:start;min-height:48px;padding:0 6px;border:0;background:transparent;color:#fff;font-size:var(--fs-b);font-weight:600}
 .jg .jgbot #jgStop{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:transparent;position:relative}
@@ -4443,7 +4443,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         document.getElementById("jgStep").textContent = o.step; document.getElementById("jgHint").textContent = o.hint;
         document.getElementById("jgTimer").textContent = o.timer || "";
         const fill = document.getElementById("jgBarFill"); if (fill) fill.style.width = r.phase === "hold" && r.holdLeftMs !== null ? Math.round((1 - r.holdLeftMs / GUIDE_HOLD_MS) * 100) + "%" : "0%";
-        ov.className = `jg ${o.tone} ${r.phase}`;
+        ov.className = `jg t-${o.tone} p-${r.phase}`;      // prefixed: a bare "wait" or "done" class is also a global style elsewhere in this page (.wait is a 22 px dashed circle) and shrank the overlay to it
         const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
         [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
         if (r.phase !== jgLastPhase || (r.why && r.why !== jgLastWhy)) { jgLastWhy = r.why || ""; jgPhases.push([r.phase + (r.why ? ":" + r.why : ""), Math.round(now - recStartedAt)]); }
