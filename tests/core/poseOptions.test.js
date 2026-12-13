@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { MASK_TESTS, needsBodyMask } from "@src/core/poseOptions.js";
+import { MASK_TESTS, PARTNER_TESTS, needsBodyMask, posesFor } from "@src/core/poseOptions.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
 const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
@@ -17,7 +17,20 @@ describe("needsBodyMask", () => {
   });
 });
 
+describe("posesFor", () => {
+  it("is 2 for the tests with a partner (sit-ups, sit and reach) and 1 for every other test and for an unknown key (the cheaper setting is the default)", () => {
+    expect([...PARTNER_TESTS].sort()).toEqual(["sit_and_reach", "sit_ups"]);
+    for (const k of PARTNER_TESTS) expect(posesFor(k), k).toBe(2);
+    for (const k of ["height", "weight", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "endurance_run", "nonsense", ""]) expect(posesFor(k), k).toBe(1);
+  });
+});
+
 describe("the page", () => {
+  it("asks the model for the number of people the test needs, and creates it again when that or the outline changes", () => {
+    expect(page).toMatch(/numPoses: wantPoses/);
+    expect(page).toMatch(/poseMaskOn === wantMask && poseCount === wantPoses/);
+    expect(page).toMatch(/poses: poseCount/);
+  });
   it("sets the outline before the pose model is used by a test, and ships the module", () => {
     expect(page).toMatch(/from "\.\/src\/core\/poseOptions\.js"/);
     expect(page).toMatch(/outputSegmentationMasks: wantMask/);

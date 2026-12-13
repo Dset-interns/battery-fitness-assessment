@@ -477,7 +477,7 @@ body.cam .rotate{display:none!important}
     // The measurement logic lives in src/ (tests/ runs it without a browser). The page keeps the screens and the state.
     import { median, pct, medianFilter, ceilTo, floorTo } from "./src/core/numeric.js";
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
-    import { needsBodyMask } from "./src/core/poseOptions.js";
+    import { needsBodyMask, posesFor } from "./src/core/poseOptions.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -790,16 +790,17 @@ body.cam .rotate{display:none!important}
     // requirement, Concept Note 7.1 and 7.3). Each model is checked against its pinned SHA-256 (src/models/manifest.js) before use.
     const VENDOR_BASE = new URL("vendor/mediapipe/", location.href).href;
     const APP_BASE = new URL("./", location.href).href;
-    // Settings of the pose model: up to two people (the partner in sit-ups), 0.55 confidence (empirical, see docs/MODEL_CARDS.md),
+    // Settings of the pose model: one person, or two where a partner is expected (sit-ups, sit and reach; see posesFor), 0.55 confidence (empirical, see docs/MODEL_CARDS.md),
     // and the body mask that the Height and Sit and Reach tests use to find the head top and the fingertip.
     const POSE_OPTIONS = { runningMode: "VIDEO", numPoses: 2, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55, outputSegmentationMasks: true };
     // The body outline costs a lot of frame time (8 frames per second with it on, 24 with it off on the same phone and test), so the model is created with the outline only for the
     // tests that read it (src/core/poseOptions.js). Switching it on a running model (setOptions) disturbed the camera's frame-rate reading and blocked recording, so the model is
     // created again, with the other setting, only when the assessor moves between a test that needs the outline and one that does not.
-    let poseMaskOn = true;
+    // The number of people is what costs the most (39 ms for 1 and 73 ms for 2 per frame on a test phone): only sit-ups and sit and reach look for a second person (src/core/poseOptions.js).
+    let poseMaskOn = true, poseCount = 2;
     async function ensureMediaPipeLoaded(testKey) {
-      const wantMask = needsBodyMask(testKey);
-      if (poseLandmarker && poseMaskOn === wantMask) return poseLandmarker;
+      const wantMask = needsBodyMask(testKey), wantPoses = posesFor(testKey);
+      if (poseLandmarker && poseMaskOn === wantMask && poseCount === wantPoses) return poseLandmarker;
       if (poseLandmarker) {
         try { poseLandmarker.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); }
         poseLandmarker = null;
@@ -814,15 +815,15 @@ body.cam .rotate{display:none!important}
       const open = async (id, delegate) => {
         const m = MODEL_MANIFEST[id];
         const bytes = await fetchVerified(APP_BASE + m.file, m);
-        return vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes, delegate }, ...POSE_OPTIONS, outputSegmentationMasks: wantMask });
+        return vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes, delegate }, ...POSE_OPTIONS, outputSegmentationMasks: wantMask, numPoses: wantPoses });
       };
       // The full model on the GPU, then the lite model on the GPU, then the lite model on the CPU.
       let last = null;
       for (const [id, delegate] of [["full", "GPU"], ["lite", "GPU"], ["lite", "CPU"]]) {
         try {
           poseLandmarker = await open(id, delegate);
-          poseDevice = { model: id, delegate }; poseMaskOn = wantMask;
-          logEvent("info", "POSE_MODEL_READY", { model: id, delegate, mask: wantMask });
+          poseDevice = { model: id, delegate }; poseMaskOn = wantMask; poseCount = wantPoses;
+          logEvent("info", "POSE_MODEL_READY", { model: id, delegate, mask: wantMask, poses: wantPoses });
           return poseLandmarker;
         } catch (e) {
           if (e instanceof ModelError) { logEvent("error", "POSE_" + e.code, { model: id, detail: e.detail }); throw e; }   // a missing or altered file is never worked around
@@ -5629,7 +5630,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
           // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).
