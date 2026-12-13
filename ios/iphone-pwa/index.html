@@ -422,6 +422,26 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 /* camera surface (engine-owned canvas + HUD) restyled to the v2 capture look */
 .cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden}
 .cam-wrap video{width:100%;height:100%;object-fit:contain}
+.cam-wrap.fs{position:fixed;inset:0;z-index:60;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0}
+.jg{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000}
+.cam-wrap.fs .jg{display:flex}
+.jg .jgtop{padding:max(14px,env(safe-area-inset-top)) 16px 10px;background:linear-gradient(#000C,#0000);text-align:center}
+.jg .jgtitle{font-size:1.5rem;font-weight:800;line-height:1.2}
+.jg .jgsub{font-size:1rem;margin-top:4px;opacity:.95}
+.jg.fix .jgsub{color:#FFD166;font-weight:700}
+.jg.go .jgtitle{font-size:2.4rem;color:#3BE08A}
+.jg .jgtimer{font-size:5rem;font-weight:900;text-align:center;line-height:1;margin:auto;display:none}
+.jg.hold .jgtimer{display:block}
+.jg .jgdots{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.jg .jgdots i{width:10px;height:10px;border-radius:50%;background:#fff5}
+.jg .jgdots i.on{background:#3BE08A}.jg .jgdots i.now{background:#fff;box-shadow:0 0 0 3px #fff6}
+.jg .jgbot{padding:10px 16px max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;pointer-events:auto;background:linear-gradient(#0000,#000C)}
+.jg .jgbot button{min-height:52px;padding:0 22px;border-radius:14px;border:0;font-size:1rem;font-weight:800}
+#jgStop{background:#E5372B;color:#fff}
+.jgrp{position:fixed;inset:0;z-index:80;background:#0B0F14;color:#fff;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px}
+.jgrp h2{font-size:1.4rem;margin:0}.jgrp .jgs{margin:4px 0 12px;opacity:.85}.jgrp ul{list-style:none;padding:0;margin:0 0 14px}
+.jgr{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #fff2}.jgm{font-weight:900;width:22px;text-align:center}
+.jgr.ok .jgm{color:#3BE08A}.jgr.bad .jgm{color:#FF5A4E}.jgr.na .jgm{color:#aaa}.jgv{opacity:.8;font-size:.85rem}.jgh{color:#FFD166;font-size:.9rem}.jgc{font-size:.8rem;opacity:.7;margin-bottom:12px}
 .cam-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .cam-wrap .capzone{position:absolute;left:8%;right:8%;top:20%;bottom:16%;border:3px solid transparent;border-radius:24px;pointer-events:none;transition:border-color .15s}
 .cam-wrap.ok .capzone{border-color:#3BE08A}
@@ -479,6 +499,9 @@ body.cam .rotate{display:none!important}
     import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";
     import { needsBodyMask, posesFor } from "./src/core/poseOptions.js";
     import { jumpTrace } from "./src/core/jumpTrace.js";
+    import { jumpSample, newGuide, stepGuide } from "./src/core/jumpGuide.js";
+    import { jumpChecklist } from "./src/core/jumpChecklist.js";
+    import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4258,6 +4281,40 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
       const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
       let lastAlign = null, alignCount = 0;
+      // ---- Vertical jump: the guided steps (src/core/jumpGuide.js) run on the raw body points while recording; none of this feeds the scoring ----
+      let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "";
+      const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
+      function jgStart() {
+        jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = "";
+        const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap && ov) wrap.classList.add("fs");
+      }
+      function jgEnd() { const wrap = document.querySelector(".cam-wrap"); if (wrap) wrap.classList.remove("fs"); }
+      function jgTick(lm, W, H, now) {
+        const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
+        const s = jumpSample(lm || [], W, H);
+        const cal = state.calib?.[test.key];
+        const cmPerPx = jgScaleOk() && cal && cal.cmPerPx ? cal.cmPerPx : (getAthleteRefHeightCm(athlete) * 0.78) / Math.max(1, s.bodyPx || H * 0.5);
+        jgLog.push({ t: now, ...s });
+        const r = stepGuide(jg, s, now, { scaleSet: true, cmPerPx });
+        jg = r.state;
+        const o = overlayText(r.phase, r.why, r.holdLeftMs, state.lang === "hi" ? "hi" : "en");
+        document.getElementById("jgTitle").textContent = o.title; document.getElementById("jgSub").textContent = o.sub;
+        document.getElementById("jgTimer").textContent = o.timer || "";
+        ov.className = `jg ${o.tone} ${r.phase}`;
+        const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
+        [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
+        if (r.phase !== jgLastPhase) { jgLastPhase = r.phase; if (navigator.vibrate && (r.phase === "jump" || r.phase === "hold")) navigator.vibrate(60); }
+        if (r.phase === "done" && captureElapsed >= test.minSec) setTimeout(finishRecording, 0);
+      }
+      function jgShowReport(att, camShiftMaxPx) {
+        const cal = state.calib?.[test.key], tapped = jgScaleOk(), hi = state.lang === "hi";
+        const rows = jumpChecklist(jgLog, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null });
+        const codes = ((att && att.reasons) || []).map(x => x.code).filter(Boolean);
+        const headline = att && att.valid ? `${att.value} ${att.unit}${att.confidence ? " · " + att.confidence : ""}` : t("No jump counted", "कूद नहीं गिनी गई");
+        const box = document.createElement("div"); box.innerHTML = reportHtml(rows, { headline, codes }, hi ? "hi" : "en");
+        document.body.appendChild(box.firstElementChild);
+        document.getElementById("jgClose").onclick = () => document.querySelector(".jgrp")?.remove();
+      }
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
       const cal = { mode: null, pts: [], active: 0 };
@@ -4401,6 +4458,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricTitle">${t("Waiting for pose...", "पोज़ की प्रतीक्षा...")}</span>
             <span id="hudMetricVal">—</span>
           </div>
+          ${test.key === "vertical_jump" ? `<div class="jg" id="jgOverlay" role="status" aria-live="polite">
+            <div class="jgtop"><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
+            <div class="jgtimer" id="jgTimer"></div>
+            <div class="jgbot"><button id="jgStop">■ ${t("Stop", "रोकें")}</button></div>
+          </div>` : ""}
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
@@ -5428,6 +5490,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             try {
               let ev;
               const people = res.landmarks || [];
+              if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
               const stickyNote = test.key === "height" ? detectWallStickyNote(videoEl, mask, W, H) : null;
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
@@ -5632,6 +5695,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         finishedOnce = true;
         isRecording = false;
         const takeEvidence = closeTake();      // here, before the scoring below takes its time
+        jgEnd();
         const calibUsed = isSprint ? { trackLines: (state.trackLines || {})[test.key] } : currentCalib();
         const key = cellKey(athlete.id, test.key);
         const prevHistory = state.results[key]?.attemptsHistory || [];
@@ -5706,6 +5770,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return toast(t("All permitted attempts were already used, so this attempt was not counted. The video is kept.", "अनुमत सभी प्रयास पहले ही हो चुके थे, इसलिए यह प्रयास गिना नहीं गया। वीडियो रखा गया है।"));
         }
         const notSaved = await countAttempt(recKey, key, cellResult(test.key, ap.history, permittedN));
+        if (test.key === "vertical_jump") jgShowReport(attemptOut, attemptOut && attemptOut.meta ? attemptOut.meta.camShiftMaxPx : null);
         showCounted(notSaved, shortClip, test.key);
         if (!notSaved) tellTakeBreak(firstReportedBreak(takeCheck));
         if (!notSaved) scheduleSync(SYNC_AFTER_RESULT_MS);      // a result is saved: send it a few seconds from now, when the assessor is not recording
@@ -5716,7 +5781,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (rec && rec.state !== "inactive") { rec.ondataavailable = null; try { rec.stop(); } catch (e) { logEvent("warn", "RECORDER_STOP_FAILED", { message: errText(e) }); } }
         isRecording = false; finishedOnce = true;
         unwatchTake(); take = null;
-        discardRecording();
+        discardRecording(); jgEnd();
         stopCamera();
         nav("cell", {}, true);
       };
@@ -5725,6 +5790,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         startStream();
       };
 
+      const jgStopBtn = document.getElementById("jgStop");
+      if (jgStopBtn) jgStopBtn.onclick = () => { if (!btnRec.disabled) btnRec.click(); };
       btnRec.onclick = () => {
         enableTiltSensor();
         if (!isRecording) {
@@ -5738,6 +5805,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             logEvent("warn", "ATTEMPTS_FULL", { test: test.key, permitted: permittedN });
             return capHint(t(`All ${permittedN} permitted attempt(s) are used, so nothing was recorded. Close the camera and, if the athlete did not get a fair opportunity, mark the attempt as a retake.`, `अनुमत सभी ${permittedN} प्रयास हो चुके हैं, इसलिए कुछ रिकॉर्ड नहीं हुआ। कैमरा बंद करें और यदि एथलीट को निष्पक्ष अवसर नहीं मिला तो प्रयास को “दोबारा लें” चिह्नित करें।`));
           }
+          if (test.key === "vertical_jump" && !jgScaleOk() && !jgAckNoScale) {
+            jgAckNoScale = true;
+            return capHint(t("No scale is set. Open Setup and calibration and tap the two ends of the A4 sheet. Press Start again only to continue without it: the result will be amber at best.", "स्केल तय नहीं है। सेटअप और कैलिब्रेशन खोलकर A4 शीट के दोनों सिरों पर टैप करें। बिना स्केल के आगे बढ़ने के लिए फिर शुरू दबाएँ: नतीजा अधिकतम एम्बर होगा।"));
+          }
           curDecl = { v: 1, athlete: athlete.name, minor: athlete.age < 18, assessor: state.assessor.trim(), at: Date.now() };
           // No recorder, no recording: a result without its video is never counted (the video is stored before the result).
           if (!window.MediaRecorder || !mediaStream) { logEvent("error", "NO_RECORDER", {}); return capHint(t("This phone cannot record video here, so the test cannot be recorded.", "यह फ़ोन यहाँ वीडियो रिकॉर्ड नहीं कर सकता, इसलिए टेस्ट रिकॉर्ड नहीं हो सकता।")); }
@@ -5745,6 +5816,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recKey = `v:${athlete.id}:${test.key}:${attemptNo0}:${Date.now().toString(36)}`;      // unique per recording, so resetting attempts can never overwrite earlier evidence
           recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
+          if (test.key === "vertical_jump") jgStart();
           recStartedAt = performance.now();
           take = newTake(recStartedAt);
           captureElapsed = 0;

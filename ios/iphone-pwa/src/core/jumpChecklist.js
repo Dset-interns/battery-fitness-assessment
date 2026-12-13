@@ -1,0 +1,60 @@
+// After a vertical jump attempt: every rule that matters, with the number it was judged on, pass or fail, so a rejection is never a mystery.
+// It reads the guide's own per-frame log (src/core/jumpGuide.js samples), not the frames the frozen scoring used, so it still works when the live check
+// threw frames away. It does not change or replace the result: the scoring's own reason codes are shown next to it.
+import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, VJ_HEEL_RAISE_MAX_CM, MIN_SIDE_ON_SHARE } from "../measure/verticalJump.js";
+import { jumpTrace } from "./jumpTrace.js";
+
+/** @typedef {{t: number, present: boolean, sideOn: boolean|null, armUp: boolean, tipY: number|null, heelRaisePx: number|null, footY: number|null, bodyPx: number|null}} LogRow */
+/** @typedef {{id: string, en: string, hi: string, ok: boolean|null, value: string, need: string, hint: string, hintHi: string}} Rule  ok null: not measurable */
+
+const r1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
+
+/**
+ * @param {LogRow[]} log one row per analysed frame while recording
+ * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, camShiftMaxPx?: number|null}} ctx
+ * @returns {Rule[]}
+ */
+export function jumpChecklist(log, ctx) {
+  const rows = log.filter(r => r.present);
+  const rules = /** @type {Rule[]} */ ([]);
+  const add = (/** @type {Rule} */ r) => rules.push(r);
+
+  add({ id: "scale", en: "Scale from a measured reference", hi: "मापे हुए संदर्भ से स्केल", ok: ctx.scaleTapped, value: ctx.scaleTapped ? "A4 / tape tapped" : `guessed from height ${Math.round(ctx.refHeightCm)} cm`, need: "A4 or tape set on the Scale step",
+    hint: "Without it the result can only be amber. Set the scale on the Scale step.", hintHi: "इसके बिना नतीजा सिर्फ़ एम्बर हो सकता है। स्केल वाला चरण पूरा करें।" });
+
+  add({ id: "inview", en: "Body in view", hi: "शरीर फ़्रेम में", ok: log.length ? rows.length / log.length >= 0.7 : false, value: `${rows.length} of ${log.length} frames`, need: "at least 70 % of frames",
+    hint: "Stay inside the picture: head to feet, the whole time.", hintHi: "पूरा समय सिर से पैर तक फ़्रेम के अंदर रहें।" });
+
+  const read = rows.filter(r => r.sideOn !== null);
+  const share = read.length ? read.filter(r => r.sideOn === true).length / read.length : null;
+  add({ id: "side", en: "Side-on to the wall", hi: "दीवार के बगल में", ok: share === null ? null : share >= MIN_SIDE_ON_SHARE, value: share === null ? "not seen" : `${Math.round(share * 100)} % of frames`, need: `at least ${Math.round(MIN_SIDE_ON_SHARE * 100)} %`,
+    hint: "Stand sideways: one shoulder towards the camera, the other towards the wall.", hintHi: "बगल में खड़े हों: एक कंधा कैमरे की ओर, दूसरा दीवार की ओर।" });
+
+  // The longest stretch with the arm up, side-on, heels down: the standing reach
+  /** @type {LogRow[]} */ let best = [], cur = [];
+  const heelsOk = (/** @type {LogRow} */ r) => r.heelRaisePx === null || r.heelRaisePx * ctx.cmPerPx <= VJ_HEEL_RAISE_MAX_CM;
+  for (const r of log) { if (r.present && r.armUp && heelsOk(r)) { cur.push(r); if (cur.length > best.length) best = cur.slice(); } else cur = []; }
+  const armMs = best.length > 1 ? best[best.length - 1].t - best[0].t : 0;
+  add({ id: "arm", en: "Arm raised and held (standing reach)", hi: "हाथ ऊपर और रुका हुआ (स्टैंडिंग रीच)", ok: armMs >= STANDING_REACH_HOLD_MS, value: `${r1(armMs / 1000)} s`, need: `at least ${STANDING_REACH_HOLD_MS / 1000} s, before the jump`,
+    hint: "Raise the arm fully, heels down, and hold still for a second before jumping.", hintHi: "हाथ पूरा ऊपर, एड़ियाँ ज़मीन पर, कूदने से पहले एक सेकंड रुकें।" });
+
+  const tips = best.map(r => /** @type {number} */ (r.tipY));
+  const drift = tips.length ? (Math.max(...tips) - Math.min(...tips)) * ctx.cmPerPx : null;
+  add({ id: "steady", en: "Fingertip steady during the hold", hi: "रुकते समय उँगली स्थिर", ok: drift === null ? null : drift <= STANDING_REACH_MAX_DRIFT_CM, value: drift === null ? "no hold" : `${r1(drift)} cm`, need: `at most ${STANDING_REACH_MAX_DRIFT_CM} cm`,
+    hint: "Keep the hand still while you count to one.", hintHi: "एक गिनने तक हाथ स्थिर रखें।" });
+
+  const hr = best.filter(r => r.heelRaisePx !== null).map(r => /** @type {number} */ (r.heelRaisePx) * ctx.cmPerPx);
+  const heel = hr.length ? hr.sort((a, b) => a - b)[Math.floor(hr.length / 2)] : null;
+  add({ id: "heels", en: "Heels down at the standing reach", hi: "स्टैंडिंग रीच पर एड़ियाँ ज़मीन पर", ok: heel === null ? null : heel <= VJ_HEEL_RAISE_MAX_CM, value: heel === null ? "heels not seen" : `${r1(heel)} cm up`, need: `at most ${VJ_HEEL_RAISE_MAX_CM} cm`,
+    hint: "Keep both heels flat on the floor while reaching.", hintHi: "हाथ ऊपर करते समय दोनों एड़ियाँ ज़मीन पर रखें।" });
+
+  const t = jumpTrace(rows.filter(r => r.footY !== null && r.bodyPx !== null).map(r => ({ postureOk: true, footY: /** @type {number} */ (r.footY), shToFootPx: /** @type {number} */ (r.bodyPx) })), { cmPerPx: ctx.cmPerPx }, ctx.refHeightCm);
+  const lift = t.maxLiftCm ?? 0, need = t.liftNeededCm ?? 3.2, run = t.longestAirRunFrames ?? 0;
+  add({ id: "jump", en: "Jump seen (both feet leave the floor)", hi: "कूद दिखी (दोनों पैर ज़मीन से उठे)", ok: lift >= need && run >= 2, value: `${r1(lift)} cm lift, ${run} frames in the air`, need: `at least ${r1(need)} cm for 2 frames`,
+    hint: "Jump straight up, both feet, as high as you can.", hintHi: "दोनों पैरों से सीधे ऊपर, जितना ऊँचा हो सके कूदें।" });
+
+  const cam = ctx.camShiftMaxPx ?? null;
+  add({ id: "camera", en: "Camera stayed still", hi: "कैमरा स्थिर रहा", ok: cam === null ? null : cam <= 30, value: cam === null ? "not measured" : `${r1(cam)} px shift`, need: "at most 30 px (provisional)",
+    hint: "Put the phone on a heavy, steady surface away from the jump spot.", hintHi: "फ़ोन को भारी, स्थिर सतह पर कूदने की जगह से दूर रखें।" });
+  return rules;
+}
