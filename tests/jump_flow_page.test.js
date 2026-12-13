@@ -51,4 +51,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
     expect(sw).toMatch(/const CACHE = "bfa-shell-v36"/);
   });
+  it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
+    expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
+    expect(page.match(/scaleMovedCounts\(/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(page).toMatch(/pictureShifted: !!calibMoved\[test\.key\]/);
+  });
 });

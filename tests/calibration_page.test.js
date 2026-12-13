@@ -51,7 +51,7 @@ describe("getCalib: a reference from another session, or after the phone moved, 
 
 describe("scale references expire on a new session and when the phone moves (page wiring)", () => {
   it("passes the session and the moved flag to the trust check, and stamps every reference it sets", () => {
-    expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: !!calibMoved\[testKey\] \}\)/);
+    expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: testKey !== "vertical_jump" && !!calibMoved\[testKey\] \}\)/);
     expect((page.match(/stampCalib\(/g) || []).length).toBeGreaterThanOrEqual(5);      // the definition and the four places a reference is set
     expect(page).toMatch(/c\.session = sessionStamp\(\)/);
   });

@@ -1008,6 +1008,9 @@ body.cam .rotate{display:none!important}
     // A scale reference is only good for the session and the camera position it was set in: it is stamped with the session, and, when it was
     // set from the live camera, with a small picture of the scene, so a later capture can see that the phone has moved (cameraMoved).
     const sessionStamp = () => String(state.session?.startedAt ?? state.session?.date ?? "none");
+    // A shift of the picture (a tilt or a sideways move, as of a phone held in the hand) does not change the cm per pixel at the wall; only a change of distance would. So the
+    // vertical jump keeps its scale through shifts: the shake is measured and corrected in the clip pass instead (src/core/bgShift.js, gyroShift.js).
+    const scaleMovedCounts = (/** @type {string} */ key) => key !== "vertical_jump";
     const calibMoved = {};       // test key -> the camera was seen to move after the reference was set (cleared when it is set again)
     function stampCalib(key, video) {
       const c = state.calib && state.calib[key]; if (!c) return;
@@ -1018,7 +1021,7 @@ body.cam .rotate{display:none!important}
     function getCalib(testKey, W, H) {
       // A reference older than two hours, set at an unknown time, or for another picture shape is not used (src/measure/calibration.js):
       // the result then falls back to the assumed-distance scale and cannot be rated green.
-      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H, { sessionId: sessionStamp(), moved: !!calibMoved[testKey] });
+      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H, { sessionId: sessionStamp(), moved: testKey !== "vertical_jump" && !!calibMoved[testKey] });      // the vertical jump keeps its scale through picture shifts (see scaleMovedCounts)
       if (u) return u;
       // For Height, fallback to Rung 4 Portrait Long-Edge Pinhole Optics:
       // Smartphone sensors have a 4:3 aspect ratio (43.27mm 35mm-eq diagonal -> 34.61mm × 25.96mm),
@@ -4372,7 +4375,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function saveGyroCal(fit) { try { localStorage.setItem(GYRO_CAL_KEY, JSON.stringify({ ...fit, at: Date.now() })); } catch (e) { logEvent("warn", "GYRO_CAL_SAVE_FAILED", { message: errText(e) }); } }
       let jgLastWhy = "", jgMarks = { start: null, hold: null, jump: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
-      const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
+      const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: scaleMovedCounts(test.key) && !!calibMoved[test.key] });
       function jgStart() {
         window.scrollTo(0, 0);      // the page never starts a recording scrolled sideways or down
         jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, hold: null, jump: null, landed: null };
@@ -4449,7 +4452,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const scored = an.ok
             ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
             : rejected(test, an.code, an.params);
-          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, shakeSrc, tiltN: tilt.length, gyro: fit || (cal0 && shakeSrc === 'tilt' ? { ...cal0, saved: true } : null), cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, pictureShifted: !!calibMoved[test.key], shakeSrc, tiltN: tilt.length, gyro: fit || (cal0 && shakeSrc === 'tilt' ? { ...cal0, saved: true } : null), cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
       function jgShowReport(att, camShiftMaxPx) {
@@ -4732,7 +4735,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function refreshCalStatus() {
         const el = document.getElementById("calStatus");
         if (!el) return;
-        const c = state.calib?.[test.key], cst = calibrationState(c, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
+        const c = state.calib?.[test.key], cst = calibrationState(c, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: scaleMovedCounts(test.key) && !!calibMoved[test.key] });
         if (c && c.cmPerPx && (cst === "stale" || cst === "size_changed" || cst === "other_session" || cst === "moved")) {
           const why = {
             stale: t("The saved reference is old: set it again, or the result is rated amber", "सहेजा संदर्भ पुराना है: दोबारा तय करें, नहीं तो नतीजा एम्बर होगा"),
