@@ -504,6 +504,7 @@ body.cam .rotate{display:none!important}
     import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
     import { readClip } from "./src/ui/clipReader.js";
+    import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4284,14 +4285,24 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
       let lastAlign = null, alignCount = 0;
       // ---- Vertical jump: the guided steps (src/core/jumpGuide.js) run on the raw body points while recording; none of this feeds the scoring ----
+      let jgTilt = [], jgTiltOn = null;      // the phone's up-down tilt while recording: [{at (ms, page clock), beta (degrees)}], for taking hand shake out of a plain wall (src/core/gyroShift.js)
+      const GYRO_CAL_KEY = "bfa.gyroCal.v1", GYRO_CAL_MAX_AGE_MS = 30 * 864e5;
+      function loadGyroCal() {
+        try { const c = JSON.parse(localStorage.getItem(GYRO_CAL_KEY) || "null"); return c && Date.now() - c.at <= GYRO_CAL_MAX_AGE_MS ? c : null; }
+        catch (e) { logEvent("warn", "GYRO_CAL_READ_FAILED", { message: errText(e) }); return null; }
+      }
+      function saveGyroCal(fit) { try { localStorage.setItem(GYRO_CAL_KEY, JSON.stringify({ ...fit, at: Date.now() })); } catch (e) { logEvent("warn", "GYRO_CAL_SAVE_FAILED", { message: errText(e) }); } }
       let jgLastWhy = "", jgMarks = { start: null, hold: null, jump: null, landed: null };      // the guide's times (camera clock): when the recording began, the last hold began, the landing was seen
       let jg = newGuide(), jgLog = [], jgAckNoScale = false, jgLastPhase = "", jgPhases = [];      // jgPhases: [phase, ms since the recording started] at each change, for the attempt record
       const jgScaleOk = () => !!usableCalibration(state.calib?.[test.key], Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved[test.key] });
       function jgStart() {
         jg = { ...newGuide(), phase: "side", since: performance.now() }; jgLog = []; jgLastPhase = ""; jgPhases = []; jgMarks = { start: null, hold: null, jump: null, landed: null };
+        jgTilt = [];
+        jgTiltOn = e => { if (e.beta != null) jgTilt.push({ at: e.timeStamp || performance.now(), beta: e.beta }); };
+        window.addEventListener("deviceorientation", jgTiltOn);
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap && ov) wrap.classList.add("fs");
       }
-      function jgEnd() { const wrap = document.querySelector(".cam-wrap"); if (wrap) wrap.classList.remove("fs"); }
+      function jgEnd() { if (jgTiltOn) { window.removeEventListener("deviceorientation", jgTiltOn); jgTiltOn = null; } const wrap = document.querySelector(".cam-wrap"); if (wrap) wrap.classList.remove("fs"); }
       function jgTick(lm, W, H, now) {
         const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
         const s = jumpSample(lm || [], W, H);
@@ -4340,7 +4351,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           pl = await openAnalysisPose();
           const openMs = Math.round(performance.now() - o0);
           const clip = await readClip(blob, { pose: pl, window: readWindow(jgMarks, 0), onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
-          const samples = clip.frames.map(f => ({ t: f.t, camY: f.camY, camOk: f.camOk, s: jumpSample(f.lm || [], clip.W, clip.H) }));
+          // The shake of the picture: the background where it could be followed; else the phone's tilt, with the lag and pixels per degree learned on a wall that had something to follow
+          const tilt = jgTilt.map(x => ({ t: x.at - recStartedAt, beta: x.beta }));
+          const bgOkShare = clip.frames.length ? clip.frames.filter(f => f.camOk).length / clip.frames.length : 0;
+          const fit = fitGyro(clip.frames.map(f => ({ t: f.t, bg: f.camOk ? f.camY : null })), tilt);
+          if (fit) saveGyroCal(fit);
+          const cal0 = fit || loadGyroCal();
+          let shakeSrc = bgOkShare >= 0.6 ? "background" : "none", gyroY = null;
+          if (shakeSrc === "none" && cal0 && tilt.length > 10) { gyroY = gyroShifts(clip.frames.map(f => f.t), tilt, cal0); if (gyroY.filter(v => v !== null).length > clip.frames.length * 0.8) shakeSrc = "tilt"; else gyroY = null; }
+          const samples = clip.frames.map((f, i) => ({ t: f.t, camY: shakeSrc === "tilt" ? (gyroY ? (gyroY[i] ?? 0) : 0) : f.camY, camOk: shakeSrc === "tilt" ? true : f.camOk, s: jumpSample(f.lm || [], clip.W, clip.H) }));
           const tapped = jgScaleOk(), cal = state.calib?.[test.key], ref = getAthleteRefHeightCm(athlete);
           const bodies = samples.map(x => x.s.bodyPx).filter(b => b).sort((a, b) => a - b), bodyPx = bodies.length ? bodies[bodies.length >> 1] : 0;
           const cmPerPx = tapped && cal && cal.cmPerPx ? cal.cmPerPx : (bodyPx ? (ref * 0.78) / bodyPx : 0.25);
@@ -4349,7 +4368,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const scored = an.ok
             ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
             : rejected(test, an.code, an.params);
-          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, shakeSrc, tiltN: tilt.length, gyro: fit || (cal0 && shakeSrc === 'tilt' ? { ...cal0, saved: true } : null), cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
       function jgShowReport(att, camShiftMaxPx) {
