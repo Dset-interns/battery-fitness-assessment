@@ -86,4 +86,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/showEval\(evView \|\| ev\)/);
     expect(page).toMatch(/const rec = \{ \.\.\.ev, t: tFrame/);
   });
+  it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
+    expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
+    expect(page).toMatch(/notes: \(\(att && att\.reasons\) \|\| \[\]\)\.map\(x => noDash\(renderReason/);
+  });
 });

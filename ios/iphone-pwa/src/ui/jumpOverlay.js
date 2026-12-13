@@ -43,7 +43,7 @@ const esc = (/** @type {string} */ s) => String(s).replace(/[&<>"']/g, c => ({ "
 /**
  * The report after an attempt: the result line, then every rule with the number it was judged on. Failed rules say what to do.
  * @param {Array<import("../core/jumpChecklist.js").Rule>} rules
- * @param {{headline: string, codes: string[]}} result  headline: the result in words; codes: the scoring's own reason codes (VJ_...)
+ * @param {{headline: string, codes: string[], notes?: string[]}} result  headline: the result in words; codes: the scoring's own reason codes (VJ_...); notes: why the result is not green, in words
  * @param {Lang} lang
  */
 export function reportHtml(rules, result, lang) {
@@ -56,5 +56,6 @@ export function reportHtml(rules, result, lang) {
   }).join("");
   const codes = result.codes.length ? `<div class="jgc">${hi ? "सिस्टम कोड" : "System code"}: ${result.codes.map(esc).join(", ")}</div>` : "";
   const sum = failed.length ? (hi ? `${failed.length} नियम पूरे नहीं हुए` : `${failed.length} rule${failed.length > 1 ? "s" : ""} not met`) : (hi ? "सभी जाँचे पूरी हुईं" : "All checks passed");
-  return `<div class="jgrp"><h2>${esc(result.headline)}</h2><div class="jgs">${esc(sum)}</div><ul>${rows}</ul>${codes}<button class="btn primary" id="jgClose">${hi ? "ठीक है" : "OK"}</button></div>`;
+  const notes = result.notes && result.notes.length ? `<div class="jgw"><b>${hi ? "नतीजा हरा क्यों नहीं" : "Why it is not green"}</b>${result.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : "";
+  return `<div class="jgrp"><h2>${esc(result.headline)}</h2><div class="jgs">${esc(sum)}</div>${notes}<ul>${rows}</ul>${codes}<button class="btn primary" id="jgClose">${hi ? "ठीक है" : "OK"}</button></div>`;
 }

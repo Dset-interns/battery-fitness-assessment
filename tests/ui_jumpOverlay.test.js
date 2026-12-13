@@ -44,4 +44,9 @@ describe("reportHtml", () => {
   it("says everything passed when nothing failed", () => {
     expect(reportHtml([rules[0]], { headline: "OK", codes: [] }, "en")).toContain("All checks passed");
   });
+  it("the report says in words why a result is not green, and says nothing when there is no reason", () => {
+    const html = reportHtml([], { headline: "31.5 cm · AMBER", codes: ["FRAME_RATE_LOW"], notes: ["Reduced accuracy: the frame rate of 6 fps is under the 30 fps this test needs for a green result"] }, "en");
+    expect(html).toMatch(/Why it is not green[\s\S]*frame rate of 6 fps/);
+    expect(reportHtml([], { headline: "x", codes: [] }, "en")).not.toMatch(/Why it is not green/);
+  });
 });

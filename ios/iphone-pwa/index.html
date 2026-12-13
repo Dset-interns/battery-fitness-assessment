@@ -523,6 +523,8 @@ html{touch-action:manipulation}      /* no double-tap zoom: a zoomed page moves 
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
+.jgw{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--amber-soft,#FFF4DC);color:var(--ink);font-size:var(--fs-s);overflow-wrap:anywhere}
+.jgw b{display:block;margin-bottom:4px}
 .jgr{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
 .jgt{flex:1;min-width:0;overflow-wrap:anywhere}
 .jgc{overflow-wrap:anywhere}
@@ -4474,7 +4476,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const scored = an.ok
             ? { valid: true, value: an.value, unit: test.unit, confidence: an.reasons.length ? "AMBER" : "GREEN", reasons: an.reasons.map(r => rsn(r.code, r.params)), method: rsn(an.method.code, an.method.params), audit: [] }
             : rejected(test, an.code, an.params);
-          return { scored, cmPerPx, note: { ...an.numbers, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, pictureShifted: !!calibMoved[test.key], shakeSrc, tiltN: tilt.length, gyro: fit || (cal0 && shakeSrc === 'tilt' ? { ...cal0, saved: true } : null), cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
+          // The frame rate the result was really read at: the frames of the saved clip around the jump (every frame is read there), not the slower live pass, which only fills the screen
+          const winFps = (() => { const w = readWindow(jgMarks, 0), fr = clip.frames.filter(f => !w || f.t >= w.strideUntilMs); const v = effectiveFps(fr); return v === null ? null : Math.round(v * 10) / 10; })();
+          return { scored, cmPerPx, note: { ...an.numbers, winFps, ok: an.ok, code: an.ok ? null : an.code, readMs: clip.readMs, readFrames: clip.frames.length, rate: clip.rate, skipped: clip.skipped, procMs: clip.procMs, readAlign: clip.alignShare, tailMs: clip.tailMs, clipMs: clip.durationMs, fromMs: clip.window ? Math.round(clip.window.fromMs) : null, toMs: clip.window ? Math.round(clip.window.toMs) : null, seekMs: clip.seekMs, openMs, pictureShifted: !!calibMoved[test.key], shakeSrc, tiltN: tilt.length, gyro: fit || (cal0 && shakeSrc === 'tilt' ? { ...cal0, saved: true } : null), cmPerPx: Math.round(cmPerPx * 1000) / 1000 } };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
       function jgShowReport(att, camShiftMaxPx) {
@@ -4482,7 +4486,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const rows = jumpChecklist(jgLog, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null, analysis: att && att.meta ? att.meta.analysis : null });
         const codes = ((att && att.reasons) || []).map(x => x.code).filter(Boolean);
         const headline = att && att.valid ? `${att.value} ${att.unit}${att.confidence ? " · " + att.confidence : ""}` : t("No jump counted", "कूद नहीं गिनी गई");
-        const box = document.createElement("div"); box.innerHTML = reportHtml(rows, { headline, codes }, hi ? "hi" : "en");
+        const box = document.createElement("div"); box.innerHTML = reportHtml(rows, { headline, codes, notes: ((att && att.reasons) || []).map(x => noDash(renderReason(x, hi ? "hi" : "en"))).filter(Boolean) }, hi ? "hi" : "en");
         document.body.appendChild(box.firstElementChild);
         document.getElementById("jgClose").onclick = () => document.querySelector(".jgrp")?.remove();
       }
@@ -5968,7 +5972,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const clipSec = (recEndAt - recStartedAt) / 1000;      // when the recording stopped, not when the reading of it after it ended
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
-        const fpsSeen = effectiveFps(recordedFrames), tier = deviceTier(poseDevice);
+        const fpsSeen = test.key === "vertical_jump" && analysisNote && analysisNote.ok && analysisNote.winFps ? analysisNote.winFps : effectiveFps(recordedFrames), tier = deviceTier(poseDevice);      // vertical jump: the clip it was read from
         let attemptOut = applyCameraSource(applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq), camSource);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
