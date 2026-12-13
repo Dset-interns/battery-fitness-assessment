@@ -4337,7 +4337,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         try {
           pl = await openAnalysisPose();
           const clip = await readClip(blob, { pose: pl, window: readWindow(jgMarks, 0), onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
-          const samples = clip.frames.map(f => ({ t: f.t, camY: f.camY, s: jumpSample(f.lm || [], clip.W, clip.H) }));
+          const samples = clip.frames.map(f => ({ t: f.t, camY: f.camY, camOk: f.camOk, s: jumpSample(f.lm || [], clip.W, clip.H) }));
           const tapped = jgScaleOk(), cal = state.calib?.[test.key], ref = getAthleteRefHeightCm(athlete);
           const bodies = samples.map(x => x.s.bodyPx).filter(b => b).sort((a, b) => a - b), bodyPx = bodies.length ? bodies[bodies.length >> 1] : 0;
           const cmPerPx = tapped && cal && cal.cmPerPx ? cal.cmPerPx : (bodyPx ? (ref * 0.78) / bodyPx : 0.25);

@@ -12,13 +12,21 @@ export const JA_MIN_AIR_MS = 60;
 export const JA_LIFT_CM = 3.2;
 /** The running floor is the 75th percentile of the ankle height over this window on each side (ms). */
 export const JA_FLOOR_WINDOW_MS = 700;
+/** The shake of the picture (p5 to p95 of its vertical shift) in the standing reach second and in the jump, up to which nothing is said. Provisional: to be set from the still-person shake test. */
+export const JA_SHAKE_OK_PX = 8;
+/** Up to this shake (with the alignment trusted on most of those frames) the jump is scored with the shake taken out, amber (VJ_SHAKE_CORRECTED); above it the take is VJ_PHONE_MOVED. Provisional. */
+export const JA_SHAKE_AMBER_PX = 60;
+/** The image alignment must have been trusted on at least this share of the frames of the standing reach and the jump, or a shake over JA_SHAKE_OK_PX cannot be corrected. Provisional. */
+export const JA_ALIGN_MIN_SHARE = 0.6;
+/** The jump window used for the shake: from this long before take-off to this long after landing (ms). */
+export const JA_SHAKE_JUMP_PAD_MS = 150;
 /** A fingertip range over the drift limit but within this many times it is a standing reach that was not held quite still: scored, amber. Provisional. */
 export const JA_UNSURE_DRIFT_FACTOR = 2;
 const G = 9.81;
 
 /**
  * @typedef {ReturnType<typeof import("./jumpGuide.js").jumpSample>} Sample
- * @typedef {{t: number, s: Sample, camY?: number}} Frame  t in ms; camY: the camera's vertical shift against the first frame, in picture pixels (down is +)
+ * @typedef {{t: number, s: Sample, camY?: number, camOk?: boolean}} Frame  t in ms; camY: the camera's vertical shift against the first frame, in picture pixels (down is +); camOk: the alignment was trusted on this frame (default true)
  * @typedef {{code: string, params?: Record<string, unknown>}} Reason
  */
 
@@ -31,7 +39,7 @@ export function analyzeJump(frames, ctx) {
   const cm = ctx.cmPerPx;
   const rows = frames.filter(f => f.s.present && f.s.footY !== null).map(f => ({
     t: f.t, tip: f.s.armUp && f.s.tipY !== null ? f.s.tipY - (f.camY || 0) : null, foot: /** @type {number} */ (f.s.footY) - (f.camY || 0),
-    heel: f.s.heelRaisePx, side: f.s.sideOn, body: f.s.bodyPx || 0,
+    heel: f.s.heelRaisePx, side: f.s.sideOn, body: f.s.bodyPx || 0, cam: f.camY || 0, camOk: f.camOk !== false,
   }));
   /** @type {Record<string, number|null>} */
   const numbers = { frames: frames.length, usable: rows.length, durationMs: rows.length > 1 ? Math.round(rows[rows.length - 1].t - rows[0].t) : 0 };
@@ -75,7 +83,7 @@ export function analyzeJump(frames, ctx) {
   const before = holds.filter(h => rows[h.a].t < takeT && takeT - rows[h.b].t <= STANDING_REACH_MAX_BEFORE_JUMP_MS);
   if (!before.length) return fail("VJ_NO_STANDING_REACH");
   const h = before[before.length - 1], hb = Math.min(h.b, jump.a - 1);
-  // The steadiest second inside it
+  // The steadiest second inside it (the latest of the equally steady ones)
   let best = null;
   for (let i = h.a; i <= hb; i++) {
     let j = i; while (j < hb && rows[j].t - rows[i].t < STANDING_REACH_HOLD_MS) j++;
@@ -83,12 +91,21 @@ export function analyzeJump(frames, ctx) {
     const tips = rows.slice(i, j + 1).map(r => r.tip).filter(/** @returns {x is number} */ x => x !== null);
     if (tips.length < 3) continue;
     const range = (pct(tips, 0.9) - pct(tips, 0.1)) * cm;
-    if (!best || range < best.range) best = { i, j, range, tip: median(tips) };
+    if (!best || range <= best.range + 0.05) best = { i, j, range, tip: median(tips) };      // equally steady: the latest one, nearest the jump
   }
   if (!best || best.range > STANDING_REACH_MAX_DRIFT_CM * JA_UNSURE_DRIFT_FACTOR) { numbers.driftCm = best ? Math.round(best.range * 10) / 10 : null; return fail("VJ_NO_STANDING_REACH"); }
   numbers.driftCm = Math.round(best.range * 10) / 10; numbers.holdMs = Math.round(rows[hb].t - rows[h.a].t);
 
+  // The shake of the picture counts only where it matters: the standing reach second and the jump. A shake while setting up, or after landing, is nobody's business.
+  const critical = [...rows.slice(best.i, best.j + 1), ...rows.filter(r => r.t >= takeT - JA_SHAKE_JUMP_PAD_MS && r.t <= landT + JA_SHAKE_JUMP_PAD_MS)];
+  const camVals = critical.map(r => r.cam), shake = camVals.length ? pct(camVals, 0.95) - pct(camVals, 0.05) : 0;
+  const alignShare = critical.length ? critical.filter(r => r.camOk).length / critical.length : 1;
+  numbers.shakePx = Math.round(shake * 10) / 10; numbers.alignShare = Math.round(alignShare * 100) / 100;
+  numbers.shakeSetupPx = Math.round((pct(rows.map(r => r.cam), 0.95) - pct(rows.map(r => r.cam), 0.05)) * 10) / 10;
+  if (shake > JA_SHAKE_AMBER_PX || (shake > JA_SHAKE_OK_PX && alignShare < JA_ALIGN_MIN_SHARE)) return fail("VJ_PHONE_MOVED");
+
   /** @type {Reason[]} */ const reasons = [];
+  if (shake > JA_SHAKE_OK_PX) reasons.push({ code: "VJ_SHAKE_CORRECTED", params: { px: shake } });
   if (best.range > STANDING_REACH_MAX_DRIFT_CM) reasons.push({ code: "VJ_STANDING_REACH_UNSURE" });
 
   // Heels down at the standing reach (handbook: "without raising heels")

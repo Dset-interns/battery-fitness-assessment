@@ -30,7 +30,7 @@ const seen = (el, ev, ms) => once(el, ev, ms).then(() => true, () => false);
 /**
  * @param {Blob} blob the recording
  * @param {{pose: {detectForVideo: (v: HTMLVideoElement, ts: number) => {landmarks?: Array<Array<{x: number, y: number, visibility?: number}>>}}, onProgress?: (share: number) => void, window?: {fromMs: number, toMs: number}|null}} o
- * @returns {Promise<{frames: Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number}>, W: number, H: number, readMs: number, rate: number, skipped: number, durationMs: number, window: {fromMs: number, toMs: number}|null}>}
+ * @returns {Promise<{frames: Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number, camOk: boolean}>, W: number, H: number, readMs: number, rate: number, skipped: number, durationMs: number, window: {fromMs: number, toMs: number}|null}>}
  */
 export async function readClip(blob, { pose, onProgress, window: win = null }) {
   const url = URL.createObjectURL(blob);
@@ -45,9 +45,9 @@ export async function readClip(blob, { pose, onProgress, window: win = null }) {
     if (!Number.isFinite(v.duration)) { v.currentTime = 1e7; await seen(v, "durationchange", 8000); await seen(v, "seeked", 4000); v.currentTime = 0; await seen(v, "seeked", 4000); }
     const W = v.videoWidth, H = v.videoHeight, durationMs = Number.isFinite(v.duration) ? v.duration * 1000 : 0;
     if (!W || !H || !("requestVideoFrameCallback" in v)) throw new Error("the clip cannot be stepped on this phone");
-    /** @type {Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number}>} */ const frames = [];
+    /** @type {Array<{t: number, lm: Array<{x: number, y: number, visibility?: number}>|null, camY: number, camOk: boolean}>} */ const frames = [];
     /** @type {ReturnType<typeof sprGray>|null} */ let ref = null;
-    let lastTs = -1, lastPresented = -1, clean = 0, skipped = 0, rate = READ_START_RATE, n = 0, lastCamY = 0;
+    let lastCamOk = true, lastTs = -1, lastPresented = -1, clean = 0, skipped = 0, rate = READ_START_RATE, n = 0, lastCamY = 0;
     const from = win ? win.fromMs : 0, to = win ? win.toMs : Infinity;
     v.playbackRate = win && from > 0 ? SKIP_RATE : rate;
     await new Promise((resolve, reject) => {
@@ -75,10 +75,10 @@ export async function readClip(blob, { pose, onProgress, window: win = null }) {
               const g = sprGray(v);
               if (!ref) ref = g;
               const sh = ref === g ? { y: 0, oky: true } : sprShift(ref, g);
-              lastCamY = sh.oky ? sh.y * H / g.h : 0;
+              lastCamOk = sh.oky; lastCamY = sh.oky ? sh.y * H / g.h : 0;
             }
             n++;
-            frames.push({ t: mt, lm: res.landmarks && res.landmarks[0] ? res.landmarks[0] : null, camY: lastCamY });
+            frames.push({ t: mt, lm: res.landmarks && res.landmarks[0] ? res.landmarks[0] : null, camY: lastCamY, camOk: lastCamOk });
             if (onProgress) onProgress(Math.min(1, (mt - from) / Math.max(1, Math.min(to, durationMs || to) - from)));
           }
         } catch (e) { clearTimeout(guard); reject(e); return; }

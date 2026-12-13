@@ -61,4 +61,30 @@ describe("analyzeJump", () => {
     const r = analyzeJump(clip().slice(0, 5), ctx);
     expect(r.ok).toBe(false);
   });
+
+  describe("the shake of the picture", () => {
+    /** The clip with `camY` set from `shake`, and the same shake put on the body points (the camera moved, so everything moved). @param {(t: number) => number} shake @param {boolean} [camOk] */
+    const shaken = (shake, camOk = true) => clip({ shake }).map(f => ({ ...f, camOk }));
+    it("does not count a shake while setting up, before the standing reach second, or after the landing", () => {
+      const r = analyzeJump(shaken(t => (t < 400 || t > 3200 ? 50 * Math.sin(t / 30) : 0)), ctx);
+      expect(r.ok).toBe(true); if (r.ok) { expect(r.reasons).toEqual([]); expect(r.numbers.shakePx).toBeLessThan(8); expect(r.numbers.shakeSetupPx).toBeGreaterThan(20); }
+    });
+    it("scores a shake of 30 px during the jump as amber, with the shake taken out of the value", () => {
+      const plain = analyzeJump(clip(), ctx), r = analyzeJump(shaken(t => (t > 2000 && t < 2700 ? 30 * Math.sin(t / 25) : 0)), ctx);
+      expect(plain.ok && r.ok).toBe(true);
+      if (plain.ok && r.ok) { expect(r.reasons.map(x => x.code)).toEqual(["VJ_SHAKE_CORRECTED"]); expect(Math.abs(r.value - plain.value)).toBeLessThan(2); }
+    });
+    it("rejects a shake over the amber limit as the phone moving", () => {
+      const r = analyzeJump(shaken(t => (t > 2000 && t < 2700 ? 120 * Math.sin(t / 25) : 0)), ctx);
+      expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_PHONE_MOVED");
+    });
+    it("rejects a shake that cannot be corrected because the alignment was not trusted", () => {
+      const r = analyzeJump(shaken(t => (t > 2000 && t < 2700 ? 30 * Math.sin(t / 25) : 0), false), ctx);
+      expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_PHONE_MOVED");
+    });
+    it("says nothing for a shake under the silent limit", () => {
+      const r = analyzeJump(shaken(t => 3 * Math.sin(t / 20)), ctx);
+      expect(r.ok).toBe(true); if (r.ok) expect(r.reasons).toEqual([]);
+    });
+  });
 });
