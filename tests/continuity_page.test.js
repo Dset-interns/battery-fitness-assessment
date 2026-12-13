@@ -26,7 +26,7 @@ describe("continuity of the take on the capture screen", () => {
     expect(watch - start).toBeLessThan(600);
   });
   it("notes every frame the analysis loop sees while recording, with the loop's own time", () => {
-    expect(fn("onFrame")).toMatch(/const now = performance\.now\(\);\s*if \(isRecording && take\) take\.frame\(now\);/);
+    expect(fn("onFrame")).toMatch(/const now = performance\.now\(\);\s*loopT0 = now;\s*if \(isRecording && take\) take\.frame\(now\);/);
   });
   it("listens to the page, the camera track and the recorder, and notes only event types the module reads", () => {
     const w = fn("watchTake");

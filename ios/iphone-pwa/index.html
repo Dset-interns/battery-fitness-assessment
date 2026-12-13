@@ -774,6 +774,7 @@ body.cam .rotate{display:none!important}
     let facingMode = "environment";
     let poseLandmarker = null;
     let poseDevice = null;       // which model and delegate the pose AI really runs on (full/lite, GPU/CPU): the device tier comes from it
+    let loopT0 = null, loopMsAvg = null;   // time the app spends on one frame, all of it, in ms (a number for the attempt record)
     let poseMsAvg = null;        // running average of the pose time per frame on this phone, in ms
     let animFrameId = null;
     let captureToken = 0;
@@ -4958,6 +4959,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       function schedule() {
         if (token !== captureToken) return;
+        if (loopT0 !== null) { const ms = performance.now() - loopT0; loopMsAvg = loopMsAvg === null ? ms : 0.9 * loopMsAvg + 0.1 * ms; loopT0 = null; }   // the app's whole time on a frame, in ms (the pose part is poseMsAvg)
         if (useRVFC) videoEl.requestVideoFrameCallback(onFrame);
         else animFrameId = requestAnimationFrame((now) => onFrame(now, null));
       }
@@ -5347,6 +5349,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function onFrame(nowArg, meta) {
         if (token !== captureToken) return;
         const now = performance.now();
+        loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
@@ -5630,7 +5633,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
           // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).
