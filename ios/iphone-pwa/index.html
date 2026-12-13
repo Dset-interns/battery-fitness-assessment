@@ -774,6 +774,8 @@ body.cam .rotate{display:none!important}
     let facingMode = "environment";
     let poseLandmarker = null;
     let poseDevice = null;       // which model and delegate the pose AI really runs on (full/lite, GPU/CPU): the device tier comes from it
+    const segMs = { eval: null, draw: null, show: null, gray: null, calib: null };   // average ms of the parts of one frame (numbers for the attempt record)
+    function seg(k, t0) { const ms = performance.now() - t0; segMs[k] = segMs[k] === null ? ms : 0.9 * segMs[k] + 0.1 * ms; }
     let loopT0 = null, loopMsAvg = null;   // time the app spends on one frame, all of it, in ms (a number for the attempt record)
     let poseMsAvg = null;        // running average of the pose time per frame on this phone, in ms
     let animFrameId = null;
@@ -5454,20 +5456,28 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Jitter is removed from the landmarks of the tests where the body is held still (src/core/landmarkSmoother.js); the others are read raw.
                 if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
                 const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
+                const tE = performance.now();
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
+                seg("eval", tE);
                 if (ev.postureOk) latestValidEv = ev;
                 const skelOk = ev.postureOk && ev.kneeOk !== false;
+                const tD = performance.now();
                 drawSkeleton(lm, skelOk ? "#00E6A8" : "#FF4D4F");
                 drawMeasureOverlay(ev);
+                seg("draw", tD);
                 if (isBroad) drawSprintLines(W, H, null);      // the take-off line the assessor tapped
               }
               latestLiveEv = ev;
+              const tS = performance.now();
               showEval(ev);
+              seg("show", tS);
               // The phone's tilt is kept with each frame so a result can be rejected when the phone itself moved
               if (isRecording) {
                 const rec = { ...ev, t: tFrame, ori: currentOrientation() };
                 if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
+                  const tG = performance.now();
                   const gc = sprGray(videoEl);
+                  seg("gray", tG);
                   if (!poseRef || poseRef.w !== gc.w || poseRef.h !== gc.h) {
                     poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true };
                     if (isBroad && !takeOffAtStart) {      // the take-off line, put on the first recorded frame's grid (every later frame is aligned to it)
@@ -5514,7 +5524,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               masks.forEach(m => { try { m.close(); } catch (err) { logOnce("warn", "MASK_CLOSE_FAILED", { message: errText(err) }); } });
             }
           }
+          const tC = performance.now();
           drawCalibOverlay();
+          seg("calib", tC);
         }
         schedule();
       }
@@ -5633,7 +5645,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
-          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
+          attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
           // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).

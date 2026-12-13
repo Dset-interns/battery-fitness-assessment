@@ -9,7 +9,7 @@ const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/
 describe("the page smooths the landmarks it reads", () => {
   it("imports the smoother and runs the athlete's landmarks through it before the live evaluation", () => {
     expect(page).toContain('import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";');
-    expect(page).toMatch(/const lm = smoothLandmarks\(lmSmoother, people\[0\], tFrame\);\s*ev = evaluateLiveFrame\(test\.key, lm,/);
+    expect(page).toMatch(/const lm = smoothLandmarks\(lmSmoother, people\[0\], tFrame\);\s*const tE = performance\.now\(\);\s*ev = evaluateLiveFrame\(test\.key, lm,/);
   });
   it("makes a new smoother when the test on screen changes", () => {
     expect(page).toContain("if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);");
