@@ -13,6 +13,13 @@ describe("overlayText", () => {
     expect(overlayText("hold", null, 0, "en").timer).toBe("0.0");
     expect(overlayText("arm", null, 900, "en").timer).toBe(null);
   });
+  it("gives each step its own number of four, a countdown in the jump step, and the soft hint on its own line", () => {
+    expect(overlayText("hold", null, 900, "en").step).toBe("Step 3 of 4");
+    expect(overlayText("jump", null, null, "en", 4200).timer).toBe("5");
+    expect(overlayText("arm", null, null, "en", null, "side").hint).toMatch(/side-on/);
+    expect(overlayText("arm", null, null, "en").hint).toBe("");
+    expect(overlayText("side", null, null, "hi").step).toBe("चरण 1 / 4");
+  });
   it("puts the missing thing in place of the instruction and marks the screen as needing a fix, and marks the jump as go", () => {
     const o = overlayText("side", "side", null, "en"); expect(o.sub).toMatch(/side-on/); expect(o.tone).toBe("fix");
     expect(overlayText("jump", null, null, "en").tone).toBe("go");

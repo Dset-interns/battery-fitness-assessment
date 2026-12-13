@@ -33,6 +33,12 @@ describe("jumpSample", () => {
     expect(jumpSample(body({ side: false }), W, H).sideOn).toBe(false);
     expect(jumpSample(body(), W, H).armUp).toBe(false);
   });
+  it("sees the arm raised on the far side of the body, whose points are less clear, as the arm up", () => {
+    const lm = body();       // arms down on both sides, then only the right (far) arm up with low visibility
+    lm[16] = { x: 0.5, y: 0.12, visibility: 0.35 }; lm[20] = { x: 0.5, y: 0.1, visibility: 0.35 };
+    const s = jumpSample(lm, W, H);
+    expect(s.armUp).toBe(true); expect(s.tipY).toBeCloseTo(0.1 * H, 0);
+  });
   it("needs only the near side: the far side hidden does not make the athlete absent", () => {
     const lm = body({ arm: true });
     for (const i of [12, 24, 26, 28, 30, 32, 14, 16, 20]) lm[i] = { ...lm[i], visibility: 0.1 };
@@ -53,8 +59,23 @@ describe("stepGuide", () => {
     expect(run(rep(side, 100)).phase).toBe("side");
     expect(run(rep(side, GUIDE_STABLE_MS + 300)).phase).toBe("arm");
   });
-  it("tells a front-facing athlete to turn, and does not move on", () => {
-    const r = run(rep(front, 1500)); expect(r.phase).toBe("side"); expect(r.why).toBe("side");
+  it("moves a front-facing athlete on as well, with a soft hint to turn, because side-on is advice and never holds anyone back", () => {
+    const r = run(rep(front, 1500)); expect(r.phase).toBe("arm");
+    expect(stepGuide(r.state, front, r.t + 60, cfg).hint).toBe("side");
+    expect(stepGuide(r.state, side, r.t + 60, cfg).hint).toBe(null);
+  });
+  it("does not send the athlete back when the shoulders turn towards the camera during the hold", () => {
+    const toHold = run([...rep(side, 900), ...rep(arm, 800)]);
+    expect(toHold.phase).toBe("hold");
+    const armFront = jumpSample(body({ arm: true, side: false }), W, H);
+    const r = run(rep(armFront, 900), toHold.state, toHold.t);
+    expect(["hold", "jump"]).toContain(r.phase);
+  });
+  it("counts down the time left to jump after the hold", () => {
+    const r = run([...rep(side, 900), ...rep(arm, 800), ...rep(arm, GUIDE_HOLD_MS + 300)]);
+    expect(r.phase).toBe("jump");
+    const s1 = stepGuide(r.state, arm, r.t + 60, cfg);
+    expect(s1.jumpLeftMs).toBeGreaterThan(4000); expect(s1.jumpLeftMs).toBeLessThanOrEqual(6000);
   });
   it("runs the hold timer once the arm is up and counts it down to the jump", () => {
     const toArm = run(rep(side, 900));

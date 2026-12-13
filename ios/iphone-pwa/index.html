@@ -427,6 +427,10 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .cam-wrap.fs .jg{display:flex}
 .jg .jgtop{padding:max(14px,env(safe-area-inset-top)) 16px 10px;background:linear-gradient(#000C,#0000);text-align:center}
 .jg .jgtitle{font-size:1.5rem;font-weight:800;line-height:1.2}
+.cam-wrap.fs #hudTimer{display:none}
+.jg .jgstep{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.jg .jghint{font-size:.9rem;color:#FFD166;margin-top:2px;min-height:1.2em}
+.jg.jump .jgtimer{display:block;font-size:3rem;color:#3BE08A}
 .jg .jgsub{font-size:1rem;margin-top:4px;opacity:.95}
 .jg.fix .jgsub{color:#FFD166;font-weight:700}
 .jg.go .jgtitle{font-size:2.4rem;color:#3BE08A}
@@ -4311,8 +4315,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         jgLog.push({ t: now, ...s });
         const r = stepGuide(jg, s, now, { scaleSet: true, cmPerPx });
         jg = r.state;
-        const o = overlayText(r.phase, r.why, r.holdLeftMs, state.lang === "hi" ? "hi" : "en");
+        const o = overlayText(r.phase, r.why, r.holdLeftMs, state.lang === "hi" ? "hi" : "en", r.jumpLeftMs, r.hint);
         document.getElementById("jgTitle").textContent = o.title; document.getElementById("jgSub").textContent = o.sub;
+        document.getElementById("jgStep").textContent = o.step; document.getElementById("jgHint").textContent = o.hint;
         document.getElementById("jgTimer").textContent = o.timer || "";
         ov.className = `jg ${o.tone} ${r.phase}`;
         const at = PHASE_ORDER.indexOf(/** @type {any} */ (r.phase));
@@ -4524,7 +4529,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricVal">—</span>
           </div>
           ${test.key === "vertical_jump" ? `<div class="jg" id="jgOverlay" role="status" aria-live="polite">
-            <div class="jgtop"><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
+            <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div><div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div></div>
             <div class="jgtimer" id="jgTimer"></div>
             <div class="jgbot"><button id="jgStop">■ ${t("Stop", "रोकें")}</button></div>
           </div>` : ""}

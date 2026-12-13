@@ -34,17 +34,22 @@ export function jumpSample(lm, W, H) {
   const side = [[11, 13, 15, 19, 23, 27, 29, 31], [12, 14, 16, 20, 24, 28, 30, 32]];
   const score = (/** @type {number[]} */ ids) => ids.reduce((s, i) => s + (lm[i]?.visibility ?? 0), 0) / ids.length;
   const near = score([11, 23, 25, 27]) >= score([12, 24, 26, 28]) ? side[0] : side[1];
-  const [sh, , wr, ix, hip, , heel, toe] = near;
-  const ankI = near[5];
+  const [sh, , , , hip, ankI, heel, toe] = near;
   if (!vis(lm, sh, 0.45) || !vis(lm, hip, 0.45) || !vis(lm, ankI, 0.45)) return none;
   const Y = (/** @type {number} */ i) => lm[i].y * H;
   const bodyPx = Math.max(H * 0.22, Y(ankI) - Y(sh));
   const dx = Math.abs(lm[11].x - lm[12].x) * W, shMidY = (lm[11].y + lm[12].y) / 2 * H, hipMidY = (lm[23].y + lm[24].y) / 2 * H, dy = Math.abs(hipMidY - shMidY);
   const torso = Math.hypot(((lm[11].x + lm[12].x) / 2 - (lm[23].x + lm[24].x) / 2) * W, dy);
   const sideOn = torso > 1 ? dx / torso <= SIDE_ON_MAX_SHOULDER_RATIO : null;
-  const armUp = vis(lm, wr, 0.4) && vis(lm, ix, 0.4) && Y(wr) < Y(sh) - 0.22 * bodyPx;
+  // The raised arm may be either: side-on to the wall the dominant arm is usually the one nearer the wall, behind the body from the camera, so its points are less clear
+  // (visibility from 0.3). The higher raised fingertip is the one used.
+  let tipY = /** @type {number|null} */ (null);
+  for (const [shI, wrI, ixI] of [[11, 15, 19], [12, 16, 20]]) {
+    if (!vis(lm, wrI, 0.3) || !vis(lm, ixI, 0.3)) continue;
+    if (Y(wrI) < Y(shI) - 0.22 * bodyPx && (tipY === null || Y(ixI) < tipY)) tipY = Y(ixI);
+  }
   const heelRaisePx = vis(lm, heel, 0.4) && vis(lm, toe, 0.4) ? Y(toe) - Y(heel) : null;
-  return { present: true, sideOn, armUp, tipY: armUp ? Y(ix) : null, heelRaisePx, footY: Y(ankI), bodyPx };
+  return { present: true, sideOn, armUp: tipY !== null, tipY, heelRaisePx, footY: Y(ankI), bodyPx };
 }
 
 /**
@@ -60,31 +65,31 @@ export function newGuide() { return { phase: "scale", since: 0, okSince: null, h
  * @param {ReturnType<typeof jumpSample>} s
  * @param {number} now  ms
  * @param {{scaleSet: boolean, cmPerPx: number}} cfg
- * @returns {{state: GuideState, phase: Phase, holdLeftMs: number|null, why: string|null}}  why: what is missing now (a key), null when on track
+ * @returns {{state: GuideState, phase: Phase, holdLeftMs: number|null, jumpLeftMs: number|null, why: string|null, hint: string|null}}  why: what is missing now (a key), null when on track; hint: a soft advice that never holds the athlete back (side-on)
  */
 export function stepGuide(g, s, now, cfg) {
   /** @type {GuideState} */
   let st = { ...g, tips: g.tips, baseFeet: g.baseFeet };
   const go = (/** @type {Phase} */ p) => { st = { ...newGuide(), phase: p, since: now }; };
   const stable = (/** @type {boolean} */ cond) => { if (!cond) { st.okSince = null; return false; } if (st.okSince === null) st.okSince = now; return now - st.okSince >= GUIDE_STABLE_MS; };
-  let why = null, holdLeft = null;
+  let why = null, holdLeft = null, jumpLeft = null;
   if (st.phase === "scale") {
     if (!cfg.scaleSet) why = "scale"; else go("side");
   }
   if (st.phase === "side") {
-    if (stable(s.present && s.sideOn === true)) go("arm"); else why = !s.present ? "nobody" : "side";
+    if (stable(s.present)) go("arm"); else why = "nobody";
   } else if (st.phase === "arm") {
-    if (!s.present || s.sideOn === false) { if (st.lostSince === null) st.lostSince = now; why = !s.present ? "nobody" : "side"; if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) go("side"); }
+    if (!s.present) { if (st.lostSince === null) st.lostSince = now; why = "nobody"; if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) go("side"); }
     else if (stable(s.armUp)) { st = { ...st, phase: "hold", since: now, okSince: null, holdFrom: now, tips: [], baseFeet: [] }; }
     else why = "arm";
   }
   if (st.phase === "hold") {
     const heelsDown = s.heelRaisePx === null || s.heelRaisePx * cfg.cmPerPx <= VJ_HEEL_RAISE_MAX_CM;
-    const lostNow = !s.present || s.sideOn === false || !s.armUp;
+    const lostNow = !s.present || !s.armUp;
     if (lostNow) {
       if (st.lostSince === null) st.lostSince = now;
-      why = !s.present ? "nobody" : s.sideOn === false ? "side" : "arm";
-      if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) { go(s.sideOn === false || !s.present ? "side" : "arm"); }
+      why = !s.present ? "nobody" : "arm";
+      if (now - st.lostSince >= GUIDE_LOSS_GRACE_MS) { go(!s.present ? "side" : "arm"); }
     } else {
       st.lostSince = null;
       if (!heelsDown) {
@@ -104,9 +109,10 @@ export function stepGuide(g, s, now, cfg) {
       if (s.footY !== null && lift > thr) { st.airSince = st.airSince ?? now; st.jumpedAt = st.jumpedAt ?? now; }
       else if (st.airSince !== null && lift < thr / 2) { st = { ...st, phase: "landed", landedAt: now }; }
       else if (st.airSince === null && now - st.since > GUIDE_JUMP_WINDOW_MS) { go("arm"); why = "late"; }
+      if (st.phase === "jump" && st.airSince === null) jumpLeft = Math.max(0, GUIDE_JUMP_WINDOW_MS - (now - st.since));
     } else if (now - /** @type {number} */ (st.landedAt) >= GUIDE_AFTER_LANDING_MS) st = { ...st, phase: "done" };
   }
-  return { state: st, phase: st.phase, holdLeftMs: holdLeft, why };
+  return { state: st, phase: st.phase, holdLeftMs: holdLeft, jumpLeftMs: jumpLeft, why, hint: s.present && s.sideOn === false && st.phase !== "scale" ? "side" : null };
 }
 
 /** The part of the recording that is read again after it: from this long before the hold begins to this long after the landing. Invented; the standing reach and the jump both sit inside it. */
