@@ -432,7 +432,10 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .lang-btn{border-radius:var(--r-md)}
 .cfold .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
 .cfold{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
-.cfold>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b)}
+.cfold>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b);list-style:none}
+.cfold>summary::-webkit-details-marker{display:none}
+.cfold>summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 2px 0 6px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);transition:transform .15s}
+.cfold[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}
 .cfold>summary .grow{text-align:right;font-size:var(--fs-s);font-weight:600}
 .cfold .cfoldb{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-s)}
 .att.rej{color:var(--ink-2)}
@@ -478,6 +481,8 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp .spq{font-size:var(--fs-s);font-weight:600;color:var(--ink-2)}
 .sp .spseg{display:flex;gap:8px}
 .sp .spseg button{flex:1;min-height:48px;border-radius:var(--r-md);border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-s);font-weight:600;line-height:1.25;padding:4px 6px}
+.sp button{text-align:center}
+.sp .spseg button,.sp .spact button{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .sp .spseg button b{display:block;font-size:var(--fs-b)}
 .sp .spseg button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--primary);background:var(--primary-soft);color:var(--primary)}
 .sp .spother{display:none;align-items:center;gap:10px;font-size:var(--fs-s);font-weight:600}
@@ -490,6 +495,8 @@ details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:
 .sp #spCancel{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 /* the scale row in the setup section */
 .spmain{display:flex;flex-direction:column;gap:8px}
+.cfold button{text-align:center}
+.cfold .lang-btn{display:flex;align-items:center;justify-content:center}
 .spmain .spgo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
 .vj .cfold .cfoldb>:not(.spmain){display:none}
@@ -1031,14 +1038,15 @@ body.cam .rotate{display:none!important}
       return null;
     }
 
+    // How the scale was set, in plain words (shown on the setup screen).
     function calibLabel(c) {
       if (!c) return "";
-      if (c.method === "sticky150") return `Rung 1/2 Wall Reference (${c.refLabel || ((c.markCm || 150) + " cm mark")})`;
-      if (c.method === "wall") return `Rung 2 SAI Wall Stadiometer (mark ${c.markCm} cm · lens ${c.camHcm} cm)`;
-      if (c.method === "person") return `Rung 1/2 Ref Height (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`;
-      if (c.method === "tape") return `Rung 1/2 Tape/Ref (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`;
-      if (c.method === "distance") return `Rung 4 Camera Dist (${(state.cameraDistanceM || 2.50).toFixed(2)} m)`;
-      return `Scale ${c.cmPerPx.toFixed(4)} cm/px`;
+      if (c.method === "sticky150") return t(`Wall mark (${c.refLabel || ((c.markCm || 150) + " cm")})`, `दीवार का निशान (${c.refLabel || ((c.markCm || 150) + " cm")})`);
+      if (c.method === "wall") return t(`Wall stadiometer (mark ${c.markCm} cm, lens ${c.camHcm} cm)`, `दीवार स्टैडियोमीटर (निशान ${c.markCm} cm, लेंस ${c.camHcm} cm)`);
+      if (c.method === "person") return t(`Known height (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`, `ज्ञात ऊँचाई (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`);
+      if (c.method === "tape") return t(`A4 or tape (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`, `A4 या टेप (${c.refCm} cm = ${c.refPx.toFixed(0)} px)`);
+      if (c.method === "distance") return t(`Camera distance (${(state.cameraDistanceM || 2.50).toFixed(2)} m)`, `कैमरे की दूरी (${(state.cameraDistanceM || 2.50).toFixed(2)} m)`);
+      return t(`Scale ${c.cmPerPx.toFixed(4)} cm/px`, `स्केल ${c.cmPerPx.toFixed(4)} cm/px`);
     }
 
     // Map an image row from a camera pitched by `pitchDeg` (up = +) to the row a perfectly
@@ -4732,8 +4740,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         } else {
           const hVal = state.results[cellKey(athlete.id, "height")]?.value;
           el.innerHTML = hVal
-            ? `📏 Rung 3 Athlete Height Scale (${hVal} cm) Active`
-            : `📏 Rung 3/4 Auto Kinematic Scale Active`;
+            ? t(`No scale set. Using the athlete's saved height (${hVal} cm) instead: less exact, so the result is amber at best.`, `स्केल तय नहीं है। खिलाड़ी की सहेजी ऊँचाई (${hVal} cm) उपयोग हो रही है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।`)
+            : t("No scale set. Using an estimate from the athlete's body: less exact, so the result is amber at best.", "स्केल तय नहीं है। खिलाड़ी के शरीर से अनुमान उपयोग हो रहा है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।");
           el.style.color = "var(--primary)";
         }
         const savedBanner = document.getElementById("savedRefBanner");
