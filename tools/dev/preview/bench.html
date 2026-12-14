@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pose speed benchmark (development only)</title>
+<style>
+  body { margin: 0; padding: 12px; font: 15px system-ui, sans-serif; background: #111; color: #eee; }
+  video { width: 100%; max-height: 40vh; background: #000; }
+  button { font-size: 18px; padding: 12px 18px; margin: 10px 0; }
+  pre { white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<h3>Pose speed on this phone</h3>
+<p>Put the phone on a stand with the camera facing a person standing still (a whole body in the picture), then press Start. It takes about a minute. Numbers only: nothing is saved or sent anywhere except the numbers to the laptop.</p>
+<video id="v" playsinline muted autoplay></video>
+<button id="go">Start</button>
+<pre id="out">Not started.</pre>
+<script type="module">
+  const out = document.getElementById("out"), v = document.getElementById("v");
+  const log = s => { out.textContent += "\n" + s; };
+  // [model, delegate, numPoses, outline]
+  const CONFIGS = [
+    ["full", "GPU", 2, true], ["full", "GPU", 2, false], ["full", "GPU", 1, false],
+    ["lite", "GPU", 2, false], ["lite", "GPU", 1, false], ["full", "CPU", 1, false], ["lite", "CPU", 1, false],
+  ];
+  const FRAMES = 50, WARM = 8;
+  const median = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  document.getElementById("go").onclick = async () => {
+    out.textContent = "Starting the camera...";
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+    v.srcObject = stream; await v.play();
+    const st = stream.getVideoTracks()[0].getSettings();
+    const result = { camera: { w: st.width, h: st.height, fps: st.frameRate }, ua: navigator.userAgent, rows: [] };
+    log(`Camera ${st.width}x${st.height} at ${st.frameRate} fps asked`);
+    const vision = await import("/vendor/mediapipe/vision_bundle.mjs");
+    const fileset = await vision.FilesetResolver.forVisionTasks("/vendor/mediapipe/wasm");
+    const bytes = {};
+    for (const [model, delegate, numPoses, mask] of CONFIGS) {
+      const label = `${model} ${delegate} poses=${numPoses} outline=${mask ? "on" : "off"}`;
+      try {
+        bytes[model] ??= new Uint8Array(await (await fetch(`/models/pose_landmarker_${model}.task`)).arrayBuffer());
+        const t0 = performance.now();
+        const pl = await vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: bytes[model], delegate }, runningMode: "VIDEO", numPoses,
+          minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.55, outputSegmentationMasks: mask });
+        const loadMs = Math.round(performance.now() - t0);
+        const ms = []; let found = 0, ts = 0;
+        for (let i = 0; i < FRAMES + WARM; i++) {
+          await new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : setTimeout(r, 33));
+          ts = Math.max(ts + 1, Math.round(performance.now()));
+          const a = performance.now();
+          const res = pl.detectForVideo(v, ts);
+          const d = performance.now() - a;
+          if (i >= WARM) { ms.push(d); if (res.landmarks && res.landmarks.length) found++; }
+          for (const m of res.segmentationMasks || []) m.close();
+        }
+        pl.close();
+        const row = { label, loadMs, medianMs: Math.round(median(ms)), meanMs: Math.round(ms.reduce((x, y) => x + y, 0) / ms.length), maxMs: Math.round(Math.max(...ms)), foundShare: Math.round(100 * found / FRAMES) };
+        result.rows.push(row); log(`${label}: median ${row.medianMs} ms (${Math.round(1000 / row.medianMs)} fps), person seen in ${row.foundShare}% of frames, load ${loadMs} ms`);
+      } catch (e) {
+        result.rows.push({ label, error: String(e && e.message) }); log(`${label}: FAILED ${e && e.message}`);
+      }
+    }
+    log("Done. Sending the numbers to the laptop...");
+    try { await fetch("/__dev/bench-result", { method: "POST", body: JSON.stringify(result) }); log("Sent."); } catch (e) { log("Could not send: " + e.message); }
+  };
+</script>
+</body>
+</html>

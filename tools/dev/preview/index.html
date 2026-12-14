@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AthleteIQ preview</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #2b2f38; color: #e8eaf0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  header { padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
+  button { background: #3b4150; color: inherit; border: 1px solid #596073; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1D3FA6; border-color: #94B0FF; }
+  .frame { background: #000; padding: 10px; border-radius: 34px; box-shadow: 0 8px 30px rgba(0,0,0,.5); margin-bottom: 20px; }
+  iframe { display: block; border: 0; border-radius: 24px; background: #fff; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <span>Device:</span>
+  <button data-w="390" data-h="844" aria-pressed="true">Phone 390 × 844</button>
+  <button data-w="360" data-h="740" aria-pressed="false">Small Android 360 × 740</button>
+  <button data-w="768" data-h="1024" aria-pressed="false">Tablet 768 × 1024</button>
+  <button id="reload" aria-pressed="false">Reload app</button>
+  <small>The app reloads by itself when you save a file.</small>
+</header>
+<div class="frame"><iframe id="app" src="/" width="390" height="844" title="AthleteIQ"></iframe></div>
+<script>
+  const app = document.getElementById("app");
+  const sizes = document.querySelectorAll("button[data-w]");
+  sizes.forEach(b => b.addEventListener("click", () => {
+    app.width = b.dataset.w; app.height = b.dataset.h;
+    sizes.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  }));
+  document.getElementById("reload").addEventListener("click", () => app.contentWindow.location.reload());
+</script>
+</body>
+</html>

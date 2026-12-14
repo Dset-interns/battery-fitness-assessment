@@ -7,6 +7,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
+  "dev": "node tools/dev/serve.mjs",
     "coverage": "vitest run --coverage",
     "lint": "eslint ios/iphone-pwa/src ios/iphone-pwa/debug tests tools e2e",
     "build-info": "node tools/version/make_build_info.mjs",
