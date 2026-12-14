@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v37"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v38"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -156,5 +156,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/Length between the dots: \$\{cmv\.toFixed\(1\)\} cm/);
     expect(page).toMatch(/id="btnCalCheck"/); expect(page).toMatch(/openScalePicker\(true\)/);
     expect(page).toMatch(/\.sp\.chk #spFind/);
+  });
+  it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
+    expect(page).toMatch(/import \{ refineScale \} from "\.\/src\/core\/scaleRefine\.js"/);
+    expect(page).toMatch(/isRecording \|\| analysing \|\| calibMoved\[test\.key\]\) \{ refineBuf = \[\]; return; \}/);
+    expect(page).toMatch(/maybeRefineScale\(now\);/); expect(page).toMatch(/"SCALE_REFINED"/);
+    expect(sw).toContain("src/core/scaleRefine.js");
   });
 });

@@ -618,6 +618,7 @@ body.cam .rotate{display:none!important}
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { detectA4, agree } from "./src/core/a4Detect.js";
     import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
+    import { refineScale } from "./src/core/scaleRefine.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4940,6 +4941,32 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
+      // While the camera only shows the picture (not recording, the picker closed), an A4 scale that is saved is refined from the live picture: the sheet is found again about every
+      // 1.3 s (a4Detect.js at 540 px wide), and when 5 pictures in a row give the same length, their median replaces the hand-set one (src/core/scaleRefine.js). Never from nothing.
+      let refineBuf = [], refineAt = 0, refineCv = null;
+      function maybeRefineScale(nowMs) {
+        const c = state.calib?.[test.key];
+        if (!supportsCalib || !c || c.method !== "tape" || Math.abs(c.refCm - 29.7) > 0.05 || isRecording || analysing || calibMoved[test.key]) { refineBuf = []; return; }
+        const wrap = videoEl.closest(".cam-wrap"); if (!frameW || !videoEl.videoWidth || !wrap || wrap.classList.contains("spm") || nowMs - refineAt < 1300) return;
+        refineAt = nowMs;
+        try {
+          const cw = 540, ch = Math.round(cw * frameH / frameW);
+          if (!refineCv) { refineCv = document.createElement("canvas"); refineCv.width = cw; refineCv.height = ch; refineCv.ctx = refineCv.getContext("2d", { willReadFrequently: true }); }
+          refineCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
+          const d = refineCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+          for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+          const f = detectA4(g, cw, ch), k = frameW / cw, kc = (c.frameH || frameH) / frameH;
+          if (!f.ok) { refineBuf = []; return; }
+          refineBuf.push({ longPx: f.longPx * k * kc, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k } }); if (refineBuf.length > 5) refineBuf.shift();
+          const place = spPts ? { mid: { x: (spPts[0].x + spPts[1].x) / 2, y: (spPts[0].y + spPts[1].y) / 2 }, w: frameW } : null;
+          const r = refineScale(c, refineBuf, place);
+          if (r) {
+            state.calib[test.key] = { ...c, refPx: r.refPx, cmPerPx: r.cmPerPx, at: Date.now(), refined: (c.refined || 0) + 1 };
+            refineBuf = []; persist(); refreshCalStatus(); logEvent("info", "SCALE_REFINED", { test: test.key, n: r.n, changePct: r.changePct });
+          }
+        } catch (err) { logOnce("warn", "SCALE_REFINE_FAILED", { message: errText(err) }); }
+      }
+
       // checkMode: the same two dots, but they only measure: the length between them in cm, from the scale that is saved. For checking the scale against a rod or a tape of known length.
       function openScalePicker(checkMode = false) {
         const wrap = videoEl.closest(".cam-wrap"), ov = document.getElementById("spOv");
@@ -5801,6 +5828,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const now = performance.now();
         loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
+        maybeRefineScale(now);
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
         if (dt > 0 && dt < 1) fps = 0.9 * fps + 0.1 * (1 / dt);
