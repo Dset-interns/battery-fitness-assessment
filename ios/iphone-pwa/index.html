@@ -433,6 +433,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .lang-btn{border-radius:var(--r-md)}
 @media (orientation:landscape) and (max-height:480px){.jg .jgtimer{font-size:2rem;min-height:2rem}.jg .jgbot #jgStop,.jr #jrGo{width:56px;height:56px}.jg .jgtop,.jr .jrtop{padding-top:6px;padding-bottom:6px}.jg .jgbot,.jr .jrbot{padding-top:6px;padding-bottom:8px}}
 .cm-off{display:none!important}
+.sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
 .cmsel>span{color:var(--ink-2)}
 .cmsel select{appearance:none;-webkit-appearance:none;min-height:var(--touch);border:0;border-radius:var(--r-md);padding:0 40px 0 14px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font-size:var(--fs-b);font-weight:600;width:100%}
@@ -4638,6 +4639,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
               <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
+              <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
             ${test.key === "height" ? `
             <div class="cmeth" data-cm="person"><div class="sphelp">${t("The scale is worked out from the athlete's own height, which you type. It shows the number but the result is never green.", "स्केल एथलीट की अपनी ऊँचाई से निकलता है, जो आप लिखते हैं। नंबर दिखता है पर नतीजा कभी हरा नहीं होता।")}</div><button class="spgo alt" id="btnCalPerson" type="button">${t("Set from the athlete's known height", "एथलीट की ज्ञात ऊँचाई से तय करें")}</button></div>
@@ -4938,7 +4940,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
-      function openScalePicker() {
+      // checkMode: the same two dots, but they only measure: the length between them in cm, from the scale that is saved. For checking the scale against a rod or a tape of known length.
+      function openScalePicker(checkMode = false) {
         const wrap = videoEl.closest(".cam-wrap"), ov = document.getElementById("spOv");
         if (!wrap || !ov || !frameW) return capHint(t("The camera is not ready yet.", "कैमरा अभी तैयार नहीं है।"));
         const W = frameW, H = frameH, h = [document.getElementById("spH0"), document.getElementById("spH1")];
@@ -4946,10 +4949,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const seg = [...ov.querySelectorAll(".spseg button")], other = document.getElementById("spOther"), len = document.getElementById("spLen");
         let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null, note = "";
         const lengthNow = () => seg.find(b => b.getAttribute("aria-checked") === "true")?.dataset.len === "other" ? parseLengthCm(len.value) : cm;
+        const cs = state.calib?.[test.key];
+        ov.classList.toggle("chk", !!checkMode);
         function draw() {
           const b = pts.map(p => toBox(p, fit));
           h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
+          if (checkMode) {
+            const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), cmv = px * cs.cmPerPx * ((cs.frameH || H) / H);
+            save.disabled = false; info.className = ""; info.textContent = t(`Length between the dots: ${cmv.toFixed(1)} cm`, `बिंदुओं के बीच की लंबाई: ${cmv.toFixed(1)} cm`); return;
+          }
           const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
           save.disabled = !r.ok;
           info.className = r.ok ? "" : "bad";
@@ -5005,16 +5014,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const close = () => { wrap.classList.remove("spm"); document.body.style.overflow = ""; };
         document.getElementById("spClose").onclick = document.getElementById("spCancel").onclick = close;
         save.onclick = () => {
+          if (checkMode) return close();
           const L = lengthNow(); if (L === null) return;
           const r = scaleFrom(L, pts[0], pts[1], H); if (!r.ok) return;
           spPts = pts.map(p => ({ ...p })); state.lastRefCm = L;
           if (test.key === "height") { state.useA4Marker = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = (Math.abs(L - 29.7) < 0.05 || Math.abs(L - 21) < 0.05) ? "a4" : "tape"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
           saveCalib("tape", L, r.px); close();
         };
+        save.textContent = checkMode ? t("Done", "हो गया") : t("Save scale", "स्केल सहेजें");
         wrap.classList.add("spm"); document.body.style.overflow = "hidden";
         fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H);
         draw();
-        if (!spPts) autoFind();
+        if (!spPts && !checkMode) autoFind();
       }
 
       function renderWallPanel() {
@@ -5276,6 +5287,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           };
         }
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
+        const bck = document.getElementById("btnCalCheck");
+        if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
         // Height: the way of setting the scale is chosen from the list; only that way's controls are shown. The A4 sheet or tape is the default and goes through the scale picker.
         const calSel = document.getElementById("calMethod");
         const showCalMethod = v => document.querySelectorAll(".cfoldb [data-cm]").forEach(el => el.classList.toggle("cm-off", !el.dataset.cm.split(" ").includes(v)));

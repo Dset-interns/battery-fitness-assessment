@@ -44,7 +44,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.vj \.cam-hud-top,\.vj \.cam-hud-bottom/);
   });
   it("sets the scale with two draggable handles, a magnifier and presets instead of tapping points into a panel", () => {
-    expect(page).toMatch(/function openScalePicker\(\)/);
+    expect(page).toMatch(/function openScalePicker\(checkMode = false\)/);
     expect(page).toMatch(/document\.getElementById\("btnCalTap"\)\.onclick = \(\) => openScalePicker\(\);/);
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\)/);
     expect(page).not.toMatch(/renderTapPanel/);
@@ -68,7 +68,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/id="spFind"/);
     expect(page).toMatch(/import \{ detectA4, agree \} from "\.\/src\/core\/a4Detect\.js"/);
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
-    expect(page).toMatch(/if \(!spPts\) autoFind\(\);/);
+    expect(page).toMatch(/if \(!spPts && !checkMode\) autoFind\(\);/);
   });
   it("when the time runs out before the jump, nothing is analysed or counted: it is told as failed and the camera opens again", () => {
     expect(page).toMatch(/if \(lim === "at_max"\) finishRecording\(\);/);
@@ -150,5 +150,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/import \{ detectFloorLine, agreeFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
     expect(sw).toContain("src/core/floorLine.js");
+  });
+  it("the scale picker has a check mode that only measures the length between the dots from the saved scale", () => {
+    expect(page).toMatch(/function openScalePicker\(checkMode = false\)/);
+    expect(page).toMatch(/Length between the dots: \$\{cmv\.toFixed\(1\)\} cm/);
+    expect(page).toMatch(/id="btnCalCheck"/); expect(page).toMatch(/openScalePicker\(true\)/);
+    expect(page).toMatch(/\.sp\.chk #spFind/);
   });
 });
