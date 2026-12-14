@@ -12,14 +12,14 @@ export const TEST_GUIDES = Object.freeze({
   height: {
     en: [
       "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist, about 2.5 m away. Do not hold it in your hand. The whole student, from head to heels, must be in the picture.",
-      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, at about head height. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone. A tape or a known height can be chosen from \"Scale reference\" instead. With no measured scale the result is only AMBER.",
+      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, with its middle at the height of the student's waist, half way up the body (a tilted phone reads the top and the bottom of the picture at different scales; half way up they cancel). In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone. A tape or a known height can be chosen from \"Scale reference\" instead. With no measured scale the result is only AMBER.",
       "The student stands barefoot against the wall, heels, buttocks and upper back touching it, feet together, arms by the sides, looking straight ahead, and stretches tall without lifting the heels.",
       "Head clear (no cap or bun, hair off the ears), nobody else in the picture, no strong light behind the student.",
       "Press Start capture, tick the two declarations, then press the red button and stand still until the reading is taken. A second reading is allowed; the latest one counts.",
     ],
     hi: [
       "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर, लगभग 2.5 मीटर दूर। फ़ोन को हाथ में न पकड़ें। सिर से एड़ी तक पूरा विद्यार्थी स्क्रीन में दिखना चाहिए।",
-      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, सिर की ऊँचाई पर एक सादा A4 काग़ज़ सीधा चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। चाहें तो \"स्केल का संदर्भ\" से टेप या ज्ञात ऊँचाई चुनें। मापे हुए स्केल के बिना नतीजा सिर्फ़ AMBER रहता है।",
+      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, उसका बीच विद्यार्थी की कमर की ऊँचाई पर, यानी आधे शरीर पर, एक सादा A4 काग़ज़ सीधा चिपकाएँ (झुका फ़ोन तस्वीर के ऊपर और नीचे अलग स्केल पढ़ता है; आधी ऊँचाई पर वे बराबर हो जाते हैं)। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। चाहें तो \"स्केल का संदर्भ\" से टेप या ज्ञात ऊँचाई चुनें। मापे हुए स्केल के बिना नतीजा सिर्फ़ AMBER रहता है।",
       "विद्यार्थी नंगे पैर दीवार से सटकर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार को छुएँ, पैर जुड़े, हाथ बगल में, सामने देखे, और एड़ियाँ उठाए बिना ऊपर तनकर खड़ा हो।",
       "सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), तस्वीर में कोई और न हो, पीछे तेज़ रोशनी न हो।",
       "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ और रीडिंग लिए जाने तक स्थिर खड़े रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",

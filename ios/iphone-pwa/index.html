@@ -619,6 +619,7 @@ body.cam .rotate{display:none!important}
     import { detectA4, agree } from "./src/core/a4Detect.js";
     import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
+    import { levelScale } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4641,7 +4642,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ${test.key === "height" ? `<label class="cmsel"><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")], ["person", t("Known height of the athlete", "एथलीट की ज्ञात ऊँचाई")], ["distance", t("Camera distance only", "सिर्फ़ कैमरे की दूरी")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
             <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
-              <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
@@ -4868,8 +4869,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }, 2500);
       }
 
-      function currentCalib() {
-        return frameW ? getCalib(test.key, frameW, frameH) : null;
+      // The scale for the live frame. A sheet set with the tilt sensor reading is put back to a level camera, for the rows the body spans now (levelScale.js); with no reading the plain scale stays.
+      function currentCalib(lm) {
+        const c = frameW ? getCalib(test.key, frameW, frameH) : null;
+        if (!c || !lm || test.key !== "height" || c.method !== "tape" || !c.ends || c.frameH !== frameH || !lm[0] || !lm[11] || !lm[12]) return c;
+        const pNow = currentPitchDeg(); if (pNow === null || !Number.isFinite(c.pitch0)) return c;
+        const noseY = lm[0].y * frameH, shY = (lm[11].y + lm[12].y) / 2 * frameH, feet = [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * frameH);
+        if (!feet.length) return c;
+        const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: c.pitch0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH);
+        return sc && sc > 0 ? { ...c, cmPerPx: sc, levelFixed: true } : c;
       }
 
       function refreshCalStatus() {
@@ -4932,6 +4940,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           frameW: frameW || 720,
           frameH: frameH || 1280,
           at: Date.now(),
+          pitch0: method === "tape" ? currentPitchDeg() : null,      // the phone's pitch when the sheet was set: the scale is put back to a level camera (levelScale.js)
           ends: method === "tape" && spPts ? spPts.map(q => ({ x: q.x, y: q.y })) : null      // where the two dots were set: the yellow line is drawn there
         };
         stampCalib(test.key, videoEl);
@@ -5965,7 +5974,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
                 const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 const tE = performance.now();
-                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
+                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete, stickyNote);
                 seg("eval", tE);
                 if (ev.postureOk) latestValidEv = ev;
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".

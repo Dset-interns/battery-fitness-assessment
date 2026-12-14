@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v38"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v39"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -175,5 +175,10 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
     expect(page).toMatch(/sheetStillThere\(c, refBuf, place\)/); expect(page).toMatch(/"CALIB_MOVED_CLEARED"/); expect(page).toMatch(/cst: calibrationState\(/);
+  });
+  it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
+    expect(page).toMatch(/import \{ levelScale \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
+    expect(page).toMatch(/currentCalib\(lm\), athlete, stickyNote\)/); expect(page).toMatch(/pitch0: method === "tape" \? currentPitchDeg\(\) : null/);
+    expect(sw).toContain("src/core/levelScale.js");
   });
 });
