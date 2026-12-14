@@ -106,7 +106,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.wait\{width:22px;height:22px/);      // the global rule that made the clash: it still exists, so the overlay must never carry a bare "wait"
   });
   it("every camera test, not only the jump, uses the same flow: Start capture, a full-screen ready view, a recording view with Cancel and a round Stop, and the calm status line", () => {
-    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}">/);
+    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}\$\{test\.key === "height" \? " ht" : ""\}">/);
     expect(page).toMatch(/<div class="jr" id="jrOv">/); expect(page).toMatch(/<div class="jg" id="jgOverlay"/);
     expect(page).toMatch(/<button class="btn primary" id="btnStartCapture" type="button">/);
     expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgStart\(\); else ovStart\(\);/);
@@ -135,4 +135,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\); close\(\);/);
   });
 
+  it("height: with a scale from a sheet, a tape or a known height no sticky note is searched for; the picture is drawn cleanly with two lines and one label, with no red banner; the preview shows no pills", () => {
+    expect(page).toMatch(/const ownScale = test\.key === "height" && \["tape", "person"\]\.includes\(state\.calib\?\.height\?\.method\)/);
+    expect(page).toMatch(/test\.key === "height" && !ownScale \? detectWallStickyNote/);
+    expect(page).toMatch(/ctx\.restore\(\); return;\n        \}\n        if \(test\.key === "height_old"\)/);
+    expect(page).toMatch(/\.ht \.cam-hud-top,\.ht \.cam-hud-bottom,\.ht \.capzone \.zl/);
+    expect(page).toMatch(/\$\{test\.key === "height" \? " ht" : ""\}/);
+  });
 });

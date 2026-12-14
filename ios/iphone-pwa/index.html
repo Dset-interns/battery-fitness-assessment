@@ -457,11 +457,16 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .att.rej{color:var(--ink-2)}
 .att .rt{margin-left:auto;font-size:var(--fs-s);font-weight:600;color:var(--primary);min-height:44px;padding:0 6px}
 /* the camera in the vertical-jump flow: a plain preview with one status line */
-.vj .cam-hud-top,.vj .cam-hud-bottom,.cam-wrap.fs .cam-hud-top,.cam-wrap.fs .cam-hud-bottom,.cam-wrap.fs .hud-live-metric,.cam-wrap.fs .capzone .zl{display:none}
+.vj .cam-hud-top,.vj .cam-hud-bottom,.ht .cam-hud-top,.ht .cam-hud-bottom,.ht .capzone .zl,.cam-wrap.fs .cam-hud-top,.cam-wrap.fs .cam-hud-bottom,.cam-wrap.fs .hud-live-metric,.cam-wrap.fs .capzone .zl{display:none}
 .gcam #vidQuality,.gcam #storageNote{font-size:var(--fs-s);font-weight:600}
 .gcam #declCard{gap:8px;box-shadow:none}
 .gcam #declCard .small,.gcam #declCard span{font-size:var(--fs-s)}
 .gcam #btnRecToggle{display:none}
+.cfold button,.cfold select,.cfold .lang-btn,.cfold .spgo{font-size:var(--fs-b);line-height:1.25;white-space:normal;text-align:center;justify-content:center;overflow-wrap:anywhere}
+.cfold .spgo,.cfold .lang-btn{min-height:var(--touch);padding:10px 14px;border-radius:var(--r-md);font-weight:600}
+.cfold .sphelp,.cfold .small{font-size:var(--fs-s);line-height:1.45;font-weight:400;text-align:left;color:var(--ink-2)}
+.cfold .cmsel select{text-align:left;text-align-last:left}
+.ht #vidQuality:empty,.ht #storageNote:empty{display:none}
 .gcam #btnStartCapture{position:sticky;bottom:calc(8px + var(--sb));z-index:6}
 /* the full-screen camera before recording: a status line on top, Cancel and the round record button at the bottom */
 .cam-wrap.rd .cam-hud-top,.cam-wrap.rd .hud-live-metric,.cam-wrap.rd .cam-hud-bottom,.cam-wrap.rd .capzone .zl{display:none}
@@ -4551,7 +4556,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (test.key === "height" && state.useA4Marker) { state.useA4Marker = false; persist(); }      // the printed-marker mode is no longer offered; it would refuse a scale set from a sheet
       const calMethodNow = state.calib?.height?.method === "person" ? "person" : (state.calib?.height?.method === "tape" && Math.abs(state.calib.height.refCm - 29.7) > 0.05 && Math.abs(state.calib.height.refCm - 21) > 0.05 ? "tape" : "a4");      // height: which way the scale was set (the A4 sheet is the default)
       root.innerHTML = `
-        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}">
+        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + " " + t("of", "/") + " " + test.attempts}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
@@ -5361,6 +5366,21 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const fontMain = Math.max(16, Math.round(frameH * 0.018));
         ctx.font = `bold ${fontMain}px -apple-system, sans-serif`;
         if (test.key === "height") {
+          // Clean drawing, like the jump: two thin lines (top of the head, heels) and one small label with the number. Why a reading is not taken is said in the status line, not drawn on the picture.
+          if (ev.postureOk) {
+            ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.setLineDash([10, 8]);
+            ctx.beginPath(); ctx.moveTo(0, ev.vertexY); ctx.lineTo(frameW, ev.vertexY); ctx.moveTo(0, ev.soleY); ctx.lineTo(frameW, ev.soleY); ctx.stroke(); ctx.setLineDash([]);
+            const lab = Number.isFinite(ev.cm) ? `${ev.cm.toFixed(1)} cm` : "";
+            if (lab) {
+              const fs2 = Math.max(18, Math.round(frameH * 0.022)); ctx.font = `700 ${fs2}px -apple-system, sans-serif`;
+              const pw = ctx.measureText(lab).width + 28, ph = fs2 * 1.9, px = frameW - pw - 14, py = Math.max(8, ev.vertexY - ph - 8);
+              ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, ph / 2); else ctx.rect(px, py, pw, ph); ctx.fill();
+              ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, px + pw / 2, py + ph / 2 + 1);
+            }
+          }
+          ctx.restore(); return;
+        }
+        if (test.key === "height_old") {
           if (ev.postureOk) {
             ctx.strokeStyle = "#00E5FF";
             ctx.fillStyle = "#00E5FF";
@@ -5791,7 +5811,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const people = res.landmarks || [];
               if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
-              const stickyNote = test.key === "height" ? detectWallStickyNote(videoEl, mask, W, H) : null;
+              const ownScale = test.key === "height" && ["tape", "person"].includes(state.calib?.height?.method);      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
+              if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
+              const stickyNote = test.key === "height" && !ownScale ? detectWallStickyNote(videoEl, mask, W, H) : null;
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
                 const ai = pickAthlete(people, W, H, test.key);
