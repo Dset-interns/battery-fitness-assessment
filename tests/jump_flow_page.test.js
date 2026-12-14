@@ -123,14 +123,16 @@ describe("the vertical jump flow on the capture page", () => {
   it("sit-ups: the count is also shown in the full-screen recording view", () => {
     expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
   });
-  it("height: the A4 sheet or tape is the default way of setting the scale, other ways are chosen from a list that shows only that way's controls, and a scale set from the sheet turns the printed-marker mode off", () => {
+  it("height: the A4 sheet is the default scale, the other ways come from a real drop-down list, the landing page has no wall photo card, and the old controls are hidden", () => {
     expect(page).toMatch(/id="calMethod"/);
-    expect(page).toMatch(/\["a4", t\("A4 sheet or a tape of known length \(recommended\)"/);
-    expect(page).toMatch(/\|\| "a4";      \/\/ height: which way the scale was set/);
-    for (const m of ["sticky", "wall", "marker", "person", "distance"]) expect(page).toContain(`["${m}", t(`);
-    expect(page).toMatch(/data-cm="wall sticky" id="btnCalWall"/); expect(page).toMatch(/data-cm="person" id="btnCalPerson"/); expect(page).toMatch(/data-cm="marker"/); expect(page).toMatch(/data-cm="distance"/);
-    expect(page).toMatch(/\.cm-off\{display:none!important\}/);
-    expect(page).toMatch(/if \(test\.key === "height"\) \{ state\.useA4Marker = false;/);
+    expect(page).toMatch(/\["a4", t\("A4 sheet on the wall \(recommended\)"/);
+    for (const m of ["tape", "person", "distance"]) expect(page).toContain(`["${m}", t(`);
+    expect(page).toMatch(/: "a4"\);      \/\/ height: which way the scale was set/);
+    expect(page).toMatch(/\.cmsel select\{appearance:none/); expect(page).toMatch(/\.cm-off\{display:none!important\}/);
+    expect(page).toMatch(/data-cm="person"><div class="sphelp"/); expect(page).toMatch(/data-cm="distance"><div class="sphelp"/);
+    expect(page).toMatch(/<div hidden id="legacyScale">/);
+    expect(page).toMatch(/const refCard = "";/); expect(page).not.toMatch(/id="cellHeightRefCard"/);
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\); close\(\);/);
   });
+
 });

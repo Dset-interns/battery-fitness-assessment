@@ -42,7 +42,7 @@ describe("the phone is on a stand or a fixed surface, never held (owner decision
 describe("the test-specific points of the 11 Dec plan are in the steps", () => {
   const all = (/** @type {string} */ k, /** @type {"en"|"hi"} */ l) => guideSteps(k, l).join(" ");
   it("Height: the A4 sheet is the way to set the scale, with the exact buttons, the list of other ways, and that no measured scale gives AMBER", () => {
-    expect(all("height", "en")).toMatch(/A4 sheet/); expect(all("height", "en")).toMatch(/"Set the scale on the wall"/); expect(all("height", "en")).toMatch(/"A4 long side"/); expect(all("height", "en")).toMatch(/"How is the scale set\?"/); expect(all("height", "en")).toMatch(/AMBER/);
+    expect(all("height", "en")).toMatch(/A4 paper/); expect(all("height", "en")).toMatch(/"Set the scale on the wall"/); expect(all("height", "en")).toMatch(/"A4 long side"/); expect(all("height", "en")).toMatch(/"Scale reference"/); expect(all("height", "en")).toMatch(/AMBER/);
     expect(all("height", "hi")).toMatch(/"दीवार पर स्केल तय करें"/); expect(all("height", "hi")).toMatch(/"A4 की लंबी भुजा"/); expect(all("height", "hi")).toMatch(/AMBER/);
   });
   it("Sit and Reach: the two heel marks 15 cm each side of the tape", () => {

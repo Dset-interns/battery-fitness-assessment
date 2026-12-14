@@ -11,18 +11,18 @@ export const GUIDE_MAX_STEPS = 5;
 export const TEST_GUIDES = Object.freeze({
   height: {
     en: [
-      "Put the phone on a stand or a fixed surface, never in your hand, about 2.5 m from the wall. The lens is at waist height, level, facing the wall straight on.",
-      "Set the scale once. Stick a plain A4 sheet flat on the wall beside the athlete, at head height. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the sheet, choose \"A4 long side\", then Save. Do not move the phone afterwards. Other ways are in the \"How is the scale set?\" list. Without a measured scale the result is AMBER.",
-      "The athlete stands barefoot with heels, buttocks and upper back on the wall, feet together, arms by the sides, looking straight ahead, stretching up without raising the heels.",
-      "The whole body from head to heels must be in the picture, the head clear (no cap or bun, hair off the ears), nobody else in view and no strong light behind the athlete.",
-      "Press Start capture, tick the two declarations, then press the red button. Keep still until the reading is taken. A second reading is allowed; the latest counts.",
+      "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist, about 2.5 m away. Do not hold it in your hand. The whole student, from head to heels, must be in the picture.",
+      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, at about head height. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone. A tape or a known height can be chosen from \"Scale reference\" instead. With no measured scale the result is only AMBER.",
+      "The student stands barefoot against the wall, heels, buttocks and upper back touching it, feet together, arms by the sides, looking straight ahead, and stretches tall without lifting the heels.",
+      "Head clear (no cap or bun, hair off the ears), nobody else in the picture, no strong light behind the student.",
+      "Press Start capture, tick the two declarations, then press the red button and stand still until the reading is taken. A second reading is allowed; the latest one counts.",
     ],
     hi: [
-      "फ़ोन को स्टैंड या किसी स्थिर सतह पर रखें (हाथ में कभी न पकड़ें), दीवार से लगभग 2.5 मीटर दूर, लेंस कमर की ऊँचाई पर, सीधा और दीवार के समकोण पर।",
-      "स्केल एक बार तय करें। एथलीट के बगल में दीवार पर सिर की ऊँचाई पर एक सादा A4 शीट सीधी चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। दूसरे तरीके \"स्केल कैसे तय करें?\" सूची में हैं। मापे हुए स्केल के बिना नतीजा AMBER रहता है।",
-      "एथलीट नंगे पैर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार से सटे, पैर जुड़े, हाथ बगल में, सामने देखते हुए, एड़ियाँ उठाए बिना ऊपर तनकर।",
-      "सिर से एड़ी तक पूरा शरीर तस्वीर में हो, सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), कोई और दिखाई न दे और एथलीट के पीछे तेज़ रोशनी न हो।",
-      "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ। रीडिंग लिए जाने तक स्थिर रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",
+      "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर, लगभग 2.5 मीटर दूर। फ़ोन को हाथ में न पकड़ें। सिर से एड़ी तक पूरा विद्यार्थी स्क्रीन में दिखना चाहिए।",
+      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, सिर की ऊँचाई पर एक सादा A4 काग़ज़ सीधा चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। चाहें तो \"स्केल का संदर्भ\" से टेप या ज्ञात ऊँचाई चुनें। मापे हुए स्केल के बिना नतीजा सिर्फ़ AMBER रहता है।",
+      "विद्यार्थी नंगे पैर दीवार से सटकर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार को छुएँ, पैर जुड़े, हाथ बगल में, सामने देखे, और एड़ियाँ उठाए बिना ऊपर तनकर खड़ा हो।",
+      "सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), तस्वीर में कोई और न हो, पीछे तेज़ रोशनी न हो।",
+      "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ और रीडिंग लिए जाने तक स्थिर खड़े रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",
     ],
   },
   weight: {

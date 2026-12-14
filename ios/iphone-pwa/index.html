@@ -434,14 +434,18 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 @media (orientation:landscape) and (max-height:480px){.jg .jgtimer{font-size:2rem;min-height:2rem}.jg .jgbot #jgStop,.jr #jrGo{width:56px;height:56px}.jg .jgtop,.jr .jrtop{padding-top:6px;padding-bottom:6px}.jg .jgbot,.jr .jrbot{padding-top:6px;padding-bottom:8px}}
 .cm-off{display:none!important}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
-.cmsel select{min-height:var(--touch);border:0;border-radius:var(--r-md);padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:var(--fs-b)}
+.cmsel>span{color:var(--ink-2)}
+.cmsel select{appearance:none;-webkit-appearance:none;min-height:var(--touch);border:0;border-radius:var(--r-md);padding:0 40px 0 14px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font-size:var(--fs-b);font-weight:600;width:100%}
+.cmeth{display:flex;flex-direction:column;gap:8px}
+.cmeth .sphelp{text-align:left}
+.cmeth .cmrow{display:flex;justify-content:space-between;font-size:var(--fs-s);color:var(--ink-2)}
+.cmeth .cmrow b{color:var(--ink);font-size:var(--fs-b)}
+.cmeth input[type=range]{width:100%}
+.spmain .spgo.alt,.cmeth .spgo.alt{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 .cline .row{gap:8px}
 .cline .row .btn{flex:1;min-height:var(--touch);border-radius:var(--r-md)}
 .cline .small,.cline .sphelp{font-size:var(--fs-s);line-height:1.4;color:var(--ink-2)}
 .sphelp.lft{text-align:left}
-.cmore{box-shadow:none;background:var(--bg)}
-.cmore [style*="font-size"]{font-size:var(--fs-s)!important}
-.cmore .lang-btn{min-height:var(--touch);width:100%;justify-content:center;text-align:center;white-space:normal}
 .cfold .lang-btn{justify-content:center;text-align:center;min-height:var(--touch);width:100%}
 .cfold{border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e1)}
 .cfold>summary{padding:0 14px;gap:10px;justify-content:space-between;font-size:var(--fs-b);list-style:none}
@@ -3361,7 +3365,7 @@ body.cam .rotate{display:none!important}
       if (te.id === "sprint" && band === "A") retest = X("retSprint");
       else if (te.id === "mball" && band === "A" && !manual) retest = X("retBall");
       else if (band === "A" && te.m === "ai" && !manual && te.id !== "vjump" && te.id !== "situps" && te.id !== "shuttle" && te.id !== "run") {
-        retest = te.id === "height" ? t("Lock a wall reference photo, then re-measure for a measured result", "दीवार संदर्भ फोटो लॉक करें, फिर मापें")
+        retest = te.id === "height" ? t("Set the scale with the A4 sheet, then re-measure for a measured result", "A4 शीट से स्केल तय करें, फिर मापें")
           : t("Place a physical reference (floor tape or box scale) in frame, then re-test for a measured result", "फ़्रेम में भौतिक संदर्भ (फ़र्श टेप / बॉक्स स्केल) रखकर दोबारा टेस्ट करें");
       }
       // Every amber result says why, from the stored reasons (KI-006); a green one has none.
@@ -4051,11 +4055,8 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], bt = te.b;
       const key = cellKey(a.id, te.key), existing = state.results[key], hist = existing?.attemptsHistory || [];
       const nAtt = permittedAttempts(rules(a.raw), te.key).count, view = attemptsView(hist, nAtt), used = view.slotsUsed;
-      const refCard = te.id === "height" ? `
- <div class="card" id="cellHeightRefCard" style="${state.calib?.height?.method === "sticky150" ? "box-shadow:inset 0 0 0 2px var(--green)" : ""}">
-  ${state.calib?.height?.method === "sticky150" ? `<div style="display:flex;gap:10px;align-items:center;">${state.calib.height.thumbDataUrl ? `<img src="${state.calib.height.thumbDataUrl}" alt="" style="width:58px;height:102px;object-fit:cover;border-radius:6px;flex-shrink:0;">` : ""}<div style="flex:1;"><div style="font-weight:700;color:var(--green)">${shape("G", 14)} ${t("Saved reference photo active", "सहेजी गई संदर्भ फोटो सक्रिय")}: ${esc(state.calib.height.refLabel || ((state.calib.height.markCm || 150) + " cm"))}</div><div class="small" style="margin-top:3px">${t("Reused for every height attempt and athlete until you change it.", "बदलने तक हर प्रयास और एथलीट के लिए उपयोग होगी।")}</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="lang-btn" id="btnCellUploadRef">${t("Change reference photo", "संदर्भ फोटो बदलें")}</button><button class="lang-btn" id="btnCellClearRef" style="color:var(--red)">${t("Clear", "हटाएँ")}</button></div></div></div>`
-    : `<div class="h2" style="margin-bottom:4px">${t("Wall reference photo", "दीवार संदर्भ फोटो")}</div><div class="small" style="margin-bottom:8px">${t("Upload a photo of your wall sticky note, A4 sheet or written wall mark (e.g. 150 cm) once. It stays saved for all measurements until you change it. Without it, height is an estimate.", "दीवार के स्टिकी नोट, A4 शीट या 150 cm जैसे निशान की फोटो एक बार अपलोड करें। इसके बिना ऊँचाई अनुमानित रहेगी।")}</div><input type="file" id="inpCellRefPhoto" accept="image/*" style="display:none;"><button class="btn s" id="btnCellUploadRef" style="min-height:var(--touch)">${t("Upload reference photo", "संदर्भ फोटो अपलोड करें")}</button>`}
-  <div id="cellRefPhotoPanel" style="display:none;margin-top:10px;font-size:.875rem;"></div></div>` : "";
+      const refCard = "";      // the scale of the height is set on the camera screen, from the A4 sheet, like the jump; there is no reference photo to upload here
+
       const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
@@ -4547,7 +4548,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let takeOffAtStart = null;   // broad jump: the take-off line placed on the first recorded frame ({status, xPx}, src/measure/broadJump.js), read by finishRecording
       let lineMoved = false;       // broad jump: the picture no longer matches the one saved when the line was tapped (checked once a second before recording)
 
-      const calMethodNow = state.useA4Marker ? "marker" : ({ wall: "wall", sticky150: "sticky", person: "person" })[state.calib?.height?.method] || "a4";      // height: which way the scale was set (A4 or tape is the default)
+      if (test.key === "height" && state.useA4Marker) { state.useA4Marker = false; persist(); }      // the printed-marker mode is no longer offered; it would refuse a scale set from a sheet
+      const calMethodNow = state.calib?.height?.method === "person" ? "person" : (state.calib?.height?.method === "tape" && Math.abs(state.calib.height.refCm - 29.7) > 0.05 && Math.abs(state.calib.height.refCm - 21) > 0.05 ? "tape" : "a4");      // height: which way the scale was set (the A4 sheet is the default)
       root.innerHTML = `
         <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + " " + t("of", "/") + " " + test.attempts}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
@@ -4575,14 +4577,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
-            ${test.key === "height" ? `<label class="cmsel"><span>${t("How is the scale set?", "स्केल कैसे तय करें?")}</span><select id="calMethod">${[["a4", t("A4 sheet or a tape of known length (recommended)", "A4 शीट या ज्ञात लंबाई का टेप (सुझाया)")], ["wall", t("Two marks on the wall: floor and 150 cm", "दीवार पर दो निशान: फ़र्श और 150 cm")], ["sticky", t("Sticky note at 150 cm, or a reference photo", "150 cm पर स्टिकी नोट, या संदर्भ फ़ोटो")], ["marker", t("Printed A4 marker frame", "छपा A4 मार्कर फ़्रेम")], ["person", t("Known height of the athlete (never green)", "एथलीट की ज्ञात ऊँचाई (कभी हरा नहीं)")], ["distance", t("Camera distance only (amber)", "सिर्फ़ कैमरे की दूरी (पीला)")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
-            <div class="spmain"><button class="spgo" data-cm="a4" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
+            ${test.key === "height" ? `<label class="cmsel"><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")], ["person", t("Known height of the athlete", "एथलीट की ज्ञात ऊँचाई")], ["distance", t("Camera distance only", "सिर्फ़ कैमरे की दूरी")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+            <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
+              <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
               <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete. Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
-
             ${test.key === "height" ? `
-              <div id="savedRefBanner" data-cm="sticky" style="display:${state.calib?.height?.method === "sticky150" ? "flex" : "none"};gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,230,168,0.12);border:1px solid #00E6A8;">
+            <div class="cmeth" data-cm="person"><div class="sphelp">${t("The scale is worked out from the athlete's own height, which you type. It shows the number but the result is never green.", "स्केल एथलीट की अपनी ऊँचाई से निकलता है, जो आप लिखते हैं। नंबर दिखता है पर नतीजा कभी हरा नहीं होता।")}</div><button class="spgo alt" id="btnCalPerson" type="button">${t("Set from the athlete's known height", "एथलीट की ज्ञात ऊँचाई से तय करें")}</button></div>
+            <div class="cmeth" data-cm="distance"><div class="sphelp">${t("Only the distance from the camera to the wall is used. The result is amber at best.", "सिर्फ़ कैमरे से दीवार की दूरी इस्तेमाल होती है। नतीजा ज़्यादा से ज़्यादा पीला रहता है।")}</div><div class="cmrow"><span>${t("Camera to wall", "कैमरे से दीवार")}</span><b id="lblDistVal">${(state.cameraDistanceM || 2.50).toFixed(2)} m</b></div><input id="rngDist" type="range" min="1.50" max="4.00" step="0.05" value="${state.cameraDistanceM || 2.50}" /></div>
+            ` : ""}
+
+            ${test.key === "height" ? `<div hidden id="legacyScale">` : ""}
+            ${test.key === "height" ? `
+              <div id="savedRefBanner" style="display:${state.calib?.height?.method === "sticky150" ? "flex" : "none"};gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,230,168,0.12);border:1px solid #00E6A8;">
                 ${state.calib?.height?.thumbDataUrl ? `<img id="savedRefThumb" src="${state.calib.height.thumbDataUrl}" alt="Ref" style="width:42px;height:74px;object-fit:cover;border-radius:5px;border:1.5px solid #00E6A8;" />` : ""}
                 <div style="flex:1;line-height:1.35;">
                   <div style="font-weight:800;color:var(--green-fg,#137333);" id="savedRefTitle">
@@ -4593,7 +4601,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   </div>
                 </div>
               </div>
-              <details data-cm="wall" style="margin-top:8px;line-height:1.45;" ${(state.calib?.height?.method === "wall" || state.calib?.height?.method === "sticky150") ? "" : "open"}>
+              <details style="margin-top:8px;line-height:1.45;" ${(state.calib?.height?.method === "wall" || state.calib?.height?.method === "sticky150") ? "" : "open"}>
                 <summary style="font-weight:800;cursor:pointer;">📋 ${t("Teacher setup (SAI Wall Stadiometer (do once per station)", "शिक्षक सेटअप) SAI दीवार स्टेडियोमीटर (प्रति स्टेशन एक बार)")}</summary>
                 <ol style="margin:6px 0 0 18px;padding:0;">
                   <li>${t("Stick a measuring tape (or two marks) on a flat wall: one at the floor (0 cm) and one at <b>150 cm</b>.", "समतल दीवार पर टेप लगाएँ: एक निशान फ़र्श (0 cm) पर और एक <b>150 cm</b> पर।")}</li>
@@ -4603,18 +4611,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   <li>${t("Do not move the phone again. Each athlete stands barefoot, <b>heels, buttocks and shoulders touching the wall</b>, beside the tape, looking straight ahead.", "फ़ोन को फिर न हिलाएँ। हर एथलीट नंगे पैर, <b>एड़ी, कूल्हे और कंधे दीवार से सटाकर</b>, टेप के बगल में सीधा देखते हुए खड़ा हो।")}</li>
                 </ol>
               </details>
-              <div data-cm="distance" style="margin-top:8px;display:block;">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
-                  <span>📏 ${state.useA4Marker
-                    ? t("Camera-to-Wall Distance (not used while the A4 marker is on)", "कैमरे से दीवार की दूरी (A4 मार्कर चालू होने पर उपयोग नहीं)")
-                    : state.calib?.height?.method === "sticky150"
-                    ? t("Camera-to-Wall Distance (scales the head-to-mark gap)", "कैमरे से दीवार की दूरी (सिर-निशान अंतर का स्केल)")
-                    : t("Camera-to-Wall Distance (estimate mode only)", "कैमरे से दीवार की दूरी (केवल अनुमान)")}</span>
-                  <span id="lblDistVal">${(state.cameraDistanceM || 2.50).toFixed(2)} m</span>
-                </div>
-                <input id="rngDist" type="range" min="1.50" max="4.00" step="0.05" value="${state.cameraDistanceM || 2.50}" style="width:100%;margin-top:4px;" />
-              </div>
-              <div data-cm="marker" style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;">
+              <div style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;">
                 <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;">
                   <input type="checkbox" id="chkA4" ${state.useA4Marker ? "checked" : ""} />
                   📐 ${t("Use A4 marker (printed frame, or a plain white A4 sheet on a coloured wall (scale from the sheet, no distance needed)", "A4 मार्कर उपयोग करें) छपा फ्रेम, या रंगीन दीवार पर सादा सफ़ेद A4 शीट (शीट से स्केल, दूरी की ज़रूरत नहीं)")}
@@ -4649,16 +4646,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
               ${test.key === "height" ? `
                 <input type="file" id="inpRefPhoto" accept="image/*" style="display:none;" />
-                <button class="lang-btn" data-cm="sticky" id="btnUploadRefPhoto" style="font-size:11px;padding:5px 8px;font-weight:800;background:var(--primary);color:#fff;border:none;">
+                <button class="lang-btn" id="btnUploadRefPhoto" style="font-size:11px;padding:5px 8px;font-weight:800;background:var(--primary);color:#fff;border:none;">
                   ${state.calib?.height?.method === "sticky150"
                     ? `🔄 ${t("Change Reference Photo", "संदर्भ फोटो बदलें")}`
                     : `📸 ${t("Upload Reference Photo Once (Sticky Note / A4 / Wall Mark)", "संदर्भ फोटो एक बार अपलोड करें")}`}
                 </button>
-                <button class="lang-btn" data-cm="wall sticky" id="btnCalWall" style="font-size:11px;padding:5px 8px;font-weight:800;">📌 ${t("1-Tap Wall Mark / Sticky Note", "1-टैप दीवार निशान / स्टिकी नोट")}</button>
+                <button class="lang-btn" id="btnCalWall" style="font-size:11px;padding:5px 8px;font-weight:800;">📌 ${t("1-Tap Wall Mark / Sticky Note", "1-टैप दीवार निशान / स्टिकी नोट")}</button>
               ` : ""}
-              
-              ${test.key === "height" ? `<button class="lang-btn" data-cm="person" id="btnCalPerson" style="font-size:11px;padding:5px 8px;">👤 ${t("Calibrate with Known Height", "ज्ञात ऊँचाई से कैलिब्रेट करें")}</button>` : ""}
+
             </div>
+            ${test.key === "height" ? `</div>` : ""}
             ${test.key === "sit_and_reach" ? `
               <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
                 <label style="font-size:11px;font-weight:700;">${t(`Tape mark on the heel line (cm), ${sitReachRules().heelLineCm} per the handbook`, `एड़ी रेखा पर टेप का निशान (cm), हैंडबुक में ${sitReachRules().heelLineCm}`)}</label>
@@ -4926,6 +4923,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           draw();
         });
         len.oninput = draw;
+        if (test.key === "height" && document.getElementById("calMethod")?.value === "tape") { const ob = seg.find(b => b.dataset.len === "other"); if (ob) { seg.forEach(x => x.setAttribute("aria-checked", String(x === ob))); other.classList.add("on"); } }      // a tape: its length is typed
         // Automatic: the sheet is found in three pictures of the live camera (src/core/a4Detect.js) and the dots are put on its two ends; the assessor still checks them and presses Save.
         const find = document.getElementById("spFind"); let finding = false;
         async function autoFind() {
@@ -4954,7 +4952,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const L = lengthNow(); if (L === null) return;
           const r = scaleFrom(L, pts[0], pts[1], H); if (!r.ok) return;
           spPts = pts.map(p => ({ ...p })); state.lastRefCm = L;
-          if (test.key === "height") { state.useA4Marker = false; const ck = document.getElementById("chkA4"); if (ck) ck.checked = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = "a4"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
+          if (test.key === "height") { state.useA4Marker = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = (Math.abs(L - 29.7) < 0.05 || Math.abs(L - 21) < 0.05) ? "a4" : "tape"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
           saveCalib("tape", L, r.px); close();
         };
         wrap.classList.add("spm"); document.body.style.overflow = "hidden";
@@ -5229,7 +5227,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           calSel.onchange = () => {
             const v = calSel.value; showCalMethod(v);
             cal.mode = null; cal.pts = []; canvasEl.style.pointerEvents = "none"; if (calPanel) calPanel.style.display = "none";
-            if (chkA4 && chkA4.checked !== (v === "marker")) { chkA4.checked = v === "marker"; chkA4.onchange(); }
             if (v === "distance" && state.calib && state.calib.height) { delete state.calib.height; _autoStickyCalib = null; persist(); refreshCalStatus(); }
           };
           showCalMethod(calSel.value);
