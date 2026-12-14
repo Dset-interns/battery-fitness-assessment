@@ -168,4 +168,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - refineAt < 500\) return;/);
     expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
   });
+  it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
+    expect(page).toMatch(/let placed = !!spPts;/); expect(page).toMatch(/save\.disabled = !r\.ok \|\| !placed;/);
+    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true;\n            note = t\("Found the sheet\./);
+    expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
+  });
 });

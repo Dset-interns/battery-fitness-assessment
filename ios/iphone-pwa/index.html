@@ -4981,6 +4981,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         let pts = spPts ? spPts.map(p => ({ ...p })) : defaultHandles(W, H), cm = SCALE_PRESETS[0].cm, fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H), drag = -1, start = null, note = "";
         const lengthNow = () => seg.find(b => b.getAttribute("aria-checked") === "true")?.dataset.len === "other" ? parseLengthCm(len.value) : cm;
         const cs = state.calib?.[test.key];
+        let placed = !!spPts;      // Save waits until the dots were placed: found by the app, or moved by hand (default dots saved as they are gave a scale of nonsense)
         ov.classList.toggle("chk", !!checkMode);
         function draw() {
           const b = pts.map(p => toBox(p, fit));
@@ -4991,8 +4992,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             save.disabled = false; info.className = ""; info.textContent = t(`Length between the dots: ${cmv.toFixed(1)} cm`, `बिंदुओं के बीच की लंबाई: ${cmv.toFixed(1)} cm`); return;
           }
           const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
-          save.disabled = !r.ok;
-          info.className = r.ok ? "" : "bad";
+          save.disabled = !r.ok || !placed;
+          // What a phone at the set camera distance should give (the same optics as the estimate): a scale far from it means the dots are probably not on the ends.
+          const optics = ((state.cameraDistanceM || 2.5) * 100 * (H >= W ? 34.61 / 25.4 : 25.96 / 25.4)) / H, far = r.ok && test.key === "height" && Math.abs(r.px > 0 ? (L / r.px) / optics - 1 : 0) > 0.2;
+          info.className = r.ok && !far ? "" : "bad";
+          if (r.ok && !placed) { info.className = ""; info.textContent = t("Drag the two dots to the two ends of the sheet, or press Find the A4 sheet automatically.", "दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, या A4 शीट अपने आप खोजें दबाएँ।"); return; }
+          if (far) { info.textContent = t(`This scale is ${Math.round(100 * Math.abs((L / r.px) / optics - 1))}% away from what a phone about ${(state.cameraDistanceM || 2.5).toFixed(1)} m from the wall gives. Check that the dots are on the two ends of the sheet.`, `यह स्केल उससे ${Math.round(100 * Math.abs((L / r.px) / optics - 1))}% दूर है जो दीवार से लगभग ${(state.cameraDistanceM || 2.5).toFixed(1)} m दूर फ़ोन देता है। जाँचें कि बिंदु शीट के दोनों सिरों पर हैं।`); return; }
           info.textContent = r.ok ? (note || t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।"))
             : r.code === "TOO_SHORT" ? t(`The dots are ${Math.round(r.px)} px apart; at least ${r.needPx} are needed. Put them on the very ends, or move the phone closer.`, `बिंदु ${Math.round(r.px)} px दूर हैं; कम से कम ${r.needPx} चाहिए। उन्हें बिल्कुल सिरों पर रखें, या फ़ोन पास लाएँ।`)
             : t("Type a length from 5 to 300 cm.", "5 से 300 cm लिखें।");
@@ -5005,7 +5010,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           lctx.strokeStyle = "#FFD166"; lctx.lineWidth = 1; lctx.beginPath(); lctx.moveTo(56, 40); lctx.lineTo(56, 72); lctx.moveTo(40, 56); lctx.lineTo(72, 56); lctx.stroke();
         }
         h.forEach((el, i) => {
-          el.onpointerdown = e => { drag = i; start = { x: e.clientX, y: e.clientY, p: { ...pts[i] } }; el.setPointerCapture(e.pointerId); e.preventDefault(); draw(); showLoupe(); };
+          el.onpointerdown = e => { placed = true; drag = i; start = { x: e.clientX, y: e.clientY, p: { ...pts[i] } }; el.setPointerCapture(e.pointerId); e.preventDefault(); draw(); showLoupe(); };
           el.onpointermove = e => {
             if (drag !== i || !start) return;
             pts[i] = clampToPicture({ x: start.p.x + (e.clientX - start.x) / fit.s, y: start.p.y + (e.clientY - start.y) / fit.s }, W, H);
@@ -5037,6 +5042,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (hit) {
             const k = W / cw; pts = hit.ends.map(p => clampToPicture({ x: p.x * k, y: p.y * k }, W, H));
             cm = SCALE_PRESETS[0].cm; seg.forEach((b, i) => b.setAttribute("aria-checked", String(i === 0))); other.classList.remove("on");
+            placed = true;
             note = t("Found the sheet. Check that the dots are on its two ends, then Save.", "शीट मिल गई। देखें कि बिंदु उसके दोनों सिरों पर हैं, फिर सहेजें।");
           } else note = t("Could not find the sheet. Put the dots on its two ends by hand.", "शीट नहीं मिली। बिंदुओं को उसके दोनों सिरों पर हाथ से रखें।");
           finding = false; find.disabled = false; draw();
