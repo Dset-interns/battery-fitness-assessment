@@ -28,3 +28,19 @@ export function refineScale(saved, samples, place = null) {
   if (change < REFINE_MIN_CHANGE) return null;
   return { refPx: med, cmPerPx: saved.refCm / med, n: ok.length, changePct: Number((100 * (med - saved.refPx) / saved.refPx).toFixed(2)) };
 }
+
+/** The sheet is seen where it was set within this share of the picture width, and not changed in length by more than the near share: the camera has not moved. Provisional. */
+export const STILL_PLACE_TOL = 0.02, STILL_NEAR = 0.06;
+
+/**
+ * Is the sheet still where it was set, the same length? Then the camera has not moved, whatever the whole-picture shift check said
+ * (that check is thrown by a person walking into the picture).
+ * @param {{refCm: number, refPx: number}|null} saved
+ * @param {Array<{longPx: number, mid: {x: number, y: number}}>} samples
+ * @param {{mid: {x: number, y: number}, w: number}|null} place  where the sheet was set; with no place nothing can be said
+ */
+export function sheetStillThere(saved, samples, place) {
+  if (!saved || !place || !(saved.refPx > 0) || samples.length < REFINE_MIN_SAMPLES) return false;
+  const last = samples.slice(-REFINE_MIN_SAMPLES);
+  return last.every(s => Math.abs(s.longPx - saved.refPx) / saved.refPx <= STILL_NEAR && Math.hypot(s.mid.x - place.mid.x, s.mid.y - place.mid.y) <= STILL_PLACE_TOL * place.w);
+}

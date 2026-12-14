@@ -618,7 +618,7 @@ body.cam .rotate{display:none!important}
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { detectA4, agree } from "./src/core/a4Detect.js";
     import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
-    import { refineScale } from "./src/core/scaleRefine.js";
+    import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4950,7 +4950,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let refineBuf = [], refineAt = 0, refineCv = null;
       function maybeRefineScale(nowMs) {
         const c = state.calib?.[test.key];
-        if (!supportsCalib || !c || c.method !== "tape" || Math.abs(c.refCm - 29.7) > 0.05 || isRecording || analysing || calibMoved[test.key]) { refineBuf = []; return; }
+        if (!supportsCalib || !c || c.method !== "tape" || Math.abs(c.refCm - 29.7) > 0.05 || isRecording || analysing) { refineBuf = []; return; }
         const wrap = videoEl.closest(".cam-wrap"); if (!frameW || !videoEl.videoWidth || !wrap || wrap.classList.contains("spm") || nowMs - refineAt < 500) return;
         refineAt = nowMs;
         try {
@@ -4962,7 +4962,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const f = detectA4(g, cw, ch), k = frameW / cw, kc = (c.frameH || frameH) / frameH;
           if (!f.ok) { refineBuf = []; return; }
           refineBuf.push({ longPx: f.longPx * k * kc, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k } }); if (refineBuf.length > 5) refineBuf.shift();
-          const place = spPts ? { mid: { x: (spPts[0].x + spPts[1].x) / 2, y: (spPts[0].y + spPts[1].y) / 2 }, w: frameW } : null;
+          const e0 = spPts || c.ends, place = e0 && e0.length === 2 ? { mid: { x: (e0[0].x + e0[1].x) / 2, y: (e0[0].y + e0[1].y) / 2 }, w: frameW } : null;
+          // The whole-picture shift check (checkCameraMoved) can be thrown by a person walking into the picture and then drops the scale for good. The sheet itself is better proof:
+          // seen again where it was set, the same length, 5 pictures in a row: the camera has not moved.
+          if (calibMoved[test.key]) { if (sheetStillThere(c, refBuf, place)) { calibMoved[test.key] = false; refreshCalStatus(); logEvent("info", "CALIB_MOVED_CLEARED", { test: test.key }); } return; }
           const r = refineScale(c, refineBuf, place);
           if (r) {
             state.calib[test.key] = { ...c, refPx: r.refPx, cmPerPx: r.cmPerPx, at: Date.now(), refined: (c.refined || 0) + 1 };
@@ -5968,7 +5971,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {

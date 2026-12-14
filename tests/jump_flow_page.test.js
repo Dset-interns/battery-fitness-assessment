@@ -158,8 +158,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
-    expect(page).toMatch(/import \{ refineScale \} from "\.\/src\/core\/scaleRefine\.js"/);
-    expect(page).toMatch(/isRecording \|\| analysing \|\| calibMoved\[test\.key\]\) \{ refineBuf = \[\]; return; \}/);
+    expect(page).toMatch(/import \{ refineScale, sheetStillThere \} from "\.\/src\/core\/scaleRefine\.js"/);
+    expect(page).toMatch(/isRecording \|\| analysing\) \{ refineBuf = \[\]; return; \}/);
     expect(page).toMatch(/maybeRefineScale\(now\);/); expect(page).toMatch(/"SCALE_REFINED"/);
     expect(sw).toContain("src/core/scaleRefine.js");
   });
@@ -172,5 +172,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/let placed = !!spPts;/); expect(page).toMatch(/save\.disabled = !r\.ok \|\| !placed;/);
     expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true;\n            note = t\("Found the sheet\./);
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
+  });
+  it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
+    expect(page).toMatch(/sheetStillThere\(c, refBuf, place\)/); expect(page).toMatch(/"CALIB_MOVED_CLEARED"/); expect(page).toMatch(/cst: calibrationState\(/);
   });
 });
