@@ -619,7 +619,7 @@ body.cam .rotate{display:none!important}
     import { detectA4, agree } from "./src/core/a4Detect.js";
     import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
-    import { levelScale } from "./src/core/levelScale.js";
+    import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -4788,6 +4788,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       const videoEl = document.getElementById("camVideo");
       const canvasEl = document.getElementById("camCanvas");
+      enableTiltSensor();      // the tilt is needed from the first picture (the scale remembers it), not only once a recording starts
       const ctx = canvasEl.getContext("2d");
       const hudTimer = document.getElementById("hudTimer");
       const hudTilt = document.getElementById("hudTilt");
@@ -5000,8 +5001,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
           if (checkMode) {
-            const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), cmv = px * cs.cmPerPx * ((cs.frameH || H) / H);
-            save.disabled = false; info.className = ""; info.textContent = t(`Length between the dots: ${cmv.toFixed(1)} cm`, `बिंदुओं के बीच की लंबाई: ${cmv.toFixed(1)} cm`); return;
+            const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = currentPitchDeg();
+            const lv = cs.method === "tape" && cs.ends && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
+            const cmv = lv ?? px * cs.cmPerPx * ((cs.frameH || H) / H);
+            save.disabled = false; info.className = "";
+            info.textContent = t(`Length between the dots: ${cmv.toFixed(1)} cm`, `बिंदुओं के बीच की लंबाई: ${cmv.toFixed(1)} cm`) + " · " + (lv !== null ? t(`tilt ${pNow.toFixed(1)}° corrected`, `झुकाव ${pNow.toFixed(1)}° सुधारा गया`) : t("no tilt reading, not corrected", "झुकाव का रीडिंग नहीं, सुधार नहीं")); return;
           }
           const L = lengthNow(), r = L === null ? { ok: false, code: "BAD_LENGTH" } : scaleFrom(L, pts[0], pts[1], H);
           save.disabled = !r.ok || !placed;
@@ -5622,7 +5626,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
         ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
-        ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; ctx.fillText(calibMoved[test.key] ? "A4 ?" : "A4", mx + 12, my + 6); ctx.restore();
+        ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = currentPitchDeg(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
       }
 
       function drawCalibOverlay() {

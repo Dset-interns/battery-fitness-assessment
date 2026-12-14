@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { levelScale, levelRowOf, focalPx } from "@src/core/levelScale.js";
+import { levelScale, levelRowOf, focalPx, levelLengthCm } from "@src/core/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H), D = 3;
 /** the row of a point on a flat wall at height h (m, level with the camera's lens), camera pitched up by th degrees */
@@ -20,4 +20,14 @@ describe("a tilted phone: the scale from a sheet high on the wall", () => {
     expect(levelScale({ refCm: 29.7, ends, rawPx: 100, pitch0: 2 }, 40, 300, 900, W, H)).toBeNull();
   });
   it("level camera: rows are unchanged", () => { expect(levelRowOf(700, 0, W, H)).toBe(700); });
+});
+
+describe("a length between two dots, with the tilt put right", () => {
+  it("a 1 m rod low on the wall, measured from a sheet high on the wall with the phone tilted 6 degrees, reads 100 cm; plain it does not", () => {
+    const th = 6, ends = [{ x: 480, y: row(0.7, th) }, { x: 480, y: row(0.7 - 0.297, th) }], rawPx = Math.hypot(0, ends[1].y - ends[0].y);
+    const p = { x: 300, y: row(-0.2, th) }, q = { x: 300, y: row(-1.2, th) };
+    const cm = levelLengthCm({ refCm: 29.7, ends, rawPx, pitch0: th }, p, q, th, W, H), plain = 29.7 / rawPx * Math.hypot(0, q.y - p.y);
+    expect(Math.abs(/** @type {number} */ (cm) - 100)).toBeLessThan(0.6); expect(Math.abs(plain - 100)).toBeGreaterThan(2);
+  });
+  it("no tilt reading: null", () => { expect(levelLengthCm({ refCm: 29.7, ends: [{ x: 1, y: 1 }, { x: 1, y: 100 }], rawPx: 99, pitch0: NaN }, { x: 0, y: 0 }, { x: 0, y: 300 }, 3, W, H)).toBeNull(); });
 });

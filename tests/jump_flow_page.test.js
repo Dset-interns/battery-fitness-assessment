@@ -177,8 +177,13 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/sheetStillThere\(c, refBuf, place\)/); expect(page).toMatch(/"CALIB_MOVED_CLEARED"/); expect(page).toMatch(/cst: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
-    expect(page).toMatch(/import \{ levelScale \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
+    expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
     expect(page).toMatch(/currentCalib\(lm\), athlete, stickyNote\)/); expect(page).toMatch(/pitch0: method === "tape" \? currentPitchDeg\(\) : null/);
     expect(sw).toContain("src/core/levelScale.js");
+  });
+  it("the tilt sensor is switched on when the camera screen opens, and the tilt is shown on the yellow line and in the scale check", () => {
+
+    expect(page).toMatch(/enableTiltSensor\(\);      \/\/ the tilt is needed from the first picture/);
+    expect(page).toMatch(/corrected`, `झुकाव/); expect(page).toMatch(/no tilt/);
   });
 });

@@ -33,3 +33,21 @@ export function levelScale(ref, pitchNow, yTop, ySole, W, H) {
   if (!(span > 0)) return null;
   return (ref.refCm / levelLen) * (span / (ySole - yTop));
 }
+
+/**
+ * The length of a segment between two picture points as a level camera would see it (picture px).
+ * @param {{x: number, y: number}} a @param {{x: number, y: number}} b @param {number} pitchDeg @param {number} W @param {number} H
+ */
+export const levelLen = (a, b, pitchDeg, W, H) => Math.hypot(b.x - a.x, levelRowOf(b.y, pitchDeg, W, H) - levelRowOf(a.y, pitchDeg, W, H));
+
+/**
+ * The length in cm between two dots, from the sheet that set the scale, with the tilt put right. Null when the tilt is not known at both times (the caller then uses the plain scale).
+ * @param {{refCm: number, ends: Array<{x: number, y: number}>, rawPx: number, pitch0: number}} ref
+ * @param {{x: number, y: number}} p @param {{x: number, y: number}} q @param {number} pitchNow @param {number} W @param {number} H
+ * @returns {number|null}
+ */
+export function levelLengthCm(ref, p, q, pitchNow, W, H) {
+  if (!ref || !Array.isArray(ref.ends) || ref.ends.length !== 2 || !Number.isFinite(pitchNow) || !Number.isFinite(ref.pitch0)) return null;
+  const raw = Math.hypot(ref.ends[1].x - ref.ends[0].x, ref.ends[1].y - ref.ends[0].y), lvl = levelLen(ref.ends[0], ref.ends[1], ref.pitch0, W, H) * (ref.rawPx / (raw || 1));
+  return lvl > 0 ? (ref.refCm / lvl) * levelLen(p, q, pitchNow, W, H) : null;
+}
