@@ -616,6 +616,7 @@ body.cam .rotate{display:none!important}
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { detectA4, agree } from "./src/core/a4Detect.js";
+    import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -1249,6 +1250,8 @@ body.cam .rotate{display:none!important}
     // =========================================================================
     let _stickyCanvas = null, _stickyCtx = null;
     let _prevHeightVertexY = null, _prevHeightShX = null;
+    // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
+    let _floorLine = null;
     if (state.calib && state.calib.height && state.calib.height.method === "sticky150" && !state.calib.height.lockedFromLiveTap) {
       state.calib.height.lockedFromPhoto = true;
     }
@@ -1791,6 +1794,25 @@ body.cam .rotate{display:none!important}
       }
     }
 
+    // Every 0.5 s: look for the wall-floor line in the live picture (the person's columns left out). Three pictures in a row must agree; it is kept for 3 s.
+    let _floorCv = null, _floorRecent = [], _floorAt = 0;
+    function updateFloorLine(videoEl, lm, W, H, nowMs) {
+      if (nowMs - _floorAt < 500 || !videoEl || !videoEl.videoWidth) return;
+      _floorAt = nowMs;
+      try {
+        const cw = 144, ch = Math.round(cw * H / W);
+        if (!_floorCv) { _floorCv = document.createElement("canvas"); _floorCv.width = cw; _floorCv.height = ch; _floorCv.ctx = _floorCv.getContext("2d", { willReadFrequently: true }); }
+        _floorCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
+        const d = _floorCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+        for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+        const xs = [11, 12, 23, 24, 27, 28].filter(i => lm && lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw);
+        const skip = xs.length ? [[Math.min(...xs) - 0.14 * cw, Math.max(...xs) + 0.14 * cw]] : [];
+        _floorRecent.push(detectFloorLine(g, cw, ch, skip)); if (_floorRecent.length > 3) _floorRecent.shift();
+        const a = agreeFloor(_floorRecent, ch);
+        if (a.ok) _floorLine = { y: a.y * H / ch, at: nowMs }; else if (_floorLine && nowMs - _floorLine.at > 3000) _floorLine = null;
+      } catch (err) { logOnce("warn", "FLOOR_LINE_FAILED", { message: errText(err) }); }
+    }
+
     function detectWallStickyNote(videoEl, mask, W, H) {
       if (state.useA4Marker) {
         // Marker mode: only the printed marker counts; saved sticky-note positions are ignored.
@@ -2137,10 +2159,13 @@ body.cam .rotate{display:none!important}
 
       // The sole is where the person mask ends at the feet, when the mask is there and agrees with the landmarks to within 8 % of the picture height; the landmark row is the fallback.
       const soleLmY = rawSoleY;
+      let soleFloorY = null;
       {
         const fx = [29, 30, 27, 28].filter(i => vis(lm, i, 0.35)).map(i => p(i).x);
         const mY = fx.length ? maskFeetBottomY(mask, W, H, Math.min(...fx) - 0.06 * W, Math.max(...fx) + 0.06 * W, rawSoleY - 0.01 * H, rawSoleY + 0.08 * H) : null;
         if (mY !== null && mY > rawSoleY) rawSoleY = Math.min(H - 1, mY);
+        // The wall-floor line found in the picture (floorLine.js) is the ground when it lies near the feet: from 4 % of the picture above to 10 % below the heel landmark.
+        if (_floorLine && performance.now() - _floorLine.at < 3000 && _floorLine.y >= soleLmY - 0.04 * H && _floorLine.y <= soleLmY + 0.10 * H) { soleFloorY = _floorLine.y; rawSoleY = Math.min(H - 1, soleFloorY); }
       }
       // Check if lower legs/feet are occluded by a table/desk at the bottom of the frame:
       const visibleLegPx = anMid.y - hipMid.y;
@@ -2250,6 +2275,7 @@ body.cam .rotate{display:none!important}
         cmPerPx: effCmPerPx,
         calibMethod: activeCalib.method,
         soleLmY,
+        soleFloorY,
         headRoll,
         liveMetric: `✅ ${t("DISTANCE OK", "दूरी सही")} · ${cm.toFixed(1)} cm (${t("estimate", "अनुमान")})`,
         reason: `✅ ${t("Distance is CORRECT — Hold still!", "दूरी सही है — स्थिर खड़े रहें!")} · ${bodyPx.toFixed(0)} px × ${effCmPerPx.toFixed(4)} cm/px`
@@ -5838,6 +5864,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               let mask = people.length ? maskReader(masks[0]) : null;
               const ownScale = test.key === "height" && ["tape", "person"].includes(state.calib?.height?.method);      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
               if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
+              if (test.key === "height" && people[0]) updateFloorLine(videoEl, people[0], W, H, performance.now());
               const stickyNote = test.key === "height" && !ownScale ? detectWallStickyNote(videoEl, mask, W, H) : null;
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
@@ -5875,7 +5902,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {

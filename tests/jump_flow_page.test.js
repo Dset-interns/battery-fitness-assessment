@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v36"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v37"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -145,5 +145,10 @@ describe("the vertical jump flow on the capture page", () => {
   it("height: when the feet-blocked gate fires, the landmark numbers (no picture) are kept for reading from the phone", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
+  });
+  it("height: the wall-floor line is looked for every half second with the person's columns left out, and is cached for offline use", () => {
+    expect(page).toMatch(/import \{ detectFloorLine, agreeFloor \} from "\.\/src\/core\/floorLine\.js"/);
+    expect(page).toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
+    expect(sw).toContain("src/core/floorLine.js");
   });
 });

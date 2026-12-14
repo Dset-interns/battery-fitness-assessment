@@ -6,7 +6,7 @@ import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 const W = 720, H = 1280;
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", _prevHeightVertexY: null, _prevHeightShX: null, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", _prevHeightVertexY: null, _prevHeightShX: null, _floorLine: null, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 /** @param {number} y @param {number} v @param {number} [x] */
 const pt = (y, v, x = 360) => ({ x: x / W, y: y / H, z: 0, visibility: v });
 /** a standing child as the phone read it; the ankles and heels visibility is a parameter */
@@ -39,4 +39,11 @@ describe("Height: the feet-blocked check", () => {
     const data = new Float32Array(W * H); for (let r = 400; r < 1200; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
     expect(L.evalHeight(body(0.94, 0.7), { data, w: W, h: H, thr: 0.5 }, W, H, calib, null).soleY).toBeLessThan(955 + 0.08 * H + 2);
   });
+  it("the wall-floor line, when it lies near the heels, is the ground line; one far from them is ignored", async () => {
+    const withLine = async (/** @type {number} */ y) => loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", _prevHeightVertexY: null, _prevHeightShX: null, _floorLine: { y, at: performance.now() }, performance, state: { lang: "en", athletes: [], results: {}, calib: {} } }).evalHeight(body(0.94, 0.7), null, W, H, calib, null);
+    const near = await withLine(990), far = await withLine(1200);
+    expect(near.soleY).toBeCloseTo(990, 0); expect(near.soleFloorY).toBeCloseTo(990, 0);
+    expect(far.soleFloorY).toBeNull(); expect(far.soleY).toBeLessThan(960);
+  });
+
 });
