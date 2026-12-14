@@ -4928,7 +4928,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           method,
           frameW: frameW || 720,
           frameH: frameH || 1280,
-          at: Date.now()
+          at: Date.now(),
+          ends: method === "tape" && spPts ? spPts.map(q => ({ x: q.x, y: q.y })) : null      // where the two dots were set: the yellow line is drawn there
         };
         stampCalib(test.key, videoEl);
         persist();
@@ -4942,12 +4943,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
       // While the camera only shows the picture (not recording, the picker closed), an A4 scale that is saved is refined from the live picture: the sheet is found again about every
-      // 1.3 s (a4Detect.js at 540 px wide), and when 5 pictures in a row give the same length, their median replaces the hand-set one (src/core/scaleRefine.js). Never from nothing.
+      // 0.5 s (a4Detect.js at 540 px wide), and when 5 pictures in a row give the same length, their median replaces the hand-set one (src/core/scaleRefine.js). Never from nothing.
       let refineBuf = [], refineAt = 0, refineCv = null;
       function maybeRefineScale(nowMs) {
         const c = state.calib?.[test.key];
         if (!supportsCalib || !c || c.method !== "tape" || Math.abs(c.refCm - 29.7) > 0.05 || isRecording || analysing || calibMoved[test.key]) { refineBuf = []; return; }
-        const wrap = videoEl.closest(".cam-wrap"); if (!frameW || !videoEl.videoWidth || !wrap || wrap.classList.contains("spm") || nowMs - refineAt < 1300) return;
+        const wrap = videoEl.closest(".cam-wrap"); if (!frameW || !videoEl.videoWidth || !wrap || wrap.classList.contains("spm") || nowMs - refineAt < 500) return;
         refineAt = nowMs;
         try {
           const cw = 540, ch = Math.round(cw * frameH / frameW);
@@ -5589,7 +5590,22 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ctx.restore();
       }
 
+      // A small yellow line where the A4 scale was set, as long as the scale now says the sheet is (it follows the refined length). It stays in every camera view; if the camera has moved the line no longer
+      // lies on the sheet, and it is dashed once the app has noticed the move.
+      function drawScaleLine() {
+        const c0 = state.calib?.[test.key];
+        if (!c0 || c0.method !== "tape" || !c0.ends || c0.ends.length !== 2 || cal.mode) return;
+        const sx = frameW / (c0.frameW || frameW), sy = frameH / (c0.frameH || frameH);
+        const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
+        const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
+        ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
+        ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; ctx.fillText(calibMoved[test.key] ? "A4 ?" : "A4", mx + 12, my + 6); ctx.restore();
+      }
+
       function drawCalibOverlay() {
+        drawScaleLine();
         const c = cal.mode === "wall" ? cal.pts : [];
         const wc = state.calib?.height;
         const liveSticky = (_autoStickyCalib && _autoStickyCalib.liveDetected)

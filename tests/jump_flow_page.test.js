@@ -163,4 +163,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/maybeRefineScale\(now\);/); expect(page).toMatch(/"SCALE_REFINED"/);
     expect(sw).toContain("src/core/scaleRefine.js");
   });
+  it("a small yellow line shows where the A4 scale was set, in every camera view; the scale is refined every 0.5 s", () => {
+    expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\n        drawScaleLine\(\);/);
+    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - refineAt < 500\) return;/);
+    expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
+  });
 });
