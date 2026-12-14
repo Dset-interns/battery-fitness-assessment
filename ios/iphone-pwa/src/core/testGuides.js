@@ -12,14 +12,14 @@ export const TEST_GUIDES = Object.freeze({
   height: {
     en: [
       "Put the phone on a stand or a fixed surface, never in your hand, about 2.5 m from the wall. The lens is at waist height, level, facing the wall straight on.",
-      "Lock the wall once: fix a tape on the wall with the floor line (0 cm) and the 150 cm mark, measure the lens height from the floor, tap Lock SAI Wall Stadiometer, tap the floor line, then the 150 cm mark, enter the lens height and Save. Skipping this gives an AMBER result.",
+      "Set the scale once. Stick a plain A4 sheet flat on the wall beside the athlete, at head height. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the sheet, choose \"A4 long side\", then Save. Do not move the phone afterwards. Other ways are in the \"How is the scale set?\" list. Without a measured scale the result is AMBER.",
       "The athlete stands barefoot with heels, buttocks and upper back on the wall, feet together, arms by the sides, looking straight ahead, stretching up without raising the heels.",
       "The whole body from head to heels must be in the picture, the head clear (no cap or bun, hair off the ears), nobody else in view and no strong light behind the athlete.",
       "Press Start capture, tick the two declarations, then press the red button. Keep still until the reading is taken. A second reading is allowed; the latest counts.",
     ],
     hi: [
       "फ़ोन को स्टैंड या किसी स्थिर सतह पर रखें (हाथ में कभी न पकड़ें), दीवार से लगभग 2.5 मीटर दूर, लेंस कमर की ऊँचाई पर, सीधा और दीवार के समकोण पर।",
-      "दीवार एक बार लॉक करें: दीवार पर टेप लगाएँ जिसमें फ़र्श की रेखा (0 cm) और 150 cm का निशान हो, फ़र्श से लेंस की ऊँचाई नापें, SAI दीवार स्टेडियोमीटर लॉक दबाएँ, फ़र्श की रेखा फिर 150 cm का निशान चुनें, लेंस की ऊँचाई लिखें और सहेजें। इसे छोड़ने पर नतीजा पीला (AMBER) आएगा।",
+      "स्केल एक बार तय करें। एथलीट के बगल में दीवार पर सिर की ऊँचाई पर एक सादा A4 शीट सीधी चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। दूसरे तरीके \"स्केल कैसे तय करें?\" सूची में हैं। मापे हुए स्केल के बिना नतीजा AMBER रहता है।",
       "एथलीट नंगे पैर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार से सटे, पैर जुड़े, हाथ बगल में, सामने देखते हुए, एड़ियाँ उठाए बिना ऊपर तनकर।",
       "सिर से एड़ी तक पूरा शरीर तस्वीर में हो, सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), कोई और दिखाई न दे और एथलीट के पीछे तेज़ रोशनी न हो।",
       "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ। रीडिंग लिए जाने तक स्थिर रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",

@@ -116,12 +116,21 @@ describe("the vertical jump flow on the capture page", () => {
   it("the line-setting cards and the height's extra scale options use the same folded style as the scale, and the legacy scale options are only hidden for the jump", () => {
     expect(page).toMatch(/<details class="cfold cline"/);
     expect(page).toMatch(/id="sprintSum"/);
-    expect(page).toMatch(/More ways to set the scale/);
     expect(page).toMatch(/\.vj \.cfold \.cfoldb>:not\(\.spmain\)\{display:none\}/);
     expect(page).not.toMatch(/\.gcam \.cfold \.cfoldb>/);
     expect(page).toMatch(/@media \(orientation:landscape\) and \(max-height:480px\)/);
   });
   it("sit-ups: the count is also shown in the full-screen recording view", () => {
     expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
+  });
+  it("height: the A4 sheet or tape is the default way of setting the scale, other ways are chosen from a list that shows only that way's controls, and a scale set from the sheet turns the printed-marker mode off", () => {
+    expect(page).toMatch(/id="calMethod"/);
+    expect(page).toMatch(/\["a4", t\("A4 sheet or a tape of known length \(recommended\)"/);
+    expect(page).toMatch(/\|\| "a4";      \/\/ height: which way the scale was set/);
+    for (const m of ["sticky", "wall", "marker", "person", "distance"]) expect(page).toContain(`["${m}", t(`);
+    expect(page).toMatch(/data-cm="wall sticky" id="btnCalWall"/); expect(page).toMatch(/data-cm="person" id="btnCalPerson"/); expect(page).toMatch(/data-cm="marker"/); expect(page).toMatch(/data-cm="distance"/);
+    expect(page).toMatch(/\.cm-off\{display:none!important\}/);
+    expect(page).toMatch(/if \(test\.key === "height"\) \{ state\.useA4Marker = false;/);
+    expect(page).toMatch(/saveCalib\("tape", L, r\.px\); close\(\);/);
   });
 });
