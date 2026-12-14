@@ -15,6 +15,9 @@ const hasTag = inRepo && git("rev-parse", "--verify", "--quiet", `${FROZEN_TAG}^
 /** The page functions that score, evaluate or reject: every top-level function whose name starts with one of these, plus the named helpers they call. */
 const SCORING = /^(compute|eval|rejected|sprintAnalyze|shuttleAnalyze|enduranceAnalyze|ballAnalyze|alignPose|levelRow|refHeightReason|refHeightInfo|standingReachBefore|medianFilter|rsn|cellResult|best)/;
 
+/** Functions changed on purpose after the tag, on the working branch, with the reason. Each has its own test of the change (tests/height_feet_gate.test.js). */
+const CHANGED_ON_PURPOSE = ["evalHeight"];      // 14 Dec: the feet-blocked check no longer compares the adult-proportion estimate with heels that are plainly seen (children were blocked on a clear view)
+
 describe.skipIf(!inRepo)("scoring is frozen against the tag", () => {
   it(`the tag ${FROZEN_TAG} exists in this clone (fetch tags if not)`, () => { expect(hasTag, `git fetch --tags: ${FROZEN_TAG} not found`).toBe(true); });
   it.skipIf(!hasTag)("src/measure and src/protocol are identical to the tag", () => {
@@ -25,7 +28,7 @@ describe.skipIf(!inRepo)("scoring is frozen against the tag", () => {
     const html = (/** @type {string} */ s) => (/<script type="module">([\s\S]*?)<\/script>/.exec(s) || [])[1] || "";
     const tagged = topLevelFunctions(html(git("show", `${FROZEN_TAG}:ios/iphone-pwa/index.html`).stdout));
     const now = topLevelFunctions(html(fs.readFileSync(path.join(ROOT, "ios/iphone-pwa/index.html"), "utf8")));
-    const names = Object.keys(tagged).filter(n => SCORING.test(n));
+    const names = Object.keys(tagged).filter(n => SCORING.test(n) && !CHANGED_ON_PURPOSE.includes(n));
     expect(names.length, "the list of scoring functions must not be empty").toBeGreaterThan(10);
     const changed = names.filter(n => tagged[n] !== now[n]);
     expect(changed, `scoring functions changed since ${FROZEN_TAG}: ${changed.join(", ")}`).toEqual([]);

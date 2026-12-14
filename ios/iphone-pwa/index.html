@@ -2126,7 +2126,10 @@ body.cam .rotate{display:none!important}
       const soleFromHips = vertexY + (hipMid.y - vertexY) / 0.470;
       const soleFromTorso = shMid.y + anatomicalLegTorsoPx + 0.08 * headNeckPx;
       const anatomicalSoleY = hasHips ? (0.55 * soleFromHips + 0.45 * soleFromTorso) : soleFromTorso;
-      const isLowerLegOccluded = visibleLegPx < 1.28 * torsoPx || (anatomicalSoleY - rawSoleY) > 0.30 * torsoPx;
+      // The anatomical estimate of where the soles should be uses adult proportions (head size, leg to torso), so it is too low for children (bigger head, shorter legs) and called a clear view "feet blocked"
+      // (seen on a 149 cm athlete: 106 px too low against 51 px allowed). When both ankles and both heels are plainly seen, the seen heels are used and the estimate is not compared with them.
+      const feetPlainlySeen = vis(lm, 27, 0.7) && vis(lm, 28, 0.7) && vis(lm, 29, 0.35) && vis(lm, 30, 0.35);
+      const isLowerLegOccluded = visibleLegPx < 1.28 * torsoPx || (!feetPlainlySeen && (anatomicalSoleY - rawSoleY) > 0.30 * torsoPx);
 
       if (isLowerLegOccluded && activeCalib.method !== "wall") {
         return fail(

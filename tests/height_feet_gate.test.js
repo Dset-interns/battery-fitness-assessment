@@ -1,0 +1,31 @@
+// Height, the "feet blocked by a table" check. The check compares the soles estimated from adult proportions with the heels the pose model sees. For a child (bigger head, shorter legs)
+// the estimate is far too low, so a clear view was blocked. Numbers below are the landmark rows read from the phone on 14 Dec (a 149 cm athlete, picture 720 x 1280), numbers only.
+import { describe, it, expect, beforeAll } from "vitest";
+import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+
+const W = 720, H = 1280;
+/** @type {ReturnType<typeof loadLegacy>} */
+let L;
+beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", _prevHeightVertexY: null, _prevHeightShX: null, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+/** @param {number} y @param {number} v @param {number} [x] */
+const pt = (y, v, x = 360) => ({ x: x / W, y: y / H, z: 0, visibility: v });
+/** a standing child as the phone read it; the ankles and heels visibility is a parameter */
+const body = (/** @type {number} */ ankV, /** @type {number} */ heelV) => {
+  const lm = Array.from({ length: 33 }, () => pt(0, 0));
+  lm[0] = pt(460, 1); lm[1] = pt(450, 1); lm[2] = pt(450, 1); lm[3] = pt(452, 1, 350); lm[4] = pt(452, 1, 370); lm[5] = pt(452, 1); lm[6] = pt(452, 1); lm[7] = pt(460, 1); lm[8] = pt(460, 1);
+  lm[11] = pt(527, 1, 320); lm[12] = pt(531, 1, 400);
+  lm[23] = pt(697, 1, 335); lm[24] = pt(700, 1, 385); lm[25] = pt(831, 0.94, 335); lm[26] = pt(826, 0.9, 385);
+  lm[27] = pt(945, ankV, 335); lm[28] = pt(944, ankV, 385); lm[29] = pt(954, heelV, 335); lm[30] = pt(953, heelV, 385);
+  return lm;
+};
+const calib = { cmPerPx: 0.2538, refCm: 29.7, refPx: 117, method: "tape", frameW: W, frameH: H };
+const gate = (/** @type {any[]} */ lm) => L.evalHeight(lm, null, W, H, calib, null).gate;
+
+describe("Height: the feet-blocked check", () => {
+  it("a child standing clear in the picture, ankles and heels plainly seen, is not blocked", () => {
+    expect(gate(body(0.94, 0.7))).not.toBe("GATE_FEET_BLOCKED");
+  });
+  it("ankles only half seen (a table or object may hide the feet): the estimate still applies and blocks", () => {
+    expect(gate(body(0.5, 0.4))).toBe("GATE_FEET_BLOCKED");
+  });
+});
