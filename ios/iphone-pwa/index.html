@@ -2161,10 +2161,11 @@ body.cam .rotate{display:none!important}
 
       // The sole is where the person mask ends at the feet, when the mask is there and agrees with the landmarks to within 8 % of the picture height; the landmark row is the fallback.
       const soleLmY = rawSoleY;
-      let soleFloorY = null;
+      let soleFloorY = null, soleMaskY = null;      // soleMaskY: where the person mask ends at the feet (logged beside the other two to see which row is the true sole)
       {
         const fx = [29, 30, 27, 28].filter(i => vis(lm, i, 0.35)).map(i => p(i).x);
         const mY = fx.length ? maskFeetBottomY(mask, W, H, Math.min(...fx) - 0.06 * W, Math.max(...fx) + 0.06 * W, rawSoleY - 0.01 * H, rawSoleY + 0.08 * H) : null;
+        soleMaskY = mY;
         if (mY !== null && mY > rawSoleY) rawSoleY = Math.min(H - 1, mY);
         // The wall-floor line found in the picture (floorLine.js) is the ground when it lies near the feet: from 4 % of the picture above to 10 % below the heel landmark.
         if (_floorLine && performance.now() - _floorLine.at < 3000 && _floorLine.y >= soleLmY - 0.04 * H && _floorLine.y <= soleLmY + 0.10 * H) { soleFloorY = _floorLine.y; rawSoleY = Math.min(H - 1, soleFloorY); }
@@ -2278,6 +2279,7 @@ body.cam .rotate{display:none!important}
         calibMethod: activeCalib.method,
         soleLmY,
         soleFloorY,
+        soleMaskY,
         headRoll,
         liveMetric: `✅ ${t("DISTANCE OK", "दूरी सही")} · ${cm.toFixed(1)} cm (${t("estimate", "अनुमान")})`,
         reason: `✅ ${t("Distance is CORRECT — Hold still!", "दूरी सही है — स्थिर खड़े रहें!")} · ${bodyPx.toFixed(0)} px × ${effCmPerPx.toFixed(4)} cm/px`
@@ -5959,7 +5961,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
