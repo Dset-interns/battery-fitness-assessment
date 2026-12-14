@@ -5847,6 +5847,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete, stickyNote);
                 seg("eval", tE);
                 if (ev.postureOk) latestValidEv = ev;
+                // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
+                if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
+                  window.__gateLogAt = performance.now();
+                  try {
+                    const g = JSON.parse(localStorage.getItem("bfa.gateLog") || "[]"), r = i => lm[i] ? { y: Math.round(lm[i].y * H), v: Number((lm[i].visibility ?? 0).toFixed(2)) } : null;
+                    g.push({ at: Date.now(), W, H, calib: currentCalib()?.method, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), nose: r(0), shL: r(11), shR: r(12), hipL: r(23), hipR: r(24), kneeL: r(25), kneeR: r(26), ankL: r(27), ankR: r(28), heelL: r(29), heelR: r(30) });
+                    localStorage.setItem("bfa.gateLog", JSON.stringify(g.slice(-20)));
+                  } catch (err) { logOnce("warn", "GATE_LOG_FAILED", { message: errText(err) }); }
+                }
                 // Vertical jump, side-on: the far shoulder, hip, knee and ankle are hidden behind the body, so the frozen live check says "full body needed" (red). The jump is read from
                 // the near side only (src/core/jumpGuide.js jumpSample), so when that side is seen the screen does not show the red gate. The frame's own reading is kept as it was.
                 if (test.key === "vertical_jump" && ev.gate === "GATE_FULL_BODY" && jumpSample(lm, W, H).present) evView = { ...ev, postureOk: true, kneeOk: undefined, liveMetric: t("Side view: the near side is seen", "बगल से: पास का हिस्सा दिख रहा है"), reason: "" };

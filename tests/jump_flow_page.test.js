@@ -142,4 +142,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.ht \.cam-hud-top,\.ht \.cam-hud-bottom,\.ht \.capzone \.zl/);
     expect(page).toMatch(/\$\{test\.key === "height" \? " ht" : ""\}/);
   });
+  it("height: when the feet-blocked gate fires, the landmark numbers (no picture) are kept for reading from the phone", () => {
+    expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
+    expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
+  });
 });
