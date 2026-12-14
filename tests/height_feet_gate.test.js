@@ -28,4 +28,15 @@ describe("Height: the feet-blocked check", () => {
   it("ankles only half seen (a table or object may hide the feet): the estimate still applies and blocks", () => {
     expect(gate(body(0.5, 0.4))).toBe("GATE_FEET_BLOCKED");
   });
+  it("the sole line is where the person mask ends at the feet, not the heel landmark above it", () => {
+    const data = new Float32Array(W * H); for (let r = 400; r < 990; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
+    const withMask = L.evalHeight(body(0.94, 0.7), { data, w: W, h: H, thr: 0.5 }, W, H, calib, null), without = L.evalHeight(body(0.94, 0.7), null, W, H, calib, null);
+    expect(without.postureOk).toBe(true); expect(withMask.postureOk).toBe(true);
+    expect(without.soleY).toBeLessThan(960); expect(withMask.soleY).toBeGreaterThan(985); expect(withMask.soleY).toBeLessThanOrEqual(992);
+    expect(withMask.cm).toBeGreaterThan(without.cm + 5);
+  });
+  it("a mask that runs far below the landmarks (a shadow or a floor) is not followed past 8 % of the picture", () => {
+    const data = new Float32Array(W * H); for (let r = 400; r < 1200; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
+    expect(L.evalHeight(body(0.94, 0.7), { data, w: W, h: H, thr: 0.5 }, W, H, calib, null).soleY).toBeLessThan(955 + 0.08 * H + 2);
+  });
 });
