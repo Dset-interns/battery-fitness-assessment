@@ -450,7 +450,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
 .glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
 .sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
-.sp.shm .spseg,.sp.shm .spother,.sp.shm #spFind{display:none!important}
+.sp.shm .spseg,.sp.shm .spother{display:none!important}
 .sp.shm .spbot{background:rgba(8,11,15,.72);color:#fff;gap:6px;padding-top:8px}
 .sp.shm .spact button{min-height:44px}
 .sp.shm #spCancel{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
@@ -5116,7 +5116,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           // What a phone at the set camera distance should give (the same optics as the estimate): a scale far from it means the dots are probably not on the ends.
           const optics = ((state.cameraDistanceM || 2.5) * 100 * (H >= W ? 34.61 / 25.4 : 25.96 / 25.4)) / H, far = r.ok && test.key === "height" && Math.abs(r.px > 0 ? (L / r.px) / optics - 1 : 0) > 0.2;
           info.className = r.ok && !far ? "" : "bad";
-          if (r.ok && !placed) { info.className = ""; info.textContent = (sheetMode ? t("Drag the two dots to the two ends of the sheet. A yellow ring marks a sheet the camera found: drag a dot near it and it snaps on.", "दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें। पीली रिंग कैमरे को मिली शीट दिखाती है: बिंदु को उसके पास ले जाएँ, वह चिपक जाएगा।") : t("Drag the two dots to the two ends of the sheet, or press Find the A4 sheet automatically.", "दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, या A4 शीट अपने आप खोजें दबाएँ।")); return; }
+          if (r.ok && !placed) { info.className = ""; info.textContent = (sheetMode ? t("Drag the two dots to the two ends of the sheet. Or press Find the A4 sheet automatically. A yellow ring marks a sheet the camera found: drag a dot near it and it snaps on.", "दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, या A4 शीट अपने आप खोजें दबाएँ। पीली रिंग कैमरे को मिली शीट दिखाती है: बिंदु को उसके पास ले जाएँ, वह चिपक जाएगा।") : t("Drag the two dots to the two ends of the sheet, or press Find the A4 sheet automatically.", "दोनों बिंदुओं को शीट के दोनों सिरों पर खींचें, या A4 शीट अपने आप खोजें दबाएँ।")); return; }
           if (far) { info.textContent = t(`This scale is ${Math.round(100 * Math.abs((L / r.px) / optics - 1))}% away from what a phone about ${(state.cameraDistanceM || 2.5).toFixed(1)} m from the wall gives. Check that the dots are on the two ends of the sheet.`, `यह स्केल उससे ${Math.round(100 * Math.abs((L / r.px) / optics - 1))}% दूर है जो दीवार से लगभग ${(state.cameraDistanceM || 2.5).toFixed(1)} m दूर फ़ोन देता है। जाँचें कि बिंदु शीट के दोनों सिरों पर हैं।`); return; }
           info.textContent = r.ok ? (note || t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।"))
             : r.code === "TOO_SHORT" ? t(`The dots are ${Math.round(r.px)} px apart; at least ${r.needPx} are needed. Put them on the very ends, or move the phone closer.`, `बिंदु ${Math.round(r.px)} px दूर हैं; कम से कम ${r.needPx} चाहिए। उन्हें बिल्कुल सिरों पर रखें, या फ़ोन पास लाएँ।`)
