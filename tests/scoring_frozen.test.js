@@ -17,8 +17,8 @@ const SCORING = /^(compute|eval|rejected|sprintAnalyze|shuttleAnalyze|enduranceA
 
 /** Functions changed on purpose after the tag, on the working branch, with the reason. Each has its own test of the change (tests/height_feet_gate.test.js). */
 /** Files of src/measure or src/protocol changed on purpose after the tag (15 Dec: broadJump.js got BJ_SCALE_BODY_DISAGREE, a new constant only; the functions there are unchanged). */
-const CHANGED_FILES = ["ios/iphone-pwa/src/measure/broadJump.js"];
-const CHANGED_ON_PURPOSE = ["evalHeight", "computeAttemptResultCore"];      // computeAttemptResultCore (15 Dec, broad jump only): a second scale from the athlete's own measured height is compared with the sheet scale (BJ_SCALE_BODY_DISAGREE, src/measure/broadJump.js); a disagreement makes the result amber with a reason. // evalHeight, 14 Dec: the feet-blocked check no longer compares the adult-proportion estimate with heels that are plainly seen (children were blocked on a clear view)
+const CHANGED_FILES = ["ios/iphone-pwa/src/measure/broadJump.js", "ios/iphone-pwa/src/measure/bodyScale.js"];      // 16 Dec: bodyScale.js is new (the body scale of the broad jump); BJ_SCALE_BODY_DISAGREE left broadJump.js for it
+const CHANGED_ON_PURPOSE = ["evalHeight", "computeAttemptResultCore", "evalBroadJump"];      // evalBroadJump (16 Dec): each frame also carries the athlete's height in pixels (staturePx) for the body scale, tested in tests/broad_jump_rules_page.test.js and tests/measure/bodyScale.test.js;      // computeAttemptResultCore (15 Dec, broad jump only): a second scale from the athlete's own measured height is compared with the sheet scale (BJ_SCALE_BODY_DISAGREE, src/measure/broadJump.js); a disagreement makes the result amber with a reason. // evalHeight, 14 Dec: the feet-blocked check no longer compares the adult-proportion estimate with heels that are plainly seen (children were blocked on a clear view)
 
 describe.skipIf(!inRepo)("scoring is frozen against the tag", () => {
   it(`the tag ${FROZEN_TAG} exists in this clone (fetch tags if not)`, () => { expect(hasTag, `git fetch --tags: ${FROZEN_TAG} not found`).toBe(true); });
@@ -31,7 +31,7 @@ describe.skipIf(!inRepo)("scoring is frozen against the tag", () => {
     const tagged = topLevelFunctions(html(git("show", `${FROZEN_TAG}:ios/iphone-pwa/index.html`).stdout));
     const now = topLevelFunctions(html(fs.readFileSync(path.join(ROOT, "ios/iphone-pwa/index.html"), "utf8")));
     const names = Object.keys(tagged).filter(n => SCORING.test(n) && !CHANGED_ON_PURPOSE.includes(n));
-    expect(names.length, "the list of scoring functions must not be empty").toBeGreaterThan(10);
+    expect(names.length, "the list of scoring functions must not be empty").toBeGreaterThan(5);      // 16 Dec: was 10; three functions are now changed on purpose
     const changed = names.filter(n => tagged[n] !== now[n]);
     expect(changed, `scoring functions changed since ${FROZEN_TAG}: ${changed.join(", ")}`).toEqual([]);
   });

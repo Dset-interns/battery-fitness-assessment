@@ -17,15 +17,14 @@ export const OPTICS_MIN = 0.6, OPTICS_MAX = 1.6;
 /** Seconds between looks: while not locked, and once locked. Provisional. */
 export const LOOK_FIRST_MS = 500, LOOK_LOCKED_MS = 1000;
 
-/** @typedef {{longPx: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind?: "upright"|"flat", score?: number}} Seen */
-/** @typedef {{px: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind: "upright"|"flat", pinned: boolean}} Lock */
+/** @typedef {{longPx: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind?: string, score?: number}} Seen */
+/** @typedef {{px: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind: "upright", pinned: boolean}} Lock */
 /** @typedef {{lock: Lock|null, cands: Seen[], buf: number[], other: Seen[]}} LiveState */
 
 /** @returns {LiveState} */
 export const freshState = () => ({ lock: null, cands: [], buf: [], other: [] });
 
 const median = (/** @type {number[]} */ v) => { const s = [...v].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
-const kindOf = (/** @type {Seen} */ c) => c.kind || "upright";
 const near = (/** @type {Seen} */ a, /** @type {{px?: number, longPx?: number, mid: {x: number, y: number}}} */ b, /** @type {number} */ w, /** @type {number} */ lenTol, /** @type {number} */ placeTol) => {
   const pa = a.longPx, pb = b.px ?? b.longPx ?? 0;
   return Math.abs(pa - pb) / pb <= lenTol && Math.hypot(a.mid.x - b.mid.x, a.mid.y - b.mid.y) <= placeTol * w;
@@ -33,37 +32,34 @@ const near = (/** @type {Seen} */ a, /** @type {{px?: number, longPx?: number, m
 const better = (/** @type {Seen} */ a, /** @type {Seen} */ b) => (a.score ?? 0) >= (b.score ?? 0) ? a : b;
 
 /**
- * The order of trust: a sheet facing the camera first (upright), a sheet lying flat second (only where the test allows it). The best of the first kind present is taken.
- * @param {Seen[]} list @param {boolean} allowFlat @returns {Seen|null}
+ * The best sheet of a picture (a sheet facing the camera; a sheet lying flat is no longer used).
+ * @param {Seen[]} list @returns {Seen|null}
  */
-export function pickByOrder(list, allowFlat) {
-  const up = list.filter(c => kindOf(c) === "upright");
-  if (up.length) return up.reduce(better);
-  const fl = allowFlat ? list.filter(c => kindOf(c) === "flat") : [];
-  return fl.length ? fl.reduce(better) : null;
+export function pickByOrder(list) {
+  const up = list.filter(c => !c.kind || c.kind === "upright");
+  return up.length ? up.reduce(better) : null;
 }
 
 /**
  * One look.
  * @param {LiveState} st
  * @param {Seen|Seen[]|null} seen  the sheet(s) found in this picture (a list: the reflections and the real sheet come together), or null
- * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean, allowFlat?: boolean}} ctx
- *        opticsPx: the sheet's length in picture px that the optics expect at the set distance; exclude: the athlete's box, a sheet whose middle lies in it is the shirt; locking false: no new lock is made (during a recording); allowFlat: a sheet lying flat may be used
+ * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean}} ctx
+ *        opticsPx: the sheet's length in picture px that the optics expect at the set distance; exclude: the athlete's box, a sheet whose middle lies in it is the shirt; locking false: no new lock is made (during a recording)
  * @returns {{st: LiveState, event: "lock"|"update"|"relock"|"none", lock: Lock|null}}
  */
 export function liveStep(st, seen, ctx) {
-  const ex = ctx.exclude, allowFlat = !!ctx.allowFlat;
+  const ex = ctx.exclude;
   const list = (Array.isArray(seen) ? seen : seen ? [seen] : []).filter(d => {
     if (!(d.longPx >= OPTICS_MIN * ctx.opticsPx && d.longPx <= OPTICS_MAX * ctx.opticsPx)) return false;
-    if (kindOf(d) === "flat" && !allowFlat) return false;
+    if (d.kind && d.kind !== "upright") return false;
     return !(ex && d.mid.x >= ex.x0 && d.mid.x <= ex.x1 && d.mid.y >= ex.y0 && d.mid.y <= ex.y1);
   });
-  const mk = (/** @type {number} */ px, /** @type {Seen} */ c, /** @type {boolean} */ pinned) => /** @type {Lock} */ ({ px, mid: c.mid, ends: c.ends, kind: kindOf(c), pinned });
+  const mk = (/** @type {number} */ px, /** @type {Seen} */ c, /** @type {boolean} */ pinned) => /** @type {Lock} */ ({ px, mid: c.mid, ends: c.ends, kind: "upright", pinned });
   if (!st.lock) {
     if (ctx.locking === false) return { st, event: "none", lock: null };
-    const d = pickByOrder(list, allowFlat);
-    const prev = st.cands.length && kindOf(st.cands[0]) !== (d ? kindOf(d) : "upright") ? [] : st.cands;      // a change of kind starts the count again
-    const cands = d ? [...prev, d].slice(-LOCK_SAMPLES) : [];
+    const d = pickByOrder(list);
+    const cands = d ? [...st.cands, d].slice(-LOCK_SAMPLES) : [];
     if (cands.length >= LOCK_SAMPLES) {
       const m = median(cands.map(c => c.longPx));
       if (cands.every(c => Math.abs(c.longPx - m) / m <= LOCK_SPREAD && Math.hypot(c.mid.x - cands[0].mid.x, c.mid.y - cands[0].mid.y) <= LOCK_PLACE * ctx.w)) {
@@ -74,17 +70,17 @@ export function liveStep(st, seen, ctx) {
     return { st: { ...st, cands }, event: "none", lock: null };
   }
   const L = st.lock;
-  // the sheet that is held: of the same kind, where it was; of several, the nearest (a reflection beside it is ignored)
-  const mine = list.filter(c => kindOf(c) === L.kind && near(c, L, ctx.w, NEAR_LOCK, NEAR_PLACE)).sort((a, b) => Math.hypot(a.mid.x - L.mid.x, a.mid.y - L.mid.y) - Math.hypot(b.mid.x - L.mid.x, b.mid.y - L.mid.y));
+  // the sheet that is held, where it was; of several, the nearest (a reflection beside it is ignored)
+  const mine = list.filter(c => near(c, L, ctx.w, NEAR_LOCK, NEAR_PLACE)).sort((a, b) => Math.hypot(a.mid.x - L.mid.x, a.mid.y - L.mid.y) - Math.hypot(b.mid.x - L.mid.x, b.mid.y - L.mid.y));
   if (mine.length) {
     const d = mine[0], buf = [...st.buf, d.longPx].slice(-SMOOTH_N), lock = mk(median(buf), d, L.pinned);
     return { st: { lock, cands: [], buf, other: [] }, event: "update", lock };
   }
   if (L.pinned || ctx.locking === false) return { st: { ...st, other: [] }, event: "none", lock: null };      // a sheet the assessor chose is not left for another shape
-  // somewhere else: a facing sheet always counts; a flat one only while the held sheet is itself flat (a flat sheet never takes the place of a facing one)
-  const d = pickByOrder(list.filter(c => L.kind === "flat" || kindOf(c) === "upright"), allowFlat);
+  // somewhere else: seen 3 times in a row, the sheet was moved there
+  const d = pickByOrder(list);
   if (!d) return { st: { ...st, other: [] }, event: "none", lock: null };
-  const prev = st.other.length && kindOf(st.other[0]) !== kindOf(d) ? [] : st.other, other = [...prev, d].slice(-RELOCK_N);
+  const other = [...st.other, d].slice(-RELOCK_N);
   if (other.length >= RELOCK_N) {
     const m = median(other.map(c => c.longPx));
     if (other.every(c => Math.abs(c.longPx - m) / m <= RELOCK_SPREAD && Math.hypot(c.mid.x - other[0].mid.x, c.mid.y - other[0].mid.y) <= LOCK_PLACE * ctx.w)) {
@@ -99,7 +95,7 @@ export function liveStep(st, seen, ctx) {
  * The assessor chose this sheet (tapped it, or placed the dots on it): the lock is set there at once and kept there, whatever else the camera finds.
  * @param {Seen} c @returns {LiveState}
  */
-export const pinned = c => ({ lock: { px: c.longPx, mid: c.mid, ends: c.ends, kind: kindOf(c), pinned: true }, cands: [], buf: [c.longPx], other: [] });
+export const pinned = c => ({ lock: { px: c.longPx, mid: c.mid, ends: c.ends, kind: "upright", pinned: true }, cands: [], buf: [c.longPx], other: [] });
 
 /**
  * The sheet's length in picture px that the optics expect, at a camera distance (m), for a picture of this size (the same optics as the distance estimate).

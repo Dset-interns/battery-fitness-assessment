@@ -43,31 +43,18 @@ describe("the A4 sheet found again and again", () => {
   });
 });
 
-describe("the order of trust: a facing sheet, then a flat one, and what is allowed", () => {
-  const flat = (/** @type {number} */ px, x = 300, y = 800) => ({ ...seen(px, x, y), kind: /** @type {"flat"} */ ("flat"), score: 0.7 });
+describe("several shapes in one picture; a flat sheet is not used", () => {
+  const flat = (/** @type {number} */ px, x = 300, y = 800) => ({ ...seen(px, x, y), kind: "flat", score: 0.9 });
   const up = (/** @type {number} */ px, x = 480, y = 590, score = 0.9) => ({ ...seen(px, x, y), kind: /** @type {"upright"} */ ("upright"), score });
-  it("pickByOrder: an upright sheet beats a flat one even with a lower score; flat only where allowed", () => {
-    expect(pickByOrder([flat(110), up(110, 480, 590, 0.3)], true)?.kind).toBe("upright");
-    expect(pickByOrder([flat(110)], true)?.kind).toBe("flat"); expect(pickByOrder([flat(110)], false)).toBeNull();
-  });
-  it("with two upright candidates (a sheet and a reflection) the better scored is taken", () => {
-    expect(pickByOrder([up(110, 100, 300, 0.4), up(110, 400, 700, 0.9)], false)?.mid.x).toBe(400);
-  });
-  it("a flat sheet locks after 5 pictures where flat sheets are allowed, and not where they are not", () => {
-    const five = Array.from({ length: 5 }, () => [flat(110)]);
-    expect(run(freshState(), five, { ...ctx, allowFlat: true }).lock?.kind).toBe("flat");
-    expect(run(freshState(), five, ctx).st.lock).toBeNull();
+  it("with two candidates (a sheet and a reflection) the better scored is taken; a flat one never is", () => {
+    expect(pickByOrder([up(110, 100, 300, 0.4), up(110, 400, 700, 0.9)])?.mid.x).toBe(400);
+    expect(pickByOrder([flat(110)])).toBeNull();
+    expect(run(freshState(), Array.from({ length: 6 }, () => [flat(110)])).st.lock).toBeNull();
   });
   it("a sheet and a reflection in the same picture: the lock is on the sheet, and the reflection beside it changes nothing", () => {
     const both = [up(110, 480, 590, 0.9), up(110, 150, 900, 0.5)];
     const r = run(freshState(), Array.from({ length: 5 }, () => both)); expect(r.lock?.mid.x).toBe(480);
     const after = run(r.st, [[up(111, 480, 590, 0.9), up(125, 150, 900, 0.8)]]); expect(after.ev).toBe("update"); expect(after.lock?.mid.x).toBe(480);
-  });
-  it("a held flat sheet gives way to a facing sheet seen 3 times in a row, but a held facing sheet never gives way to a flat one", () => {
-    const heldFlat = run(freshState(), Array.from({ length: 5 }, () => [flat(110)]), { ...ctx, allowFlat: true }).st;
-    expect(run(heldFlat, Array.from({ length: 3 }, () => [up(100, 200, 500)]), { ...ctx, allowFlat: true }).ev).toBe("relock");
-    const heldUp = run(freshState(), Array.from({ length: 5 }, () => [up(110)])).st;
-    expect(run(heldUp, Array.from({ length: 6 }, () => [flat(100, 200, 800)]), { ...ctx, allowFlat: true }).ev).toBe("none");
   });
   it("a sheet the assessor chose is pinned: it follows its own sheet and is never left for another shape", () => {
     const st = pinned(up(110));

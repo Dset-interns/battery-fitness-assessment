@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v42"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v43"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -66,7 +66,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the scale picker can find the A4 sheet by itself, from three pictures that agree, and still waits for Save", () => {
     expect(page).toMatch(/id="spFind"/);
-    expect(page).toMatch(/import \{ agree \} from "\.\/src\/core\/a4Detect\.js"/); expect(page).toMatch(/import \{ findA4 \} from "\.\/src\/core\/a4Find\.js"/);
+    expect(page).toMatch(/import \{ agree \} from "\.\/src\/core\/a4Detect\.js"/); expect(page).toMatch(/import \{ findA4, sheetPlane \} from "\.\/src\/core\/a4Find\.js"/);
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
     expect(page).toMatch(/if \(!spPts && !checkMode\) autoFind\(\);/);
   });
@@ -216,7 +216,7 @@ describe("the vertical jump flow on the capture page", () => {
   it("sheet mode of the picker: only the A4 long side (no typed length), found sheets marked, a moved dot snaps to the nearest, the chosen sheet is pinned, reset starts the search again", () => {
     expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.shm \.spseg,\.sp\.shm \.spother\{display:none!important\}/);
     expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).toMatch(/_floorRecent = \[\]; liveSt = liveFresh\(\);/);
-    expect(page).toMatch(/findA4\(g, cw, ch, \{ flat: test\.key === "broad_jump", dbg \}\)/); expect(page).toMatch(/allowFlat: test\.key === "broad_jump"/); expect(sw).toContain("src/core/a4Find.js");
+    expect(page).toMatch(/found = findA4\(g, cw, ch, \{ dbg \}\)/); expect(page).not.toMatch(/allowFlat|flatOk|flat: /); expect(page).toMatch(/const g = sheetPlane\(liveCv\.ctx\.getImageData\(0, 0, cw, ch\)\.data, cw \* ch\);/); expect(page).toMatch(/FINE_W = Math\.min\(W, 1280\)/); expect(sw).toContain("src/core/a4Find.js");
   });
   it("broad jump: the same clean screen and guided steps as the vertical jump, with no red banner on the picture", () => {
     expect(page).toMatch(/import \{ broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES \} from "\.\/src\/core\/broadGuide\.js"/);
@@ -243,7 +243,7 @@ describe("landscape and the scale picker", () => {
     expect(page).toMatch(/\.lsok \.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:calc\(100vw - 300px\);height:100dvh/); expect(page).toMatch(/\.lsok \.gcam header\.bar,\.lsok \.gcam \.main\{margin-left:calc\(100vw - 300px\);width:300px;max-width:300px;box-sizing:border-box;flex:none\}/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
     expect(page).not.toMatch(/\.sp\.shm #spFind/);
     expect(page).toMatch(/\.sp\.shm \.spbot\{background:rgba\(8,11,15,\.72\)/);
-    expect(page).toContain("Turn the phone sideways (landscape) and put it on a stand.");
+    expect(page).toContain("Turn the phone sideways (landscape) and keep it on a stand");
   });
 });
 

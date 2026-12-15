@@ -119,30 +119,43 @@ describe("B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after 
   });
 });
 
-describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete's own measured height", () => {
-  /** frames whose standing leg (hip to ankle) is `leg` px long */
-  const withLeg = (/** @type {number} */ leg) => frames().map(f => ({ ...f, legLengthPx: leg }));
-  /** a page whose athlete 1 has a measured height of 150 cm: the leg is 47.5 % of it, 71.25 cm; at 0.25 cm per px that is 285 px */
-  const withHeight = (/** @type {number|null} */ cm) => {
-    const stateX = { lang: "en", athletes: [], results: /** @type {Record<string, unknown>} */ ({}), calib: {} };
+describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete's height, measured by the camera, while standing still", () => {
+  /** frames where the athlete is `px` px tall while standing (the knees straight before and after the jump) */
+  const withStature = (/** @type {number|((t: number) => number)} */ px) => frames().map(f => ({ ...f, staturePx: typeof px === "number" ? px : px(f.t) }));
+  /** a page whose athlete 1 has a Height result: measured by the camera in this session (150 cm), or typed */
+  const page = (/** @type {number|null} */ cm, typed = false) => {
+    const stateX = { lang: "en", athletes: [], results: /** @type {Record<string, unknown>} */ ({}), calib: {}, session: { startedAt: NOW - 3_600_000 } };
     const L2 = loadLegacy({ ...({}), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state: stateX, ...MG });
-    if (cm !== null) stateX.results[L2.cellKey(1, "height")] = { valid: true, value: cm };
+    if (cm !== null) stateX.results[L2.cellKey(1, "height")] = { valid: true, value: cm, method: { code: typed ? "METHOD_MANUAL_ENTRY" : "METHOD_HEIGHT_WALL" }, video: { decl: { at: NOW - 60_000 } } };
     return L2;
   };
+  const audit = (/** @type {any} */ r) => r.audit[0].params;
   /** @type {Record<string, unknown>} */ let MG = {};
   beforeAll(async () => { MG = await moduleGlobals(); });
-  it("a leg that fits the sheet scale (285 px at 0.25 cm per px for a 150 cm athlete): no disagreement", () => {
-    const r = withHeight(150).computeAttemptResult(TEST, ATH, withLeg(285), 30, TAPE, { takeOffLine: LINE });
+  it("150 cm standing 600 px tall fits the sheet's 0.25 cm per px: no disagreement, both scales in the audit", () => {
+    const r = page(150).computeAttemptResult(TEST, ATH, withStature(600), 30, TAPE, { takeOffLine: LINE });
     expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE");
+    expect(audit(r).sheetMmPerPx).toBeCloseTo(2.5, 3); expect(audit(r).bodyMmPerPx).toBeCloseTo(2.5, 3); expect(audit(r).scaleOffPct).toBeCloseTo(0, 1);
   });
   it("a sheet that gives 40 % too many cm per pixel (a sheet that is not A4): amber with the reason and the percentage", () => {
-    const r = withHeight(150).computeAttemptResult(TEST, ATH, withLeg(285), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
+    const r = page(150).computeAttemptResult(TEST, ATH, withStature(600), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
     expect([r.valid, r.confidence]).toEqual([true, "AMBER"]); expect(codes(r)).toContain("BJ_SCALE_BODY_DISAGREE");
-    expect(r.reasons.find((/** @type {any} */ x) => x.code === "BJ_SCALE_BODY_DISAGREE").params.pct).toBeGreaterThan(30);
+    expect(r.reasons.find((/** @type {any} */ x) => x.code === "BJ_SCALE_BODY_DISAGREE").params.pct).toBe(40);
   });
-  it("with no measured height (an age table value only) the check is not made", () => {
-    const r = withHeight(null).computeAttemptResult(TEST, ATH, withLeg(285), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
-    expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE");
+  it("a typed height, or no height, is no second scale: the check is not made", () => {
+    for (const L2 of [page(150, true), page(null)]) {
+      const r = L2.computeAttemptResult(TEST, ATH, withStature(600), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
+      expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE"); expect(audit(r).bodyMmPerPx).toBeNull();
+    }
+  });
+  it("an athlete who never stands still (the height in pixels wavering 6 percent): no body scale", () => {
+    const r = page(150).computeAttemptResult(TEST, ATH, withStature(t => 600 + 18 * Math.sin(t / 90)), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
+    expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE"); expect(audit(r).bodyMmPerPx).toBeNull();
+  });
+  it("no sheet: the body scale is the scale (the same jump as with the sheet), and the result is amber", () => {
+    const withSheet = page(150).computeAttemptResult(TEST, ATH, withStature(600), 30, TAPE, { takeOffLine: LINE });
+    const noSheet = page(150).computeAttemptResult(TEST, ATH, withStature(600), 30, null, { takeOffLine: LINE });
+    expect(noSheet.valid).toBe(true); expect(noSheet.value).toBeCloseTo(withSheet.value, 1); expect(noSheet.confidence).toBe("AMBER");
   });
   it("the reason is an amber reason, in both languages", () => { expect(isFoulCode("BJ_SCALE_BODY_DISAGREE")).toBe(false); bothLanguages("BJ_SCALE_BODY_DISAGREE", { pct: 40 }); });
 });

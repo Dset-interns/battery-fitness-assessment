@@ -645,7 +645,7 @@ body.lsok .rotate{display:none!important}
     import { agree } from "./src/core/a4Detect.js";
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
-    import { findA4 } from "./src/core/a4Find.js";
+    import { findA4, sheetPlane } from "./src/core/a4Find.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
@@ -691,7 +691,7 @@ body.lsok .rotate{display:none!important}
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM, BJ_SCALE_BODY_DISAGREE } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -699,6 +699,7 @@ body.lsok .rotate{display:none!important}
     import { guideBullets, guideSentences } from "./src/core/guideBullets.js";
     import { guideSteps } from "./src/core/testGuides.js";
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
+    import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx } from "./src/measure/bodyScale.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
@@ -2578,6 +2579,24 @@ body.lsok .rotate{display:none!important}
       const footY = bothAnk ? Math.max(p(27).y, p(28).y) : p(s.an).y;
       const ankleSpreadX = bothAnk ? Math.abs(p(27).x - p(28).x) : 0;
       const torsoPx = Math.max(H * 0.08, dist2D(shMid, hipMid));
+      // The athlete's height in pixels, for the body scale (src/measure/bodyScale.js), read the same way as the Height test: the top of the head from the person mask
+      // (or the crown estimate above the eyes), the sole from the heels plus 2 percent of the head-and-neck.
+      const eyeIds = [2, 5].filter(i => vis(lm, i, 0.35)), headSeen = eyeIds.length > 0 || vis(lm, 0, 0.35);
+      let staturePx = null;
+      if (headSeen) {
+        const eyeY = eyeIds.length ? eyeIds.reduce((a, i) => a + p(i).y, 0) / eyeIds.length : p(0).y;
+        const headNeckPx = Math.max(H * 0.025, shMid.y - eyeY), crown = bodyCrownOffsetPx({ eyeY, shY: shMid.y, ankY: ankleMidY, torsoPx, H });
+        let maskTopY = null;
+        if (mask) {
+          const headIds = [0, 2, 5, 7, 8].filter(i => vis(lm, i, 0.35)), cx = headIds.reduce((a, i) => a + p(i).x, 0) / headIds.length;
+          const win = vertexSearchWindow(eyeY, crown);
+          maskTopY = maskTopInBand(mask, W, H, cx, Math.max(W * 0.022, 0.55 * headNeckPx), win.yStart, win.yEnd);
+        }
+        const { vertexY } = selectVertex({ eyeY, crownOffsetPx: crown, maskTopY });
+        const heels = [29, 30].filter(i => vis(lm, i, 0.35));
+        const soleY = heels.length ? heels.reduce((a, i) => a + p(i).y, 0) / heels.length + 0.02 * headNeckPx : ankleMidY + 0.10 * headNeckPx;
+        if (vertexY > H * 0.008 && soleY < H - 1) staturePx = soleY - vertexY;
+      }
 
       // Gate 1: Reject sitting or lying down during Broad Jump
       if (ankleMidY - hipMid.y < 0.55 * torsoPx) {
@@ -2644,6 +2663,7 @@ body.lsok .rotate{display:none!important}
         legLengthPx,
         torsoPx,
         kneeDeg,
+        staturePx,
         liveMetric: `✅ ${t("Side Profile OK", "साइड प्रोफ़ाइल सही")} · ${t("Knee", "घुटना")} ${kneeDeg.toFixed(0)}°`,
         reason: t("Stand sideways ~1s on both feet, jump forward across the screen, and land on both feet.",
                   "~1 सेकंड दोनों पैरों पर बगल से स्थिर खड़े रहें, फिर स्क्रीन के पार आगे कूदें और दोनों पैरों पर उतरें।")
@@ -3189,8 +3209,12 @@ body.lsok .rotate{display:none!important}
         const n = ok.length;
         const refHeightCm = getAthleteRefHeightCm(athlete);
         const medLegPx = median(ok.map(f => f.legLengthPx || 220));
-        // Anatomical hip-to-ankle segment (femur + tibia) is 47.5% of total stature (Winter 2009)
-        const cmPerPx = (calib && calib.cmPerPx) ? calib.cmPerPx : ((0.475 * refHeightCm) / Math.max(50, medLegPx));
+        // The second scale: the athlete standing still and straight (BODY_STILL_MS; before the jump, or after the landing, both in the lane), their camera-measured height of this session over their height in pixels.
+        const bodyHeightCm = measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt);
+        const bodyStand = standingStaturePx(ok, Infinity);
+        const bodyCmp = compareScales({ heightCm: bodyHeightCm, stand: bodyStand, sheetCmPerPx: calib && calib.cmPerPx ? calib.cmPerPx : null });
+        // The scale: the sheet; with no sheet, the body scale; with neither, the leg as 47.5% of the stature (Winter 2009). Without the sheet the result is amber (below).
+        const cmPerPx = (calib && calib.cmPerPx) ? calib.cmPerPx : bodyCmp.bodyCmPerPx !== null ? bodyCmp.bodyCmPerPx : ((0.475 * refHeightCm) / Math.max(50, medLegPx));
 
         const ankXSm = medianFilter(ok.map(f => f.ankX), 3);
         const toeXSm = medianFilter(ok.map(f => f.toeX ?? f.ankX), 3);
@@ -3301,11 +3325,9 @@ body.lsok .rotate{display:none!important}
         // Why it is amber: the conditions of the band. Without a tape reference the scale comes from the athlete's height.
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
-        // Two independent scales: the sheet, and the athlete's own measured height (the leg, hip to ankle, standing before take-off). A sheet that is not A4, or not in the lane, shows as a disagreement.
-        const refInfo = refHeightInfo(athlete), standLegPx = median(preFrames.map(f => f.legLengthPx).filter(Number.isFinite));
-        let scaleBodyPct = null;
-        if (calib && calib.cmPerPx && refInfo.fromTest1 && standLegPx >= 50) { const bodyScale = (0.475 * refInfo.cm) / standLegPx, off = Math.abs(calib.cmPerPx / bodyScale - 1); if (off > BJ_SCALE_BODY_DISAGREE) scaleBodyPct = Math.round(off * 100); }
-        if (scaleBodyPct !== null) whyAmber.push(rsn("BJ_SCALE_BODY_DISAGREE", { pct: scaleBodyPct }));
+        // Two independent scales: the sheet, and the athlete's height measured by the camera in this session against their height in pixels while standing still before the jump
+        // (bodyScale, worked out above). A sheet that is not A4, not in the lane, or a moved phone shows as a disagreement.
+        if (bodyCmp.agree === false) whyAmber.push(rsn("BJ_SCALE_BODY_DISAGREE", { pct: Math.round(/** @type {number} */ (bodyCmp.off) * 100) }));
         if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
         for (const r of bjUnsure) whyAmber.push(rsn(r.code, r.params));
         for (const r of lineCheck.reasons) if (byLine || r.code !== "TAKEOFF_LINE_NOT_SET") whyAmber.push(rsn(r.code, r.params));
@@ -3317,8 +3339,8 @@ body.lsok .rotate{display:none!important}
           reasons: whyAmber,
           method: rsn(fromLine ? "METHOD_BJUMP_LINE" : "METHOD_BJUMP", { jumpCm: jumpRounded, liftCm: verticalClearanceCm, kneeDeg: minKnee }),
           audit: [fromLine
-            ? { code: "AUDIT_BJUMP_LINE", params: { jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
-            : { code: "AUDIT_BJUMP", params: { jumpCm: jumpRounded, toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
+            ? { code: "AUDIT_BJUMP_LINE", params: { sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
+            : { code: "AUDIT_BJUMP", params: { sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
         };
       }
 
@@ -4709,7 +4731,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ${isBroad ? `
           <details class="cfold cline" ${(trackL() && trackL().startX != null) ? "" : "open"}>
             <summary><span>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
-            <span class="small">${t("Put the camera square to the take-off line (looking straight across it), with the line near the middle of the picture. Tap Set take-off line, then tap the tape line on the floor. The distance is measured from this line to the back of the heels.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर रखें (उसे सीधे आर-पार देखते हुए), रेखा तस्वीर के बीच के पास हो। टेक-ऑफ़ रेखा तय करें दबाएँ, फिर फ़र्श की टेप रेखा पर टैप करें। दूरी इसी रेखा से एड़ियों के पिछले हिस्से तक नापी जाती है।")}</span>
+            <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. Tap Set take-off line, then tap the tape on the floor.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। टेक-ऑफ़ रेखा तय करें दबाएँ, फिर फ़र्श पर टेप पर टैप करें।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
             <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
           </div></details>
@@ -4720,8 +4742,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <div class="cfoldb">
             ${test.key === "height" ? `<label class="cmsel" hidden><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
             <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
-              <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
-              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Turn the phone sideways (landscape) and put it on a stand. Put an A4 sheet in the lane beside the take-off line: standing facing the camera (best), or lying flat on the floor with its long side along the lane. The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "फ़ोन को आड़ा (लैंडस्केप) करके स्टैंड पर रखें। A4 शीट को लेन में टेक-ऑफ़ रेखा के बगल में रखें: कैमरे की ओर मुँह करके खड़ी (सबसे अच्छा), या ज़मीन पर लेटी, लंबी भुजा लेन के साथ। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              ${test.key === "broad_jump" ? "" : `<div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>`}
+              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Stand an A4 sheet upright in the lane by the take-off line, facing the camera. The camera finds it by itself and draws a yellow line on it. If it picks the wrong thing, press the blue button and put the dots on the sheet.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के पास कैमरे की ओर सीधी खड़ी करें। कैमरा उसे अपने आप ढूँढकर उस पर पीली रेखा बनाता है। ग़लत चीज़ चुने तो नीला बटन दबाकर बिंदुओं को शीट पर रखें।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
               ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
@@ -4982,7 +5004,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           el.style.color = "var(--primary)";
         } else {
           const hVal = state.results[cellKey(athlete.id, "height")]?.value;
-          el.innerHTML = hVal
+          if (test.key === "broad_jump") el.innerHTML = t("No sheet found yet. Until then the athlete's height from the Height test is the scale, and the result is amber.", "अभी शीट नहीं मिली। तब तक ऊँचाई टेस्ट से एथलीट की ऊँचाई स्केल है, और नतीजा एम्बर है।");
+          else el.innerHTML = hVal
             ? t(`No scale set. Using the athlete's saved height (${hVal} cm) instead: less exact, so the result is amber at best.`, `स्केल तय नहीं है। खिलाड़ी की सहेजी ऊँचाई (${hVal} cm) उपयोग हो रही है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।`)
             : t("No scale set. Using an estimate from the athlete's body: less exact, so the result is amber at best.", "स्केल तय नहीं है। खिलाड़ी के शरीर से अनुमान उपयोग हो रहा है: कम सटीक, इसलिए नतीजा अधिकतम एम्बर।");
           el.style.color = "var(--primary)";
@@ -5049,14 +5072,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const cw = test.key === "broad_jump" ? 960 : 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;      // the broad jump sheet stands 3 to 4 m away and is only 60 to 80 px long: looked at in a larger picture
           if (!liveCv || liveCv.width !== cw) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
           liveCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
-          const d = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
-          for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-          const dbg = {}, found = findA4(g, cw, ch, { flat: test.key === "broad_jump", dbg }), lm = _liveLm;
-          window.__a4dbg = { at: Date.now(), n: found.length, rej: dbg.rej || {}, near: dbg.near || null, locked: !!liveSt.lock, test: test.key, pic: [cw, ch] };      // numbers only, for reading from the phone why a sheet was not found
+          const g = sheetPlane(liveCv.ctx.getImageData(0, 0, cw, ch).data, cw * ch);      // brightness and whiteness together: a white sheet stands out on a coloured wall too
+          const t0 = performance.now(), dbg = {}, found = findA4(g, cw, ch, { dbg }), lm = _liveLm;
+          window.__a4dbg = { at: Date.now(), ms: Math.round(performance.now() - t0), n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
-          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, allowFlat: test.key === "broad_jump" });
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
           liveSt = r.st;
           if (r.lock) {
             const prev = state.calib?.[test.key];
@@ -5083,17 +5105,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Sheet mode (height, vertical jump, broad jump): the length is the A4 long side and nothing else, so no number can be typed. The sheets the camera finds are marked with rings and a dot
         // let go near a ring snaps onto it, so a reflection beside the sheet is passed over by touching the right one.
         const sheetMode = liveRef && !checkMode; ov.classList.toggle("shm", sheetMode);
-        const flatOk = test.key === "broad_jump", SNAP = 0.03 * W;
+        const SNAP = 0.03 * W, FINE_W = Math.min(W, 1280);      // the picker looks at the full camera picture (up to 1280 px wide): the sheet's sides are measured more finely than in the live look
         /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
         function loadCands() {
           if (!sheetMode || !videoEl.videoWidth) return;
           try {
-            const cw = flatOk ? 960 : 640, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+            const cw = FINE_W, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
             const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(videoEl, 0, 0, cw, ch);
-            const d = cx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
-            for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+            const g = sheetPlane(cx.getImageData(0, 0, cw, ch).data, cw * ch);
             const k = W / cw;
-            cands = findA4(g, cw, ch, { flat: flatOk, all: true }).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
+            cands = findA4(g, cw, ch, { all: true }).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
           } catch (err) { logOnce("warn", "SHEET_CANDIDATES_FAILED", { message: errText(err) }); }
         }
         function snapTo(/** @type {{x: number, y: number}} */ p) {
@@ -5168,13 +5189,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const find = document.getElementById("spFind"); let finding = false;
         async function autoFind() {
           if (finding) return; finding = true; find.disabled = true; note = ""; info.className = ""; info.textContent = t("Looking for the sheet...", "शीट खोज रहे हैं...");
-          const cw = sheetMode && flatOk ? 960 : 640, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+          const cw = FINE_W, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
           const cx = cv.getContext("2d", { willReadFrequently: true }), got = [];
           for (let k = 0; k < 3; k++) {
             cx.drawImage(videoEl, 0, 0, cw, ch);
-            const d = cx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
-            for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-            const f = pickByOrder(findA4(g, cw, ch, { flat: sheetMode && flatOk }).map(c => ({ ...c, mid: { x: (c.ends[0].x + c.ends[1].x) / 2, y: (c.ends[0].y + c.ends[1].y) / 2 } })), sheetMode && flatOk); if (f) got.push(f);
+            const g = sheetPlane(cx.getImageData(0, 0, cw, ch).data, cw * ch);
+            const f = pickByOrder(findA4(g, cw, ch, { all: true }).map(c => ({ ...c, mid: { x: (c.ends[0].x + c.ends[1].x) / 2, y: (c.ends[0].y + c.ends[1].y) / 2 } }))); if (f) got.push(f);
             await new Promise(res => setTimeout(res, 150));
           }
           const hit = got.length === 3 ? agree(got, cw) : null;
@@ -5197,9 +5217,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (test.key === "height") { state.useA4Marker = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = (Math.abs(L - 29.7) < 0.05 || Math.abs(L - 21) < 0.05) ? "a4" : "tape"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
           saveCalib("tape", L, r.px);
           if (sheetMode) {      // the sheet the assessor chose is kept: the live look follows it and no other shape takes its place
-            const m = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, hit = cands.find(c => Math.hypot((c.ends[0].x + c.ends[1].x) / 2 - m.x, (c.ends[0].y + c.ends[1].y) / 2 - m.y) <= SNAP * 2), kind = hit ? hit.kind : "upright";
+            const m = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, kind = "upright";
             Object.assign(state.calib[test.key], { live: true, pinned: true, a4Kind: kind, pitch0: null }); persist();
-            liveSt = a4Pinned({ longPx: r.px, mid: m, ends: pts.map(q => ({ x: q.x, y: q.y })), kind: /** @type {"upright"|"flat"} */ (kind) });
+            liveSt = a4Pinned({ longPx: r.px, mid: m, ends: pts.map(q => ({ x: q.x, y: q.y })), kind: /** @type {"upright"} */ (kind) });
           }
           close();
         };

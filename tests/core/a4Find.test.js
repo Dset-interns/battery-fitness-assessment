@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { findA4, mid } from "@src/core/a4Find.js";
+import { findA4, mid, sheetPlane } from "@src/core/a4Find.js";
+import { A4_RATIO } from "@src/core/a4Detect.js";
 
 const W = 540, H = 960;
 /** a wall of grey `wall`, with rectangles (x, y, w, h, value, soft = ramp px) and a little noise */
@@ -53,20 +54,44 @@ describe("findA4: reflections and several shapes", () => {
   });
 });
 
-describe("findA4: a sheet lying flat on the floor", () => {
-  /** seen from a low camera: 100 px wide, 12 px tall */
-  const flatScene = (/** @type {number} */ floor, /** @type {number} */ v) => scene(floor, [{ x: 200, y: 700, w: 100, h: 12, v }]);
-  it("is found only when flat sheets are asked for, as a flat candidate 100 px wide", () => {
-    expect(findA4(flatScene(90, 235), W, H)).toEqual([]);
-    const c = findA4(flatScene(90, 235), W, H, { flat: true }); expect(c.length).toBe(1); expect(c[0].kind).toBe("flat"); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+describe("findA4: the shape decides, not the colour", () => {
+  /** an RGBA picture: a wall colour, shapes painted on it (a test per pixel), a little noise */
+  function rgbaScene(/** @type {number[]} */ wall, /** @type {Array<{inside: (x: number, y: number) => boolean, c: number[]}>} */ shapes, noise = 2) {
+    const d = new Uint8ClampedArray(W * H * 4); let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c = wall; for (const s of shapes) if (s.inside(x, y)) c = s.c;
+      for (let k = 0; k < 3; k++) d[4 * (y * W + x) + k] = c[k] + (rnd() - 0.5) * 2 * noise; d[4 * (y * W + x) + 3] = 255;
+    }
+    return sheetPlane(d, W * H);
+  }
+  const WHITE = [238, 238, 236], YELLOW = [250, 222, 40];
+  /** a sheet turned by `deg` around its middle (cx, cy), long side `L` px */
+  const turned = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ L, /** @type {number} */ deg) => {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hl = L / 2, hs = L / A4_RATIO / 2;
+    return (/** @type {number} */ x, /** @type {number} */ y) => { const u = (x + 0.5 - cx) * c + (y + 0.5 - cy) * s, v = -(x + 0.5 - cx) * s + (y + 0.5 - cy) * c; return Math.abs(u) <= hs && Math.abs(v) <= hl; };
+  };
+  it("a white sheet on a bright yellow wall (nearly as bright in grey): found, length right", () => {
+    const c = findA4(rgbaScene(YELLOW, [{ inside: turned(300, 400, 110, 0), c: WHITE }]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 110)).toBeLessThan(1);
   });
-  it("a flat strip leaning 40 degrees is not taken as a flat sheet", () => {
-    // a thin diagonal bar made from many small squares
-    const rects = Array.from({ length: 40 }, (_, i) => ({ x: 150 + i * 2, y: 600 + i * 2, w: 6, h: 6, v: 235 }));
-    expect(findA4(scene(90, rects), W, H, { flat: true }).filter(c => c.kind === "flat")).toEqual([]);
+  it("a white sheet on a yellow wall, turned 20 degrees: found, length right", () => {
+    const c = findA4(rgbaScene(YELLOW, [{ inside: turned(300, 400, 120, 20), c: WHITE }]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 120)).toBeLessThan(1);
   });
-  it("an upright sheet is still reported upright when flat sheets are also asked for", () => {
-    const c = findA4(scene(110, [sheet(235)]), W, H, { flat: true }); expect(c[0].kind).toBe("upright");
+  it("a round white sink (an oval about the size of a sheet) is not a sheet", () => {
+    const sink = (/** @type {number} */ x, /** @type {number} */ y) => ((x - 250) / 45) ** 2 + ((y - 500) / 64) ** 2 <= 1;
+    expect(findA4(rgbaScene([120, 110, 100], [{ inside: sink, c: WHITE }]), W, H)).toEqual([]);
+  });
+  it("a white shape with well rounded corners, in the ratio of a sheet, is not a sheet", () => {
+    const rr = (/** @type {number} */ x, /** @type {number} */ y) => { const dx = Math.max(0, Math.abs(x - 250) - (36 - 18)), dy = Math.max(0, Math.abs(y - 500) - (51 - 18)); return Math.abs(x - 250) <= 36 && Math.abs(y - 500) <= 51 && dx * dx + dy * dy <= 18 * 18; };
+    expect(findA4(rgbaScene([120, 110, 100], [{ inside: rr, c: WHITE }]), W, H)).toEqual([]);
+  });
+  it("a long white strip (a sink edge, a tube light) is not a sheet", () => {
+    expect(findA4(rgbaScene([120, 110, 100], [{ inside: (x, y) => x >= 150 && x < 350 && y >= 600 && y < 640, c: WHITE }]), W, H)).toEqual([]);
+  });
+  it("the sheet's length is measured to a fraction of a pixel (a 95.5 px sheet)", () => {
+    const c = findA4(rgbaScene([110, 110, 110], [{ inside: turned(300, 400, 95.5, 0), c: WHITE }]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 95.5)).toBeLessThan(0.5);
   });
 });
 
@@ -82,6 +107,6 @@ describe("findA4: sheets that are harder to find", () => {
   it("says why shapes were passed over (numbers for reading from the phone)", () => {
     const dbg = /** @type {any} */ ({});
     findA4(scene(110, [{ x: 300, y: 300, w: 90, h: 90, v: 235 }]), W, H, { dbg });
-    expect(dbg.rej.shape).toBeGreaterThan(0); expect(dbg.near.ratio).toBeCloseTo(1, 1);
+    expect(dbg.rej.ratio).toBeGreaterThan(0); expect(dbg.near.why).toBe("ratio"); expect(dbg.near.ratio).toBeCloseTo(1, 1);
   });
 });

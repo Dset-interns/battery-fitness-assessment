@@ -95,7 +95,7 @@ describe("the foul is judged on the camera-side toe only (the far foot's toe is 
   });
   it("the set-up guide tells the assessor: camera square to the take-off line, line near the middle of the picture (both languages)", () => {
     const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
-    expect(page).toContain("square to the take-off line");
+    expect(page).toContain("Camera square to the take-off line, the line near the middle of the picture.");
     expect(page).toContain("near the middle of the picture");
   });
 });

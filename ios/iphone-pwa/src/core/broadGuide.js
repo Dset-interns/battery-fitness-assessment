@@ -2,11 +2,13 @@
 // Pure: the page feeds one sample per analysed frame and shows the phase, the message and the timer. Nothing here scores a jump (the scoring is in src/measure and the page); this only tells
 // the athlete what to do next and when. Thresholds are provisional and listed in docs/TUNABLES.md.
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "../measure/verticalJump.js";
+import { BODY_STILL_MS } from "../measure/bodyScale.js";
 
 /** A condition (side-on, still) must hold this long before the guide moves on. Provisional. */
 export const BG_STABLE_MS = 400;
-/** The athlete must stand still behind the line this long (the timer shown), the hips drifting no more than BG_STILL_CM in that time. Provisional. */
-export const BG_READY_MS = 1000, BG_STILL_CM = 6;
+/** The athlete must stand still behind the line this long (the timer shown), the hips drifting no more than BG_STILL_CM in that time: the stand the body scale is read from
+ *  (BODY_STILL_MS, src/measure/bodyScale.js; 16 Dec: was 1000 ms). Provisional. */
+export const BG_READY_MS = BODY_STILL_MS, BG_STILL_CM = 6;
 /** The hips moving this far (cm) from where the athlete stood is take-off; this much, then slowing, is landing. Provisional. */
 export const BG_TAKEOFF_CM = 30, BG_LAND_MIN_CM = 60;
 /** The hips slower than this (cm/s) for BG_SETTLE_MS after travelling are landed. Provisional. */
@@ -92,7 +94,7 @@ export function stepBroad(g, s, now, cfg) {
 /** @type {Record<string, [string, string][]>} */
 const PHASE = {
   side: [["Stand side-on to the camera", "Show the whole body, head to feet, with your side to the camera"], ["कैमरे की ओर बगल से खड़े हों", "पूरा शरीर, सिर से पैर तक, बगल से कैमरे को दिखाएँ"]],
-  ready: [["Stand still behind the line", "Toes at the line, feet a little apart, hold still"], ["रेखा के पीछे स्थिर खड़े रहें", "पंजे रेखा पर, पैर थोड़े खुले, स्थिर रहें"]],
+  ready: [["Stand tall and still behind the line", "Toes at the line, knees straight, hold still"], ["रेखा के पीछे सीधे और स्थिर खड़े रहें", "पंजे रेखा पर, घुटने सीधे, स्थिर रहें"]],
   jump: [["Jump now", "Both feet together, swing the arms, jump forward"], ["अब कूदें", "दोनों पैर साथ, बाँहें झुलाएँ, आगे कूदें"]],
   air: [["Land on both feet", "Do not fall backward"], ["दोनों पैरों पर उतरें", "पीछे न गिरें"]],
   landed: [["Stay still", "Hold still until the result"], ["स्थिर रहें", "नतीजा आने तक स्थिर रहें"]],

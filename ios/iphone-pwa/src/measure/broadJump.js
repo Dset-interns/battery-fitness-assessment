@@ -26,12 +26,6 @@ export const BJ_LINE_MAX_OFFSET_CM = 60;
  * is amber BJ_TOE_OVER_UNSURE, not a foul (rule 2a, reject audit B5). Own design, invented, tune from calibration (docs/TUNABLES.md).
  */
 export const BJ_TOE_OVER_SHARE = 0.75;
-/**
- * The scale from the A4 sheet and the scale from the athlete's own leg (hip to ankle is 47.5 % of the standing height, Winter 2009; the height is the athlete's measured Test 1 height)
- * may differ by this share before the result is amber. Two independent scales: a sheet that is not A4, or one not standing in the lane, shows up as a disagreement. The leg is read
- * from the standing frames before take-off, in two dimensions, so it also carries the pose model's own error. Invented, tune from validation (docs/TUNABLES.md).
- */
-export const BJ_SCALE_BODY_DISAGREE = 0.2;
 /** The share of the take-off frames the toes (and of the landing frames the heels) must have been seen in. Invented, tune from validation. */
 export const BJ_MIN_FOOT_SEEN_SHARE = 0.5;
 

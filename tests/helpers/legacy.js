@@ -79,8 +79,9 @@ export async function moduleGlobals() {
     import("../../ios/iphone-pwa/src/measure/situps.js"), import("../../ios/iphone-pwa/src/measure/motionTiming.js"), import("../../ios/iphone-pwa/src/measure/sprintFinish.js"), import("../../ios/iphone-pwa/src/protocol/active.js"), import("../../ios/iphone-pwa/src/core/reasons.js"), import("../../ios/iphone-pwa/src/export/legs.js"), import("../../ios/iphone-pwa/src/measure/bands.js"), import("../../ios/iphone-pwa/src/storage/stateSave.js"), import("../../ios/iphone-pwa/src/storage/attemptStore.js"), import("../../ios/iphone-pwa/src/measure/heightVertex.js"), import("../../ios/iphone-pwa/src/protocol/profiles.js"), import("../../ios/iphone-pwa/src/measure/attempts.js"), import("../../ios/iphone-pwa/src/protocol/retake.js"), import("../../ios/iphone-pwa/src/protocol/rejections.js"), import("../../ios/iphone-pwa/src/sync/attemptRows.js"), import("../../ios/iphone-pwa/src/measure/measuredHeight.js"),
     import("../../ios/iphone-pwa/src/protocol/sitReach.js"), import("../../ios/iphone-pwa/src/measure/sitReach.js"),
     import("../../ios/iphone-pwa/src/measure/broadJump.js"), import("../../ios/iphone-pwa/src/protocol/jumpRules.js"),
+    import("../../ios/iphone-pwa/src/measure/bodyScale.js"),
   ]);
   // The page imports `reason` as `rsn`, so the sandbox has it under that name too.
   const all = Object.assign({}, ...mods);
-  return { ...all, rsn: all.reason };
+  return { ...all, rsn: all.reason, bodyCrownOffsetPx: all.crownOffsetPx };      // the page imports crownOffsetPx under this name
 }
