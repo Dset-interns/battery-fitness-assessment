@@ -16,12 +16,14 @@ const hasTag = inRepo && git("rev-parse", "--verify", "--quiet", `${FROZEN_TAG}^
 const SCORING = /^(compute|eval|rejected|sprintAnalyze|shuttleAnalyze|enduranceAnalyze|ballAnalyze|alignPose|levelRow|refHeightReason|refHeightInfo|standingReachBefore|medianFilter|rsn|cellResult|best)/;
 
 /** Functions changed on purpose after the tag, on the working branch, with the reason. Each has its own test of the change (tests/height_feet_gate.test.js). */
-const CHANGED_ON_PURPOSE = ["evalHeight"];      // 14 Dec: the feet-blocked check no longer compares the adult-proportion estimate with heels that are plainly seen (children were blocked on a clear view)
+/** Files of src/measure or src/protocol changed on purpose after the tag (15 Dec: broadJump.js got BJ_SCALE_BODY_DISAGREE, a new constant only; the functions there are unchanged). */
+const CHANGED_FILES = ["ios/iphone-pwa/src/measure/broadJump.js"];
+const CHANGED_ON_PURPOSE = ["evalHeight", "computeAttemptResultCore"];      // computeAttemptResultCore (15 Dec, broad jump only): a second scale from the athlete's own measured height is compared with the sheet scale (BJ_SCALE_BODY_DISAGREE, src/measure/broadJump.js); a disagreement makes the result amber with a reason. // evalHeight, 14 Dec: the feet-blocked check no longer compares the adult-proportion estimate with heels that are plainly seen (children were blocked on a clear view)
 
 describe.skipIf(!inRepo)("scoring is frozen against the tag", () => {
   it(`the tag ${FROZEN_TAG} exists in this clone (fetch tags if not)`, () => { expect(hasTag, `git fetch --tags: ${FROZEN_TAG} not found`).toBe(true); });
   it.skipIf(!hasTag)("src/measure and src/protocol are identical to the tag", () => {
-    const d = git("diff", "--stat", FROZEN_TAG, "--", "ios/iphone-pwa/src/measure", "ios/iphone-pwa/src/protocol");
+    const d = git("diff", "--stat", FROZEN_TAG, "--", "ios/iphone-pwa/src/measure", "ios/iphone-pwa/src/protocol", ...CHANGED_FILES.map(f => `:(exclude)${f}`));      // a file changed on purpose is left out of this diff
     expect(d.stdout.trim(), d.stdout).toBe("");
   });
   it.skipIf(!hasTag)("the scoring functions of index.html are identical to the tag (text and layout elsewhere may change)", () => {

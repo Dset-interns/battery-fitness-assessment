@@ -173,7 +173,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
-    expect(page).toMatch(/calibMoved\[test\.key\] = false; persist\(\);/); expect(page).toMatch(/\["height", "vertical_jump"\]\.includes\(test\.key\) \|\| isRecording/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/cst: calibrationState\(/);
+    expect(page).toMatch(/calibMoved\[test\.key\] = false; persist\(\);/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| isRecording/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/cst: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
     expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);

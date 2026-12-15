@@ -118,3 +118,31 @@ describe("B3 BJ_TWO_FOOT (b) through the page: the landing spread is read after 
     bothLanguages("BJ_LANDING_SPREAD_UNSURE", { cm: 35 });
   });
 });
+
+describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete's own measured height", () => {
+  /** frames whose standing leg (hip to ankle) is `leg` px long */
+  const withLeg = (/** @type {number} */ leg) => frames().map(f => ({ ...f, legLengthPx: leg }));
+  /** a page whose athlete 1 has a measured height of 150 cm: the leg is 47.5 % of it, 71.25 cm; at 0.25 cm per px that is 285 px */
+  const withHeight = (/** @type {number|null} */ cm) => {
+    const stateX = { lang: "en", athletes: [], results: /** @type {Record<string, unknown>} */ ({}), calib: {} };
+    const L2 = loadLegacy({ ...({}), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state: stateX, ...MG });
+    if (cm !== null) stateX.results[L2.cellKey(1, "height")] = { valid: true, value: cm };
+    return L2;
+  };
+  /** @type {Record<string, unknown>} */ let MG = {};
+  beforeAll(async () => { MG = await moduleGlobals(); });
+  it("a leg that fits the sheet scale (285 px at 0.25 cm per px for a 150 cm athlete): no disagreement", () => {
+    const r = withHeight(150).computeAttemptResult(TEST, ATH, withLeg(285), 30, TAPE, { takeOffLine: LINE });
+    expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE");
+  });
+  it("a sheet that gives 40 % too many cm per pixel (a sheet that is not A4): amber with the reason and the percentage", () => {
+    const r = withHeight(150).computeAttemptResult(TEST, ATH, withLeg(285), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
+    expect([r.valid, r.confidence]).toEqual([true, "AMBER"]); expect(codes(r)).toContain("BJ_SCALE_BODY_DISAGREE");
+    expect(r.reasons.find((/** @type {any} */ x) => x.code === "BJ_SCALE_BODY_DISAGREE").params.pct).toBeGreaterThan(30);
+  });
+  it("with no measured height (an age table value only) the check is not made", () => {
+    const r = withHeight(null).computeAttemptResult(TEST, ATH, withLeg(285), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE });
+    expect(codes(r)).not.toContain("BJ_SCALE_BODY_DISAGREE");
+  });
+  it("the reason is an amber reason, in both languages", () => { expect(isFoulCode("BJ_SCALE_BODY_DISAGREE")).toBe(false); bothLanguages("BJ_SCALE_BODY_DISAGREE", { pct: 40 }); });
+});

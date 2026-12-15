@@ -60,7 +60,7 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
     expect(hi.join(" ")).toMatch(/कोई कदम नहीं, दौड़ नहीं/);
   });
   it("broad jump: the camera distance, the take-off line marker, and the heels visible on landing", () => {
-    expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/small cross/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);
+    expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/yellow line/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);
     expect(all("broad_jump", "hi")).toMatch(/एड़ियाँ दिखें/);
   });
   it("medicine ball: numbered steps, the throw line and the marker, the ball weights", () => {

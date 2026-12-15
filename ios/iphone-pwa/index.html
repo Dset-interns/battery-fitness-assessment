@@ -670,7 +670,7 @@ body.cam .rotate{display:none!important}
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM, BJ_SCALE_BODY_DISAGREE } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -3278,6 +3278,11 @@ body.cam .rotate{display:none!important}
         // Why it is amber: the conditions of the band. Without a tape reference the scale comes from the athlete's height.
         const whyAmber = [];
         if (!calib) whyAmber.push(refHeightReason(athlete));
+        // Two independent scales: the sheet, and the athlete's own measured height (the leg, hip to ankle, standing before take-off). A sheet that is not A4, or not in the lane, shows as a disagreement.
+        const refInfo = refHeightInfo(athlete), standLegPx = median(preFrames.map(f => f.legLengthPx).filter(Number.isFinite));
+        let scaleBodyPct = null;
+        if (calib && calib.cmPerPx && refInfo.fromTest1 && standLegPx >= 50) { const bodyScale = (0.475 * refInfo.cm) / standLegPx, off = Math.abs(calib.cmPerPx / bodyScale - 1); if (off > BJ_SCALE_BODY_DISAGREE) scaleBodyPct = Math.round(off * 100); }
+        if (scaleBodyPct !== null) whyAmber.push(rsn("BJ_SCALE_BODY_DISAGREE", { pct: scaleBodyPct }));
         if (!travelOk) whyAmber.push(rsn("TRAVEL_DISAGREE"));
         for (const r of bjUnsure) whyAmber.push(rsn(r.code, r.params));
         for (const r of lineCheck.reasons) if (byLine || r.code !== "TAKEOFF_LINE_NOT_SET") whyAmber.push(rsn(r.code, r.params));
@@ -4988,18 +4993,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
-      // The A4 sheet on the wall is the one physical reference for the height and the vertical jump, and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
+      // The A4 sheet is the one physical reference for the height, the vertical jump (on the wall) and the broad jump (standing in the lane), and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
-      // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height or vertical jump camera opens.
-      if (["height", "vertical_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
+      // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
+      if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null;
       function liveA4Look(nowMs) {
-        if (!["height", "vertical_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
+        if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
         liveAt = nowMs;
         try {
-          const cw = 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;
-          if (!liveCv) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
+          const cw = test.key === "broad_jump" ? 960 : 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;      // the broad jump sheet stands 3 to 4 m away and is only 60 to 80 px long: looked at in a larger picture
+          if (!liveCv || liveCv.width !== cw) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
           liveCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
           const d = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
           for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
@@ -5007,7 +5012,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = f.ok ? { longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })) } : null;
-          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(state.cameraDistanceM || 2.5, frameW, frameH), exclude });
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
           liveSt = r.st;
           if (r.lock) {
             const prev = state.calib?.[test.key];
