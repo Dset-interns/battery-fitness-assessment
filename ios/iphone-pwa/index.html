@@ -450,10 +450,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
 .glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
 .sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
-.sp.sheet .spseg,.sp.sheet .spother,.sp.sheet #spFind{display:none!important}
-.sp.sheet .spbot{background:rgba(8,11,15,.72);color:#fff;gap:6px;padding-top:8px}
-.sp.sheet .spact button{min-height:44px}
-.sp.sheet #spCancel{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.sp.shm .spseg,.sp.shm .spother,.sp.shm #spFind{display:none!important}
+.sp.shm .spbot{background:rgba(8,11,15,.72);color:#fff;gap:6px;padding-top:8px}
+.sp.shm .spact button{min-height:44px}
+.sp.shm #spCancel{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .sp #spCands circle{fill:rgba(255,209,102,.18);stroke:#FFD166;stroke-width:2}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
 .cmsel>span{color:var(--ink-2)}
@@ -5076,7 +5076,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ov.classList.toggle("chk", !!checkMode);
         // Sheet mode (height, vertical jump, broad jump): the length is the A4 long side and nothing else, so no number can be typed. The sheets the camera finds are marked with rings and a dot
         // let go near a ring snaps onto it, so a reflection beside the sheet is passed over by touching the right one.
-        const sheetMode = liveRef && !checkMode; ov.classList.toggle("sheet", sheetMode);
+        const sheetMode = liveRef && !checkMode; ov.classList.toggle("shm", sheetMode);
         const flatOk = test.key === "broad_jump", SNAP = 0.03 * W;
         /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
         function loadCands() {

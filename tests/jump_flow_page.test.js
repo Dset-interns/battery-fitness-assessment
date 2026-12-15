@@ -214,7 +214,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/<details class="attd"><summary class="att\$\{e\.status === "counted"/); expect(page).toMatch(/\$\{rt\}<span class="chev"/); expect(page).toMatch(/attDetailHtml\(\{ det, ok: x\.valid && x\.value !== null \}\)/);
   });
   it("sheet mode of the picker: only the A4 long side (no typed length), found sheets marked, a moved dot snaps to the nearest, the chosen sheet is pinned, reset starts the search again", () => {
-    expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.sheet \.spseg,\.sp\.sheet \.spother,\.sp\.sheet #spFind\{display:none!important\}/);
+    expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.shm \.spseg,\.sp\.shm \.spother,\.sp\.shm #spFind\{display:none!important\}/);
     expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).toMatch(/_floorRecent = \[\]; liveSt = liveFresh\(\);/);
     expect(page).toMatch(/findA4\(g, cw, ch, \{ flat: test\.key === "broad_jump" \}\)/); expect(page).toMatch(/allowFlat: test\.key === "broad_jump"/); expect(sw).toContain("src/core/a4Find.js");
   });
@@ -241,8 +241,8 @@ describe("landscape and the scale picker", () => {
     expect(page).toMatch(/class="cam-wrap\$\{isBroad \|\| isSprint \? " needls" : ""\}"/);
     expect(page).toMatch(/@media \(orientation:portrait\)\{\.cam-wrap\.needls \.lswarn\{display:block/);
     expect(page).toMatch(/\.gcam \.cam-wrap\{aspect-ratio:auto;max-height:none;width:100%;height:calc\(100dvh - 76px\)\}/);
-    expect(page).toMatch(/\.sp\.sheet #spFind\{display:none!important\}/);
-    expect(page).toMatch(/\.sp\.sheet \.spbot\{background:rgba\(8,11,15,\.72\)/);
+    expect(page).toMatch(/\.sp\.shm #spFind\{display:none!important\}/);
+    expect(page).toMatch(/\.sp\.shm \.spbot\{background:rgba\(8,11,15,\.72\)/);
     expect(page).toContain("Turn the phone sideways (landscape) and put it on a stand.");
   });
 });
@@ -252,5 +252,11 @@ describe("camera screen texts", () => {
     expect(page).not.toContain("test.attempts}");
     expect(page).toContain("Number.isFinite(permittedN)");
     expect(page).toMatch(/sheetMode \? t\("Drag the two dots to the two ends of the sheet\. A yellow ring/);
+  });
+});
+
+describe("picker mode class", () => {
+  it("does not reuse the bottom-sheet class (it painted the whole picker white)", () => {
+    expect(page).not.toMatch(/\.sp\.sheet\b/); expect(page).not.toContain('toggle("sheet", sheetMode)'); expect(page).toContain('toggle("shm", sheetMode)');
   });
 });
