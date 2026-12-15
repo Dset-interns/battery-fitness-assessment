@@ -4783,7 +4783,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <div class="sphelp" id="calStatusLong" role="status"></div>
               ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
-              <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
             ${test.key === "height" ? `
             ` : ""}
 
@@ -5116,7 +5115,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           window.__a4dbg = { at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
-          const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
+          const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
           const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
           liveSt = r.st;
           if (isBroad) { const lk = liveSt.lock; _tlCands = lineCandidates(g, cw, ch, floorBand(lk ? Math.max(...lk.ends.map(e => e.y)) / frameH : null)); }      // the take-off tape: where the dragged line snaps
@@ -5124,6 +5123,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
             state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
+            { const L0 = r.lock, near = seen.slice().sort((a, b) => Math.hypot(a.mid.x - L0.mid.x, a.mid.y - L0.mid.y) - Math.hypot(b.mid.x - L0.mid.x, b.mid.y - L0.mid.y))[0];      // the outline of the sheet seen now
+              if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) state.calib[test.key].corners = near.corners; else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
             calibMoved[test.key] = false; persist(); refreshCalStatus();
             if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
           }
@@ -5146,7 +5147,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // let go near a ring snaps onto it, so a reflection beside the sheet is passed over by touching the right one.
         const sheetMode = liveRef && !checkMode; ov.classList.toggle("shm", sheetMode);
         const SNAP = 0.03 * W, FINE_W = Math.min(W, 1280);      // the picker looks at the camera's own picture (up to 1280 px wide): the sheet's sides are measured more finely than in the live look. The edge search first, the others only if it finds nothing (all three took about 3 s a picture on a phone)
-        /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
+        /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, corners: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
+        let chosen = /** @type {Array<{x: number, y: number}>|null} */ (null);      // the outline of the sheet the dots were put on by Find
         function loadCands() {
           if (!sheetMode || !videoEl.videoWidth) return;
           try {
@@ -5154,7 +5156,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(videoEl, 0, 0, cw, ch);
             const g = sheetPlane(cx.getImageData(0, 0, cw, ch).data, cw * ch);
             const k = W / cw;
-            cands = findA4(g, cw, ch).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
+            cands = findA4(g, cw, ch).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: c.corners.map(e => ({ x: e.x * k, y: e.y * k })) }));
           } catch (err) { logOnce("warn", "SHEET_CANDIDATES_FAILED", { message: errText(err) }); }
         }
         function snapTo(/** @type {{x: number, y: number}} */ p) {
@@ -5166,7 +5168,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const b = pts.map(p => toBox(p, fit));
           h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
-          { const cg = document.getElementById("spCands"); if (cg) cg.innerHTML = sheetMode ? cands.flatMap(c => c.ends.map(e => { const q = toBox(e, fit); return `<circle cx="${q.x}" cy="${q.y}" r="9"/>`; })).join("") : ""; }
+          { const cg = document.getElementById("spCands"); if (cg) cg.innerHTML = sheetMode ? cands.map(c => `<polygon points="${c.corners.map(e => { const q = toBox(e, fit); return q.x + "," + q.y; }).join(" ")}" fill="none" stroke="#FFD166" stroke-width="${chosen && c.corners === chosen ? 3 : 1.5}" stroke-dasharray="${chosen && c.corners === chosen ? "" : "5 4"}"/>`).join("") + cands.flatMap(c => c.ends.map(e => { const q = toBox(e, fit); return `<circle cx="${q.x}" cy="${q.y}" r="9"/>`; })).join("") : ""; }
           if (checkMode) {
             const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = cameraPitchUp();
             const lv = cs.method === "tape" && cs.ends && cs.pitchV === 2 && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
@@ -5242,6 +5244,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const k = W / cw; pts = hit.ends.map(p => clampToPicture({ x: p.x * k, y: p.y * k }, W, H));
             cm = SCALE_PRESETS[0].cm; seg.forEach((b, i) => b.setAttribute("aria-checked", String(i === 0))); other.classList.remove("on");
             placed = true; loadCands();
+            { const hm = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, best = cands.slice().sort((a, b) => Math.hypot((a.ends[0].x + a.ends[1].x) / 2 - hm.x, (a.ends[0].y + a.ends[1].y) / 2 - hm.y) - Math.hypot((b.ends[0].x + b.ends[1].x) / 2 - hm.x, (b.ends[0].y + b.ends[1].y) / 2 - hm.y))[0]; chosen = best ? best.corners : null; }
             note = t("Found the sheet. Check that the dots are on its two ends, then Save.", "शीट मिल गई। देखें कि बिंदु उसके दोनों सिरों पर हैं, फिर सहेजें।");
           } else note = t("Could not find the sheet. Put the dots on its two ends by hand.", "शीट नहीं मिली। बिंदुओं को उसके दोनों सिरों पर हाथ से रखें।");
           finding = false; find.disabled = false; draw();
@@ -5258,7 +5261,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           saveCalib("tape", L, r.px);
           if (sheetMode) {      // the sheet the assessor chose is kept: the live look follows it and no other shape takes its place
             const m = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, kind = "upright";
-            Object.assign(state.calib[test.key], { live: true, pinned: true, a4Kind: kind, pitch0: null }); persist();
+            Object.assign(state.calib[test.key], { live: true, pinned: true, a4Kind: kind, pitch0: null }, chosen ? { corners: chosen } : {}); persist();
             liveSt = a4Pinned({ longPx: r.px, mid: m, ends: pts.map(q => ({ x: q.x, y: q.y })), kind: /** @type {"upright"} */ (kind) });
           }
           close();
@@ -5267,7 +5270,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         wrap.classList.add("spm"); document.body.style.overflow = "hidden";
         fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H);
         draw();
-        if (!spPts && !checkMode) autoFind();
+        if (sheetMode || (!spPts && !checkMode)) autoFind();      // opening the A4 sheet setting always looks for the sheet again (the dots go onto it); the old dots stay if it is not found
       }
 
       function renderWallPanel() {
@@ -5558,23 +5561,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           canvasEl.style.pointerEvents = "none";
           renderPersonPanel();
         };
-        document.getElementById("btnCalClear").onclick = () => {
-          if (state.calib) delete state.calib[test.key];
-          delete state.groundLine; _floorLine = null; _floorRecent = []; liveSt = liveFresh();      // the sheet is looked for again from nothing
-          _autoStickyCalib = null;
-          state.cameraDistanceM = 2.50;
-          const rd = document.getElementById("rngDist");
-          if (rd) {
-            rd.value = "2.50";
-            document.getElementById("lblDistVal").textContent = "2.50 m";
-          }
-          persist();
-          cal.mode = null;
-          cal.pts = [];
-          canvasEl.style.pointerEvents = "none";
-          calPanel.style.display = "none";
-          refreshCalStatus();
-        };
         const bz = document.getElementById("inpBoxZero");
         if (bz) bz.oninput = (e) => { state.boxZeroCm = parseFloat(e.target.value) || 0; persist(); };
         refreshCalStatus();
@@ -5789,6 +5775,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
         ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
+        if (Array.isArray(c0.corners) && c0.corners.length === 4) { ctx.save(); ctx.lineWidth = 2; ctx.beginPath(); c0.corners.forEach((q, z) => (z ? ctx.lineTo : ctx.moveTo).call(ctx, q.x * sx, q.y * sy)); ctx.closePath(); ctx.stroke(); ctx.restore(); }      // the sheet's outline, so the fit can be seen
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
         ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = cameraPitchUp(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
       }

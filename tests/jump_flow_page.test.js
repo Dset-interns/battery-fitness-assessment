@@ -68,7 +68,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/id="spFind"/);
     expect(page).toMatch(/import \{ agree \} from "\.\/src\/core\/a4Detect\.js"/); expect(page).toMatch(/import \{ findA4, findA4In, sheetPlane \} from "\.\/src\/core\/a4Find\.js"/);
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
-    expect(page).toMatch(/if \(!spPts && !checkMode\) autoFind\(\);/);
+    expect(page).toMatch(/if \(sheetMode \|\| \(!spPts && !checkMode\)\) autoFind\(\);/);
   });
   it("when the time runs out before the jump, nothing is analysed or counted: it is told as failed and the camera opens again", () => {
     expect(page).toMatch(/if \(lim === "at_max"\) finishRecording\(\);/);
@@ -169,7 +169,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
     expect(page).toMatch(/let placed = !!spPts;/); expect(page).toMatch(/save\.disabled = !r\.ok \|\| !placed;/);
-    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true; loadCands\(\);\n            note = t\("Found the sheet\./);
+    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true; loadCands\(\);\n[^\n]*chosen = best \? best\.corners : null; \}\n            note = t\("Found the sheet\./);
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
@@ -215,7 +215,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("sheet mode of the picker: only the A4 long side (no typed length), found sheets marked, a moved dot snaps to the nearest, the chosen sheet is pinned, reset starts the search again", () => {
     expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.shm \.spseg,\.sp\.shm \.spother\{display:none!important\}/);
-    expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).toMatch(/_floorRecent = \[\]; liveSt = liveFresh\(\);/);
+    expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).not.toContain("btnCalClear"); expect(page).toMatch(/<polygon points=/); expect(page).toMatch(/state\.calib\[test\.key\]\.corners = near\.corners/);
     expect(page).toMatch(/found = roi \? findA4In\(g, cw, ch, roi, \{ dbg \}\) : findA4\(g, cw, ch, \{ dbg \}\)/); expect(page).not.toMatch(/allowFlat|flatOk|flat: /); expect(page).toMatch(/const g = sheetPlane\(liveCv\.ctx\.getImageData\(0, 0, cw, ch\)\.data, cw \* ch\);/); expect(page).toMatch(/FINE_W = Math\.min\(W, 1280\)/); expect(sw).toContain("src/core/a4Find.js");
   });
   it("broad jump: the same clean screen and guided steps as the vertical jump, with no red banner on the picture", () => {
