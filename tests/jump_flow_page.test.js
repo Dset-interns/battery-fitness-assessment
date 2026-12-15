@@ -203,4 +203,7 @@ describe("the vertical jump flow on the capture page", () => {
   it("an amber height that used the A4 scale does not say there was no physical reference", () => {
     expect(page).toMatch(/scaleAmber: \["The scale was measured from the A4 sheet/); expect(page).toMatch(/te\.id === "height" && band === "A" && r\.method && \["METHOD_HEIGHT_TAPE"/);
   });
+  it("the camera is asked for 30 fps as a floor first, falls back to the plain request, and the offered frame rates are logged as numbers", () => {
+    expect(page).toMatch(/frameRate: \{ min: Math\.min\(wantFps, 30\), ideal: wantFps \}/); expect(page).toMatch(/"CAMERA_FPS_FLOOR_REFUSED"/); expect(page).toMatch(/localStorage\.setItem\("bfa\.camLog"/);
+  });
 });

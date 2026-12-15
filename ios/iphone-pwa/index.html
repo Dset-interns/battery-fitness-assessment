@@ -5434,10 +5434,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         stopCamera();
         token = captureToken;
         try {
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: (isSprint && !isEndurance) ? 60 : 30 } }
-          });
+          const wantFps = (isSprint && !isEndurance) ? 60 : 30;
+          // 30 fps is asked for as a floor first (min), so a phone that can do it does not settle for a lower rate it also offers; if the camera refuses that, the old plain request is used.
+          try { mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { min: Math.min(wantFps, 30), ideal: wantFps } } }); }
+          catch (err0) { logOnce("info", "CAMERA_FPS_FLOOR_REFUSED", { name: err0 && err0.name }); mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: wantFps } } }); }
+          // Numbers only, so the frame rates the camera offers and the one it gives can be read from the phone afterwards.
+          try { const tr = mediaStream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}, st0 = tr.getSettings(); localStorage.setItem("bfa.camLog", JSON.stringify({ at: Date.now(), fpsRange: cp.frameRate || null, set: { w: st0.width, h: st0.height, fps: st0.frameRate }, exposureModes: cp.exposureMode || null, expTime: cp.exposureTime || null, expComp: cp.exposureCompensation || null })); } catch (err1) { logOnce("warn", "CAMERA_LOG_FAILED", { message: errText(err1) }); }
           videoEl.srcObject = mediaStream;
           await videoEl.play();
           readVideoQuality();
