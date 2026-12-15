@@ -266,8 +266,12 @@ svg{flex:none}
   .lsok .gcam .cam-wrap.fs,.lsok .gcam .cam-wrap.rd,.lsok .gcam .cam-wrap.spm{z-index:60}
   .lsok .gcam header.bar{position:fixed;left:0;right:0;top:0;z-index:45;min-height:0;padding:2px 6px;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));color:#fff}
   .lsok .gcam header.bar h1{font-size:1rem}.lsok .gcam header.bar h1 small{display:inline;margin-left:8px}
-  .lsok .gcam .main{position:fixed;top:0;bottom:0;right:calc(-1 * min(380px, 52vw));width:min(380px, 52vw);max-width:none;margin:0;box-sizing:border-box;z-index:40;overflow-y:auto;background:var(--bg);padding:52px 12px 96px;gap:12px;transition:right .2s var(--ease);box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+  .lsok .gcam .main{position:fixed;top:0;bottom:0;right:calc(-1 * min(380px, 52vw));width:min(380px, 52vw);max-width:none;margin:0;box-sizing:border-box;z-index:40;overflow-y:auto;background:transparent;padding:52px 12px 96px;gap:12px}
   .lsok.lsdrawer .gcam .main{right:0}
+  /* the picture (.cam-wrap) is a child of the panel: the panel's own background and cards are lifted above it, or the open panel would be painted over by the picture */
+  .lsok .gcam .main::before{content:"";position:fixed;top:0;bottom:0;width:min(380px, 52vw);right:calc(-1 * min(380px, 52vw));background:var(--bg);z-index:22;box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+  .lsok.lsdrawer .gcam .main::before{right:0}
+  .lsok .gcam .main > :not(.cam-wrap){position:relative;z-index:25}
   .lsok .gcam #btnStartCapture{position:fixed;right:16px;bottom:calc(12px + var(--sb));left:auto;width:auto;min-width:200px;min-height:56px;z-index:50}
   .lsok .lsbar{display:flex;position:fixed;left:12px;bottom:calc(12px + var(--sb));z-index:50;gap:8px;align-items:center}
   .lsok .lsbar .lsset{min-height:56px;padding:0 20px;border-radius:var(--r-md);border:0;background:rgba(8,11,15,.78);color:#fff;font-size:var(--fs-b);font-weight:700;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
@@ -462,6 +466,13 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .cm-off{display:none!important}
 .glh{position:absolute;left:0;right:0;height:48px;margin-top:-24px;z-index:7;display:none;touch-action:none}
 .cam-wrap.gl .glh{display:block}
+/* the broad jump take-off line: an upright yellow line over the picture with a round handle to drag; dashed while it is only a suggestion (not set) */
+.glv{position:absolute;width:56px;margin-left:-28px;z-index:7;display:none;touch-action:none}
+.cam-wrap.tl .glv{display:block}
+.glv::before{content:"";position:absolute;left:27px;top:0;bottom:0;width:3px;background:#FFD166;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.glv.unset::before{background:repeating-linear-gradient(#FFD166 0 12px,transparent 12px 20px);box-shadow:none}
+.glv::after{content:"";position:absolute;left:4px;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:50%;background:rgba(255,209,102,.92);box-shadow:0 0 0 2px #2A1C00 inset,0 2px 8px rgba(0,0,0,.5)}
+.glv span{position:absolute;left:36px;top:30%;white-space:nowrap;background:rgba(0,0,0,.65);color:#fff;font-size:var(--fs-s);font-weight:600;padding:3px 10px;border-radius:999px;pointer-events:none}
 .glh span{position:absolute;left:10px;top:-2px;background:rgba(0,0,0,.6);color:#fff;font-size:var(--fs-s);font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
 .glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
@@ -659,6 +670,7 @@ body.lsok .rotate{display:none!important}
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
     import { findA4, sheetPlane } from "./src/core/a4Find.js";
+    import { lineCandidates, floorBand, snapX } from "./src/core/takeoffLine.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
@@ -3475,7 +3487,16 @@ body.lsok .rotate{display:none!important}
       return s.length > 170 ? s.slice(0, 167) + "…" : s;
     }
     // How a valid result was measured, as words. An older record whose method could not be read shows its own text.
-    function methodText(r) { return (r.method && r.method.code === "LEGACY_TEXT" && r.legacy && r.legacy.method) ? r.legacy.method : renderMethod(r.method, state.lang); }
+    function methodText(r) { return ((r.method && r.method.code === "LEGACY_TEXT" && r.legacy && r.legacy.method) ? r.legacy.method : renderMethod(r.method, state.lang)) + scaleText(r); }
+    // The broad jump's two scales (kept in its audit): the A4 sheet and the athlete's height, and how far apart they are, shown with the attempt.
+    function scaleText(r) {
+      const p = r && r.audit && r.audit[0] && r.audit[0].params; if (!p || !("bodyMmPerPx" in p)) return "";
+      const sh = p.sheetMmPerPx, b = p.bodyMmPerPx;
+      if (sh != null && b != null) return " · " + t(`Scale: A4 sheet ${sh} mm/px, athlete's height ${b} mm/px, ${p.scaleOffPct} % apart`, `स्केल: A4 शीट ${sh} mm/px, एथलीट की ऊँचाई ${b} mm/px, ${p.scaleOffPct} % का अंतर`);
+      if (sh != null) return " · " + t(`Scale: A4 sheet ${sh} mm/px (no height scale: no camera height from today, or no 1.5 s stand)`, `स्केल: A4 शीट ${sh} mm/px (ऊँचाई स्केल नहीं: आज की कैमरा ऊँचाई नहीं, या 1.5 सेकंड खड़े नहीं रहे)`);
+      if (b != null) return " · " + t(`Scale: athlete's height ${b} mm/px (no sheet)`, `स्केल: एथलीट की ऊँचाई ${b} mm/px (शीट नहीं)`);
+      return "";
+    }
     function isManualEntry(x) { return !!(x && x.method && (x.method.code === "METHOD_MANUAL_ENTRY" || x.method.code === "METHOD_MANUAL_OVERRIDE")); }
     function adaptResult(a, te) {
       if (te.m === "planned") return { status: "notrec", reason: X("plan"), method: X("plan"), attempts: [] };
@@ -4729,7 +4750,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       root.innerHTML = `
         <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
-        ${LANDSCAPE_TESTS.includes(test.key) ? `<div class="lschips" aria-hidden="true"><span id="lsChipLine"></span><span id="lsChipScale"></span></div>
+        ${LANDSCAPE_TESTS.includes(test.key) ? `<div class="lschips" aria-hidden="true"><span id="lsChipLine"></span><span id="lsChipScale"></span><span id="lsChipHeight" hidden></span></div>
         <div class="lsbar"><button class="lsset" id="lsSetup" type="button" aria-expanded="false">${t("Set up", "सेटअप")}</button></div>` : ""}
         <main class="main" style="gap:14px">
 
@@ -4853,6 +4874,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
+          ${isBroad ? `<div class="glv unset" id="glT" role="slider" aria-label="${t("Take-off line", "टेक-ऑफ़ रेखा")}"><span id="glTLbl">${t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें")}</span></div>` : ""}
           ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Floor line", "फ़र्श की रेखा")}"><span>${t("Floor line: drag to the bottom of the wall", "फ़र्श की रेखा: दीवार के नीचे तक खींचें")}</span></div>` : ""}
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
             <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
@@ -5078,7 +5100,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
-      let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null;
+      let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _tlCands = /** @type {Array<{x: number, score: number}>} */ ([]);
       function liveA4Look(nowMs) {
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
@@ -5095,6 +5117,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
           const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
           liveSt = r.st;
+          if (isBroad) { const lk = liveSt.lock; _tlCands = lineCandidates(g, cw, ch, floorBand(lk ? Math.max(...lk.ends.map(e => e.y)) / frameH : null)); }      // the take-off tape: where the dragged line snaps
           if (r.lock) {
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
@@ -5796,8 +5819,35 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         glH.onpointerup = glH.onpointercancel = () => { if (gd) { gd = false; persist(); } };
       }
 
+      // The broad jump take-off line: an upright line over the picture with a handle. Dragged, it snaps to the nearest stripe found on the floor (the tape, takeoffLine.js);
+      // let go, it is saved like a tap (with the picture of that moment, so a moved phone is seen). Before it is set it shows dashed where the strongest stripe is.
+      const glT = document.getElementById("glT");
+      let tlDrag = /** @type {number|null} */ (null);
+      function placeTakeoffHandle() {
+        if (!glT) return;
+        const wrap = videoEl.closest(".cam-wrap"); if (!wrap || !frameW) return;
+        const show = !isRecording && !analysing && !["spm", "rd", "fs"].some(c => wrap.classList.contains(c)) && !sprintSet;
+        wrap.classList.toggle("tl", show); if (!show) return;
+        const fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH), L = trackL(), set = !!(L && L.startX != null);
+        const x = tlDrag ?? (set ? L.startX : (_tlCands[0] ? _tlCands[0].x : 0.5)), a = toBox({ x: x * frameW, y: 0 }, fit), b = toBox({ x: 0, y: frameH }, fit);
+        glT.style.left = a.x + "px"; glT.style.top = a.y + "px"; glT.style.height = (b.y - a.y) + "px";
+        glT.classList.toggle("unset", !set && tlDrag === null);
+        const lbl = document.getElementById("glTLbl"); if (lbl) lbl.textContent = set && tlDrag === null ? t("Take-off line", "टेक-ऑफ़ रेखा") : t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें");
+      }
+      if (glT) {
+        const gx = (/** @type {PointerEvent} */ e) => { const wrap = videoEl.closest(".cam-wrap"), r = wrap.getBoundingClientRect(), fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH); return Math.max(0, Math.min(1, toPicture({ x: e.clientX - r.left, y: 0 }, fit).x / frameW)); };
+        glT.onpointerdown = e => { if (!frameW) return; tlDrag = gx(e); glT.setPointerCapture(e.pointerId); e.preventDefault(); };
+        glT.onpointermove = e => { if (tlDrag === null) return; const raw = gx(e); tlDrag = snapX(_tlCands, raw) ?? raw; };
+        glT.onpointerup = glT.onpointercancel = () => {
+          if (tlDrag === null) return;
+          const x = tlDrag; tlDrag = null;
+          const g = sprGray(videoEl); g.G = { x: 0, y: 0 }; sprRef = sprLast = g; lineMoved = false; trackRefSave(test.key, sprRef);
+          setTrackL({ ...(trackL() || {}), startX: x }); refreshSprintStatus(); syncDecl();
+        };
+      }
+
       function drawCalibOverlay() {
-        drawScaleLine(); drawGroundLine(); placeGroundHandle();
+        drawScaleLine(); drawGroundLine(); placeGroundHandle(); placeTakeoffHandle();
         const c = cal.mode === "wall" ? cal.pts : [];
         const wc = state.calib?.height;
         const liveSticky = (_autoStickyCalib && _autoStickyCalib.liveDetected)
@@ -6470,6 +6520,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const lineOk = !!(trackL() && trackL().startX != null && (isBroad || isEndurance || trackL().finishX != null)), scOk = !!(state.calib?.[test.key]?.cmPerPx);
           line.textContent = (isBroad ? t("Take-off line", "टेक-ऑफ़ रेखा") : t("Lines", "रेखाएँ")) + ": " + (lineOk ? t("set", "तय") : t("not set", "तय नहीं")); line.className = lineOk ? "" : "lsbad";
           if (isBroad) { sc.hidden = false; sc.textContent = t("A4 sheet", "A4 शीट") + ": " + (scOk ? t("found", "मिली") : t("looking", "खोज रहे हैं")); sc.className = scOk ? "" : "lsbad"; } else sc.hidden = true;
+          const hc = document.getElementById("lsChipHeight");
+          if (hc && isBroad) { const hcm = measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt); hc.hidden = false; hc.textContent = hcm ? t(`Height scale: ${hcm} cm`, `ऊँचाई स्केल: ${hcm} cm`) : t("Height scale: do the Height test first", "ऊँचाई स्केल: पहले ऊँचाई टेस्ट करें"); hc.className = hcm ? "" : "lsbad"; }
         };
         const chipT = setInterval(chips, 1000); chips();
       }

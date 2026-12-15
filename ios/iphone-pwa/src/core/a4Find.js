@@ -29,7 +29,7 @@ export const BORDER_PX = 2;
 /** Outline search: a pixel is on an outline when the picture changes across it by at least this much (grey levels over 2 px), and at least OUTLINE_NOISE_K times the picture's typical change. Provisional. */
 export const OUTLINE_MIN = 4, OUTLINE_NOISE_K = 4;
 /** Straight sides: the measured edge points of a side may lie at most this far (px, root mean square) from its straight line, or this share of the side if larger. Provisional. */
-export const STRAIGHT_MAX_PX = 0.9, STRAIGHT_MAX_SHARE = 0.012;
+export const STRAIGHT_MAX_PX = 1.5, STRAIGHT_MAX_SHARE = 0.03;      // 16 Dec: was 0.9 px / 1.2 %; a real sheet on the phone measured 2.1 px on a 100 px side (paper bow, lens) and was missed
 /** A side must be measured at this share of its points at least (the rest hidden or unclear). Provisional. */
 export const SIDE_SEEN_MIN = 0.6;
 /** Each corner may be this far from 90 degrees (a phone not quite square to the wall). Provisional. */
