@@ -225,3 +225,13 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/if \(test\.key === "broad_jump"\) \{ ctx\.restore\(\); return; \}/); expect(page).not.toContain('"TOE LINE"'); expect(sw).toContain("src/core/broadGuide.js");
   });
 });
+
+describe("the capture screen opens (a const used in the markup is declared before the markup)", () => {
+  it("declares liveRef before its first use, so opening the camera does not throw", () => {
+    const decl = page.indexOf("const liveRef = ");
+    const first = page.indexOf("liveRef ?");
+    expect(decl).toBeGreaterThan(0);
+    expect(first).toBeGreaterThan(decl);
+    expect(page.split("const liveRef = ").length).toBe(2);
+  });
+});
