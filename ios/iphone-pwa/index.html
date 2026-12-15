@@ -175,6 +175,8 @@ svg{flex:none}
 .sheet .bb{position:static;background:var(--surface)}
 .sec{display:flex;flex-direction:column;gap:8px}
 .att{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line);font-size:.9375rem}
+.attd>summary{list-style:none;cursor:pointer}.attd>summary::-webkit-details-marker{display:none}.attd .chev{margin-left:auto;font-size:1.25rem;color:var(--ink-2);transition:transform .15s}.attd[open] .chev{transform:rotate(90deg)}
+.attx{padding:2px 0 10px 94px;font-size:.875rem;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}.attx ul{margin:0;padding-left:18px}
 .att:first-child{border-top:0}
 .att .k{width:84px;color:var(--ink-2)}
 .att .v{font-family:var(--font-num);font-weight:700;font-size:1.0625rem;font-variant-numeric:tabular-nums}
@@ -3427,7 +3429,9 @@ body.cam .rotate{display:none!important}
         if (e.status === "technical") return { ok: 0, why: shortWhy(x), tech: true, note, video };
         if (e.status === "retaken") return { ok: 0, set: true, v: x.valid && x.value != null ? x.value : null, note, video };
         if (e.status === "not_counted") return { ok: 0, beyond: true, note: t("Not counted: only the first attempts count", "गिना नहीं गया: केवल पहले प्रयास गिने जाते हैं"), video };
-        return (x.valid && x.value !== null) ? { v: x.value, ok: 1, note, video } : { ok: 0, why: shortWhy(x), note, video };
+        // What this one attempt was rated and why (tapped open in the list): its band, its own reasons, how it was measured.
+        const det = { conf: x.confidence || "", whys: (x.reasons || []).map(q => renderReason(q, state.lang)), how: x.method ? methodText(x) : "" };
+        return (x.valid && x.value !== null) ? { v: x.value, ok: 1, note, video, det } : { ok: 0, why: shortWhy(x), note, video, det };
       });
       if (r.retakePending) return { status: "notrec", reason: t("Retake pending: record a new attempt", "दोबारा लेना बाकी: नया प्रयास रिकॉर्ड करें"), method: "", attempts };
       if (!(r.valid && r.value !== null)) {
@@ -6621,7 +6625,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${r.whys && r.whys.length ? `<div class="note am"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}
   ${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}
   ${r.attempts.length ? `<div class="sec"><div class="sec-h" style="padding:0"><span class="eyebrow">${r.attempts.length === 1 ? t("1 attempt", "1 प्रयास") : r.attempts.length + " " + t("attempts", "प्रयास")}</span><span class="small">${valid > 1 ? `${t("Spread", "अंतर")} <b class="num" style="color:var(--ink)">${fmtS(te, sp)}</b>` : valid === 1 ? t("One valid attempt", "एक वैध प्रयास") : t("No valid attempt", "कोई वैध प्रयास नहीं")}</span></div>${te.id !== "situps" ? plot(te, r) : ""}
-   <div>${r.attempts.map((x, k) => `<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.superseded ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}</div>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
+   <div>${r.attempts.map((x, k) => `<details class="attd"><summary class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span>${x.ok ? `<span class="v">${fmtS(te, x.v)}</span>${x.v === r.best && valid > 1 ? `<span class="tag ai">${t("Best", "सर्वश्रेष्ठ")}</span>` : ""}` : x.superseded ? `<span class="tag">${t("Replaced", "बदला गया")}</span><span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : x.set ? `<span class="tag">${t("Set aside", "अलग रखा")}</span>${x.v != null ? `<span class="v" style="text-decoration:line-through;opacity:.6">${fmtS(te, x.v)}</span>` : ""}` : x.beyond ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>` : `${shape("R", 14)}<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(x.why)}</span>`}${x.det ? `<span class="chev" aria-hidden="true">›</span>` : ""}</summary>${attDetailHtml(x)}</details>${x.note ? `<div class="small" style="padding:0 0 8px">${esc(x.note)}</div>` : ""}`).join("")}</div></div>` : ""}
   ${(() => {
       const rows = [];
       r.attempts.forEach((x, k) => { if (x.video) rows.push(`<div class="att"><span class="k">${t("Attempt", "प्रयास")} ${k + 1}</span><span class="grow small">${x.video.localDeleted ? t("Video uploaded; deleted from this phone", "वीडियो अपलोड हुआ; इस फ़ोन से हटाया गया") : x.video.sizeBytes ? `${t("Video saved", "वीडियो सहेजा")} · ${Math.round(x.video.durationSec || 0)} s · ${fmtMB(x.video.sizeBytes)}${x.video.uploaded ? ` · ${t("uploaded", "अपलोड हुआ")}` : ""}${x.video.oversize ? ` · ${t("over the size limit", "आकार सीमा से अधिक")}` : ""}${x.video.decl ? ` · ${t("declared by athlete and coach", "एथलीट और कोच द्वारा घोषित")}` : ""}` : t("Video not stored", "वीडियो सहेजा नहीं गया")}</span>${x.video.sizeBytes && !x.video.localDeleted ? `<button class="btn q" style="flex:0 0 auto;width:auto;min-height:40px;padding:4px 12px" data-act="dlmedia" data-k="${esc(x.video.key)}" data-n="${esc(safeName(a.name) + "_" + te.id + "_attempt" + (k + 1))}">${IC.dl}</button>` : ""}</div>`); });
@@ -6633,6 +6637,14 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
   ${r.method ? `<div class="sec"><span class="eyebrow">${t("How it was measured", "कैसे मापा गया")}</span><span>${esc(r.method)}</span></div>` : ""}
  </div>
  <div class="bb">${canRetest ? `<button class="btn s" data-act="back">${t("Close", "बंद करें")}</button><button class="btn p" data-act="retest" data-t="${te.key}">${t("Re-test now", "अभी दोबारा टेस्ट")}</button>` : `<button class="btn s" data-act="back">${t("Close", "बंद करें")}</button>`}</div></div>`;
+    }
+
+    // One attempt opened: how it was rated, each reason it is not green, and how it was measured. Only what is stored with that attempt.
+    function attDetailHtml(x) {
+      const d = x.det; if (!d) return "";
+      const band = d.conf === "GREEN" ? t("Green", "हरा") : d.conf === "AMBER" ? t("Amber", "पीला") : d.conf === "RED" ? t("Red", "लाल") : "";
+      const why = d.whys.length ? `<ul>${d.whys.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : (x.ok && d.conf === "GREEN" ? `<div>${t("No reason to lower it: this attempt is green.", "कम करने का कोई कारण नहीं: यह प्रयास हरा है।")}</div>` : "");
+      return `<div class="attx">${band ? `<div><b>${t("Rating", "रेटिंग")}:</b> ${band}</div>` : ""}${why}${d.how ? `<div><b>${t("How it was measured", "कैसे मापा गया")}:</b> ${esc(d.how)}</div>` : ""}</div>`;
     }
 
     SCR.about = () => {

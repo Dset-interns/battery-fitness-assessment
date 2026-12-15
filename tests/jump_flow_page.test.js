@@ -206,4 +206,8 @@ describe("the vertical jump flow on the capture page", () => {
   it("the camera is asked for 30 fps as a floor first, falls back to the plain request, and the offered frame rates are logged as numbers", () => {
     expect(page).toMatch(/frameRate: \{ min: Math\.min\(wantFps, 30\), ideal: wantFps \}/); expect(page).toMatch(/"CAMERA_FPS_FLOOR_REFUSED"/); expect(page).toMatch(/localStorage\.setItem\("bfa\.camLog"/);
   });
+  it("in the attempts list each attempt opens to show its own rating, its reasons and how it was measured", () => {
+    expect(page).toMatch(/function attDetailHtml\(x\)/); expect(page).toMatch(/<details class="attd"><summary class="att">/); expect(page).toMatch(/\$\{attDetailHtml\(x\)\}<\/details>/);
+    expect(page).toMatch(/const det = \{ conf: x\.confidence \|\| "", whys: \(x\.reasons \|\| \[\]\)\.map/);
+  });
 });
