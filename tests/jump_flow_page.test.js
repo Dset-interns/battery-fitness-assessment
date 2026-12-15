@@ -246,3 +246,11 @@ describe("landscape and the scale picker", () => {
     expect(page).toContain("Turn the phone sideways (landscape) and put it on a stand.");
   });
 });
+
+describe("camera screen texts", () => {
+  it("never prints 'of undefined' for the attempt, and the sheet picker does not point to a hidden button", () => {
+    expect(page).not.toContain("test.attempts}");
+    expect(page).toContain("Number.isFinite(permittedN)");
+    expect(page).toMatch(/sheetMode \? t\("Drag the two dots to the two ends of the sheet\. A yellow ring/);
+  });
+});
