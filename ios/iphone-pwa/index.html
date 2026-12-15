@@ -256,6 +256,15 @@ svg{flex:none}
   .cap .guide{top:auto;bottom:16px;right:180px}
 }
 
+/* landscape: the camera picture takes the whole screen height; the scale picker keeps its buttons in a narrow column at the right, so the picture stays clear */
+.lswarn{display:none}
+@media (orientation:portrait){.cam-wrap.needls .lswarn{display:block;position:absolute;z-index:70;left:12px;right:12px;top:42%;padding:10px 14px;border-radius:var(--r-md);background:#FFD166;color:#2A1C00;font-weight:700;font-size:var(--fs-b);text-align:center;pointer-events:none}}
+@media (orientation:landscape){
+  .gcam .cam-wrap{aspect-ratio:auto;max-height:none;width:100%;height:calc(100dvh - 76px)}
+  .gcam .cam-wrap.fs,.gcam .cam-wrap.rd,.gcam .cam-wrap.spm{height:100dvh}
+  .cam-wrap.spm .sp .spbot{left:auto;right:0;width:min(44%,330px);border-radius:var(--r-xl) 0 0 0}
+  .cam-wrap.spm .sp .sptop{right:min(44%,330px)}
+}
 /* ============ 5. PDF / PRINT ============ */
 #print-root{display:none}
 .pdfview{background:#8F98A3;min-height:100vh}
@@ -441,7 +450,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
 .glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
 .sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
-.sp.sheet .spseg,.sp.sheet .spother{display:none!important}
+.sp.sheet .spseg,.sp.sheet .spother,.sp.sheet #spFind{display:none!important}
+.sp.sheet .spbot{background:rgba(8,11,15,.72);color:#fff;gap:6px;padding-top:8px}
+.sp.sheet .spact button{min-height:44px}
+.sp.sheet #spCancel{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .sp #spCands circle{fill:rgba(255,209,102,.18);stroke:#FFD166;stroke-width:2}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
 .cmsel>span{color:var(--ink-2)}
@@ -4704,7 +4716,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             ${test.key === "height" ? `<label class="cmsel" hidden><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
             <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
-              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Put an A4 sheet in the lane beside the take-off line: standing facing the camera (best), or lying flat on the floor with its long side along the lane. The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के बगल में रखें: कैमरे की ओर मुँह करके खड़ी (सबसे अच्छा), या ज़मीन पर लेटी, लंबी भुजा लेन के साथ। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Turn the phone sideways (landscape) and put it on a stand. Put an A4 sheet in the lane beside the take-off line: standing facing the camera (best), or lying flat on the floor with its long side along the lane. The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "फ़ोन को आड़ा (लैंडस्केप) करके स्टैंड पर रखें। A4 शीट को लेन में टेक-ऑफ़ रेखा के बगल में रखें: कैमरे की ओर मुँह करके खड़ी (सबसे अच्छा), या ज़मीन पर लेटी, लंबी भुजा लेन के साथ। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
               ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
@@ -4794,7 +4806,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <input type="checkbox" id="chkSrSetup" style="margin-top:2px;" />
             <span>${t("I checked: the athlete sits in the V position, heels about 30 cm apart, shoes off, feet against the box. The camera cannot see this.", "मैंने जाँच लिया: खिलाड़ी V स्थिति में बैठा है, एड़ियाँ लगभग 30 cm दूर, जूते उतरे हुए, पैर बॉक्स से लगे हैं। कैमरा यह नहीं देख सकता।")}</span>
           </label>` : ""}
-        <div class="cam-wrap">
+        <div class="cam-wrap${isBroad || isSprint ? " needls" : ""}">
+          <div class="lswarn" role="alert">${t("Turn the phone sideways (landscape) and keep it on a stand", "फ़ोन को आड़ा (लैंडस्केप) करें और स्टैंड पर रखें")}</div>
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
