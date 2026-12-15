@@ -24,6 +24,8 @@ export const RATIO_TOL = 0.12;
 export const EDGE_MIN = 3;
 /** An edge is sharp when the picture has settled 2 px outside it: the grey 6 px out may differ from the grey 2 px out by at most this share of the step. A reflection fades slowly. Provisional. */
 export const SOFT_MAX = 0.35;
+/** Just outside a side (6 px out) the picture may come back towards the inside by at most this share of the step: past a line of print it is paper again. Provisional. */
+export const BACK_MAX = 0.6;
 /** Printed text leaves holes; the share filled is counted with the holes inside each row, but at most this many times the piece itself. Provisional. */
 export const HOLES_MAX_GAIN = 1.6;
 /** A shape this close to the picture's border (px) may be cut off by it and is not used. */
@@ -498,16 +500,18 @@ function edgeStep(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @t
     const a = c[i], b = c[(i + 1) % 4], len = Math.hypot(b.x - a.x, b.y - a.y);
     let nx = (a.y - b.y) / (len || 1), ny = (b.x - a.x) / (len || 1);
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
-    /** @type {number[]} */ const v = [], soft = [];
+    /** @type {number[]} */ const v = [], soft = [], back = [];
     const n = Math.max(3, Math.floor(len / 2));
     for (let k = 0; k < n; k++) {
       const t = 0.15 + 0.7 * (k + 0.5) / n, px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
       const inn = bil(g, w, h, px - nx * d, py - ny * d), out = bil(g, w, h, px + nx * d, py + ny * d), far = bil(g, w, h, px + nx * 6, py + ny * 6);
-      if (inn !== null && out !== null) { const st = Math.abs(inn - out); v.push(st); if (far !== null && st > 0) soft.push(Math.abs(out - far) / st); }
+      if (inn !== null && out !== null) { const st = Math.abs(inn - out); v.push(st); if (far !== null && st > 0) { soft.push(Math.max(0, Math.sign(inn - out) * (out - far)) / st); back.push(Math.max(0, Math.sign(inn - out) * (far - out)) / st); } }      // only a fade that goes on the same way is soft (a reflection); a pattern next to the sheet changes either way
     }
     if (!v.length) return 0;
     v.sort((p, q) => p - q); soft.sort((p, q) => p - q);
     if (soft.length && soft[soft.length >> 1] > SOFT_MAX) return 0;      // a soft edge: a reflection or a patch of light
+    back.sort((p, q) => p - q);
+    if (back.length && back[back.length >> 1] > BACK_MAX) return 0;      // the outside goes back to paper just past the edge: a line of print on the sheet, not the sheet's side
     steps.push(v[v.length >> 1]);
   }
   return Math.min(...steps);
