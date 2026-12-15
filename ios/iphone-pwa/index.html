@@ -3371,6 +3371,7 @@ body.cam .rotate{display:none!important}
       notRun: ["Not yet run in this session", "इस सत्र में अभी नहीं हुआ"],
       plan: ["AI timing is not available in this version yet", "AI टाइमिंग इस संस्करण में अभी उपलब्ध नहीं"],
       measured: ["Measured against a physical reference in the frame", "फ़्रेम में भौतिक संदर्भ के विरुद्ध मापा गया"],
+      scaleAmber: ["The scale was measured from the A4 sheet. The result is amber for the reasons below, not because of the scale.", "स्केल A4 शीट से मापा गया। नतीजा नीचे लिखे कारणों से एम्बर है, स्केल की वजह से नहीं।"],
       estimate: ["Estimated without a physical reference in the frame", "फ़्रेम में भौतिक संदर्भ के बिना अनुमानित"],
       reps: ["Each rep checked against the Handbook rules", "हर रेप हैंडबुक नियमों से जाँचा गया"],
       scale: ["Entered by coach from a scale", "कोच ने मशीन से देखकर दर्ज किया"],
@@ -3442,6 +3443,7 @@ body.cam .rotate{display:none!important}
       else if (te.id === "run") reason = band === "G" ? X("runM") : X("runA");
       else if (te.id === "mball") reason = band === "G" ? X("ballM") : X("ballA");
       else if (te.id === "situps") reason = X("reps");
+      else if (te.id === "height" && band === "A" && r.method && ["METHOD_HEIGHT_TAPE", "METHOD_HEIGHT_A4", "METHOD_HEIGHT_WALL"].includes(r.method.code)) reason = X("scaleAmber");      // a scale from the sheet was used: the words must not say there was none
       else reason = band === "G" ? X("measured") : X("estimate");
       if (te.id === "height" && !manual) limit = X("limHair");
       if (te.id === "vjump" && !manual && band === "A") limit = X("limFps");

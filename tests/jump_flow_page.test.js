@@ -200,4 +200,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/function groundManualY\(H\)/); expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/);
     expect(page).toMatch(/id="btnGroundAuto"/); expect(page).toMatch(/\.glh\{position:absolute/);
   });
+  it("an amber height that used the A4 scale does not say there was no physical reference", () => {
+    expect(page).toMatch(/scaleAmber: \["The scale was measured from the A4 sheet/); expect(page).toMatch(/te\.id === "height" && band === "A" && r\.method && \["METHOD_HEIGHT_TAPE"/);
+  });
 });
