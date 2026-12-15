@@ -623,6 +623,7 @@ body.cam .rotate{display:none!important}
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { detectA4, agree } from "./src/core/a4Detect.js";
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
+    import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS } from "./src/core/liveA4.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
@@ -1102,7 +1103,7 @@ body.cam .rotate{display:none!important}
     function getCalib(testKey, W, H) {
       // A reference older than two hours, set at an unknown time, or for another picture shape is not used (src/measure/calibration.js):
       // the result then falls back to the assumed-distance scale and cannot be rated green.
-      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H, { sessionId: sessionStamp(), moved: testKey !== "vertical_jump" && !!calibMoved[testKey] });      // the vertical jump keeps its scale through picture shifts (see scaleMovedCounts)
+      const u = usableCalibration(state.calib?.[testKey], Date.now(), W, H, { sessionId: sessionStamp(), moved: testKey !== "vertical_jump" && testKey !== "height" && !!calibMoved[testKey] });      // height: the live sheet is the proof of movement (liveA4Look); the vertical jump keeps its scale through picture shifts (see scaleMovedCounts)
       if (u) return u;
       // For Height, fallback to Rung 4 Portrait Long-Edge Pinhole Optics:
       // Smartphone sensors have a 4:3 aspect ratio (43.27mm 35mm-eq diagonal -> 34.61mm × 25.96mm),
@@ -4663,7 +4664,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
-            ${test.key === "height" ? `<label class="cmsel"><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")], ["person", t("Known height of the athlete", "एथलीट की ज्ञात ऊँचाई")], ["distance", t("Camera distance only", "सिर्फ़ कैमरे की दूरी")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+            ${test.key === "height" ? `<label class="cmsel"><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
             <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
               <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
@@ -4672,8 +4673,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
             ${test.key === "height" ? `
-            <div class="cmeth" data-cm="person"><div class="sphelp">${t("The scale is worked out from the athlete's own height, which you type. It shows the number but the result is never green.", "स्केल एथलीट की अपनी ऊँचाई से निकलता है, जो आप लिखते हैं। नंबर दिखता है पर नतीजा कभी हरा नहीं होता।")}</div><button class="spgo alt" id="btnCalPerson" type="button">${t("Set from the athlete's known height", "एथलीट की ज्ञात ऊँचाई से तय करें")}</button></div>
-            <div class="cmeth" data-cm="distance"><div class="sphelp">${t("Only the distance from the camera to the wall is used. The result is amber at best.", "सिर्फ़ कैमरे से दीवार की दूरी इस्तेमाल होती है। नतीजा ज़्यादा से ज़्यादा पीला रहता है।")}</div><div class="cmrow"><span>${t("Camera to wall", "कैमरे से दीवार")}</span><b id="lblDistVal">${(state.cameraDistanceM || 2.50).toFixed(2)} m</b></div><input id="rngDist" type="range" min="1.50" max="4.00" step="0.05" value="${state.cameraDistanceM || 2.50}" /></div>
             ` : ""}
 
             ${test.key === "height" ? `<div hidden id="legacyScale">` : ""}
@@ -4982,33 +4981,35 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
-      // While the camera only shows the picture (not recording, the picker closed), an A4 scale that is saved is refined from the live picture: the sheet is found again about every
-      // 0.5 s (a4Detect.js at 540 px wide), and when 5 pictures in a row give the same length, their median replaces the hand-set one (src/core/scaleRefine.js). Never from nothing.
-      let refineBuf = [], refineAt = 0, refineCv = null;
-      function maybeRefineScale(nowMs) {
-        const c = state.calib?.[test.key];
-        if (!supportsCalib || !c || c.method !== "tape" || Math.abs(c.refCm - 29.7) > 0.05 || isRecording || analysing) { refineBuf = []; return; }
-        const wrap = videoEl.closest(".cam-wrap"); if (!frameW || !videoEl.videoWidth || !wrap || wrap.classList.contains("spm") || nowMs - refineAt < 500) return;
-        refineAt = nowMs;
+      // The A4 sheet on the wall is the one physical reference for the height, and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
+      // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
+      // Everything set earlier by another way (a sticky note, a photo, a known height, the distance) is dropped when the height camera opens.
+      if (test.key === "height" && state.calib?.height && !state.calib.height.live) { delete state.calib.height; _autoStickyCalib = null; persist(); }
+      let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null;
+      function liveA4Look(nowMs) {
+        if (test.key !== "height" || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
+        const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
+        liveAt = nowMs;
         try {
-          const cw = 540, ch = Math.round(cw * frameH / frameW);
-          if (!refineCv) { refineCv = document.createElement("canvas"); refineCv.width = cw; refineCv.height = ch; refineCv.ctx = refineCv.getContext("2d", { willReadFrequently: true }); }
-          refineCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
-          const d = refineCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+          const cw = 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;
+          if (!liveCv) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
+          liveCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
+          const d = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
           for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-          const f = detectA4(g, cw, ch), k = frameW / cw, kc = (c.frameH || frameH) / frameH;
-          if (!f.ok) { refineBuf = []; return; }
-          refineBuf.push({ longPx: f.longPx * k * kc, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k } }); if (refineBuf.length > 5) refineBuf.shift();
-          const e0 = spPts || c.ends, place = e0 && e0.length === 2 ? { mid: { x: (e0[0].x + e0[1].x) / 2, y: (e0[0].y + e0[1].y) / 2 }, w: frameW } : null;
-          // The whole-picture shift check (checkCameraMoved) can be thrown by a person walking into the picture and then drops the scale for good. The sheet itself is better proof:
-          // seen again where it was set, the same length, 5 pictures in a row: the camera has not moved.
-          if (calibMoved[test.key]) { if (sheetStillThere(c, refBuf, place)) { calibMoved[test.key] = false; refreshCalStatus(); logEvent("info", "CALIB_MOVED_CLEARED", { test: test.key }); } return; }
-          const r = refineScale(c, refineBuf, place);
-          if (r) {
-            state.calib[test.key] = { ...c, refPx: r.refPx, cmPerPx: r.cmPerPx, at: Date.now(), refined: (c.refined || 0) + 1 };
-            refineBuf = []; persist(); refreshCalStatus(); logEvent("info", "SCALE_REFINED", { test: test.key, n: r.n, changePct: r.changePct });
+          const f = detectA4(g, cw, ch), lm = _liveLm;
+          const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
+          const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
+          const seen = f.ok ? { longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })) } : null;
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(state.cameraDistanceM || 2.5, frameW, frameH), exclude });
+          liveSt = r.st;
+          if (r.lock) {
+            const prev = state.calib?.height;
+            if (!state.calib) state.calib = {};
+            state.calib.height = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
+            calibMoved.height = false; persist(); refreshCalStatus();
+            if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
           }
-        } catch (err) { logOnce("warn", "SCALE_REFINE_FAILED", { message: errText(err) }); }
+        } catch (err) { logOnce("warn", "LIVE_A4_FAILED", { message: errText(err) }); }
       }
 
       // checkMode: the same two dots, but they only measure: the length between them in cm, from the scale that is saved. For checking the scale against a rod or a tape of known length.
@@ -5931,7 +5932,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const now = performance.now();
         loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
-        maybeRefineScale(now);
+        liveA4Look(now);
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
         if (dt > 0 && dt < 1) fps = 0.9 * fps + 0.1 * (1 / dt);
@@ -6006,10 +6007,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const people = res.landmarks || [];
               if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
-              const ownScale = test.key === "height" && ["tape", "person"].includes(state.calib?.height?.method);      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
+              const ownScale = test.key === "height";      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
               if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
+              _liveLm = people[0] || null;
               if (test.key === "height" && people[0]) updateFloorLine(videoEl, people[0], W, H, performance.now());
-              const stickyNote = test.key === "height" && !ownScale ? detectWallStickyNote(videoEl, mask, W, H) : null;
+              const stickyNote = null;      // no sticky note: the A4 sheet is the only reference for the height
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
                 const ai = pickAthlete(people, W, H, test.key);

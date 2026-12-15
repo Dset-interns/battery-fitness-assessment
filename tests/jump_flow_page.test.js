@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v39"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v40"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -126,18 +126,17 @@ describe("the vertical jump flow on the capture page", () => {
   it("height: the A4 sheet is the default scale, the other ways come from a real drop-down list, the landing page has no wall photo card, and the old controls are hidden", () => {
     expect(page).toMatch(/id="calMethod"/);
     expect(page).toMatch(/\["a4", t\("A4 sheet on the wall \(recommended\)"/);
-    for (const m of ["tape", "person", "distance"]) expect(page).toContain(`["${m}", t(`);
+    for (const m of ["a4", "tape"]) expect(page).toContain(`["${m}", t(`); expect(page).not.toContain('["person", t(');
     expect(page).toMatch(/: "a4"\);      \/\/ height: which way the scale was set/);
     expect(page).toMatch(/\.cmsel select\{appearance:none/); expect(page).toMatch(/\.cm-off\{display:none!important\}/);
-    expect(page).toMatch(/data-cm="person"><div class="sphelp"/); expect(page).toMatch(/data-cm="distance"><div class="sphelp"/);
+    expect(page).not.toMatch(/data-cm="person"><div class="sphelp"/); expect(page).not.toMatch(/data-cm="distance"><div class="sphelp"/);
     expect(page).toMatch(/<div hidden id="legacyScale">/);
     expect(page).toMatch(/const refCard = "";/); expect(page).not.toMatch(/id="cellHeightRefCard"/);
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\); close\(\);/);
   });
 
   it("height: with a scale from a sheet, a tape or a known height no sticky note is searched for; the picture is drawn cleanly with two lines and one label, with no red banner; the preview shows no pills", () => {
-    expect(page).toMatch(/const ownScale = test\.key === "height" && \["tape", "person"\]\.includes\(state\.calib\?\.height\?\.method\)/);
-    expect(page).toMatch(/test\.key === "height" && !ownScale \? detectWallStickyNote/);
+    expect(page).toMatch(/const ownScale = test\.key === "height";/); expect(page).toMatch(/const stickyNote = null;/);
     expect(page).toMatch(/ctx\.restore\(\); return;\n        \}\n        if \(test\.key === "height_old"\)/);
     expect(page).toMatch(/\.ht \.cam-hud-top,\.ht \.cam-hud-bottom,\.ht \.capzone \.zl/);
     expect(page).toMatch(/\$\{test\.key === "height" \? " ht" : ""\}/);
@@ -158,14 +157,14 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
-    expect(page).toMatch(/import \{ refineScale, sheetStillThere \} from "\.\/src\/core\/scaleRefine\.js"/);
-    expect(page).toMatch(/isRecording \|\| analysing\) \{ refineBuf = \[\]; return; \}/);
-    expect(page).toMatch(/maybeRefineScale\(now\);/); expect(page).toMatch(/"SCALE_REFINED"/);
-    expect(sw).toContain("src/core/scaleRefine.js");
+    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS \} from "\.\/src\/core\/liveA4\.js"/);
+    expect(page).toMatch(/isRecording \|\| analysing \|\| !frameW/);
+    expect(page).toMatch(/liveA4Look\(now\);/); expect(page).toMatch(/"A4_LOCKED"/); expect(page).toMatch(/live: true/);
+    expect(sw).toContain("src/core/liveA4.js");
   });
   it("a small yellow line shows where the A4 scale was set, in every camera view; the scale is refined every 0.5 s", () => {
     expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\n        drawScaleLine\(\);/);
-    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - refineAt < 500\) return;/);
+    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt < \(liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
     expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
@@ -174,7 +173,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
-    expect(page).toMatch(/sheetStillThere\(c, refBuf, place\)/); expect(page).toMatch(/"CALIB_MOVED_CLEARED"/); expect(page).toMatch(/cst: calibrationState\(/);
+    expect(page).toMatch(/calibMoved\.height = false; persist\(\);/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/cst: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
     expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
