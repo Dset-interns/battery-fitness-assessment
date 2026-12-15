@@ -210,4 +210,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/function attDetailHtml\(x\)/); expect(page).toMatch(/<details class="attd"><summary class="att">/); expect(page).toMatch(/\$\{attDetailHtml\(x\)\}<\/details>/);
     expect(page).toMatch(/const det = \{ conf: x\.confidence \|\| "", whys: \(x\.reasons \|\| \[\]\)\.map/);
   });
+  it("the attempts card on the capture and edit screens opens each attempt too, with the Retake button kept in the row", () => {
+    expect(page).toMatch(/<details class="attd"><summary class="att\$\{e\.status === "counted"/); expect(page).toMatch(/\$\{rt\}<span class="chev"/); expect(page).toMatch(/attDetailHtml\(\{ det, ok: x\.valid && x\.value !== null \}\)/);
+  });
 });
