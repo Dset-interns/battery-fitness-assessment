@@ -9,7 +9,7 @@ import { A4_RATIO } from "./a4Detect.js";
 /** Sensitivities tried, from the clearest sheet to the faintest: how much brighter than its surroundings (grey levels) a pixel must be. Provisional. */
 export const MARGINS = Object.freeze([10, 6, 3]);
 /** A pixel must be at least this bright in itself (a sheet in a dim room is still well above this). Provisional. */
-export const MIN_BRIGHT = 55;
+export const MIN_BRIGHT = 40;
 /** The sheet covers between these shares of the picture. A sheet 3.5 m away in a 960 px picture is about 0.1 % of it. Provisional. */
 export const AREA_MIN = 0.0008, AREA_MAX = 0.25;
 /** The bright part must fill this share of its rectangle (upright / flat). Provisional. */
@@ -22,6 +22,8 @@ export const FLAT_RATIO_MIN = 2.0, FLAT_RATIO_MAX = 10, FLAT_LEAN_MAX_DEG = 20;
 export const EDGE_MIN = 3;
 /** An edge is sharp when, going outwards, the picture has already settled 2 px out: the grey 6 px out may differ from the grey 2 px out by at most this share of the step. A reflection fades over many pixels. Provisional. */
 export const SOFT_MAX = 0.35;
+/** Printed text, a fold or a shadow on the sheet leave holes in the bright part: the share it fills is counted with the holes inside it (row by row, from its left edge to its right edge), but at most this many times the bright area itself. Provisional. */
+export const HOLES_MAX_GAIN = 1.6;
 /** A shape this close to the picture's border (px) may be cut off by it and is not used. */
 export const BORDER_PX = 2;
 
@@ -33,7 +35,7 @@ export const BORDER_PX = 2;
 /**
  * @param {Uint8Array|Uint8ClampedArray|number[]} gray  w*h luminance, row by row
  * @param {number} w @param {number} h
- * @param {{flat?: boolean, all?: boolean}} [opt]  flat: also look for a sheet lying on the floor; all: try every sensitivity even after a clear sheet was found (the live look stops at the first sensitivity that finds one, to save time)
+ * @param {{flat?: boolean, all?: boolean, dbg?: any}} [opt]  flat: also look for a sheet lying on the floor; all: try every sensitivity even after a clear sheet was found (the live look stops at the first sensitivity that finds one, to save time)
  * @returns {Candidate[]} best first (empty when none)
  */
 export function findA4(gray, w, h, opt = {}) {
@@ -50,7 +52,7 @@ export function findA4(gray, w, h, opt = {}) {
     }
   }
   /** @type {Candidate[]} */ const all = [];
-  for (const margin of MARGINS) { const got = shapes(g, mean, w, h, margin, !!opt.flat); for (const c of got) all.push(c); if (got.length && !opt.all) break; }
+  for (const margin of MARGINS) { const got = shapes(g, mean, w, h, margin, !!opt.flat, opt.dbg); for (const c of got) all.push(c); if (got.length && !opt.all) break; }
   // the same sheet found at several sensitivities: keep the best of each place
   all.sort((a, b) => b.score - a.score);
   /** @type {Candidate[]} */ const kept = [];
@@ -76,17 +78,20 @@ function blur3(/** @type {ArrayLike<number>} */ s, /** @type {number} */ w, /** 
 }
 
 /** @returns {Candidate[]} */
-function shapes(/** @type {Float32Array} */ g, /** @type {Float32Array} */ mean, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ margin, /** @type {boolean} */ flat) {
+function shapes(/** @type {Float32Array} */ g, /** @type {Float32Array} */ mean, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ margin, /** @type {boolean} */ flat, /** @type {any} */ dbg) {
+  const rmin = new Int32Array(h).fill(1 << 30), rmax = new Int32Array(h).fill(-1);
+  const bump = (/** @type {string} */ k) => { if (dbg) { dbg.rej = dbg.rej || {}; dbg.rej[k] = (dbg.rej[k] || 0) + 1; } };
   const total = w * h, mask = new Uint8Array(total), seen = new Uint8Array(total), stack = new Int32Array(total);
   for (let i = 0; i < total; i++) if (g[i] >= MIN_BRIGHT && g[i] > mean[i] + margin) mask[i] = 1;
   /** @type {Candidate[]} */ const out = [];
   for (let s = 0; s < total; s++) {
     if (!mask[s] || seen[s]) continue;
-    let sp = 0, area = 0, touches = false;
+    let sp = 0, area = 0, touches = false, y0 = h, y1 = -1;
     /** @type {number[]} */ const edge = [];
     stack[sp++] = s; seen[s] = 1;
     while (sp) {
       const p = stack[--sp], x = p % w, y = (p / w) | 0; area++;
+      if (x < rmin[y]) rmin[y] = x; if (x > rmax[y]) rmax[y] = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       if (x < BORDER_PX || y < BORDER_PX || x >= w - BORDER_PX || y >= h - BORDER_PX) touches = true;
       let border = false;
       for (let k = 0; k < 4; k++) {
@@ -96,15 +101,17 @@ function shapes(/** @type {Float32Array} */ g, /** @type {Float32Array} */ mean,
       }
       if (border) edge.push(x, y);
     }
-    if (touches || area < AREA_MIN * total || area > AREA_MAX * total) continue;
-    const rect = minRect(edge); if (!rect || rect.short < 4) continue;
-    const ratio = rect.long / rect.short, fill = area / (rect.long * rect.short);
+    let span = 0; for (let y = y0; y <= y1; y++) { if (rmax[y] >= 0) span += rmax[y] - rmin[y] + 1; rmin[y] = 1 << 30; rmax[y] = -1; }
+    if (touches) { bump("border"); continue; }
+    if (area < AREA_MIN * total || area > AREA_MAX * total) { if (area > 0.0002 * total) bump("size"); continue; }
+    const rect = minRect(edge); if (!rect || rect.short < 4) { bump("thin"); continue; }
+    const ratio = rect.long / rect.short, fill = Math.max(area, Math.min(span, area * HOLES_MAX_GAIN)) / (rect.long * rect.short);
     /** @type {"upright"|"flat"|null} */ let kind = null;
     if (Math.abs(ratio - A4_RATIO) / A4_RATIO <= RATIO_TOL && fill >= FILL_UPRIGHT) kind = "upright";
     else if (flat && ratio >= FLAT_RATIO_MIN && ratio <= FLAT_RATIO_MAX && fill >= FILL_FLAT && rect.leanDeg <= FLAT_LEAN_MAX_DEG) kind = "flat";
-    if (!kind) continue;
+    if (!kind) { bump("shape"); if (dbg && area > 0.0005 * total && (!dbg.near || fill > dbg.near.fill)) dbg.near = { ratio: Number(ratio.toFixed(2)), fill: Number(fill.toFixed(2)), longPx: Math.round(rect.long), margin }; continue; }
     const e = edgeStep(g, w, h, rect, kind);
-    if (e < EDGE_MIN) continue;
+    if (e < EDGE_MIN) { bump("edge"); continue; }
     const ratioFit = kind === "upright" ? 1 - Math.abs(ratio - A4_RATIO) / A4_RATIO / RATIO_TOL * 0.5 : 0.8;
     const score = fill * ratioFit * Math.min(1, e / 30) * (kind === "upright" ? 1 : 0.85);
     out.push({ kind, ends: rect.ends, corners: rect.corners, longPx: rect.long, shortPx: rect.short, ratio, fill, edge: e, score, margin });

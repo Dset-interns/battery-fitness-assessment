@@ -69,3 +69,19 @@ describe("findA4: a sheet lying flat on the floor", () => {
     const c = findA4(scene(110, [sheet(235)]), W, H, { flat: true }); expect(c[0].kind).toBe("upright");
   });
 });
+
+describe("findA4: sheets that are harder to find", () => {
+  const text = [0, 1, 2, 3, 4].map(i => ({ x: 392, y: 312 + i * 16, w: 46, h: 5, v: 70 }));
+  it("a sheet with lines of printed text on it (about a quarter dark): still found, 100 px long", () => {
+    const c = findA4(scene(110, [sheet(235), ...text]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(c[0].kind).toBe("upright"); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("a sheet in a very dim room (wall 45, sheet 62): found", () => {
+    const c = findA4(scene(45, [sheet(62)]), W, H); expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("says why shapes were passed over (numbers for reading from the phone)", () => {
+    const dbg = /** @type {any} */ ({});
+    findA4(scene(110, [{ x: 300, y: 300, w: 90, h: 90, v: 235 }]), W, H, { dbg });
+    expect(dbg.rej.shape).toBeGreaterThan(0); expect(dbg.near.ratio).toBeCloseTo(1, 1);
+  });
+});

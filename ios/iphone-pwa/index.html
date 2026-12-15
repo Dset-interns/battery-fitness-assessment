@@ -256,12 +256,15 @@ svg{flex:none}
   .cap .guide{top:auto;bottom:16px;right:180px}
 }
 
-/* landscape: the camera picture takes the whole screen height; the scale picker keeps its buttons in a narrow column at the right, so the picture stays clear */
+/* landscape: the camera picture fills the left of the screen from top to bottom, and the controls (title, scale, declaration, Start capture) sit in a column at the right; the full-screen
+   camera (recording, scale picker) takes the whole screen and the picker's buttons make a narrow column at its right. */
 .lswarn{display:none}
 @media (orientation:portrait){.cam-wrap.needls .lswarn{display:block;position:absolute;z-index:70;left:12px;right:12px;top:42%;padding:10px 14px;border-radius:var(--r-md);background:#FFD166;color:#2A1C00;font-weight:700;font-size:var(--fs-b);text-align:center;pointer-events:none}}
 @media (orientation:landscape){
-  .gcam .cam-wrap{aspect-ratio:auto;max-height:none;width:100%;height:calc(100dvh - 76px)}
-  .gcam .cam-wrap.fs,.gcam .cam-wrap.rd,.gcam .cam-wrap.spm{height:100dvh}
+  .gcam .cam-wrap{position:fixed;left:0;top:0;width:calc(100vw - 300px);height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:20}
+  .gcam .cam-wrap.fs,.gcam .cam-wrap.rd,.gcam .cam-wrap.spm{width:100vw;z-index:60}
+  .gcam header.bar,.gcam .main{margin-left:calc(100vw - 300px)}
+  .gcam .main{padding:8px 12px 20px;gap:12px}
   .cam-wrap.spm .sp .spbot{left:auto;right:0;width:min(44%,330px);border-radius:var(--r-xl) 0 0 0}
   .cam-wrap.spm .sp .sptop{right:min(44%,330px)}
 }
@@ -5046,7 +5049,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           liveCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
           const d = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
           for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-          const found = findA4(g, cw, ch, { flat: test.key === "broad_jump" }), lm = _liveLm;
+          const dbg = {}, found = findA4(g, cw, ch, { flat: test.key === "broad_jump", dbg }), lm = _liveLm;
+          window.__a4dbg = { at: Date.now(), n: found.length, rej: dbg.rej || {}, near: dbg.near || null, locked: !!liveSt.lock, test: test.key, pic: [cw, ch] };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
@@ -5147,6 +5151,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         len.oninput = draw;
         if (test.key === "height" && document.getElementById("calMethod")?.value === "tape") { const ob = seg.find(b => b.dataset.len === "other"); if (ob) { seg.forEach(x => x.setAttribute("aria-checked", String(x === ob))); other.classList.add("on"); } }      // a tape: its length is typed
         // Automatic: the sheet is found in three pictures of the live camera (src/core/a4Detect.js) and the dots are put on its two ends; the assessor still checks them and presses Save.
+        // The phone is turned while the picker is open: the picture is laid out again so the dots stay on the picture; if the camera's own picture turned too (its size changed) the dots no longer
+        // mean anything, so the picker closes and says so.
+        let resizeT = 0;
+        function onResize() {
+          clearTimeout(resizeT);
+          resizeT = setTimeout(() => {
+            if (!wrap.classList.contains("spm")) return;
+            if (videoEl.videoWidth && (videoEl.videoWidth !== W || videoEl.videoHeight !== H)) { close(); capHint(t("The picture turned. Open the A4 sheet setting again.", "तस्वीर घूम गई। A4 शीट की सेटिंग फिर से खोलें।")); return; }
+            fit = containFit(wrap.clientWidth, wrap.clientHeight, W, H); draw();
+          }, 350);
+        }
+        window.addEventListener("resize", onResize);
         const find = document.getElementById("spFind"); let finding = false;
         async function autoFind() {
           if (finding) return; finding = true; find.disabled = true; note = ""; info.className = ""; info.textContent = t("Looking for the sheet...", "शीट खोज रहे हैं...");
@@ -5169,7 +5185,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           finding = false; find.disabled = false; draw();
         }
         find.onclick = autoFind;
-        const close = () => { wrap.classList.remove("spm"); document.body.style.overflow = ""; };
+        const close = () => { window.removeEventListener("resize", onResize); clearTimeout(resizeT); wrap.classList.remove("spm"); document.body.style.overflow = ""; };
         document.getElementById("spClose").onclick = document.getElementById("spCancel").onclick = close;
         save.onclick = () => {
           if (checkMode) return close();
