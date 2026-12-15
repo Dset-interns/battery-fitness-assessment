@@ -1,5 +1,5 @@
 // The A4 sheet on the wall is the one physical reference, found again in the live picture and taken as the truth. First it must be seen the same way in 5 pictures in a row (then the scale is locked);
-// after that it is looked at about every 5 s and the scale follows what is seen. A shape that is not where the sheet was, or not about its length, is not the sheet and changes nothing; if a new place
+// after that it is looked at about every 1 s and the scale follows what is seen. A shape that is not where the sheet was, or not about its length, is not the sheet and changes nothing; if a new place
 // is seen 3 times in a row the sheet has been moved and the scale is locked there. Pure: detections in, a decision out; the page does the picture and the clock.
 
 /** A sheet 29.7 cm long. */
@@ -15,7 +15,7 @@ export const RELOCK_N = 3, RELOCK_SPREAD = 0.03;
 /** The length a sheet may have, as a share of what the phone at the set camera distance would show (the optics): outside this it is some other shape. Provisional. */
 export const OPTICS_MIN = 0.6, OPTICS_MAX = 1.6;
 /** Seconds between looks: while not locked, and once locked. Provisional. */
-export const LOOK_FIRST_MS = 500, LOOK_LOCKED_MS = 5000;
+export const LOOK_FIRST_MS = 500, LOOK_LOCKED_MS = 1000;
 
 /** @typedef {{longPx: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind?: "upright"|"flat", score?: number}} Seen */
 /** @typedef {{px: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind: "upright"|"flat", pinned: boolean}} Lock */
