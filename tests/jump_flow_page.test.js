@@ -240,10 +240,19 @@ describe("landscape and the scale picker", () => {
   it("warns in portrait for the landscape tests, uses the full height in landscape, and keeps the picker box small", () => {
     expect(page).toMatch(/class="cam-wrap\$\{isBroad \|\| isSprint \? " needls" : ""\}"/);
     expect(page).toMatch(/@media \(orientation:portrait\)\{\.cam-wrap\.needls \.lswarn\{display:block/);
-    expect(page).toMatch(/\.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:calc\(100vw - 300px\);height:100dvh/); expect(page).toMatch(/\.gcam header\.bar,\.gcam \.main\{margin-left:calc\(100vw - 300px\)\}/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
+    expect(page).toMatch(/\.lsok \.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:calc\(100vw - 300px\);height:100dvh/); expect(page).toMatch(/\.lsok \.gcam header\.bar,\.lsok \.gcam \.main\{margin-left:calc\(100vw - 300px\);width:300px;max-width:300px;box-sizing:border-box;flex:none\}/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
     expect(page).not.toMatch(/\.sp\.shm #spFind/);
     expect(page).toMatch(/\.sp\.shm \.spbot\{background:rgba\(8,11,15,\.72\)/);
     expect(page).toContain("Turn the phone sideways (landscape) and put it on a stand.");
+  });
+});
+
+describe("landscape only for the sideways tests", () => {
+  it("lets only broad jump and the track tests turn sideways; height and vertical jump ask for the phone upright", () => {
+    expect(page).toContain('const LANDSCAPE_TESTS = ["broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw"];');
+    expect(page).toContain('document.body.classList.toggle("lsok", cam && LANDSCAPE_TESTS.includes(state.selectedTestKey))');
+    expect(page).toContain("body:not(.lsok) .rotate{display:flex");
+    expect(page).not.toMatch(/\n  \.gcam \.cam-wrap\{position:fixed/);
   });
 });
 

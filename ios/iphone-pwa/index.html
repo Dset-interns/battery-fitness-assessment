@@ -218,7 +218,7 @@ svg{flex:none}
 .kv span{font-family:var(--font-num);font-size:3.5rem;font-weight:700;color:var(--muted)}
 .kv label{display:block;text-align:center;font-size:.8125rem;font-weight:600;color:var(--muted);margin-top:6px}
 .rotate{display:none}
-@media (orientation:landscape) and (max-height:500px){body:not(.cam) .rotate{display:flex;position:fixed;inset:0;z-index:100;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:600}}
+@media (orientation:landscape) and (max-height:500px){body:not(.lsok) .rotate{display:flex;position:fixed;inset:0;z-index:100;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:600}}
 
 /* ============ 4. CAPTURE ============ */
 .cap{position:fixed;inset:0;background:#05080C;color:#fff;overflow:hidden}
@@ -261,12 +261,12 @@ svg{flex:none}
 .lswarn{display:none}
 @media (orientation:portrait){.cam-wrap.needls .lswarn{display:block;position:absolute;z-index:70;left:12px;right:12px;top:42%;padding:10px 14px;border-radius:var(--r-md);background:#FFD166;color:#2A1C00;font-weight:700;font-size:var(--fs-b);text-align:center;pointer-events:none}}
 @media (orientation:landscape){
-  .gcam .cam-wrap{position:fixed;left:0;top:0;width:calc(100vw - 300px);height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:20}
-  .gcam .cam-wrap.fs,.gcam .cam-wrap.rd,.gcam .cam-wrap.spm{width:100vw;z-index:60}
-  .gcam header.bar,.gcam .main{margin-left:calc(100vw - 300px)}
-  .gcam .main{padding:8px 12px 20px;gap:12px}
-  .cam-wrap.spm .sp .spbot{left:auto;right:0;width:min(44%,330px);border-radius:var(--r-xl) 0 0 0}
-  .cam-wrap.spm .sp .sptop{right:min(44%,330px)}
+  .lsok .gcam .cam-wrap{position:fixed;left:0;top:0;width:calc(100vw - 300px);height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:20}
+  .lsok .gcam .cam-wrap.fs,.lsok .gcam .cam-wrap.rd,.lsok .gcam .cam-wrap.spm{width:100vw;z-index:60}
+  .lsok .gcam header.bar,.lsok .gcam .main{margin-left:calc(100vw - 300px);width:300px;max-width:300px;box-sizing:border-box;flex:none}
+  .lsok .gcam .main{padding:8px 12px 20px;gap:12px}
+  .lsok .cam-wrap.spm .sp .spbot{left:auto;right:0;width:min(44%,330px);border-radius:var(--r-xl) 0 0 0}
+  .lsok .cam-wrap.spm .sp .sptop{right:min(44%,330px)}
 }
 /* ============ 5. PDF / PRINT ============ */
 #print-root{display:none}
@@ -434,7 +434,7 @@ button.rec-r:active{background:var(--surface-2)}
 .audit-table th,.audit-table td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 details>summary{cursor:pointer;min-height:var(--touch);display:flex;align-items:center;font-weight:600}
 /* camera surface (engine-owned canvas + HUD) restyled to the v2 capture look */
-.cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden;overflow:clip}      /* clip: nothing inside can scroll the screen sideways, not even focus() on a field */
+.cam-wrap{position:relative;width:100%;aspect-ratio:9/16;max-height:68dvh;background:radial-gradient(120% 80% at 50% 35%,#29323C 0%,#141A21 55%,#080B0F 100%);border-radius:var(--r-xl);overflow:hidden;overflow:clip;isolation:isolate}      /* clip: nothing inside can scroll the screen sideways, not even focus() on a field */
 .cam-wrap video{width:100%;height:100%;object-fit:contain}
 html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zoomed page moves the fixed camera screen to one side */
 .cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0;z-index:60;width:100%;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none}
@@ -597,11 +597,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 #btnRecToggle{min-height:84px;background:#E5372B;color:#fff;font-size:1.0625rem;border-radius:var(--r-lg)}
 #btnRecToggle[disabled]{background:#7E8894}
 .capbar{display:flex;flex-direction:column;gap:12px}
-body.cam .rotate{display:none!important}
+body.lsok .rotate{display:none!important}
 .saved-wrap{background:#05080C;min-height:100dvh}
 .pdfview{display:none}
 /* desktop preview framing */
-@media (min-width:560px){body{background:var(--sunken)}#app{max-width:480px;margin:0 auto;background:var(--bg);min-height:100dvh;box-shadow:0 0 0 1px var(--line)}.sheet{max-width:480px;margin:0 auto}.toast{max-width:448px;margin:0 auto}}
+@media (min-width:560px){body{background:var(--sunken)}#app{max-width:480px;margin:0 auto;background:var(--bg);min-height:100dvh;box-shadow:0 0 0 1px var(--line)}.sheet{max-width:480px;margin:0 auto}.toast{max-width:448px;margin:0 auto}body.lsok #app{max-width:none;margin:0;box-shadow:none}}
 :root[data-theme=dark] .sai .lg img{background:#fff}
 .dset img{height:26px;width:auto;border-radius:5px;display:block}
 .page .fl .ds img{height:5mm;width:auto;display:block}
@@ -710,6 +710,8 @@ body.cam .rotate{display:none!important}
     import { fetchVerified, ModelError } from "./src/models/verify.js";
     import { aboutModel } from "./src/about/about.js";
     
+    // the camera tests filmed with the phone sideways (a lane or a track across the picture); every other screen is used upright
+    const LANDSCAPE_TESTS = ["broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw"];
     const BATTERY_TESTS = [
       {
         number: 1, key: "height",
@@ -4532,7 +4534,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let take = null, takeWatch = null;      // the continuity evidence of the recording in progress, and the handle that removes its listeners (src/integrity/continuity.js)
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
-      const isSprint = test.key === "sprint_30m" || test.key === "shuttle_run" || test.key === "endurance_run" || test.key === "medicine_ball_throw", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
+      const isSprint = LANDSCAPE_TESTS.includes(test.key) && test.key !== "broad_jump", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
       const isBroad = test.key === "broad_jump";      // the broad jump takes the take-off line from the same tap code as the sprint lines (KHOJ Test 5)
       const liveRef = ["height", "vertical_jump", "broad_jump"].includes(test.key);      // these three take their scale from the sheet only
       const trackL = () => (state.trackLines || {})[test.key];
@@ -6946,6 +6948,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const root = document.getElementById("app");
       const cam = state.route === "capture";
       document.body.classList.toggle("cam", cam);
+      document.body.classList.toggle("lsok", cam && LANDSCAPE_TESTS.includes(state.selectedTestKey));      // only these camera screens may turn sideways; every other screen asks for the phone upright
       document.body.style.overflow = (VW.sheet || VW.modal || VW.rm != null || VW.retake || state.route === "saved") ? "hidden" : "";
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
