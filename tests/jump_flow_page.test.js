@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v40"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v41"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -66,7 +66,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the scale picker can find the A4 sheet by itself, from three pictures that agree, and still waits for Save", () => {
     expect(page).toMatch(/id="spFind"/);
-    expect(page).toMatch(/import \{ detectA4, agree \} from "\.\/src\/core\/a4Detect\.js"/);
+    expect(page).toMatch(/import \{ agree \} from "\.\/src\/core\/a4Detect\.js"/); expect(page).toMatch(/import \{ findA4 \} from "\.\/src\/core\/a4Find\.js"/);
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
     expect(page).toMatch(/if \(!spPts && !checkMode\) autoFind\(\);/);
   });
@@ -132,7 +132,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).not.toMatch(/data-cm="person"><div class="sphelp"/); expect(page).not.toMatch(/data-cm="distance"><div class="sphelp"/);
     expect(page).toMatch(/<div hidden id="legacyScale">/);
     expect(page).toMatch(/const refCard = "";/); expect(page).not.toMatch(/id="cellHeightRefCard"/);
-    expect(page).toMatch(/saveCalib\("tape", L, r\.px\); close\(\);/);
+    expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\n          if \(sheetMode\)/);
   });
 
   it("height: with a scale from a sheet, a tape or a known height no sticky note is searched for; the picture is drawn cleanly with two lines and one label, with no red banner; the preview shows no pills", () => {
@@ -157,7 +157,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
-    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS \} from "\.\/src\/core\/liveA4\.js"/);
+    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned \} from "\.\/src\/core\/liveA4\.js"/);
     expect(page).toMatch(/isRecording \|\| analysing \|\| !frameW/);
     expect(page).toMatch(/liveA4Look\(now\);/); expect(page).toMatch(/"A4_LOCKED"/); expect(page).toMatch(/live: true/);
     expect(sw).toContain("src/core/liveA4.js");
@@ -169,7 +169,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
     expect(page).toMatch(/let placed = !!spPts;/); expect(page).toMatch(/save\.disabled = !r\.ok \|\| !placed;/);
-    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true;\n            note = t\("Found the sheet\./);
+    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true; loadCands\(\);\n            note = t\("Found the sheet\./);
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
@@ -212,5 +212,10 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the attempts card on the capture and edit screens opens each attempt too, with the Retake button kept in the row", () => {
     expect(page).toMatch(/<details class="attd"><summary class="att\$\{e\.status === "counted"/); expect(page).toMatch(/\$\{rt\}<span class="chev"/); expect(page).toMatch(/attDetailHtml\(\{ det, ok: x\.valid && x\.value !== null \}\)/);
+  });
+  it("sheet mode of the picker: only the A4 long side (no typed length), found sheets marked, a moved dot snaps to the nearest, the chosen sheet is pinned, reset starts the search again", () => {
+    expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.sheet \.spseg,\.sp\.sheet \.spother\{display:none!important\}/);
+    expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).toMatch(/_floorRecent = \[\]; liveSt = liveFresh\(\);/);
+    expect(page).toMatch(/findA4\(g, cw, ch, \{ flat: test\.key === "broad_jump" \}\)/); expect(page).toMatch(/allowFlat: test\.key === "broad_jump"/); expect(sw).toContain("src/core/a4Find.js");
   });
 });

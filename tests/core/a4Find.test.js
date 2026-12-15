@@ -1,0 +1,71 @@
+import { describe, it, expect } from "vitest";
+import { findA4, mid } from "@src/core/a4Find.js";
+
+const W = 540, H = 960;
+/** a wall of grey `wall`, with rectangles (x, y, w, h, value, soft = ramp px) and a little noise */
+function scene(wall = 120, rects = /** @type {Array<{x: number, y: number, w: number, h: number, v: number, soft?: number}>} */ ([]), noise = 1.5) {
+  const g = new Uint8Array(W * H); let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = wall;
+    for (const r of rects) {
+      const dx = Math.min(x - r.x, r.x + r.w - 1 - x), dy = Math.min(y - r.y, r.y + r.h - 1 - y), d = Math.min(dx, dy), soft = r.soft || 0;
+      if (d >= 0) v = soft ? wall + (r.v - wall) * Math.min(1, (d + 1) / soft) : r.v;
+    }
+    g[y * W + x] = Math.max(0, Math.min(255, v + (rnd() - 0.5) * 2 * noise));
+  }
+  return g;
+}
+/** a face-on A4 sheet 100 px long (long side up) */
+const sheet = (/** @type {number} */ v, /** @type {number} */ x = 380, /** @type {number} */ y = 300) => ({ x, y, w: 71, h: 100, v });
+
+describe("findA4: a face-on sheet", () => {
+  it("a clear white sheet: found, upright, 100 px long, sharp edges", () => {
+    const c = findA4(scene(110, [sheet(235)]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(c[0].kind).toBe("upright"); expect(c[0].longPx).toBeGreaterThan(98); expect(c[0].longPx).toBeLessThan(102); expect(c[0].edge).toBeGreaterThan(30);
+  });
+  it("a white sheet on a nearly white wall (only 9 grey levels brighter): still found", () => {
+    const c = findA4(scene(215, [sheet(224)]), W, H);
+    expect(c.length).toBeGreaterThan(0); expect(c[0].kind).toBe("upright"); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("a sheet in a dim room (wall 60, sheet 80): found", () => {
+    const c = findA4(scene(60, [sheet(80)]), W, H); expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("a sheet turned on its side (landscape) is the same sheet: long side still 100 px", () => {
+    const c = findA4(scene(110, [{ x: 300, y: 400, w: 100, h: 71, v: 235 }]), W, H);
+    expect(c[0].kind).toBe("upright"); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("nothing but a wall: nothing found", () => { expect(findA4(scene(120, []), W, H)).toEqual([]); });
+  it("a shape cut off by the picture's edge is not used", () => { expect(findA4(scene(110, [{ x: 0, y: 300, w: 71, h: 100, v: 235 }]), W, H).filter(c => c.kind === "upright")).toEqual([]); });
+  it("a shape that is not in the ratio of an A4 (a square) is not a sheet", () => { expect(findA4(scene(110, [{ x: 300, y: 300, w: 90, h: 90, v: 235 }]), W, H)).toEqual([]); });
+});
+
+describe("findA4: reflections and several shapes", () => {
+  it("a bright patch with soft edges (a reflection, fading over 25 px) is not taken as a sheet", () => {
+    expect(findA4(scene(110, [{ x: 300, y: 300, w: 110, h: 155, v: 200, soft: 25 }]), W, H)).toEqual([]);
+  });
+  it("a real sheet and a soft reflection: the sheet is first and the reflection is not a candidate", () => {
+    const c = findA4(scene(110, [sheet(235, 100, 300), { x: 330, y: 500, w: 110, h: 155, v: 200, soft: 25 }]), W, H);
+    expect(c.length).toBe(1); expect(Math.abs(mid(c[0]).x - 135.5)).toBeLessThan(4);
+  });
+  it("two real sheets: both are candidates", () => {
+    const c = findA4(scene(110, [sheet(235, 100, 300), { x: 330, y: 500, w: 71, h: 100, v: 175 }]), W, H);
+    expect(c.length).toBe(2); expect(c.map(q => Math.round(mid(q).x)).sort((a, b) => a - b)).toEqual([135, 365]);
+  });
+});
+
+describe("findA4: a sheet lying flat on the floor", () => {
+  /** seen from a low camera: 100 px wide, 12 px tall */
+  const flatScene = (/** @type {number} */ floor, /** @type {number} */ v) => scene(floor, [{ x: 200, y: 700, w: 100, h: 12, v }]);
+  it("is found only when flat sheets are asked for, as a flat candidate 100 px wide", () => {
+    expect(findA4(flatScene(90, 235), W, H)).toEqual([]);
+    const c = findA4(flatScene(90, 235), W, H, { flat: true }); expect(c.length).toBe(1); expect(c[0].kind).toBe("flat"); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(3);
+  });
+  it("a flat strip leaning 40 degrees is not taken as a flat sheet", () => {
+    // a thin diagonal bar made from many small squares
+    const rects = Array.from({ length: 40 }, (_, i) => ({ x: 150 + i * 2, y: 600 + i * 2, w: 6, h: 6, v: 235 }));
+    expect(findA4(scene(90, rects), W, H, { flat: true }).filter(c => c.kind === "flat")).toEqual([]);
+  });
+  it("an upright sheet is still reported upright when flat sheets are also asked for", () => {
+    const c = findA4(scene(110, [sheet(235)]), W, H, { flat: true }); expect(c[0].kind).toBe("upright");
+  });
+});

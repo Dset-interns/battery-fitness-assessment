@@ -441,6 +441,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
 .glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
 .sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
+.sp.sheet .spseg,.sp.sheet .spother{display:none!important}
+.sp #spCands circle{fill:rgba(255,209,102,.18);stroke:#FFD166;stroke-width:2}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
 .cmsel>span{color:var(--ink-2)}
 .cmsel select{appearance:none;-webkit-appearance:none;min-height:var(--touch);border:0;border-radius:var(--r-md);padding:0 40px 0 14px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font-size:var(--fs-b);font-weight:600;width:100%}
@@ -623,9 +625,10 @@ body.cam .rotate{display:none!important}
     import { readClip } from "./src/ui/clipReader.js";
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
-    import { detectA4, agree } from "./src/core/a4Detect.js";
+    import { agree } from "./src/core/a4Detect.js";
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
-    import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS } from "./src/core/liveA4.js";
+    import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
+    import { findA4 } from "./src/core/a4Find.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
@@ -4676,10 +4679,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
-            ${test.key === "height" ? `<label class="cmsel"><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
-            <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
+            ${test.key === "height" ? `<label class="cmsel" hidden><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+            <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
-              <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
+              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Put an A4 sheet in the lane beside the take-off line: standing facing the camera (best), or lying flat on the floor with its long side along the lane. The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के बगल में रखें: कैमरे की ओर मुँह करके खड़ी (सबसे अच्छा), या ज़मीन पर लेटी, लंबी भुजा लेन के साथ। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
               ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
@@ -4776,7 +4779,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Floor line", "फ़र्श की रेखा")}"><span>${t("Floor line: drag to the bottom of the wall", "फ़र्श की रेखा: दीवार के नीचे तक खींचें")}</span></div>` : ""}
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
             <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
-            <svg id="spSvg" aria-hidden="true"><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
+            <svg id="spSvg" aria-hidden="true"><g id="spCands"></g><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
             <div class="spbot">
@@ -4998,6 +5001,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null;
+      const liveRef = ["height", "vertical_jump", "broad_jump"].includes(test.key);      // these three take their scale from the sheet only
       function liveA4Look(nowMs) {
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
@@ -5008,16 +5012,16 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           liveCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
           const d = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
           for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-          const f = detectA4(g, cw, ch), lm = _liveLm;
+          const found = findA4(g, cw, ch, { flat: test.key === "broad_jump" }), lm = _liveLm;
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
-          const seen = f.ok ? { longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })) } : null;
-          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
+          const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, allowFlat: test.key === "broad_jump" });
           liveSt = r.st;
           if (r.lock) {
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
-            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
+            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
             calibMoved[test.key] = false; persist(); refreshCalStatus();
             if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
           }
@@ -5036,10 +5040,32 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const cs = state.calib?.[test.key];
         let placed = !!spPts;      // Save waits until the dots were placed: found by the app, or moved by hand (default dots saved as they are gave a scale of nonsense)
         ov.classList.toggle("chk", !!checkMode);
+        // Sheet mode (height, vertical jump, broad jump): the length is the A4 long side and nothing else, so no number can be typed. The sheets the camera finds are marked with rings and a dot
+        // let go near a ring snaps onto it, so a reflection beside the sheet is passed over by touching the right one.
+        const sheetMode = liveRef && !checkMode; ov.classList.toggle("sheet", sheetMode);
+        const flatOk = test.key === "broad_jump", SNAP = 0.03 * W;
+        /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
+        function loadCands() {
+          if (!sheetMode || !videoEl.videoWidth) return;
+          try {
+            const cw = flatOk ? 960 : 640, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+            const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(videoEl, 0, 0, cw, ch);
+            const d = cx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+            for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+            const k = W / cw;
+            cands = findA4(g, cw, ch, { flat: flatOk, all: true }).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
+          } catch (err) { logOnce("warn", "SHEET_CANDIDATES_FAILED", { message: errText(err) }); }
+        }
+        function snapTo(/** @type {{x: number, y: number}} */ p) {
+          let best = null, bd = SNAP; for (const c of cands) for (const e of c.ends) { const dd = Math.hypot(e.x - p.x, e.y - p.y); if (dd <= bd) { bd = dd; best = e; } }
+          return best ? { x: best.x, y: best.y } : p;
+        }
+        loadCands();
         function draw() {
           const b = pts.map(p => toBox(p, fit));
           h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
+          { const cg = document.getElementById("spCands"); if (cg) cg.innerHTML = sheetMode ? cands.flatMap(c => c.ends.map(e => { const q = toBox(e, fit); return `<circle cx="${q.x}" cy="${q.y}" r="9"/>`; })).join("") : ""; }
           if (checkMode) {
             const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = cameraPitchUp();
             const lv = cs.method === "tape" && cs.ends && cs.pitchV === 2 && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
@@ -5074,6 +5100,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           el.onpointermove = e => {
             if (drag !== i || !start) return;
             pts[i] = clampToPicture({ x: start.p.x + (e.clientX - start.x) / fit.s, y: start.p.y + (e.clientY - start.y) / fit.s }, W, H);
+            if (sheetMode) pts[i] = snapTo(pts[i]);      // only while the finger is moving the dot: it jumps onto the nearest found end, and stays where it is put if none is near
             draw(); showLoupe();
           };
           el.onpointerup = el.onpointercancel = () => { drag = -1; start = null; draw(); showLoupe(); };
@@ -5089,20 +5116,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const find = document.getElementById("spFind"); let finding = false;
         async function autoFind() {
           if (finding) return; finding = true; find.disabled = true; note = ""; info.className = ""; info.textContent = t("Looking for the sheet...", "शीट खोज रहे हैं...");
-          const cw = 320, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+          const cw = sheetMode && flatOk ? 960 : 640, ch = Math.round(cw * H / W), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
           const cx = cv.getContext("2d", { willReadFrequently: true }), got = [];
           for (let k = 0; k < 3; k++) {
             cx.drawImage(videoEl, 0, 0, cw, ch);
             const d = cx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
             for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-            const f = detectA4(g, cw, ch); if (f.ok) got.push(f);
+            const f = pickByOrder(findA4(g, cw, ch, { flat: sheetMode && flatOk }).map(c => ({ ...c, mid: { x: (c.ends[0].x + c.ends[1].x) / 2, y: (c.ends[0].y + c.ends[1].y) / 2 } })), sheetMode && flatOk); if (f) got.push(f);
             await new Promise(res => setTimeout(res, 150));
           }
           const hit = got.length === 3 ? agree(got, cw) : null;
           if (hit) {
             const k = W / cw; pts = hit.ends.map(p => clampToPicture({ x: p.x * k, y: p.y * k }, W, H));
             cm = SCALE_PRESETS[0].cm; seg.forEach((b, i) => b.setAttribute("aria-checked", String(i === 0))); other.classList.remove("on");
-            placed = true;
+            placed = true; loadCands();
             note = t("Found the sheet. Check that the dots are on its two ends, then Save.", "शीट मिल गई। देखें कि बिंदु उसके दोनों सिरों पर हैं, फिर सहेजें।");
           } else note = t("Could not find the sheet. Put the dots on its two ends by hand.", "शीट नहीं मिली। बिंदुओं को उसके दोनों सिरों पर हाथ से रखें।");
           finding = false; find.disabled = false; draw();
@@ -5116,7 +5143,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const r = scaleFrom(L, pts[0], pts[1], H); if (!r.ok) return;
           spPts = pts.map(p => ({ ...p })); state.lastRefCm = L;
           if (test.key === "height") { state.useA4Marker = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = (Math.abs(L - 29.7) < 0.05 || Math.abs(L - 21) < 0.05) ? "a4" : "tape"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
-          saveCalib("tape", L, r.px); close();
+          saveCalib("tape", L, r.px);
+          if (sheetMode) {      // the sheet the assessor chose is kept: the live look follows it and no other shape takes its place
+            const m = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, hit = cands.find(c => Math.hypot((c.ends[0].x + c.ends[1].x) / 2 - m.x, (c.ends[0].y + c.ends[1].y) / 2 - m.y) <= SNAP * 2), kind = hit ? hit.kind : "upright";
+            Object.assign(state.calib[test.key], { live: true, pinned: true, a4Kind: kind, pitch0: null }); persist();
+            liveSt = a4Pinned({ longPx: r.px, mid: m, ends: pts.map(q => ({ x: q.x, y: q.y })), kind: /** @type {"upright"|"flat"} */ (kind) });
+          }
+          close();
         };
         save.textContent = checkMode ? t("Done", "हो गया") : t("Save scale", "स्केल सहेजें");
         wrap.classList.add("spm"); document.body.style.overflow = "hidden";
@@ -5415,7 +5448,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         };
         document.getElementById("btnCalClear").onclick = () => {
           if (state.calib) delete state.calib[test.key];
-          delete state.groundLine; _floorLine = null; _floorRecent = [];
+          delete state.groundLine; _floorLine = null; _floorRecent = []; liveSt = liveFresh();      // the sheet is looked for again from nothing
           _autoStickyCalib = null;
           state.cameraDistanceM = 2.50;
           const rd = document.getElementById("rngDist");
