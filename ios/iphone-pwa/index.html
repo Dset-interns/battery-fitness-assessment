@@ -5004,6 +5004,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = currentPitchDeg();
             const lv = cs.method === "tape" && cs.ends && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
             const cmv = lv ?? px * cs.cmPerPx * ((cs.frameH || H) / H);
+            // Numbers only, kept so a scale check can be read from the phone afterwards: the plain and the tilt-corrected length, the tilt now and when the scale was set, the dots and the sheet.
+            clearTimeout(window.__chkT);      // written 0.6 s after the dots stop moving, so the final position is the one kept
+            const row = { at: Date.now(), plain: Number((px * cs.cmPerPx * ((cs.frameH || H) / H)).toFixed(1)), corrected: lv === null ? null : Number(lv.toFixed(1)), pitchNow: pNow, pitch0: cs.pitch0 ?? null, refPx: Math.round(cs.refPx), refined: cs.refined || 0, ends: cs.ends, dots: pts.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) })) };
+            window.__chkT = setTimeout(() => { try { const g = JSON.parse(localStorage.getItem("bfa.checkLog") || "[]"); g.push(row); localStorage.setItem("bfa.checkLog", JSON.stringify(g.slice(-30))); } catch (err) { logOnce("warn", "CHECK_LOG_FAILED", { message: errText(err) }); } }, 600);
             save.disabled = false; info.className = "";
             info.textContent = t(`Length between the dots: ${cmv.toFixed(1)} cm`, `बिंदुओं के बीच की लंबाई: ${cmv.toFixed(1)} cm`) + " · " + (lv !== null ? t(`tilt ${pNow.toFixed(1)}° corrected`, `झुकाव ${pNow.toFixed(1)}° सुधारा गया`) : t("no tilt reading, not corrected", "झुकाव का रीडिंग नहीं, सुधार नहीं")); return;
           }

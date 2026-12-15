@@ -186,4 +186,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/enableTiltSensor\(\);      \/\/ the tilt is needed from the first picture/);
     expect(page).toMatch(/corrected`, `झुकाव/); expect(page).toMatch(/no tilt/);
   });
+  it("each scale check is logged as numbers: plain and corrected length, tilt, sheet and dots", () => {
+    expect(page).toMatch(/localStorage\.setItem\("bfa\.checkLog"/); expect(page).toMatch(/corrected: lv === null \? null/);
+  });
 });
