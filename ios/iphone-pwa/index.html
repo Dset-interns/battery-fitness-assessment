@@ -550,6 +550,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .spmain .spgo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:var(--touch-lg);border-radius:var(--r-md);border:0;background:var(--primary);color:var(--on-primary);font-size:var(--fs-b);font-weight:600;width:100%}
 .spmain .sphelp{font-size:var(--fs-s);color:var(--ink-2);text-align:center}
 .vj .cfold .cfoldb>:not(.spmain){display:none}
+.bj .cam-hud-top,.bj .cam-hud-bottom,.bj .hud-live-metric,.bj .capzone .zl{display:none}
+.bj .cfold:not(.cline) .cfoldb>:not(.spmain){display:none}
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
@@ -629,6 +631,7 @@ body.cam .rotate{display:none!important}
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
     import { findA4 } from "./src/core/a4Find.js";
+    import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
@@ -4557,6 +4560,24 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         window.addEventListener("deviceorientation", jgTiltOn);
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap) wrap.classList.remove("rd"); if (wrap && ov) wrap.classList.add("fs");
       }
+      // The broad jump's guide (src/core/broadGuide.js): the same screen as the vertical jump's, with its own steps.
+      let bg = newBroadGuide();
+      function bgStart() {
+        window.scrollTo(0, 0); bg = newBroadGuide();
+        const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap) wrap.classList.remove("rd"); if (wrap && ov) wrap.classList.add("fs");
+      }
+      function bgTick(lm, W, H, now) {
+        const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
+        const s = broadSample(lm || [], W, H), cal = state.calib?.[test.key], L = trackL();
+        const cmPerPx = jgScaleOk() && cal && cal.cmPerPx ? cal.cmPerPx : (getAthleteRefHeightCm(athlete) * 0.78) / Math.max(1, s.bodyPx || H * 0.5);
+        const r = stepBroad(bg, s, now, { cmPerPx, lineX: L && L.startX != null ? L.startX : null }); bg = r.state;
+        const o = broadOverlayText(r.phase, r.why, r.readyLeftMs, state.lang === "hi" ? "hi" : "en", r.hint);
+        document.getElementById("jgTitle").textContent = o.title; document.getElementById("jgSub").textContent = o.sub;
+        document.getElementById("jgStep").textContent = o.step; document.getElementById("jgHint").textContent = o.hint; document.getElementById("jgTimer").textContent = o.timer || "";
+        ov.className = `jg t-${o.tone} p-${r.phase}`;
+        const at = BROAD_PHASES.indexOf(/** @type {any} */ (r.phase));
+        [...document.querySelectorAll("#jgDots i")].forEach((d, i) => { d.className = i < at ? "on" : i === at ? "now" : ""; });
+      }
       function jgEnd() { ovObs.forEach(o => o.disconnect()); ovObs = []; if (jgTiltOn) { window.removeEventListener("deviceorientation", jgTiltOn); jgTiltOn = null; } const wrap = document.querySelector(".cam-wrap"); if (wrap) { wrap.classList.remove("fs"); wrap.classList.remove("rd"); } document.body.style.overflow = ""; }
       function jgTick(lm, W, H, now) {
         const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
@@ -4653,7 +4674,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (test.key === "height" && state.useA4Marker) { state.useA4Marker = false; persist(); }      // the printed-marker mode is no longer offered; it would refuse a scale set from a sheet
       const calMethodNow = state.calib?.height?.method === "person" ? "person" : (state.calib?.height?.method === "tape" && Math.abs(state.calib.height.refCm - 29.7) > 0.05 && Math.abs(state.calib.height.refCm - 21) > 0.05 ? "tape" : "a4");      // height: which way the scale was set (the A4 sheet is the default)
       root.innerHTML = `
-        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}">
+        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + " " + t("of", "/") + " " + test.attempts}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
@@ -4670,7 +4691,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ${isBroad ? `
           <details class="cfold cline" ${(trackL() && trackL().startX != null) ? "" : "open"}>
             <summary><span>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
-            <span class="small">${t("Phone fixed to the side of the jump, seeing the take-off line and the landing. Tap the take-off line on the ground in the video: the distance is measured from this line to the back of the heels. Put the camera square to the take-off line (looking straight across it, not at an angle) with the line near the middle of the picture, so the near and far foot are judged fairly. Do not move the phone after setting it.", "फ़ोन कूद के किनारे स्थिर रखें, ताकि टेक-ऑफ़ रेखा और उतरने की जगह दिखे। वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें: दूरी इसी रेखा से एड़ियों के पीछे तक नापी जाती है। कैमरा टेक-ऑफ़ रेखा के सीधा (समकोण पर) रखें, तिरछा नहीं, और रेखा तस्वीर के बीच के पास रखें, ताकि पास और दूर के पैर का न्याय ठीक से हो। रेखा तय करने के बाद फ़ोन न हिलाएँ।")}</span>
+            <span class="small">${t("Put the camera square to the take-off line (looking straight across it), with the line near the middle of the picture. Tap Set take-off line, then tap the tape line on the floor. The distance is measured from this line to the back of the heels.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर रखें (उसे सीधे आर-पार देखते हुए), रेखा तस्वीर के बीच के पास हो। टेक-ऑफ़ रेखा तय करें दबाएँ, फिर फ़र्श की टेप रेखा पर टैप करें। दूरी इसी रेखा से एड़ियों के पिछले हिस्से तक नापी जाती है।")}</span>
             <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
             <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
           </div></details>
@@ -4798,10 +4819,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricTitle"></span>
             <span id="hudMetricVal"></span>
           </div>
-          <div class="jr" id="jrOv"><div class="jrtop"><b>${t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${test.key === "vertical_jump" ? t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में") : t("Get in position, then press the red button", "अपनी जगह पर आएँ, फिर लाल बटन दबाएँ")}</span></div>
+          <div class="jr" id="jrOv"><div class="jrtop"><b>${t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${test.key === "vertical_jump" ? t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में") : isBroad ? t("Stand side-on behind the take-off line, then press the red button", "टेक-ऑफ़ रेखा के पीछे बगल से खड़े हों, फिर लाल बटन दबाएँ") : t("Get in position, then press the red button", "अपनी जगह पर आएँ, फिर लाल बटन दबाएँ")}</span></div>
             <div class="jrbot"><button id="jrCancel" type="button">${t("Back", "वापस")}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
           <div class="jg" id="jgOverlay" role="status" aria-live="polite">
-            <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : ""}</div>
+            <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : isBroad ? `<div class="jgdots" id="jgDots">${BROAD_PHASES.map(() => "<i></i>").join("")}</div>` : ""}</div>
             <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
             <div class="jgbot"><button id="jgCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
           </div>
@@ -5663,37 +5684,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           if (cueCode) ctx.fillText(SITUP_CUES[cueCode][state.lang === "hi" ? "hi" : "en"], (ev.knX || 40) + 10, Math.max(28, (ev.knY || 80) - 10));
           const nb = document.getElementById("liveNumbersBody"); if (nb) nb.textContent = situpNumbersText(ev, KNEE_AMBER_DEG, state.lang === "hi" ? "hi" : "en");
         }
-        if (test.key === "broad_jump") {
-          if (!ev.postureOk) {
-            const bw = Math.min(frameW - 20, 660);
-            const bh = Math.round(fontMain * 3.2);
-            const bx = (frameW - bw) / 2;
-            const by = Math.max(68, frameH * 0.08);
-            ctx.fillStyle = "rgba(210, 25, 35, 0.92)";
-            ctx.fillRect(bx, by, bw, bh);
-            ctx.strokeStyle = "#FFFFFF";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(bx, by, bw, bh);
-            ctx.fillStyle = "#FFFFFF";
-            ctx.textAlign = "center";
-            ctx.font = `bold ${Math.round(fontMain * 1.05)}px -apple-system, sans-serif`;
-            ctx.fillText(noDash(ev.liveMetric), frameW / 2, by + Math.round(fontMain * 1.35));
-            ctx.font = `bold ${Math.round(fontMain * 0.85)}px -apple-system, sans-serif`;
-            ctx.fillText(t("Turn 90° sideways so you jump across the screen (left ↔ right)!", "90° बगल की ओर मुड़ें ताकि आप स्क्रीन के पार कूद सकें!"), frameW / 2, by + Math.round(fontMain * 2.55));
-            ctx.textAlign = "left";
-          } else if (typeof ev.toeX === "number") {
-            ctx.strokeStyle = "#00E5FF";
-            ctx.fillStyle = "#00E5FF";
-            ctx.lineWidth = 3;
-            ctx.setLineDash([8, 6]);
-            ctx.beginPath();
-            ctx.moveTo(ev.toeX, Math.max(0, ev.hipY - 40));
-            ctx.lineTo(ev.toeX, Math.min(frameH, ev.footY + 25));
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillText("TOE LINE", ev.toeX + 8, Math.min(frameH - 12, ev.footY));
-          }
-        }
+        if (test.key === "broad_jump") { ctx.restore(); return; }      // clean picture, like the jump: the take-off line and the sheet are drawn elsewhere, the words are in the guide above
         ctx.restore();
       }
 
@@ -6052,7 +6043,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             try {
               let ev, evView = null;      // evView: what the screen shows, when it differs from the frame's own reading (vertical jump, side-on)
               const people = res.landmarks || [];
-              if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame);
+              if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame); else if (isBroad) bgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
               const ownScale = test.key === "height";      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
               if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
@@ -6436,7 +6427,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           recKey = `v:${athlete.id}:${test.key}:${attemptNo0}:${Date.now().toString(36)}`;      // unique per recording, so resetting attempts can never overwrite earlier evidence
           recMeta = { athleteId: athlete.id, testKey: test.key, attemptNo: attemptNo0, mime: "", startedAt: Date.now() };
           isRecording = true;
-          if (test.key === "vertical_jump") jgStart(); else ovStart();
+          if (test.key === "vertical_jump") jgStart(); else if (isBroad) bgStart(); else ovStart();
           recStartedAt = performance.now();
           take = newTake(recStartedAt);
           captureElapsed = 0;

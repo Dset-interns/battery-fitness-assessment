@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v41"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v42"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -106,10 +106,10 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.wait\{width:22px;height:22px/);      // the global rule that made the clash: it still exists, so the overlay must never carry a bare "wait"
   });
   it("every camera test, not only the jump, uses the same flow: Start capture, a full-screen ready view, a recording view with Cancel and a round Stop, and the calm status line", () => {
-    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}\$\{test\.key === "height" \? " ht" : ""\}">/);
+    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}\$\{test\.key === "height" \? " ht" : ""\}\$\{test\.key === "broad_jump" \? " bj" : ""\}">/);
     expect(page).toMatch(/<div class="jr" id="jrOv">/); expect(page).toMatch(/<div class="jg" id="jgOverlay"/);
     expect(page).toMatch(/<button class="btn primary" id="btnStartCapture" type="button">/);
-    expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgStart\(\); else ovStart\(\);/);
+    expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgStart\(\); else if \(isBroad\) bgStart\(\); else ovStart\(\);/);
     expect(page).toMatch(/test\.key !== "vertical_jump" && isRecording\) \{ const sub = document\.getElementById\("jgSub"\)/);
     expect(page).toMatch(/\.cam-wrap\.fs \.cam-hud-top,\.cam-wrap\.fs \.cam-hud-bottom/);
   });
@@ -217,5 +217,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.sheet \.spseg,\.sp\.sheet \.spother\{display:none!important\}/);
     expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).toMatch(/_floorRecent = \[\]; liveSt = liveFresh\(\);/);
     expect(page).toMatch(/findA4\(g, cw, ch, \{ flat: test\.key === "broad_jump" \}\)/); expect(page).toMatch(/allowFlat: test\.key === "broad_jump"/); expect(sw).toContain("src/core/a4Find.js");
+  });
+  it("broad jump: the same clean screen and guided steps as the vertical jump, with no red banner on the picture", () => {
+    expect(page).toMatch(/import \{ broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES \} from "\.\/src\/core\/broadGuide\.js"/);
+    expect(page).toMatch(/\.bj \.cam-hud-top,\.bj \.cam-hud-bottom,\.bj \.hud-live-metric/); expect(page).toMatch(/function bgTick\(lm, W, H, now\)/);
+    expect(page).toMatch(/else if \(isBroad\) bgTick\(people\[0\] \|\| null, W, H, tFrame\);/); expect(page).toMatch(/else if \(isBroad\) bgStart\(\); else ovStart\(\);/);
+    expect(page).toMatch(/if \(test\.key === "broad_jump"\) \{ ctx\.restore\(\); return; \}/); expect(page).not.toContain('"TOE LINE"'); expect(sw).toContain("src/core/broadGuide.js");
   });
 });
