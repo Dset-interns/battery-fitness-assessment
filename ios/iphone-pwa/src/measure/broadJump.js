@@ -238,15 +238,17 @@ export const BJ_WALKUP_MIN_FRAMES = 5;
  * Did the athlete walk or run up to the take-off place, judged on a sustained share of the window before take-off (rule 2a: never one frame)?
  * The move at a frame is how far forward the ankle then was behind its take-off place; the move of the window is the one that at least
  * BJ_WALKUP_SHARE of the frames reached.
- * @param {{ankX: number[], tMs: number[], takeIdx: number, startAnkX: number, dir: 1|-1, cmPerPx: number}} a
- *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; takeIdx: the take-off frame; startAnkX: the ankle at take-off (px); dir: the direction of travel
+ * @param {{ankX: number[], tMs: number[], takeIdx: number, startAnkX: number, dir: 1|-1, cmPerPx: number, fromMs?: number|null}} a
+ *   ankX: the (smoothed) ankle x per frame (px); tMs: the frame times; takeIdx: the take-off frame; startAnkX: the ankle at take-off (px); dir: the direction of travel;
+ *   fromMs: the end of the stand the guide saw (the athlete stood still 1.5 s there): the window runs from it to take-off, and walking into place before it is not judged.
+ *   Without it, the BJ_WALKUP_WINDOW_MS before take-off.
  * @returns {{state: "none"|"unsure"|"foul", cm: number}}
  */
-export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx }) {
-  const t0 = tMs[takeIdx];
+export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx, fromMs = null }) {
+  const t0 = tMs[takeIdx], stand = typeof fromMs === "number" && Number.isFinite(fromMs) && fromMs < t0;
   /** @type {number[]} */
   const moved = [];
-  for (let i = takeIdx - 1; i >= 0 && t0 - tMs[i] <= BJ_WALKUP_WINDOW_MS; i--) {
+  for (let i = takeIdx - 1; i >= 0 && (stand ? tMs[i] >= /** @type {number} */ (fromMs) : t0 - tMs[i] <= BJ_WALKUP_WINDOW_MS); i--) {
     const m = (startAnkX - ankX[i]) * dir * cmPerPx;
     if (Number.isFinite(m)) moved.push(m);
   }

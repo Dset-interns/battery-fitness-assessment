@@ -9,6 +9,8 @@ export const BG_STABLE_MS = 400;
 /** The athlete must stand still behind the line this long (the timer shown), the hips drifting no more than BG_STILL_CM in that time: the stand the body scale is read from
  *  (BODY_STILL_MS, src/measure/bodyScale.js; 16 Dec: was 1000 ms). Provisional. */
 export const BG_READY_MS = BODY_STILL_MS, BG_STILL_CM = 6;
+/** After the stand, the athlete has this long to jump (a countdown on the screen); later, the guide asks for the stand again, so the jump always follows a stand. Provisional. */
+export const BG_JUMP_MS = 5000;
 /** The hips moving this far (cm) from where the athlete stood is take-off; this much, then slowing, is landing. Provisional. */
 export const BG_TAKEOFF_CM = 30, BG_LAND_MIN_CM = 60;
 /** The hips slower than this (cm/s) for BG_SETTLE_MS after travelling are landed. Provisional. */
@@ -40,14 +42,14 @@ export function broadSample(lm, W, H) {
 }
 
 /** @typedef {"side"|"ready"|"jump"|"air"|"landed"|"done"} Phase */
-/** @typedef {{phase: Phase, since: number, okSince: number|null, lostSince: number|null, xs: Array<{t: number, x: number}>, baseX: number|null, lastX: number|null, lastT: number|null, settleSince: number|null, landedAt: number|null}} BroadState */
+/** @typedef {{phase: Phase, since: number, okSince: number|null, lostSince: number|null, xs: Array<{t: number, x: number}>, baseX: number|null, lastX: number|null, lastT: number|null, settleSince: number|null, landedAt: number|null, late?: boolean}} BroadState */
 /** @returns {BroadState} */
 export const newBroadGuide = () => ({ phase: "side", since: 0, okSince: null, lostSince: null, xs: [], baseX: null, lastX: null, lastT: null, settleSince: null, landedAt: null });
 
 /**
  * @param {BroadState} g @param {ReturnType<typeof broadSample>} s @param {number} now ms
  * @param {{cmPerPx: number, lineX: number|null}} cfg
- * @returns {{state: BroadState, phase: Phase, readyLeftMs: number|null, why: string|null, hint: string|null}}
+ * @returns {{state: BroadState, phase: Phase, readyLeftMs: number|null, why: string|null, hint: string|null}}  readyLeftMs: the stand's time left, or in the jump phase the time left to jump
  */
 export function stepBroad(g, s, now, cfg) {
   let st = { ...g }, why = /** @type {string|null} */ (null), hint = /** @type {string|null} */ (null), readyLeft = /** @type {number|null} */ (null);
@@ -70,9 +72,13 @@ export function stepBroad(g, s, now, cfg) {
       if (span * cfg.cmPerPx > BG_STILL_CM) { why = "still"; st.xs = [{ t: now, x: /** @type {number} */ (s.hipX) }]; }
       else { readyLeft = Math.max(0, BG_READY_MS - (now - first)); if (full) { const xs = st.xs.map(p => p.x).sort((a, b) => a - b); st = { ...st, phase: "jump", since: now, baseX: xs[xs.length >> 1], xs: [], lastX: null, lastT: null }; readyLeft = null; } }
       if (cfg.lineX !== null && s.toeX !== null && Math.abs(s.toeX - cfg.lineX) * cfg.cmPerPx > BG_LINE_HINT_CM && !why) hint = "line";
+      if (st.phase === "ready" && st.late && !why) why = "late";      // the message stays until the new stand is done
+      if (st.phase === "jump") st.late = false;
     }
   } else if (st.phase === "jump") {
-    if (!lost) {
+    readyLeft = Math.max(0, BG_JUMP_MS - (now - st.since));
+    if (now - st.since > BG_JUMP_MS) { go("ready"); st.late = true; why = "late"; readyLeft = null; }
+    else if (!lost) {
       const travel = Math.abs(/** @type {number} */ (s.hipX) - /** @type {number} */ (st.baseX)) * cfg.cmPerPx;
       if (travel >= BG_TAKEOFF_CM) st = { ...st, phase: "air", since: now, lastX: s.hipX, lastT: now };
       if (s.sideOn === false) hint = "side";
@@ -101,7 +107,7 @@ const PHASE = {
   done: [["Done", "Reading the jump"], ["हो गया", "कूद पढ़ी जा रही है"]],
 };
 /** @type {Record<string, [string, string]>} */
-const WHY = { body: ["I cannot see the whole body: step back or move into the picture", "पूरा शरीर नहीं दिख रहा: पीछे हटें या फ़्रेम में आएँ"], side: ["Turn so the camera sees your side, not your chest", "ऐसे मुड़ें कि कैमरा आपकी बगल देखे, सीने को नहीं"], still: ["Hold still: the timer starts again", "स्थिर रहें: टाइमर फिर शुरू होगा"], line: ["Stand with your toes at the take-off line", "पंजे टेक-ऑफ़ रेखा पर रखें"] };
+const WHY = { late: ["Too late: stand still again, then jump when told", "देर हो गई: फिर स्थिर खड़े हों, फिर कहने पर कूदें"], body: ["I cannot see the whole body: step back or move into the picture", "पूरा शरीर नहीं दिख रहा: पीछे हटें या फ़्रेम में आएँ"], side: ["Turn so the camera sees your side, not your chest", "ऐसे मुड़ें कि कैमरा आपकी बगल देखे, सीने को नहीं"], still: ["Hold still: the timer starts again", "स्थिर रहें: टाइमर फिर शुरू होगा"], line: ["Stand with your toes at the take-off line", "पंजे टेक-ऑफ़ रेखा पर रखें"] };
 const STEP = { side: 1, ready: 2, jump: 3, air: 4, landed: 4, done: 5 };
 /** The phases in order, for the dots on the screen. */
 export const BROAD_PHASES = Object.freeze(["side", "ready", "jump", "air", "landed"]);
@@ -112,5 +118,5 @@ export const BROAD_PHASES = Object.freeze(["side", "ready", "jump", "air", "land
  */
 export function broadOverlayText(phase, why, readyLeftMs, lang, hint = null) {
   const i = lang === "hi" ? 1 : 0, p = PHASE[phase] || PHASE.side, w = why ? WHY[why] : null, h = hint ? WHY[hint] : null, n = /** @type {any} */ (STEP)[phase];
-  return { title: p[i][0], sub: w ? w[i] : p[i][1], timer: phase === "ready" && readyLeftMs !== null ? (Math.ceil(readyLeftMs / 100) / 10).toFixed(1) : null, tone: phase === "jump" ? "go" : w ? "fix" : "wait", step: n ? (lang === "hi" ? `चरण ${n} / 5` : `Step ${n} of 5`) : "", hint: h ? h[i] : "" };
+  return { title: p[i][0], sub: w ? w[i] : p[i][1], timer: phase === "ready" && readyLeftMs !== null ? (Math.ceil(readyLeftMs / 100) / 10).toFixed(1) : phase === "jump" && readyLeftMs !== null ? String(Math.ceil(readyLeftMs / 1000)) : null, tone: phase === "jump" ? "go" : w ? "fix" : "wait", step: n ? (lang === "hi" ? `चरण ${n} / 5` : `Step ${n} of 5`) : "", hint: h ? h[i] : "" };
 }

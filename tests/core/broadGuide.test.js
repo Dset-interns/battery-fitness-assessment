@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS } from "@src/core/broadGuide.js";
+import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS, BG_JUMP_MS } from "@src/core/broadGuide.js";
 
 const W = 1280, H = 720, CM = 0.3;
 /** a body side-on at x px: shoulders close together (side-on), hips, ankles, toes */
@@ -34,6 +34,12 @@ describe("the broad jump guide", () => {
   /** stand ready: side-on then still for the hold */
   const ready = () => run(newBroadGuide(), ticks(0, BG_STABLE_MS + BG_READY_MS + 400, () => lm(400)));
   it("standing still for the time moves it to the jump step", () => { expect(ready().phase).toBe("jump"); });
+  it("the jump step counts down 5 s; not jumping in time goes back to standing still with the reason 'late'", () => {
+    const base = ready(), t0 = base.state.since;
+    const mid = run(base.state, ticks(t0 + 33, t0 + 2000, () => lm(400))); expect(mid.phase).toBe("jump"); expect(Number(broadOverlayText("jump", null, mid.readyLeftMs, "en").timer)).toBeGreaterThanOrEqual(3); expect(Number(broadOverlayText("jump", null, mid.readyLeftMs, "en").timer)).toBeLessThanOrEqual(4);
+    const late = run(mid.state, ticks(t0 + 2033, t0 + BG_JUMP_MS + 100, () => lm(400))); expect(late.phase).toBe("ready"); expect(late.why).toBe("late");
+    expect(broadOverlayText("ready", "late", null, "hi").sub).toMatch(/[ऀ-ॿ]/);
+  });
   it("moving in the ready step starts the timer again with the reason 'still'", () => {
     const r = run(newBroadGuide(), [...ticks(0, 600, () => lm(400)), ...ticks(633, 1100, t => lm(400 + (t - 600) * 0.3))]); expect(r.why).toBe("still"); expect(r.phase).toBe("ready");
   });

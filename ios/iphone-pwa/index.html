@@ -3253,11 +3253,13 @@ body.lsok .rotate{display:none!important}
         let peakVelCmPerSec = 0;
         let impulseIdx = Math.floor(n / 2);
         const velArr = new Float32Array(n);
+        // The guide's stands (ends, frame time): the take-off is the fastest move after one, so walking into place before it, or out of the picture after, is not taken for the jump.
+        const stands = Array.isArray(opts.standEnds) ? opts.standEnds.filter(Number.isFinite) : [], firstStand = stands.length ? Math.min(...stands) : -Infinity;
         for (let i = 1; i < n; i++) {
           const dtSec = Math.max(0.016, (ok[i].t - ok[i - 1].t) / 1000.0);
           const v = (Math.abs(hipXSm[i] - hipXSm[i - 1]) * cmPerPx) / dtSec;
           velArr[i] = v;
-          if (v > peakVelCmPerSec) {
+          if (ok[i].t >= firstStand && v > peakVelCmPerSec) {
             peakVelCmPerSec = v;
             impulseIdx = i;
           }
@@ -3291,7 +3293,8 @@ body.lsok .rotate{display:none!important}
 
         // 2. Preliminary walk-up or run-up (a stationary start behind the line). Judged in the 1.5 s just before take-off, on a sustained share of
         // that window (src/measure/broadJump.js assessWalkUp, reject audit B2), not against the start of the clip. Unsure is amber.
-        const walkUp = assessWalkUp({ ankX: ankXSm, tMs: ok.map(f => f.t), takeIdx, startAnkX: takeOffPlace(ankXSm, ok.map(f => f.t), takeIdx), dir, cmPerPx });
+        const standEnd = stands.filter(t => t <= ok[takeIdx].t).reduce((a, b) => Math.max(a, b), -Infinity);      // the last stand before the take-off
+        const walkUp = assessWalkUp({ ankX: ankXSm, tMs: ok.map(f => f.t), takeIdx, startAnkX: takeOffPlace(ankXSm, ok.map(f => f.t), takeIdx), dir, cmPerPx, fromMs: Number.isFinite(standEnd) ? standEnd : null });
         if (walkUp.state === "foul") return rejected(test, "BJ_WALKUP", { cm: walkUp.cm });
         /** @type {Array<{code: string, params?: Record<string, number>}>} */
         const bjUnsure = [];
@@ -4637,14 +4640,17 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The broad jump's guide (src/core/broadGuide.js): the same screen as the vertical jump's, with its own steps.
       let bg = newBroadGuide();
       function bgStart() {
-        window.scrollTo(0, 0); bg = newBroadGuide();
+        window.scrollTo(0, 0); bg = newBroadGuide(); bgStands = []; bgPhases = [];
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap) wrap.classList.remove("rd"); if (wrap && ov) wrap.classList.add("fs");
       }
+      let bgStands = /** @type {number[]} */ ([]), bgPhases = /** @type {Array<[string, number]>} */ ([]);
       function bgTick(lm, W, H, now) {
         const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
         const s = broadSample(lm || [], W, H), cal = state.calib?.[test.key], L = trackL();
         const cmPerPx = jgScaleOk() && cal && cal.cmPerPx ? cal.cmPerPx : (getAthleteRefHeightCm(athlete) * 0.78) / Math.max(1, s.bodyPx || H * 0.5);
-        const r = stepBroad(bg, s, now, { cmPerPx, lineX: L && L.startX != null ? L.startX : null }); bg = r.state;
+        const was = bg.phase, r = stepBroad(bg, s, now, { cmPerPx, lineX: L && L.startX != null ? L.startX : null }); bg = r.state;
+        if (was === "ready" && r.phase === "jump") bgStands.push(now);      // the end of a stand (frame time): the walk-up check starts here
+        if (r.phase !== was) bgPhases.push([r.phase + (r.why ? ":" + r.why : ""), Math.round(now)]);
         const o = broadOverlayText(r.phase, r.why, r.readyLeftMs, state.lang === "hi" ? "hi" : "en", r.hint);
         document.getElementById("jgTitle").textContent = o.title; document.getElementById("jgSub").textContent = o.sub;
         document.getElementById("jgStep").textContent = o.step; document.getElementById("jgHint").textContent = o.hint; document.getElementById("jgTimer").textContent = o.timer || "";
@@ -6401,7 +6407,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, standEnds: isBroad ? bgStands.slice() : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
         let analysisNote = null;      // vertical jump: the numbers of the pass over the saved clip (meta.analysis); its result replaces the live one, which stays as the fallback
         if (test.key === "vertical_jump") {
           try { const A = await analyseVerticalJump(await wholeVideo); scored = A.scored; analysisNote = A.note; }
@@ -6428,7 +6434,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           let shiftMax = null; for (const f of recordedFrames) if (f.camShift) { const d = Math.hypot(f.camShift.x, f.camShift.y); if (isFinite(d) && (shiftMax === null || d > shiftMax)) shiftMax = d; }
           if (shiftMax !== null) attemptOut.meta.camShiftMaxPx = Math.round(shiftMax * 10) / 10;
           if (analysisNote) attemptOut.meta.analysis = analysisNote;
-          if (test.key === "vertical_jump") attemptOut.meta.guide = jgPhases.slice(0, 60);      // which step the athlete was in, and when (ms), for tracing a stall
+          if (test.key === "vertical_jump") attemptOut.meta.guide = jgPhases.slice(0, 60);
+          if (isBroad) attemptOut.meta.guide = bgPhases.slice(0, 60);      // the broad jump's steps and when (frame time, ms), for tracing a walk-up or a missed jump      // which step the athlete was in, and when (ms), for tracing a stall
           if (test.key === "vertical_jump") attemptOut.meta.why = jumpTrace(recordedFrames, calibUsed, getAthleteRefHeightCm(athlete));      // the numbers behind the result, for tracing a rejection
           if (frameW > 0 && frameH > 0) { attemptOut.meta.camFrameW = frameW; attemptOut.meta.camFrameH = frameH; }      // the analysis picture the shift is in
         }

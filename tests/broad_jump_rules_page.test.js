@@ -73,6 +73,21 @@ describe("B5 BJ_TOE_OVER_LINE through the page: a share of the take-off frames, 
   });
 });
 
+describe("BJ_WALKUP after the guide's stand: walking into place before the stand is not judged (16 Dec)", () => {
+  /** the ankle 40 cm (160 px) behind its take-off place until `until` s, then at it; the jump at 4.0 s */
+  const walk = (/** @type {number} */ until) => frames({ ankX: (_i, t, x) => (t < until ? x - 160 : x) });
+  const runS = (/** @type {unknown[]} */ fr, /** @type {number[]|null} */ standEnds) => L.computeAttemptResult(TEST, ATH, fr, 30, TAPE, { takeOffLine: LINE, standEnds });
+  it("without the guide's stand, 40 cm walked in the 1.5 s before take-off is the foul (as before)", () => {
+    expect(codes(runS(walk(3.5), null))).toEqual(["BJ_WALKUP"]);
+  });
+  it("the same walk, ended before the stand the guide saw: valid and green", () => {
+    const r = runS(walk(3.5), [3550]); expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]);
+  });
+  it("moving forward after the stand is still the foul, however early in the 5 s", () => {
+    expect(codes(runS(walk(3.5), [2000]))).toEqual(["BJ_WALKUP"]);
+  });
+});
+
 describe("B2 BJ_WALKUP through the page: the window just before take-off, not the start of the clip", () => {
   it("standing still, then jumping: valid and green", () => { expect(codes(run(frames()))).toEqual([]); });
   it("the athlete settles the feet in the first 2 s of the clip and stands for 2 s before the jump: not a walk-up", () => {
