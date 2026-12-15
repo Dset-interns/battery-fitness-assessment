@@ -256,18 +256,31 @@ svg{flex:none}
   .cap .guide{top:auto;bottom:16px;right:180px}
 }
 
-/* landscape: the camera picture fills the left of the screen from top to bottom, and the controls (title, scale, declaration, Start capture) sit in a column at the right; the full-screen
-   camera (recording, scale picker) takes the whole screen and the picker's buttons make a narrow column at its right. */
+/* landscape (broad jump and the track tests only, body.lsok): the camera picture fills the whole screen. Over it: a thin bar with the title, two chips (take-off line, sheet), and two big
+   buttons at the bottom, Set up and Start capture. Set up slides the set-up cards in from the right (body.lsdrawer); it closes by itself when the picture must be tapped. The scale picker
+   keeps the picture full screen with its buttons in one row at the bottom. Classes: ls* (no clash with the bottom sheet). */
 .lswarn{display:none}
 @media (orientation:portrait){.cam-wrap.needls .lswarn{display:block;position:absolute;z-index:70;left:12px;right:12px;top:42%;padding:10px 14px;border-radius:var(--r-md);background:#FFD166;color:#2A1C00;font-weight:700;font-size:var(--fs-b);text-align:center;pointer-events:none}}
 @media (orientation:landscape){
-  .lsok .gcam .cam-wrap{position:fixed;left:0;top:0;width:calc(100vw - 300px);height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:20}
-  .lsok .gcam .cam-wrap.fs,.lsok .gcam .cam-wrap.rd,.lsok .gcam .cam-wrap.spm{width:100vw;z-index:60}
-  .lsok .gcam header.bar,.lsok .gcam .main{margin-left:calc(100vw - 300px);width:300px;max-width:300px;box-sizing:border-box;flex:none}
-  .lsok .gcam .main{padding:8px 12px 20px;gap:12px}
-  .lsok .cam-wrap.spm .sp .spbot{left:auto;right:0;width:min(44%,330px);border-radius:var(--r-xl) 0 0 0}
-  .lsok .cam-wrap.spm .sp .sptop{right:min(44%,330px)}
+  .lsok .gcam .cam-wrap{position:fixed;left:0;top:0;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:20}
+  .lsok .gcam .cam-wrap.fs,.lsok .gcam .cam-wrap.rd,.lsok .gcam .cam-wrap.spm{z-index:60}
+  .lsok .gcam header.bar{position:fixed;left:0;right:0;top:0;z-index:45;min-height:0;padding:2px 6px;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));color:#fff}
+  .lsok .gcam header.bar h1{font-size:1rem}.lsok .gcam header.bar h1 small{display:inline;margin-left:8px}
+  .lsok .gcam .main{position:fixed;top:0;bottom:0;right:calc(-1 * min(380px, 52vw));width:min(380px, 52vw);max-width:none;margin:0;box-sizing:border-box;z-index:40;overflow-y:auto;background:var(--bg);padding:52px 12px 96px;gap:12px;transition:right .2s var(--ease);box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+  .lsok.lsdrawer .gcam .main{right:0}
+  .lsok .gcam #btnStartCapture{position:fixed;right:16px;bottom:calc(12px + var(--sb));left:auto;width:auto;min-width:200px;min-height:56px;z-index:50}
+  .lsok .lsbar{display:flex;position:fixed;left:12px;bottom:calc(12px + var(--sb));z-index:50;gap:8px;align-items:center}
+  .lsok .lsbar .lsset{min-height:56px;padding:0 20px;border-radius:var(--r-md);border:0;background:rgba(8,11,15,.78);color:#fff;font-size:var(--fs-b);font-weight:700;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+  .lsok .lschips{display:flex;position:fixed;left:12px;top:44px;z-index:45;gap:6px;flex-wrap:wrap;max-width:60vw;pointer-events:none}
+  .lsok .lschips span{padding:4px 10px;border-radius:999px;background:rgba(8,11,15,.7);color:#fff;font-size:var(--fs-s);font-weight:600}
+  .lsok .lschips span.lsbad{background:#FFD166;color:#2A1C00}
+  .lsok .gcam:has(.cam-wrap.spm,.cam-wrap.rd,.cam-wrap.fs) :is(header.bar,.lsbar,.lschips,#btnStartCapture){display:none}      /* the full-screen picker, ready and recording screens cover everything */
+  .lsok .cam-wrap.spm .sp .spbot{left:0;right:0;flex-direction:row;align-items:center;flex-wrap:wrap;border-radius:0;padding:8px 12px max(8px,env(safe-area-inset-bottom))}
+  .lsok .cam-wrap.spm .sp .spbot .spfind{width:auto;flex:1 1 220px;margin:0}
+  .lsok .cam-wrap.spm .sp .spbot .spact{flex:1 1 260px}
+  .lsok .cam-wrap.spm .sp .sptop{padding-top:6px;padding-bottom:6px}
 }
+.lsbar,.lschips{display:none}
 /* ============ 5. PDF / PRINT ============ */
 #print-root{display:none}
 .pdfview{background:#8F98A3;min-height:100vh}
@@ -4716,6 +4729,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       root.innerHTML = `
         <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
+        ${LANDSCAPE_TESTS.includes(test.key) ? `<div class="lschips" aria-hidden="true"><span id="lsChipLine"></span><span id="lsChipScale"></span></div>
+        <div class="lsbar"><button class="lsset" id="lsSetup" type="button" aria-expanded="false">${t("Set up", "सेटअप")}</button></div>` : ""}
         <main class="main" style="gap:14px">
 
         ${isSprint ? `
@@ -6443,8 +6458,23 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Start capture opens the full-screen camera; the round button there starts the recording. Nothing records before that.
       const startCapBtn = document.getElementById("btnStartCapture"), wrapEl = document.querySelector(".cam-wrap");
       const exitReady = () => { if (wrapEl) wrapEl.classList.remove("rd"); document.body.style.overflow = ""; };
+      const lsDrawer = (/** @type {boolean} */ open) => { document.body.classList.toggle("lsdrawer", open); const b = document.getElementById("lsSetup"); if (b) { b.setAttribute("aria-expanded", String(open)); b.textContent = open ? t("Close set-up", "सेटअप बंद करें") : t("Set up", "सेटअप"); } };
+      const lsBtn = document.getElementById("lsSetup");
+      if (lsBtn) {
+        lsDrawer(false);
+        lsBtn.onclick = () => lsDrawer(!document.body.classList.contains("lsdrawer"));
+        for (const id of ["btnSetStart", "btnSetFinish", "btnCalTap", "btnCalCheck"]) document.getElementById(id)?.addEventListener("click", () => lsDrawer(false));      // the picture must be free to tap
+        const chips = () => {
+          const line = document.getElementById("lsChipLine"), sc = document.getElementById("lsChipScale");
+          if (!line || !document.body.contains(line)) return clearInterval(chipT);
+          const lineOk = !!(trackL() && trackL().startX != null && (isBroad || isEndurance || trackL().finishX != null)), scOk = !!(state.calib?.[test.key]?.cmPerPx);
+          line.textContent = (isBroad ? t("Take-off line", "टेक-ऑफ़ रेखा") : t("Lines", "रेखाएँ")) + ": " + (lineOk ? t("set", "तय") : t("not set", "तय नहीं")); line.className = lineOk ? "" : "lsbad";
+          if (isBroad) { sc.hidden = false; sc.textContent = t("A4 sheet", "A4 शीट") + ": " + (scOk ? t("found", "मिली") : t("looking", "खोज रहे हैं")); sc.className = scOk ? "" : "lsbad"; } else sc.hidden = true;
+        };
+        const chipT = setInterval(chips, 1000); chips();
+      }
       if (startCapBtn) startCapBtn.onclick = () => {
-        if (!readyOk()) { syncDecl(); const c = document.getElementById("declCard"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+        if (!readyOk()) { syncDecl(); lsDrawer(true); const c = document.getElementById("declCard"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
         window.scrollTo(0, 0); wrapEl.classList.add("rd"); document.body.style.overflow = "hidden";
       };
       const jrCancelBtn = document.getElementById("jrCancel"), jrGoBtn = document.getElementById("jrGo");
@@ -6969,6 +6999,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const cam = state.route === "capture";
       document.body.classList.toggle("cam", cam);
       document.body.classList.toggle("lsok", cam && LANDSCAPE_TESTS.includes(state.selectedTestKey));      // only these camera screens may turn sideways; every other screen asks for the phone upright
+      if (!cam) document.body.classList.remove("lsdrawer");
       document.body.style.overflow = (VW.sheet || VW.modal || VW.rm != null || VW.retake || state.route === "saved") ? "hidden" : "";
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }

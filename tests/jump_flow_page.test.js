@@ -240,7 +240,7 @@ describe("landscape and the scale picker", () => {
   it("warns in portrait for the landscape tests, uses the full height in landscape, and keeps the picker box small", () => {
     expect(page).toMatch(/class="cam-wrap\$\{isBroad \|\| isSprint \? " needls" : ""\}"/);
     expect(page).toMatch(/@media \(orientation:portrait\)\{\.cam-wrap\.needls \.lswarn\{display:block/);
-    expect(page).toMatch(/\.lsok \.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:calc\(100vw - 300px\);height:100dvh/); expect(page).toMatch(/\.lsok \.gcam header\.bar,\.lsok \.gcam \.main\{margin-left:calc\(100vw - 300px\);width:300px;max-width:300px;box-sizing:border-box;flex:none\}/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
+    expect(page).toMatch(/\.lsok \.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:100vw;height:100dvh/); expect(page).toMatch(/\.lsok\.lsdrawer \.gcam \.main\{right:0\}/); expect(page).toContain('id="lsSetup"'); expect(page).toMatch(/:is\(header\.bar,\.lsbar,\.lschips,#btnStartCapture\)\{display:none\}/); expect(page).toMatch(/for \(const id of \["btnSetStart", "btnSetFinish", "btnCalTap", "btnCalCheck"\]\) document\.getElementById\(id\)\?\.addEventListener\("click", \(\) => lsDrawer\(false\)\)/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
     expect(page).not.toMatch(/\.sp\.shm #spFind/);
     expect(page).toMatch(/\.sp\.shm \.spbot\{background:rgba\(8,11,15,\.72\)/);
     expect(page).toContain("Turn the phone sideways (landscape) and keep it on a stand");
