@@ -31,3 +31,13 @@ describe("a length between two dots, with the tilt put right", () => {
   });
   it("no tilt reading: null", () => { expect(levelLengthCm({ refCm: 29.7, ends: [{ x: 1, y: 1 }, { x: 1, y: 100 }], rawPx: 99, pitch0: NaN }, { x: 0, y: 0 }, { x: 0, y: 300 }, 3, W, H)).toBeNull(); });
 });
+
+describe("the sign, from a real check on a phone (14/15 Dec): a 1 m rod low on the wall, the sheet higher, the phone reading -5", () => {
+  const ends = [{ x: 532.83, y: 633.04 }, { x: 537.76, y: 727.16 }], p = { x: 484, y: 652 }, q = { x: 489, y: 973 };
+  it("with the camera pitch taken as +5 (up) the rod reads about 101 cm; with -5 it reads 106, further from 100 than the plain 103.7", () => {
+    const plain = 29.7 / 91.934 * Math.hypot(q.x - p.x, q.y - p.y);
+    expect(plain).toBeCloseTo(103.7, 0);
+    expect(Math.abs(/** @type {number} */ (levelLengthCm({ refCm: 29.7, ends, rawPx: 91.934, pitch0: 5.2 }, p, q, 5.1, W, H)) - 100)).toBeLessThan(1.5);
+    expect(/** @type {number} */ (levelLengthCm({ refCm: 29.7, ends, rawPx: 91.934, pitch0: -5.2 }, p, q, -5.1, W, H))).toBeGreaterThan(plain);
+  });
+});

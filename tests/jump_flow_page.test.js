@@ -178,7 +178,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
     expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
-    expect(page).toMatch(/currentCalib\(lm\), athlete, stickyNote\)/); expect(page).toMatch(/pitch0: method === "tape" \? currentPitchDeg\(\) : null/);
+    expect(page).toMatch(/currentCalib\(lm\), athlete, stickyNote\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
     expect(sw).toContain("src/core/levelScale.js");
   });
   it("the tilt sensor is switched on when the camera screen opens, and the tilt is shown on the yellow line and in the scale check", () => {
@@ -188,5 +188,9 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("each scale check is logged as numbers: plain and corrected length, tilt, sheet and dots", () => {
     expect(page).toMatch(/localStorage\.setItem\("bfa\.checkLog"/); expect(page).toMatch(/corrected: lv === null \? null/);
+  });
+  it("the height scale uses the camera pitch with the sign checked on a rod, keeps an old reading, and only trusts scales saved with that sign", () => {
+    expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/-\(deviceTilt\.beta - 90\)/);
+    expect(page).toMatch(/c\.pitchV !== 2/); expect(page).toMatch(/pitchV: 2,/);
   });
 });

@@ -1037,6 +1037,13 @@ body.cam .rotate{display:none!important}
       return l.known ? l.pitch : null;
     }
 
+    // The camera's pitch in degrees, up = +, for the height scale (levelScale.js). Two differences from currentPitchDeg: the sign is the other way (checked on a 1 m rod low on a wall, a sheet higher up
+    // and a phone that reads -5: with this sign the rod reads 101 where the plain scale gives 104, with the other it gave 106), and an old reading is kept (the sensor sends nothing while the phone is
+    // perfectly still, which is what a phone on a stand is). Null only when no reading has come at all.
+    function cameraPitchUp() {
+      return deviceTilt && Number.isFinite(deviceTilt.beta) ? -(deviceTilt.beta - 90) : null;
+    }
+
     // Pitch, roll and heading (yaw) of the phone, or null when the tilt sensor is unavailable/stale.
     // Used to notice that the phone has been moved or turned since a wall mark was locked.
     function currentOrientation() {
@@ -4874,7 +4881,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function currentCalib(lm) {
         const c = frameW ? getCalib(test.key, frameW, frameH) : null;
         if (!c || !lm || test.key !== "height" || c.method !== "tape" || !c.ends || c.frameH !== frameH || !lm[0] || !lm[11] || !lm[12]) return c;
-        const pNow = currentPitchDeg(); if (pNow === null || !Number.isFinite(c.pitch0)) return c;
+        const pNow = cameraPitchUp(); if (pNow === null || c.pitchV !== 2 || !Number.isFinite(c.pitch0)) return c;
         const noseY = lm[0].y * frameH, shY = (lm[11].y + lm[12].y) / 2 * frameH, feet = [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * frameH);
         if (!feet.length) return c;
         const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: c.pitch0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH);
@@ -4941,7 +4948,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           frameW: frameW || 720,
           frameH: frameH || 1280,
           at: Date.now(),
-          pitch0: method === "tape" ? currentPitchDeg() : null,      // the phone's pitch when the sheet was set: the scale is put back to a level camera (levelScale.js)
+          pitch0: method === "tape" ? cameraPitchUp() : null, pitchV: 2,      // the phone's pitch when the sheet was set: the scale is put back to a level camera (levelScale.js)
           ends: method === "tape" && spPts ? spPts.map(q => ({ x: q.x, y: q.y })) : null      // where the two dots were set: the yellow line is drawn there
         };
         stampCalib(test.key, videoEl);
@@ -5001,8 +5008,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           h.forEach((el, i) => { el.style.left = b[i].x + "px"; el.style.top = b[i].y + "px"; el.classList.toggle("on", i === drag); });
           line.setAttribute("x1", b[0].x); line.setAttribute("y1", b[0].y); line.setAttribute("x2", b[1].x); line.setAttribute("y2", b[1].y);
           if (checkMode) {
-            const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = currentPitchDeg();
-            const lv = cs.method === "tape" && cs.ends && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
+            const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = cameraPitchUp();
+            const lv = cs.method === "tape" && cs.ends && cs.pitchV === 2 && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
             const cmv = lv ?? px * cs.cmPerPx * ((cs.frameH || H) / H);
             // Numbers only, kept so a scale check can be read from the phone afterwards: the plain and the tilt-corrected length, the tilt now and when the scale was set, the dots and the sheet.
             clearTimeout(window.__chkT);      // written 0.6 s after the dots stop moving, so the final position is the one kept
@@ -5630,7 +5637,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
         ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
-        ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = currentPitchDeg(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
+        ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = cameraPitchUp(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
       }
 
       function drawCalibOverlay() {
@@ -5988,7 +5995,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), camPitchUp: cameraPitchUp(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
