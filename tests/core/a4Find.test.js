@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { findA4, mid, sheetPlane } from "@src/core/a4Find.js";
+import { findA4, findA4In, mid, sheetPlane } from "@src/core/a4Find.js";
 import { A4_RATIO } from "@src/core/a4Detect.js";
 
 const W = 540, H = 960;
@@ -108,5 +108,42 @@ describe("findA4: sheets that are harder to find", () => {
     const dbg = /** @type {any} */ ({});
     findA4(scene(110, [{ x: 300, y: 300, w: 90, h: 90, v: 235 }]), W, H, { dbg });
     expect(dbg.rej.ratio).toBeGreaterThan(0); expect(dbg.near.why).toBe("ratio"); expect(dbg.near.ratio).toBeCloseTo(1, 1);
+  });
+});
+
+describe("findA4: the edge search (a sheet covered in print, on a busy cloth, beside a patch of nearly the same colour)", () => {
+  /** a cloth of random coloured blocks, a cream patch touching the sheet's left side, and the sheet with dense lines of print */
+  function busy(/** @type {number} */ L, /** @type {number} */ x0, /** @type {number} */ y0) {
+    const S = Math.round(L / A4_RATIO), d = new Uint8ClampedArray(W * H * 4); let seed = 3; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const pal = [[150, 30, 40], [200, 170, 120], [90, 40, 30], [230, 200, 150], [60, 60, 90], [180, 60, 50]];
+    const flowers = Array.from({ length: 1400 }, () => ({ x: rnd() * W, y: rnd() * H, r: 3 + rnd() * 9, c: pal[Math.floor(rnd() * pal.length)] }));      // a floral cloth: round flowers of six colours on red
+    const cloth = new Array(W * H).fill(null); for (const fl of flowers) for (let y = Math.max(0, Math.floor(fl.y - fl.r)); y < Math.min(H, fl.y + fl.r); y++) for (let x = Math.max(0, Math.floor(fl.x - fl.r)); x < Math.min(W, fl.x + fl.r); x++) if ((x - fl.x) ** 2 + (y - fl.y) ** 2 <= fl.r ** 2) cloth[y * W + x] = fl.c;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c = /** @type {number[]} */ (cloth[y * W + x] || [140, 25, 35]);
+      if (x >= x0 - 30 && x < x0 && y >= y0 - 10 && y < y0 + L + 10) c = [232, 222, 200];                       // the cream patch
+      if (x >= x0 && x < x0 + S && y >= y0 && y < y0 + L) {
+        c = [240, 240, 236];
+        const u = x - x0, v = y - y0;
+        if (u >= 6 && u < S - 6 && v >= 8 && v < L - 8 && v % 5 < 2 && (u * 7 + v * 3) % 11 < 7) c = [40, 40, 40];      // print
+      }
+      for (let k = 0; k < 3; k++) d[4 * (y * W + x) + k] = c[k] + (rnd() - 0.5) * 4; d[4 * (y * W + x) + 3] = 255;
+    }
+    return sheetPlane(d, W * H);
+  }
+  it("found, with the length right to a pixel", () => {
+    const dbg = /** @type {any} */ ({}), c = findA4(busy(120, 260, 380), W, H, { dbg });
+    expect(c.length, JSON.stringify(dbg)).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 120)).toBeLessThan(1);
+  });
+  it("a small, far sheet (70 px) in the same scene: found", () => {
+    const c = findA4(busy(70, 260, 380), W, H); expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 70)).toBeLessThan(1);
+  });
+});
+
+describe("findA4In: only a box of the picture (the live look around a locked sheet)", () => {
+  it("finds the sheet inside the box, in the whole picture's px; nothing outside the box", () => {
+    const g = scene(110, [sheet(235, 380, 300)]);
+    const c = findA4In(g, W, H, { x0: 300, y0: 220, x1: 520, y1: 480 });
+    expect(c.length).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 100)).toBeLessThan(0.5); expect(Math.abs(mid(c[0]).x - 415.5)).toBeLessThan(1); expect(Math.abs(mid(c[0]).y - 349.5)).toBeLessThan(1);
+    expect(findA4In(g, W, H, { x0: 0, y0: 500, x1: 300, y1: 900 })).toEqual([]);
   });
 });

@@ -4,6 +4,8 @@
 //   outline:    the picture is cut along every place where it changes sharply; a sheet is a closed piece inside such an outline (a white sheet on a yellow wall, on a white wall
 //               with a visible edge, in a dim room).
 //   brightness: a piece brighter than its surroundings (at three sensitivities), for a sheet whose outline is too faint to close all round.
+//   edges:      straight pieces of edge, each with its bright side known; four of them that close a rectangle with the bright side inwards (as phone document
+//               scanners do). Found on a busy background, beside a cloth of nearly the same colour, and with the sheet covered in print.
 // Every candidate's four sides are then measured again to a fraction of a pixel along the side, and the sheet's length is taken from those measured sides.
 // The picture given is best made with `sheetPlane` (the brightness and the "whiteness" together): on a strongly coloured wall the whiteness carries the sheet's edge.
 import { A4_RATIO } from "./a4Detect.js";
@@ -32,6 +34,18 @@ export const OUTLINE_MIN = 4, OUTLINE_NOISE_K = 4;
 export const STRAIGHT_MAX_PX = 1.5, STRAIGHT_MAX_SHARE = 0.03;      // 16 Dec: was 0.9 px / 1.2 %; a real sheet on the phone measured 2.1 px on a 100 px side (paper bow, lens) and was missed
 /** A side must be measured at this share of its points at least (the rest hidden or unclear). Provisional. */
 export const SIDE_SEEN_MIN = 0.6;
+/** Edge search: a straight piece of edge must be at least this long (px) to be a side. Provisional. */
+export const SEG_MIN_PX = 12;
+/** Edge search: the pixels of one piece of edge turn by at most this much (degrees) from the piece's direction. Provisional. */
+export const SEG_ANGLE_TOL_DEG = 22.5;
+/** Edge search: the threshold of a piece of edge, as a share of the outline threshold (thin edges are kept, short ones are dropped by SEG_MIN_PX). Provisional. */
+export const SEG_T_SHARE = 0.6;
+/** Edge search: each side of a rectangle must be covered at least this much by its piece of edge (the rest may be hidden or faint). Provisional. */
+export const SEG_COVER_MIN = 0.4;
+/** Edge search: the most rectangles measured again per picture (the best first). */
+export const SEG_MAX_QUADS = 24;
+/** Edge search: inside the sheet at least this share of the points must be as bright as paper (printed text is dark). Provisional. */
+export const SEG_PAPER_MIN = 0.5;
 /** Each corner may be this far from 90 degrees (a phone not quite square to the wall). Provisional. */
 export const CORNER_TOL_DEG = 15;
 /** Opposite sides may differ by this share (the same allowance for a phone not quite square). Provisional. */
@@ -65,15 +79,18 @@ export function sheetPlane(rgba, n) {
  * @returns {Candidate[]} best first (empty when none)
  */
 export function findA4(gray, w, h, opt = {}) {
-  const g = blur3(gray, w, h), dbg = opt.dbg;
+  const g = blur3(gray, w, h), dbg = opt.dbg, G = gradient(g, w, h);
+  if (dbg) dbg.outlineT = Math.round(G.T * 10) / 10;
   /** @type {Candidate[]} */ const all = [];
-  // the outline search
-  for (const c of outlinePieces(g, w, h, dbg)) all.push(c);
-  // the brightness search
-  const mean = localMean(g, w, h);
-  for (const margin of MARGINS) {
+  // the edge search first (it copes with busy backgrounds and print); the other two only when it finds nothing, or in the picker's careful look (all)
+  for (const c of edgePieces(g, w, h, G, dbg)) all.push(c);
+  if (!all.length || opt.all) {
+    for (const c of outlinePieces(g, w, h, G, dbg)) all.push(c);
+  }
+  const mean = all.length && !opt.all ? null : localMean(g, w, h);
+  for (const margin of mean ? MARGINS : []) {
     const mask = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) if (g[i] >= MIN_BRIGHT && g[i] > mean[i] + margin) mask[i] = 1;
+    for (let i = 0; i < w * h; i++) if (g[i] >= MIN_BRIGHT && g[i] > /** @type {Float32Array} */ (mean)[i] + margin) mask[i] = 1;
     const got = pieces(mask, g, w, h, margin, 0.5, dbg);
     for (const c of got) all.push(c);
     if (got.length && !opt.all) break;
@@ -86,6 +103,21 @@ export function findA4(gray, w, h, opt = {}) {
     if (kept.every(k => Math.hypot(mid(k).x - m.x, mid(k).y - m.y) > 0.03 * w || Math.abs(k.longPx - c.longPx) / k.longPx > 0.15)) kept.push(c);
   }
   return kept;
+}
+
+/**
+ * findA4 in a box of the picture only (the live look once a sheet is locked: the box around it), the results in the whole picture's px.
+ * @param {Uint8Array|Uint8ClampedArray} gray @param {number} w @param {number} h @param {{x0: number, y0: number, x1: number, y1: number}} box  px, clamped to the picture
+ * @param {{all?: boolean, dbg?: any}} [opt] @returns {Candidate[]}
+ */
+export function findA4In(gray, w, h, box, opt = {}) {
+  const x0 = Math.max(0, Math.floor(box.x0)), y0 = Math.max(0, Math.floor(box.y0)), x1 = Math.min(w, Math.ceil(box.x1)), y1 = Math.min(h, Math.ceil(box.y1)), bw = x1 - x0, bh = y1 - y0;
+  if (bw < 24 || bh < 24) return [];
+  const sub = new Uint8Array(bw * bh);
+  for (let y = 0; y < bh; y++) sub.set(gray.subarray((y + y0) * w + x0, (y + y0) * w + x1), y * bw);
+  const mv = (/** @type {Pt} */ p) => ({ x: p.x + x0, y: p.y + y0 });
+  // the area limits are shares of the picture: inside a box they are shares of the box, so a sheet filling much of the box is still taken
+  return findA4(sub, bw, bh, opt).map(c => ({ ...c, ends: /** @type {[Pt, Pt]} */ ([mv(c.ends[0]), mv(c.ends[1])]), corners: c.corners.map(mv) }));
 }
 
 /** @param {{ends: Pt[]}} c @returns {Pt} */
@@ -117,19 +149,27 @@ function localMean(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @
   return mean;
 }
 
-/** The outline search: the change across each pixel, the outlines (thickened by 1 px so a small gap does not join two pieces), and the pieces between them. */
-function outlinePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {any} */ dbg) {
-  const n = w * h, mag = new Float32Array(n), hist = new Uint32Array(256);
+/**
+ * The change across each pixel (Sobel, in grey levels over 2 px), its direction, and the outline threshold.
+ * @returns {{gx: Float32Array, gy: Float32Array, mag: Float32Array, T: number, Tq: number}}
+ */
+function gradient(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h) {
+  const n = w * h, gxA = new Float32Array(n), gyA = new Float32Array(n), mag = new Float32Array(n), hist = new Uint32Array(256);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x;
-    const gx = (g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - 1] + g[i + w - 1]);
-    const gy = (g[i + w - 1] + 2 * g[i + w] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - w] + g[i - w + 1]);
-    const m = Math.hypot(gx, gy) / 4; mag[i] = m; hist[Math.min(255, m | 0)]++;
+    const gx = ((g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - 1] + g[i + w - 1])) / 4;
+    const gy = ((g[i + w - 1] + 2 * g[i + w] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - w] + g[i - w + 1])) / 4;
+    const m = Math.hypot(gx, gy); gxA[i] = gx; gyA[i] = gy; mag[i] = m; hist[Math.min(255, m | 0)]++;
   }
-  let acc = 0, med = 0; const half = ((w - 2) * (h - 2)) / 2;
-  for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc >= half) { med = k + 0.5; break; } }
-  const T = Math.max(OUTLINE_MIN, OUTLINE_NOISE_K * med);
-  if (dbg) dbg.outlineT = Math.round(T * 10) / 10;
+  let acc = 0, med = 0, q1 = -1; const half = ((w - 2) * (h - 2)) / 2;
+  for (let k = 0; k < 256; k++) { acc += hist[k]; if (q1 < 0 && acc >= half / 2) q1 = k + 0.5; if (acc >= half) { med = k + 0.5; break; } }
+  // T: the outline threshold (from the typical change); Tq: from the calm quarter of the picture, which a busy cloth does not raise (the edge search)
+  return { gx: gxA, gy: gyA, mag, T: Math.max(OUTLINE_MIN, OUTLINE_NOISE_K * med), Tq: Math.max(OUTLINE_MIN * 0.75, OUTLINE_NOISE_K * Math.max(0, q1)) };
+}
+
+/** The outline search: the outlines (thickened by 1 px so a small gap does not join two pieces), and the pieces between them. */
+function outlinePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {{mag: Float32Array, T: number}} */ G, /** @type {any} */ dbg) {
+  const n = w * h, mag = G.mag, T = G.T;
   const edge = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (mag[i] >= T) edge[i] = 1;
   // thicken by one pixel: a row pass then a column pass
@@ -189,13 +229,22 @@ function checkSheet(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
   const rect = minRect(pts); if (!rect || rect.short < 6) { bump(dbg, "thin"); return null; }
   const ratio0 = rect.long / rect.short, fill0 = filled / (rect.long * rect.short);
   if (Math.abs(ratio0 - A4_RATIO) / A4_RATIO > 0.3 || fill0 < 0.6) { bump(dbg, "shape"); if (filled > 0.0005 * w * h) near(dbg, { why: "shape", ratio: r2(ratio0), fill: r2(fill0), longPx: Math.round(rect.long), margin, score: 0 }); return null; }
-  const c = rect.corners, cx = (c[0].x + c[1].x + c[2].x + c[3].x) / 4, cy = (c[0].y + c[1].y + c[2].y + c[3].y) / 4;
+  return refineQuad(g, w, h, rect.corners, rect.short, filled, inset, margin, dbg);
+}
+
+/**
+ * A rough four-sided shape (corners in order round it) measured again: each side along its length, then the shape tests on the measured sides.
+ * filled: the piece's area (holes of print counted) for the share it fills; null for the edge search, which reads the inside instead (the share of points as bright as paper).
+ * @returns {Candidate|null}
+ */
+function refineQuad(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {Pt[]} */ c, /** @type {number} */ shortGuess, /** @type {number|null} */ filled, /** @type {number} */ inset, /** @type {number} */ margin, /** @type {any} */ dbg) {
+  const cx = (c[0].x + c[1].x + c[2].x + c[3].x) / 4, cy = (c[0].y + c[1].y + c[2].y + c[3].y) / 4;
   /** @type {Array<{p: Pt, d: Pt, rms: number, inV: number, outV: number}>} */ const lines = [];
   for (let i = 0; i < 4; i++) {
-    const L = measureSide(g, w, h, c[i], c[(i + 1) % 4], cx, cy, rect.short);
-    if (!L) { bump(dbg, "side"); near(dbg, { why: "side", ratio: r2(ratio0), fill: r2(fill0), longPx: Math.round(rect.long), margin, score: 0.1 }); return null; }
+    const L = measureSide(g, w, h, c[i], c[(i + 1) % 4], cx, cy, shortGuess, filled === null);
+    if (!L) { bump(dbg, "side"); near(dbg, { why: "side", longPx: Math.round(shortGuess * A4_RATIO), margin, score: 0.1 }); return null; }
     const len = Math.hypot(c[(i + 1) % 4].x - c[i].x, c[(i + 1) % 4].y - c[i].y);
-    if (L.rms > Math.max(STRAIGHT_MAX_PX, STRAIGHT_MAX_SHARE * len)) { bump(dbg, "straight"); near(dbg, { why: "straight", rms: r2(L.rms), longPx: Math.round(rect.long), margin, score: 0.2 }); return null; }
+    if (L.rms > Math.max(STRAIGHT_MAX_PX, STRAIGHT_MAX_SHARE * len)) { bump(dbg, "straight"); near(dbg, { why: "straight", rms: r2(L.rms), longPx: Math.round(shortGuess * A4_RATIO), margin, score: 0.2 }); return null; }
     lines.push(L);
   }
   // the corners where the measured sides meet; corner i joins side i-1 and side i
@@ -204,17 +253,32 @@ function checkSheet(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
     const a = lines[(i + 3) % 4], b = lines[i], k = cross(a, b);
     if (!k) { bump(dbg, "corner"); return null; }
     const ang = Math.acos(Math.min(1, Math.abs(a.d.x * b.d.x + a.d.y * b.d.y))) * 180 / Math.PI;
-    if (Math.abs(90 - ang) > CORNER_TOL_DEG) { bump(dbg, "corner"); near(dbg, { why: "corner", deg: Math.round(ang), longPx: Math.round(rect.long), margin, score: 0.3 }); return null; }
+    if (Math.abs(90 - ang) > CORNER_TOL_DEG) { bump(dbg, "corner"); near(dbg, { why: "corner", deg: Math.round(ang), longPx: Math.round(shortGuess * A4_RATIO), margin, score: 0.3 }); return null; }
     K.push(k);
   }
   const S = [0, 1, 2, 3].map(i => Math.hypot(K[(i + 1) % 4].x - K[i].x, K[(i + 1) % 4].y - K[i].y));
   if (Math.abs(S[0] - S[2]) / Math.max(S[0], S[2]) > SIDES_TOL || Math.abs(S[1] - S[3]) / Math.max(S[1], S[3]) > SIDES_TOL) { bump(dbg, "sides"); near(dbg, { why: "sides", sides: S.map(Math.round), margin, score: 0.4 }); return null; }
   const a02 = (S[0] + S[2]) / 2, a13 = (S[1] + S[3]) / 2, longPx = Math.max(a02, a13), shortPx = Math.min(a02, a13), ratio = longPx / shortPx;
   if (Math.abs(ratio - A4_RATIO) / A4_RATIO > RATIO_TOL) { bump(dbg, "ratio"); near(dbg, { why: "ratio", ratio: r2(ratio), longPx: Math.round(longPx), margin, score: 0.5 }); return null; }
-  const quad = Math.abs(shoelace(K)), fill = Math.min(1, (filled + inset * (S[0] + S[1] + S[2] + S[3])) / quad);
-  if (fill < FILL_UPRIGHT) { bump(dbg, "fill"); near(dbg, { why: "fill", fill: r2(fill), longPx: Math.round(longPx), margin, score: 0.6 }); return null; }
-  // the corners are filled (a rounded shape is not), measured just inside each corner against the sheet's inside and outside next to it
   const inV = lines.reduce((t, L) => t + L.inV, 0) / 4, outV = lines.reduce((t, L) => t + L.outV, 0) / 4, mx = (K[0].x + K[1].x + K[2].x + K[3].x) / 4, my = (K[0].y + K[1].y + K[2].y + K[3].y) / 4;
+  let fill;
+  if (filled !== null) {
+    fill = Math.min(1, (filled + inset * (S[0] + S[1] + S[2] + S[3])) / Math.abs(shoelace(K)));
+    if (fill < FILL_UPRIGHT) { bump(dbg, "fill"); near(dbg, { why: "fill", fill: r2(fill), longPx: Math.round(longPx), margin, score: 0.6 }); return null; }
+  } else {
+    // the edge search: the inside must be paper (brighter than the outside) at most points; print is dark and may cover the rest
+    if (inV - outV < EDGE_MIN) { bump(dbg, "dark"); return null; }
+    let paper = 0, nPts = 0;
+    for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) {
+      const u = 0.1 + 0.8 * (a - 1) / 8, v = 0.1 + 0.8 * (b - 1) / 8;
+      const top = { x: K[0].x + (K[1].x - K[0].x) * u, y: K[0].y + (K[1].y - K[0].y) * u }, bot = { x: K[3].x + (K[2].x - K[3].x) * u, y: K[3].y + (K[2].y - K[3].y) * u };
+      const val = bil(g, w, h, top.x + (bot.x - top.x) * v, top.y + (bot.y - top.y) * v);
+      if (val === null) continue; nPts++; if (val - outV >= 0.5 * (inV - outV)) paper++;
+    }
+    fill = nPts ? paper / nPts : 0;
+    if (fill < SEG_PAPER_MIN) { bump(dbg, "paper"); near(dbg, { why: "paper", fill: r2(fill), longPx: Math.round(longPx), margin, score: 0.6 }); return null; }
+  }
+  // the corners are filled (a rounded shape is not), measured just inside each corner against the sheet's inside and outside next to it
   const dIn = Math.max(2, 0.06 * shortPx);
   for (const k of K) {
     const dl = Math.hypot(mx - k.x, my - k.y) || 1, v = bil(g, w, h, k.x + (mx - k.x) / dl * dIn * 1.414, k.y + (my - k.y) / dl * dIn * 1.414);
@@ -232,6 +296,120 @@ function checkSheet(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
   return { kind: "upright", ends, corners: K, longPx, shortPx, ratio, fill, edge: e, straight, score, margin };
 }
 
+/**
+ * The edge search: straight pieces of edge (thin, one direction each, the bright side known), then rectangles of four of them with the bright side inwards,
+ * in the ratio of an A4 sheet, each measured again with refineQuad. margin -1 marks these candidates.
+ * @returns {Candidate[]}
+ */
+function edgePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {{gx: Float32Array, gy: Float32Array, mag: Float32Array, T: number, Tq: number}} */ G, /** @type {any} */ dbg) {
+  const n = w * h, { gx, gy, mag } = G, T = Math.min(G.Tq, G.T * SEG_T_SHARE);
+  if (dbg) dbg.segT = Math.round(T * 10) / 10;
+  // thin edges: a pixel is kept where the change is largest across the edge
+  const thin = new Uint8Array(n);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, m = mag[i]; if (m < T) continue;
+    const ax = Math.abs(gx[i]), ay = Math.abs(gy[i]);
+    let j;
+    if (ax > 2.414 * ay) j = 1; else if (ay > 2.414 * ax) j = w; else j = (gx[i] > 0) === (gy[i] > 0) ? w + 1 : w - 1;
+    if (m >= mag[i - j] && m > mag[i + j]) thin[i] = 1;
+  }
+  // pieces of edge: neighbouring thin pixels whose direction stays within SEG_ANGLE_TOL_DEG of the piece's
+  const cosTol = Math.cos(SEG_ANGLE_TOL_DEG * Math.PI / 180), used = new Uint8Array(n), stack = new Int32Array(n);
+  /** @type {Array<{p: Pt, d: Pt, nIn: Pt, t0: number, t1: number, len: number}>} */ const segs = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (!thin[s0] || used[s0]) continue;
+    let sx = gx[s0] / mag[s0], sy = gy[s0] / mag[s0], sp = 0;
+    /** @type {number[]} */ const px = [], py = [];
+    stack[sp++] = s0; used[s0] = 1;
+    while (sp) {
+      const p = stack[--sp], x = p % w, y = (p / w) | 0; px.push(x); py.push(y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const q = p + dy * w + dx; if (q < 0 || q >= n || !thin[q] || used[q]) continue;
+        const ux = gx[q] / mag[q], uy = gy[q] / mag[q], L = Math.hypot(sx, sy);
+        if ((ux * sx + uy * sy) / L < cosTol) continue;
+        used[q] = 1; stack[sp++] = q; sx += ux; sy += uy;
+      }
+    }
+    if (px.length < SEG_MIN_PX) continue;
+    const L = fitLine(px, py, null);
+    let t0 = Infinity, t1 = -Infinity, ss = 0;
+    for (let k = 0; k < px.length; k++) { const t = (px[k] - L.p.x) * L.d.x + (py[k] - L.p.y) * L.d.y, r = (px[k] - L.p.x) * -L.d.y + (py[k] - L.p.y) * L.d.x; if (t < t0) t0 = t; if (t > t1) t1 = t; ss += r * r; }
+    const len = t1 - t0 + 1;
+    if (len < SEG_MIN_PX || Math.sqrt(ss / px.length) > STRAIGHT_MAX_PX) continue;
+    const nl = Math.hypot(sx, sy);
+    segs.push({ p: L.p, d: L.d, nIn: { x: sx / nl, y: sy / nl }, t0, t1, len });      // nIn: towards the brighter side
+  }
+  if (dbg) dbg.segs = segs.length;
+  segs.sort((a, b) => b.len - a.len); if (segs.length > 200) segs.length = 200;
+  // pairs of opposite sides: parallel, bright sides facing each other, overlapping along their length
+  /** @type {Array<{a: number, b: number, dist: number, d: Pt}>} */ const pairs = [];
+  const sinPar = Math.sin(12 * Math.PI / 180);
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const A = segs[i], B = segs[j];
+    if (Math.abs(A.d.x * B.d.y - A.d.y * B.d.x) > sinPar || A.nIn.x * B.nIn.x + A.nIn.y * B.nIn.y > -0.8) continue;
+    const ma = { x: A.p.x + A.d.x * (A.t0 + A.t1) / 2, y: A.p.y + A.d.y * (A.t0 + A.t1) / 2 }, mb = { x: B.p.x + B.d.x * (B.t0 + B.t1) / 2, y: B.p.y + B.d.y * (B.t0 + B.t1) / 2 };
+    const dist = (mb.x - ma.x) * A.nIn.x + (mb.y - ma.y) * A.nIn.y; if (dist < 6) continue;      // B lies on A's bright side
+    if ((ma.x - mb.x) * B.nIn.x + (ma.y - mb.y) * B.nIn.y < 6) continue;
+    const bt0 = (B.p.x + B.d.x * B.t0 - A.p.x) * A.d.x + (B.p.y + B.d.y * B.t0 - A.p.y) * A.d.y, bt1 = (B.p.x + B.d.x * B.t1 - A.p.x) * A.d.x + (B.p.y + B.d.y * B.t1 - A.p.y) * A.d.y;
+    const ov = Math.min(A.t1, Math.max(bt0, bt1)) - Math.max(A.t0, Math.min(bt0, bt1)); if (ov < 0.3 * Math.min(A.len, B.len)) continue;
+    pairs.push({ a: i, b: j, dist, d: A.d });
+  }
+  if (dbg) dbg.pairs = pairs.length;
+  // two pairs at right angles in the ratio of an A4 sheet: a rectangle; scored by how much of its sides the pieces cover
+  /** @type {Array<{K: Pt[], short: number, cover: number, rank: number}>} */ const quads = [];
+  const cosPerp = Math.cos(75 * Math.PI / 180);
+  for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+    const P = pairs[i], Q = pairs[j];
+    if (Math.abs(P.d.x * Q.d.x + P.d.y * Q.d.y) > cosPerp) continue;
+    const ratio = Math.max(P.dist, Q.dist) / Math.min(P.dist, Q.dist);
+    if (Math.abs(ratio - A4_RATIO) / A4_RATIO > 0.25) continue;
+    const s1 = segs[P.a], s2 = segs[Q.a], s3 = segs[P.b], s4 = segs[Q.b], order = [s1, s2, s3, s4];
+    /** @type {Pt[]} */ const K = [];
+    for (let k = 0; k < 4; k++) { const x = cross(order[(k + 3) % 4], order[k]); if (!x) break; K.push(x); }
+    if (K.length < 4 || K.some(k => k.x < 1 || k.y < 1 || k.x > w - 2 || k.y > h - 2)) continue;
+    // each side (from K[k] to K[k+1], on order[k]) is covered enough by the pieces of edge that lie on it with the same bright side: an edge broken by a flower
+    // of nearly the sheet's colour, or by a fold, is several pieces on one line
+    let cover = 0, ok = true;
+    for (let k = 0; k < 4 && ok; k++) {
+      const c = sideCover(segs, order[k], K[k], K[(k + 1) % 4]);
+      if (c < SEG_COVER_MIN) ok = false; cover += c / 4;
+    }
+    if (!ok) continue;
+    const area = Math.abs(shoelace(K)); if (area < AREA_MIN * w * h || area > AREA_MAX * w * h) continue;
+    const rank = cover * Math.max(0, 1 - Math.abs(ratio - A4_RATIO) / A4_RATIO / 0.25);      // well covered and near the ratio of a sheet first (lines of print make rectangles too)
+    if (quads.some(o => o.K.every((k, z) => Math.hypot(k.x - K[z].x, k.y - K[z].y) < 2))) continue;
+    quads.push({ K, short: Math.min(P.dist, Q.dist), cover, rank });
+  }
+  if (dbg) dbg.quads = quads.length;
+  quads.sort((a, b) => b.rank - a.rank);
+  /** @type {Candidate[]} */ const out = [];
+  for (const q of quads.slice(0, SEG_MAX_QUADS)) { const c = refineQuad(g, w, h, q.K, q.short, null, 0, -1, dbg); if (c) out.push(c); }
+  return out;
+}
+
+/**
+ * The share of the side from a to b covered by pieces of edge on its line (within 1.5 px and 4 degrees) with the same bright side as S.
+ * @param {Array<{p: Pt, d: Pt, nIn: Pt, t0: number, t1: number}>} segs @param {{nIn: Pt}} S @param {Pt} a @param {Pt} b
+ */
+function sideCover(segs, S, a, b) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y); if (len < 1) return 0;
+  const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, sin4 = Math.sin(4 * Math.PI / 180);
+  /** @type {Array<[number, number]>} */ const iv = [];
+  for (const q of segs) {
+    if (Math.abs(q.d.x * uy - q.d.y * ux) > sin4 || q.nIn.x * S.nIn.x + q.nIn.y * S.nIn.y < 0.9) continue;
+    const e0 = { x: q.p.x + q.d.x * q.t0, y: q.p.y + q.d.y * q.t0 }, e1 = { x: q.p.x + q.d.x * q.t1, y: q.p.y + q.d.y * q.t1 };
+    if (Math.abs((e0.x - a.x) * -uy + (e0.y - a.y) * ux) > 1.5 || Math.abs((e1.x - a.x) * -uy + (e1.y - a.y) * ux) > 1.5) continue;
+    const s0 = (e0.x - a.x) * ux + (e0.y - a.y) * uy, s1 = (e1.x - a.x) * ux + (e1.y - a.y) * uy, lo = Math.max(0, Math.min(s0, s1)), hi = Math.min(len, Math.max(s0, s1));
+    if (hi > lo) iv.push([lo, hi]);
+  }
+  iv.sort((p, q) => p[0] - q[0]);
+  let tot = 0, cs = -1, ce = -1;
+  for (const [lo, hi] of iv) { if (lo > ce) { tot += ce - cs; cs = lo; ce = hi; } else ce = Math.max(ce, hi); }
+  tot += ce - cs;
+  return tot / len;
+}
+
 const half = (/** @type {Pt} */ a, /** @type {Pt} */ b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const shoelace = (/** @type {Pt[]} */ p) => p.reduce((t, a, i) => { const b = p[(i + 1) % p.length]; return t + (a.x * b.y - b.x * a.y) / 2; }, 0);
 
@@ -246,11 +424,11 @@ function cross(/** @type {{p: Pt, d: Pt}} */ a, /** @type {{p: Pt, d: Pt}} */ b)
  * One side measured again: at points along the side, the place across it where the picture changes most (to a fraction of a pixel), then the straight line through those places.
  * @returns {{p: Pt, d: Pt, rms: number, inV: number, outV: number}|null}
  */
-function measureSide(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {Pt} */ a, /** @type {Pt} */ b, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ shortSide) {
+function measureSide(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {Pt} */ a, /** @type {Pt} */ b, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ shortSide, /** @type {boolean} */ fromEdges = false) {
   const len = Math.hypot(b.x - a.x, b.y - a.y); if (len < 4) return null;
   let nx = (a.y - b.y) / len, ny = (b.x - a.x) / len;
   if (((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }      // outward
-  const R = Math.max(3, Math.min(8, shortSide * 0.12)), STEP = 0.5, m = Math.round(2 * R / STEP) + 1;
+  const R = fromEdges ? 3 : Math.max(3, Math.min(8, shortSide * 0.12)), STEP = 0.5, m = Math.round(2 * R / STEP) + 1;      // the edge search's corners are already within a pixel or two
   const n = Math.max(8, Math.min(80, Math.floor(len / 1.5)));
   /** @type {number[]} */ const xs = [];
   /** @type {number[]} */ const ys = [];
@@ -263,8 +441,11 @@ function measureSide(/** @type {Float32Array} */ g, /** @type {number} */ w, /**
     if (!ok) continue;
     inT += prof[0]; outT += prof[m - 1]; nIO++;
     const sgn = prof[0] >= prof[m - 1] ? 1 : -1;
+    // the strongest change, but of the strong ones the one nearest the rough side (print just inside the sheet can change as strongly as the sheet's edge)
     let best = -1, bj = -1;
-    for (let j = 1; j < m - 1; j++) { const d = sgn * (prof[j - 1] - prof[j + 1]); if (d > best) { best = d; bj = j; } }
+    for (let j = 1; j < m - 1; j++) { const d = sgn * (prof[j - 1] - prof[j + 1]); if (d > best) best = d; }
+    for (let j = 2; j < m - 2; j++) { const d = sgn * (prof[j - 1] - prof[j + 1]); if (d >= 0.6 * best && d >= sgn * (prof[j - 2] - prof[j]) && d >= sgn * (prof[j] - prof[j + 2]) && (bj < 0 || Math.abs(j - (m - 1) / 2) < Math.abs(bj - (m - 1) / 2))) bj = j; }
+    if (bj >= 0) best = sgn * (prof[bj - 1] - prof[bj + 1]);
     if (bj < 2 || bj > m - 3 || best <= 1) continue;
     // the middle of the change: the weighted centre of the run around the strongest change (a blurred edge changes evenly over 2 or 3 px, so the strongest single place
     // would sit at one end of that run and read every side short)
