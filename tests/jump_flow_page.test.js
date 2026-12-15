@@ -147,7 +147,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
   });
   it("height: the wall-floor line is looked for every half second with the person's columns left out, and is cached for offline use", () => {
-    expect(page).toMatch(/import \{ detectFloorLine, agreeFloor \} from "\.\/src\/core\/floorLine\.js"/);
+    expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
     expect(sw).toContain("src/core/floorLine.js");
   });
@@ -192,5 +192,13 @@ describe("the vertical jump flow on the capture page", () => {
   it("the height scale uses the camera pitch with the sign checked on a rod, keeps an old reading, and only trusts scales saved with that sign", () => {
     expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/-\(deviceTilt\.beta - 90\)/);
     expect(page).toMatch(/c\.pitchV !== 2/); expect(page).toMatch(/pitchV: 2,/);
+  });
+  it("height: the floor line is found as the edge nearest the feet, can be dragged (snapping only while dragged), and is kept for the session", () => {
+    expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
+    expect(page).toMatch(/nearestFloor\(_floorCands, Math\.max\(\.\.\.feet\) \+ 0\.012 \* H, 0\.08 \* H\)/);
+    expect(page).toMatch(/id="glH"/); expect(page).toMatch(/nearestFloor\(_floorCands, raw, 0\.03 \* frameH\)/);
+    expect(page).toMatch(/state\.groundLine = \{ y, frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
+    expect(page).toMatch(/function groundManualY\(H\)/); expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/);
+    expect(page).toMatch(/id="btnGroundAuto"/); expect(page).toMatch(/\.glh\{position:absolute/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectFloorLine, agreeFloor, FLOOR_MIN_SHARE } from "@src/core/floorLine.js";
+import { detectFloorLine, agreeFloor, floorCandidates, nearestFloor, FLOOR_MIN_SHARE } from "@src/core/floorLine.js";
 
 const W = 90, H = 160;
 /** a wall (bright) above row y0 and a floor (darker) below, with noise in the grain */
@@ -24,5 +24,22 @@ describe("the wall-floor line", () => {
     expect(agreeFloor([f(120), f(121), f(120.5)], H)).toEqual({ ok: true, y: 120.5 });
     expect(agreeFloor([f(120), f(140), f(120.5)], H).ok).toBe(false);
     expect(agreeFloor([f(120), { ok: false, code: "NO_FLOOR_LINE" }, f(120)], H).ok).toBe(false);
+  });
+});
+
+describe("several edges: the wall-floor line is the one nearest the feet", () => {
+  /** a wall above y0, a floor below, and a dark line (a tile joint) across the floor at yl */
+  const two = (/** @type {number} */ y0, /** @type {number} */ yl) => { const g = scene(y0); for (let y = yl; y < yl + 3; y++) for (let x = 0; x < W; x++) g[y * W + x] = 60; return g; };
+  it("finds both the wall base and a dark tile line", () => {
+    const c = floorCandidates(two(110, 135), W, H); const ys = c.map(q => q.y);
+    expect(ys.some(y => Math.abs(y - 110) <= 3)).toBe(true); expect(ys.some(y => y >= 131 && y <= 140)).toBe(true);
+  });
+  it("the nearest to the feet is taken: feet at 112 give the wall base, not the stronger dark line at 135", () => {
+    const c = floorCandidates(two(110, 135), W, H), n = nearestFloor(c, 112, 8); expect(n).not.toBeNull(); expect(Math.abs(/** @type {any} */ (n).y - 110)).toBeLessThanOrEqual(3);
+  });
+  it("nothing is taken when no edge is near", () => { expect(nearestFloor(floorCandidates(two(110, 135), W, H), 60, 8)).toBeNull(); });
+  it("a weak white-on-white step (3 grey levels of 5 needed) is not a candidate, a 6-level one is", () => {
+    expect(floorCandidates(scene(120, 180, 177, 0), W, H)).toEqual([]);
+    expect(floorCandidates(scene(120, 180, 174, 0), W, H).length).toBeGreaterThan(0);
   });
 });

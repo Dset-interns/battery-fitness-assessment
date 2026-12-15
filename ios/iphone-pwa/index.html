@@ -433,6 +433,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .lang-btn{border-radius:var(--r-md)}
 @media (orientation:landscape) and (max-height:480px){.jg .jgtimer{font-size:2rem;min-height:2rem}.jg .jgbot #jgStop,.jr #jrGo{width:56px;height:56px}.jg .jgtop,.jr .jrtop{padding-top:6px;padding-bottom:6px}.jg .jgbot,.jr .jrbot{padding-top:6px;padding-bottom:8px}}
 .cm-off{display:none!important}
+.glh{position:absolute;left:0;right:0;height:48px;margin-top:-24px;z-index:7;display:none;touch-action:none}
+.cam-wrap.gl .glh{display:block}
+.glh span{position:absolute;left:10px;top:-2px;background:rgba(0,0,0,.6);color:#fff;font-size:var(--fs-s);font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.glh::before{content:"";position:absolute;right:10px;top:12px;width:44px;height:24px;border-radius:12px;background:rgba(0,229,255,.9)}
+.glh::after{content:"";position:absolute;right:22px;top:21px;width:20px;height:2px;background:#07343a;box-shadow:0 5px 0 #07343a}
 .sp.chk #spFind,.sp.chk .spseg,.sp.chk .spother,.sp.chk #spCancel{display:none!important}
 .cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
 .cmsel>span{color:var(--ink-2)}
@@ -617,7 +622,7 @@ body.cam .rotate{display:none!important}
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { detectA4, agree } from "./src/core/a4Detect.js";
-    import { detectFloorLine, agreeFloor } from "./src/core/floorLine.js";
+    import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
@@ -1804,8 +1809,14 @@ body.cam .rotate{display:none!important}
       }
     }
 
-    // Every 0.5 s: look for the wall-floor line in the live picture (the person's columns left out). Three pictures in a row must agree; it is kept for 3 s.
-    let _floorCv = null, _floorRecent = [], _floorAt = 0;
+    // The ground line (the wall-floor line) for the height. A line the assessor dragged into place is kept (state.groundLine, valid for the session, the same picture size, and while the camera has not moved).
+    // Otherwise, every 0.5 s the edges that run across the whole picture are found (floorLine.js); the one nearest the feet is the line, once 3 pictures in a row agree. A dark line on the tiles is also an edge,
+    // which is why the nearest one to the feet is taken and not the strongest.
+    let _floorCv = null, _floorRecent = [], _floorAt = 0, _floorCands = [];
+    function groundManualY(H) {
+      const g = state.groundLine;
+      return g && g.frameH === H && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !calibMoved.height ? g.y : null;
+    }
     function updateFloorLine(videoEl, lm, W, H, nowMs) {
       if (nowMs - _floorAt < 500 || !videoEl || !videoEl.videoWidth) return;
       _floorAt = nowMs;
@@ -1815,9 +1826,15 @@ body.cam .rotate{display:none!important}
         _floorCv.ctx.drawImage(videoEl, 0, 0, cw, ch);
         const d = _floorCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
         for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-        const xs = [11, 12, 23, 24, 27, 28].filter(i => lm && lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw);
+        const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw) : [];
         const skip = xs.length ? [[Math.min(...xs) - 0.14 * cw, Math.max(...xs) + 0.14 * cw]] : [];
-        _floorRecent.push(detectFloorLine(g, cw, ch, skip)); if (_floorRecent.length > 3) _floorRecent.shift();
+        _floorCands = floorCandidates(g, cw, ch, skip).map(c => ({ y: c.y * H / ch, share: c.share }));
+        const mg = groundManualY(H);
+        if (mg !== null) { _floorLine = { y: mg, at: nowMs, manual: true }; return; }
+        const feet = lm ? [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * H) : [];
+        if (!feet.length) return;
+        const pick = nearestFloor(_floorCands, Math.max(...feet) + 0.012 * H, 0.08 * H);
+        _floorRecent.push(pick ? { ok: true, y: pick.y * ch / H, share: pick.share } : { ok: false, code: "NO_FLOOR_LINE" }); if (_floorRecent.length > 3) _floorRecent.shift();
         const a = agreeFloor(_floorRecent, ch);
         if (a.ok) _floorLine = { y: a.y * H / ch, at: nowMs }; else if (_floorLine && nowMs - _floorLine.at > 3000) _floorLine = null;
       } catch (err) { logOnce("warn", "FLOOR_LINE_FAILED", { message: errText(err) }); }
@@ -4651,6 +4668,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               <div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>
               <div class="sphelp" data-cm="a4">${t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
+              ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
               <button class="lang-btn" id="btnCalClear" type="button">${t("Reset the scale", "स्केल रीसेट करें")}</button></div>
             ${test.key === "height" ? `
@@ -4744,6 +4762,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <video id="camVideo" playsinline muted autoplay></video>
           <canvas id="camCanvas"></canvas>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
+          ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Floor line", "फ़र्श की रेखा")}"><span>${t("Floor line: drag to the bottom of the wall", "फ़र्श की रेखा: दीवार के नीचे तक खींचें")}</span></div>` : ""}
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
             <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
             <svg id="spSvg" aria-hidden="true"><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
@@ -4952,6 +4971,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           ends: method === "tape" && spPts ? spPts.map(q => ({ x: q.x, y: q.y })) : null      // where the two dots were set: the yellow line is drawn there
         };
         stampCalib(test.key, videoEl);
+        delete state.groundLine;      // a new scale usually means the phone was moved: the floor line is found or dragged again
         persist();
         cal.mode = null;
         cal.pts = [];
@@ -5351,6 +5371,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           };
         }
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
+        const bga = document.getElementById("btnGroundAuto");
+        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
         // Height: the way of setting the scale is chosen from the list; only that way's controls are shown. The A4 sheet or tape is the default and goes through the scale picker.
@@ -5380,6 +5402,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         };
         document.getElementById("btnCalClear").onclick = () => {
           if (state.calib) delete state.calib[test.key];
+          delete state.groundLine; _floorLine = null; _floorRecent = [];
           _autoStickyCalib = null;
           state.cameraDistanceM = 2.50;
           const rd = document.getElementById("rngDist");
@@ -5640,8 +5663,36 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = cameraPitchUp(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
       }
 
+      // The ground line: drawn thin and cyan across the picture, with a handle the assessor can drag. While dragging it snaps to the nearest edge found in the picture (within 3 % of the height);
+      // left alone, the app puts it where it finds the wall-floor line.
+      function drawGroundLine() {
+        if (test.key !== "height" || cal.mode || !_floorLine) return;
+        ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_floorLine.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _floorLine.y); ctx.lineTo(frameW, _floorLine.y); ctx.stroke(); ctx.restore();
+      }
+      const glH = document.getElementById("glH");
+      function placeGroundHandle() {
+        if (!glH) return;
+        const wrap = videoEl.closest(".cam-wrap"); if (!wrap || !frameW) return;
+        const show = !isRecording && !analysing && !wrap.classList.contains("spm") && !cal.mode;
+        wrap.classList.toggle("gl", show);
+        if (!show) return;
+        const fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH), y = _floorLine ? _floorLine.y : frameH * 0.8;
+        glH.style.top = toBox({ x: 0, y }, fit).y + "px";
+      }
+      if (glH) {
+        let gd = false;
+        const gy = e => { const wrap = videoEl.closest(".cam-wrap"), r = wrap.getBoundingClientRect(), fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH); return Math.max(0, Math.min(frameH - 1, toPicture({ x: 0, y: e.clientY - r.top }, fit).y)); };
+        glH.onpointerdown = e => { gd = true; glH.setPointerCapture(e.pointerId); e.preventDefault(); };
+        glH.onpointermove = e => {
+          if (!gd) return;
+          const raw = gy(e), snap = nearestFloor(_floorCands, raw, 0.03 * frameH), y = snap ? snap.y : raw;
+          state.groundLine = { y, frameH, at: Date.now(), session: sessionStamp() }; _floorLine = { y, at: performance.now(), manual: true };
+        };
+        glH.onpointerup = glH.onpointercancel = () => { if (gd) { gd = false; persist(); } };
+      }
+
       function drawCalibOverlay() {
-        drawScaleLine();
+        drawScaleLine(); drawGroundLine(); placeGroundHandle();
         const c = cal.mode === "wall" ? cal.pts : [];
         const wc = state.calib?.height;
         const liveSticky = (_autoStickyCalib && _autoStickyCalib.liveDetected)

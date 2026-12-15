@@ -53,3 +53,48 @@ export function agreeFloor(found, h) {
   if ((ys[ys.length - 1] - ys[0]) / h > FLOOR_AGREE_TOL) return { ok: false };
   return { ok: true, y: ys[Math.floor(ys.length / 2)] };
 }
+
+/** A weaker line may still be the wall-floor line (a white wall on a white floor): every local peak of the row score from this share up is a candidate; peaks closer than this share of the height are one. Provisional. */
+export const FLOOR_CAND_MIN = 0.12, FLOOR_CAND_GAP = 0.02;
+
+/**
+ * All the horizontal edges that run across (nearly) the whole picture, strongest first: the wall-floor line is one of them, so is a dark line on the tiles.
+ * @param {Uint8Array|Uint8ClampedArray|number[]} gray @param {number} w @param {number} h @param {Array<[number, number]>} [skipX]
+ * @returns {Array<{y: number, share: number}>}
+ */
+export function floorCandidates(gray, w, h, skipX = []) {
+  const skip = new Uint8Array(w); for (const [a, b] of skipX) for (let x = Math.max(0, Math.floor(a)); x <= Math.min(w - 1, Math.ceil(b)); x++) skip[x] = 1;
+  const cols = []; for (let x = 0; x < w; x++) if (!skip[x]) cols.push(x);
+  if (cols.length < w * 0.3) return [];
+  const r0 = Math.max(3, Math.floor(h * FLOOR_FROM)), r1 = Math.min(h - 4, Math.floor(h * FLOOR_TO));
+  /** @type {number[]} */ const score = new Array(h).fill(0);
+  for (let r = r0; r <= r1; r++) {
+    let pos = 0, neg = 0;
+    for (const x of cols) {
+      const d = (gray[(r + 1) * w + x] + gray[(r + 2) * w + x] + gray[(r + 3) * w + x] - gray[(r - 3) * w + x] - gray[(r - 2) * w + x] - gray[(r - 1) * w + x]) / 3;
+      if (d >= FLOOR_STEP) pos++; else if (d <= -FLOOR_STEP) neg++;
+    }
+    score[r] = Math.max(pos, neg) / cols.length;
+  }
+  /** @type {Array<{y: number, share: number}>} */ const peaks = [];
+  for (let r = r0; r <= r1; r++) {
+    if (score[r] < FLOOR_CAND_MIN) continue;
+    let top = true; for (let k = -3; k <= 3; k++) if (score[r + k] > score[r] || (k < 0 && score[r + k] === score[r])) { top = false; break; }
+    if (top) peaks.push({ y: r + 0.5, share: score[r] });
+  }
+  peaks.sort((a, b) => b.share - a.share);
+  /** @type {Array<{y: number, share: number}>} */ const kept = [];
+  for (const p of peaks) if (kept.every(q => Math.abs(q.y - p.y) / h >= FLOOR_CAND_GAP)) kept.push(p);
+  return kept;
+}
+
+/**
+ * The candidate nearest to a row, within maxDist (picture px); null when none is that near.
+ * @param {Array<{y: number, share: number}>} cands @param {number} y @param {number} maxDist
+ * @returns {{y: number, share: number}|null}
+ */
+export function nearestFloor(cands, y, maxDist) {
+  let best = null, bd = Infinity;
+  for (const c of cands) { const d = Math.abs(c.y - y); if (d < bd) { bd = d; best = c; } }
+  return best && bd <= maxDist ? best : null;
+}
