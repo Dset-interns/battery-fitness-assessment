@@ -42,8 +42,8 @@ describe("the phone is on a stand or a fixed surface, never held (owner decision
 describe("the test-specific points of the 11 Dec plan are in the steps", () => {
   const all = (/** @type {string} */ k, /** @type {"en"|"hi"} */ l) => guideSteps(k, l).join(" ");
   it("Height: the A4 sheet is the way to set the scale, with the exact buttons, the list of other ways, and that no measured scale gives AMBER", () => {
-    expect(all("height", "en")).toMatch(/A4 paper/); expect(all("height", "en")).toMatch(/"Set the scale on the wall"/); expect(all("height", "en")).toMatch(/"A4 long side"/); expect(all("height", "en")).toMatch(/"Scale reference"/); expect(all("height", "en")).toMatch(/AMBER/);
-    expect(all("height", "hi")).toMatch(/"दीवार पर स्केल तय करें"/); expect(all("height", "hi")).toMatch(/"A4 की लंबी भुजा"/); expect(all("height", "hi")).toMatch(/AMBER/);
+    expect(all("height", "en")).toMatch(/A4 paper/); expect(all("height", "en")).toMatch(/yellow line/); expect(all("height", "en")).toMatch(/AMBER/);
+    expect(all("height", "hi")).toMatch(/पीली रेखा/); expect(all("height", "hi")).toMatch(/AMBER/);
   });
   it("Sit and Reach: the two heel marks 15 cm each side of the tape", () => {
     expect(all("sit_and_reach", "en")).toMatch(/15 cm to each side/); expect(all("sit_and_reach", "hi")).toMatch(/15 cm/);
@@ -52,8 +52,8 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
     const en = guideSteps("vertical_jump", "en"), hi = guideSteps("vertical_jump", "hi");
     expect(en).toHaveLength(5); expect(hi).toHaveLength(5);
     expect(en[0]).toMatch(/on a stand, a stool or a pile of books, facing the wall/); expect(en[0]).toMatch(/Do not hold it in your hand/);
-    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/"Set the scale on the wall"/); expect(en[1]).toMatch(/"A4 long side"/); expect(en[1]).toMatch(/do not move the phone/);
-    expect(hi[1]).toMatch(/"दीवार पर स्केल तय करें"/); expect(hi[1]).toMatch(/"A4 की लंबी भुजा"/);
+    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/yellow line/); expect(en[1]).toMatch(/do not move the phone/);
+    expect(hi[1]).toMatch(/पीली रेखा/);
     expect(en[2]).toMatch(/Point 1, the standing reach/); expect(en[3]).toMatch(/Point 2, the jump reach/); expect(en[3]).toMatch(/point 2 minus point 1/);
     expect(en.findIndex(x => /Point 1/.test(x))).toBeLessThan(en.findIndex(x => /no step, no run/.test(x)));
     expect(en[4]).toMatch(/heels came off the floor/);

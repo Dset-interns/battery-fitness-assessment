@@ -4983,13 +4983,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       // The scale picker (src/core/scalePick.js): two handles dragged onto the ends of something of known length, a magnifier above the finger, one card at the bottom.
       let spPts = null;       // the two ends in picture px, kept for the next time the picker opens
-      // The A4 sheet on the wall is the one physical reference for the height, and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
+      // The A4 sheet on the wall is the one physical reference for the height and the vertical jump, and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
-      // Everything set earlier by another way (a sticky note, a photo, a known height, the distance) is dropped when the height camera opens.
-      if (test.key === "height" && state.calib?.height && !state.calib.height.live) { delete state.calib.height; _autoStickyCalib = null; persist(); }
+      // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height or vertical jump camera opens.
+      if (["height", "vertical_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null;
       function liveA4Look(nowMs) {
-        if (test.key !== "height" || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
+        if (!["height", "vertical_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
         liveAt = nowMs;
         try {
@@ -5005,10 +5005,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(state.cameraDistanceM || 2.5, frameW, frameH), exclude });
           liveSt = r.st;
           if (r.lock) {
-            const prev = state.calib?.height;
+            const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
-            state.calib.height = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
-            calibMoved.height = false; persist(); refreshCalStatus();
+            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
+            calibMoved[test.key] = false; persist(); refreshCalStatus();
             if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
           }
         } catch (err) { logOnce("warn", "LIVE_A4_FAILED", { message: errText(err) }); }

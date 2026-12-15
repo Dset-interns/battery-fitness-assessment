@@ -12,14 +12,14 @@ export const TEST_GUIDES = Object.freeze({
   height: {
     en: [
       "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist, about 2.5 m away. Do not hold it in your hand. The whole student, from head to heels, must be in the picture.",
-      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, with its middle at the height of the student's waist, half way up the body (a tilted phone reads the top and the bottom of the picture at different scales; half way up they cancel). In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone. A tape or a known height can be chosen from \"Scale reference\" instead. With no measured scale the result is only AMBER.",
+      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, with its middle at the height of the student's waist, half way up the body. It must be bright against the wall and clear of the student. The camera finds the paper by itself in a few seconds and a small yellow line appears on it; the app checks it again every few seconds. After this, do not move the phone. With no paper found the result is only AMBER.",
       "The student stands barefoot against the wall, heels, buttocks and upper back touching it, feet together, arms by the sides, looking straight ahead, and stretches tall without lifting the heels.",
       "Head clear (no cap or bun, hair off the ears), nobody else in the picture, no strong light behind the student.",
       "Press Start capture, tick the two declarations, then press the red button and stand still until the reading is taken. A second reading is allowed; the latest one counts.",
     ],
     hi: [
       "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर, लगभग 2.5 मीटर दूर। फ़ोन को हाथ में न पकड़ें। सिर से एड़ी तक पूरा विद्यार्थी स्क्रीन में दिखना चाहिए।",
-      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, उसका बीच विद्यार्थी की कमर की ऊँचाई पर, यानी आधे शरीर पर, एक सादा A4 काग़ज़ सीधा चिपकाएँ (झुका फ़ोन तस्वीर के ऊपर और नीचे अलग स्केल पढ़ता है; आधी ऊँचाई पर वे बराबर हो जाते हैं)। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ। चाहें तो \"स्केल का संदर्भ\" से टेप या ज्ञात ऊँचाई चुनें। मापे हुए स्केल के बिना नतीजा सिर्फ़ AMBER रहता है।",
+      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, उसका बीच विद्यार्थी की कमर की ऊँचाई पर, यानी आधे शरीर पर, एक सादा A4 काग़ज़ सीधा चिपकाएँ। वह दीवार से साफ़ अलग दिखे और विद्यार्थी से दूर रहे। कैमरा काग़ज़ को कुछ सेकंड में अपने आप ढूँढ लेता है और उस पर छोटी पीली रेखा दिखती है; ऐप उसे हर कुछ सेकंड में फिर जाँचता है। इसके बाद फ़ोन न हिलाएँ। काग़ज़ न मिले तो नतीजा सिर्फ़ AMBER रहता है।",
       "विद्यार्थी नंगे पैर दीवार से सटकर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार को छुएँ, पैर जुड़े, हाथ बगल में, सामने देखे, और एड़ियाँ उठाए बिना ऊपर तनकर खड़ा हो।",
       "सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), तस्वीर में कोई और न हो, पीछे तेज़ रोशनी न हो।",
       "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ और रीडिंग लिए जाने तक स्थिर खड़े रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",
@@ -58,14 +58,14 @@ export const TEST_GUIDES = Object.freeze({
   vertical_jump: {
     en: [
       "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist. Do not hold it in your hand. The whole student and the space above their head must be in the picture.",
-      "Stick a plain A4 paper straight on the wall beside the place where the student will jump. In the app press \"Set the scale on the wall\", drag the two dots to the two ends of the paper, choose \"A4 long side\", then Save. After this, do not move the phone.",
+      "Stick a plain A4 paper straight on the wall beside the place where the student will jump, bright against the wall and clear of the student. The camera finds it by itself in a few seconds and a small yellow line appears on it. After this, do not move the phone.",
       "Point 1, the standing reach: the student stands beside the wall, both heels flat, raises the jumping hand straight up and keeps it still until the 1.5 second timer ends. If the hand comes down, the timer starts again.",
       "Point 2, the jump reach: within 5 seconds the student jumps straight up from the same spot, no step, no run, keeping the hand up, and reaches as high as possible. The score is point 2 minus point 1.",
       "Three tries; the best one counts. If the heels came off the floor at point 1, or the student stepped before jumping, do that try again.",
     ],
     hi: [
       "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर। फ़ोन को हाथ में न पकड़ें। पूरा विद्यार्थी और उसके सिर के ऊपर की जगह स्क्रीन में दिखे।",
-      "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा चिपकाएँ। ऐप में \"दीवार पर स्केल तय करें\" दबाएँ, दोनों बिंदुओं को काग़ज़ के दोनों सिरों पर खींचें, \"A4 की लंबी भुजा\" चुनें, फिर सहेजें। इसके बाद फ़ोन को न हिलाएँ।",
+      "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा चिपकाएँ, दीवार से साफ़ अलग दिखे और विद्यार्थी से दूर रहे। कैमरा उसे कुछ सेकंड में अपने आप ढूँढ लेता है और उस पर पीली रेखा दिखती है। इसके बाद फ़ोन न हिलाएँ।",
       "बिंदु 1, खड़े होकर पहुँच: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, कूदने वाला हाथ सीधा ऊपर उठाए और 1.5 सेकंड का टाइमर खत्म होने तक स्थिर रखे। हाथ नीचे आया तो टाइमर फिर शुरू होगा।",
       "बिंदु 2, कूद की पहुँच: 5 सेकंड के भीतर विद्यार्थी उसी जगह से सीधा ऊपर कूदे, कोई कदम नहीं, दौड़ नहीं, हाथ ऊपर रखे और जितना ऊँचा हो सके पहुँचे। स्कोर = बिंदु 2 घटा बिंदु 1।",
       "तीन प्रयास; सबसे अच्छा गिना जाता है। अगर बिंदु 1 पर एड़ियाँ उठ गईं, या कूदने से पहले कदम चला, तो वह प्रयास दोबारा करें।",
