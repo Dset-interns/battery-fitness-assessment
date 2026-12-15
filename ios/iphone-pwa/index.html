@@ -5145,7 +5145,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         // Sheet mode (height, vertical jump, broad jump): the length is the A4 long side and nothing else, so no number can be typed. The sheets the camera finds are marked with rings and a dot
         // let go near a ring snaps onto it, so a reflection beside the sheet is passed over by touching the right one.
         const sheetMode = liveRef && !checkMode; ov.classList.toggle("shm", sheetMode);
-        const SNAP = 0.03 * W, FINE_W = Math.min(W, 1280);      // the picker looks at the full camera picture (up to 1280 px wide): the sheet's sides are measured more finely than in the live look
+        const SNAP = 0.03 * W, FINE_W = Math.min(W, 1280);      // the picker looks at the camera's own picture (up to 1280 px wide): the sheet's sides are measured more finely than in the live look. The edge search first, the others only if it finds nothing (all three took about 3 s a picture on a phone)
         /** @type {Array<{kind: string, ends: Array<{x: number, y: number}>, longPx: number, score: number}>} */ let cands = [];
         function loadCands() {
           if (!sheetMode || !videoEl.videoWidth) return;
@@ -5154,7 +5154,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(videoEl, 0, 0, cw, ch);
             const g = sheetPlane(cx.getImageData(0, 0, cw, ch).data, cw * ch);
             const k = W / cw;
-            cands = findA4(g, cw, ch, { all: true }).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
+            cands = findA4(g, cw, ch).map(c => ({ kind: c.kind, longPx: c.longPx * k, score: c.score, ends: c.ends.map(e => ({ x: e.x * k, y: e.y * k })) }));
           } catch (err) { logOnce("warn", "SHEET_CANDIDATES_FAILED", { message: errText(err) }); }
         }
         function snapTo(/** @type {{x: number, y: number}} */ p) {
@@ -5234,7 +5234,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           for (let k = 0; k < 3; k++) {
             cx.drawImage(videoEl, 0, 0, cw, ch);
             const g = sheetPlane(cx.getImageData(0, 0, cw, ch).data, cw * ch);
-            const f = pickByOrder(findA4(g, cw, ch, { all: true }).map(c => ({ ...c, mid: { x: (c.ends[0].x + c.ends[1].x) / 2, y: (c.ends[0].y + c.ends[1].y) / 2 } }))); if (f) got.push(f);
+            const f = pickByOrder(findA4(g, cw, ch).map(c => ({ ...c, mid: { x: (c.ends[0].x + c.ends[1].x) / 2, y: (c.ends[0].y + c.ends[1].y) / 2 } }))); if (f) got.push(f);
             await new Promise(res => setTimeout(res, 150));
           }
           const hit = got.length === 3 ? agree(got, cw) : null;

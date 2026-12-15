@@ -343,7 +343,7 @@ function edgePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
     segs.push({ p: L.p, d: L.d, nIn: { x: sx / nl, y: sy / nl }, t0, t1, len });      // nIn: towards the brighter side
   }
   if (dbg) dbg.segs = segs.length;
-  segs.sort((a, b) => b.len - a.len); if (segs.length > 200) segs.length = 200;
+  segs.sort((a, b) => b.len - a.len); if (segs.length > 400) segs.length = 400;      // a room has many long edges (door frames, stairs): keep enough that a small sheet's sides stay in
   // pairs of opposite sides: parallel, bright sides facing each other, overlapping along their length
   /** @type {Array<{a: number, b: number, dist: number, d: Pt}>} */ const pairs = [];
   const sinPar = Math.sin(12 * Math.PI / 180);
