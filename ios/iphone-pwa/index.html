@@ -467,7 +467,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .glh{position:absolute;left:0;right:0;height:48px;margin-top:-24px;z-index:7;display:none;touch-action:none}
 .cam-wrap.gl .glh{display:block}
 /* the broad jump take-off line: an upright yellow line over the picture with a round handle to drag; dashed while it is only a suggestion (not set) */
-.glv{position:absolute;width:56px;margin-left:-28px;z-index:7;display:none;touch-action:none}
+.glv{position:absolute;width:56px;margin-left:-28px;z-index:7;display:none;touch-action:none;transform-origin:50% 50%}
 .cam-wrap.tl .glv{display:block}
 .glv::before{content:"";position:absolute;left:27px;top:0;bottom:0;width:3px;background:#FFD166;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .glv.unset::before{background:repeating-linear-gradient(#FFD166 0 12px,transparent 12px 20px);box-shadow:none}
@@ -670,7 +670,7 @@ body.lsok .rotate{display:none!important}
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
     import { findA4, findA4In, sheetPlane } from "./src/core/a4Find.js";
-    import { lineCandidates, floorBand, snapX } from "./src/core/takeoffLine.js";
+    import { lineCandidates, floorBand, snapX, tapeLines } from "./src/core/takeoffLine.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
     import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
@@ -5105,7 +5105,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
-      let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number}>} */ ([]);
+      let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
       function liveA4Look(nowMs) {
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
@@ -5124,7 +5124,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
           const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
           liveSt = r.st;
-          if (isBroad) { const lk = liveSt.lock; _tlCands = lineCandidates(g, cw, ch, floorBand(lk ? Math.max(...lk.ends.map(e => e.y)) / frameH : null)); }      // the take-off tape: where the dragged line snaps
+          if (isBroad) {      // the take-off tape: a slanted edge on the floor, read where it crosses the row of the feet (the sheet's bottom edge); upright stripes if no slanted edge is seen
+            const lk = liveSt.lock, foot = lk ? Math.max(...(state.calib?.[test.key]?.corners || lk.ends).map(e => e.y)) / frameH : null;
+            _tlFoot = foot ?? 0.85;
+            const tl = tapeLines(g, cw, ch, _tlFoot);
+            _tlCands = tl.length ? tl : lineCandidates(g, cw, ch, floorBand(foot)).map(c => ({ ...c, slope: 0 }));
+          }
           if (r.lock) {
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
@@ -5818,27 +5823,31 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The broad jump take-off line: an upright line over the picture with a handle. Dragged, it snaps to the nearest stripe found on the floor (the tape, takeoffLine.js);
       // let go, it is saved like a tap (with the picture of that moment, so a moved phone is seen). Before it is set it shows dashed where the strongest stripe is.
       const glT = document.getElementById("glT");
-      let tlDrag = /** @type {number|null} */ (null);
+      let tlDrag = /** @type {number|null} */ (null), tlSlope = 0;
       function placeTakeoffHandle() {
         if (!glT) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || !frameW) return;
         const show = !isRecording && !analysing && !["spm", "rd", "fs"].some(c => wrap.classList.contains(c)) && !sprintSet;
         wrap.classList.toggle("tl", show); if (!show) return;
         const fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH), L = trackL(), set = !!(L && L.startX != null);
-        const x = tlDrag ?? (set ? L.startX : (_tlCands[0] ? _tlCands[0].x : 0.5)), a = toBox({ x: x * frameW, y: 0 }, fit), b = toBox({ x: 0, y: frameH }, fit);
-        glT.style.left = a.x + "px"; glT.style.top = a.y + "px"; glT.style.height = (b.y - a.y) + "px";
+        const x = tlDrag ?? (set ? L.startX : (_tlCands[0] ? _tlCands[0].x : 0.5));
+        const slope = tlDrag !== null ? tlSlope : set ? (L.slope ?? 0) : (_tlCands[0]?.slope ?? 0), footY = set && L.footY != null ? L.footY : _tlFoot;
+        const a = toBox({ x: x * frameW, y: footY * frameH }, fit), top = toBox({ x: 0, y: 0 }, fit), bot = toBox({ x: 0, y: frameH }, fit), len = 0.6 * (bot.y - top.y);
+        glT.style.left = a.x + "px"; glT.style.top = (a.y - len / 2) + "px"; glT.style.height = len + "px";
+        glT.style.transform = `rotate(${-Math.atan(slope)}rad)`;      // the line along the tape (it runs away from the camera, so it is slanted), turned about the handle on the feet's row
         glT.classList.toggle("unset", !set && tlDrag === null);
         const lbl = document.getElementById("glTLbl"); if (lbl) lbl.textContent = set && tlDrag === null ? t("Take-off line", "टेक-ऑफ़ रेखा") : t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें");
       }
       if (glT) {
         const gx = (/** @type {PointerEvent} */ e) => { const wrap = videoEl.closest(".cam-wrap"), r = wrap.getBoundingClientRect(), fit = containFit(wrap.clientWidth, wrap.clientHeight, frameW, frameH); return Math.max(0, Math.min(1, toPicture({ x: e.clientX - r.left, y: 0 }, fit).x / frameW)); };
-        glT.onpointerdown = e => { if (!frameW) return; tlDrag = gx(e); glT.setPointerCapture(e.pointerId); e.preventDefault(); };
-        glT.onpointermove = e => { if (tlDrag === null) return; const raw = gx(e); tlDrag = snapX(_tlCands, raw) ?? raw; };
+        const snapAt = (/** @type {number} */ raw) => { const sx = snapX(_tlCands, raw), c = sx === null ? null : _tlCands.find(q => q.x === sx); tlDrag = sx ?? raw; tlSlope = c ? (c.slope ?? 0) : (_tlCands[0]?.slope ?? tlSlope); };
+        glT.onpointerdown = e => { if (!frameW) return; snapAt(gx(e)); glT.setPointerCapture(e.pointerId); e.preventDefault(); };
+        glT.onpointermove = e => { if (tlDrag === null) return; snapAt(gx(e)); };
         glT.onpointerup = glT.onpointercancel = () => {
           if (tlDrag === null) return;
           const x = tlDrag; tlDrag = null;
           const g = sprGray(videoEl); g.G = { x: 0, y: 0 }; sprRef = sprLast = g; lineMoved = false; trackRefSave(test.key, sprRef);
-          setTrackL({ ...(trackL() || {}), startX: x }); refreshSprintStatus(); syncDecl();
+          setTrackL({ ...(trackL() || {}), startX: x, slope: tlSlope, footY: _tlFoot }); refreshSprintStatus(); syncDecl();      // the place on the feet's row, with the tape's slant and that row, to draw it again
         };
       }
 

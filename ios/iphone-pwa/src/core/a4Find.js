@@ -304,44 +304,9 @@ function refineQuad(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
  * @returns {Candidate[]}
  */
 function edgePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** @type {number} */ h, /** @type {{gx: Float32Array, gy: Float32Array, mag: Float32Array, T: number, Tq: number}} */ G, /** @type {any} */ dbg) {
-  const n = w * h, { gx, gy, mag } = G, T = Math.min(G.Tq, G.T * SEG_T_SHARE);
+  const T = Math.min(G.Tq, G.T * SEG_T_SHARE);
   if (dbg) dbg.segT = Math.round(T * 10) / 10;
-  // thin edges: a pixel is kept where the change is largest across the edge
-  const thin = new Uint8Array(n);
-  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
-    const i = y * w + x, m = mag[i]; if (m < T) continue;
-    const ax = Math.abs(gx[i]), ay = Math.abs(gy[i]);
-    let j;
-    if (ax > 2.414 * ay) j = 1; else if (ay > 2.414 * ax) j = w; else j = (gx[i] > 0) === (gy[i] > 0) ? w + 1 : w - 1;
-    if (m >= mag[i - j] && m > mag[i + j]) thin[i] = 1;
-  }
-  // pieces of edge: neighbouring thin pixels whose direction stays within SEG_ANGLE_TOL_DEG of the piece's
-  const cosTol = Math.cos(SEG_ANGLE_TOL_DEG * Math.PI / 180), used = new Uint8Array(n), stack = new Int32Array(n);
-  /** @type {Array<{p: Pt, d: Pt, nIn: Pt, t0: number, t1: number, len: number}>} */ const segs = [];
-  for (let s0 = 0; s0 < n; s0++) {
-    if (!thin[s0] || used[s0]) continue;
-    let sx = gx[s0] / mag[s0], sy = gy[s0] / mag[s0], sp = 0;
-    /** @type {number[]} */ const px = [], py = [];
-    stack[sp++] = s0; used[s0] = 1;
-    while (sp) {
-      const p = stack[--sp], x = p % w, y = (p / w) | 0; px.push(x); py.push(y);
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const q = p + dy * w + dx; if (q < 0 || q >= n || !thin[q] || used[q]) continue;
-        const ux = gx[q] / mag[q], uy = gy[q] / mag[q], L = Math.hypot(sx, sy);
-        if ((ux * sx + uy * sy) / L < cosTol) continue;
-        used[q] = 1; stack[sp++] = q; sx += ux; sy += uy;
-      }
-    }
-    if (px.length < SEG_MIN_PX) continue;
-    const L = fitLine(px, py, null);
-    let t0 = Infinity, t1 = -Infinity, ss = 0;
-    for (let k = 0; k < px.length; k++) { const t = (px[k] - L.p.x) * L.d.x + (py[k] - L.p.y) * L.d.y, r = (px[k] - L.p.x) * -L.d.y + (py[k] - L.p.y) * L.d.x; if (t < t0) t0 = t; if (t > t1) t1 = t; ss += r * r; }
-    const len = t1 - t0 + 1;
-    if (len < SEG_MIN_PX || Math.sqrt(ss / px.length) > STRAIGHT_MAX_PX) continue;
-    const nl = Math.hypot(sx, sy);
-    segs.push({ p: L.p, d: L.d, nIn: { x: sx / nl, y: sy / nl }, t0, t1, len });      // nIn: towards the brighter side
-  }
+  const segs = edgeSegments(g, w, h, G, T);
   if (dbg) dbg.segs = segs.length;
   segs.sort((a, b) => b.len - a.len); if (segs.length > 400) segs.length = 400;      // a room has many long edges (door frames, stairs): keep enough that a small sheet's sides stay in
   // pairs of opposite sides: parallel, bright sides facing each other, overlapping along their length
@@ -388,6 +353,67 @@ function edgePieces(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
   /** @type {Candidate[]} */ const out = [];
   for (const q of quads.slice(0, SEG_MAX_QUADS)) { const c = refineQuad(g, w, h, q.K, q.short, null, 0, -1, dbg); if (c) out.push(c); }
   return out;
+}
+
+/**
+ * Straight pieces of edge: thin edge pixels (the largest change across the edge, at least T) grouped while their direction stays within SEG_ANGLE_TOL_DEG, each fitted
+ * with a straight line; pieces shorter than SEG_MIN_PX or not straight are dropped. nIn points towards the brighter side.
+ * @param {Float32Array} g @param {number} w @param {number} h @param {{gx: Float32Array, gy: Float32Array, mag: Float32Array}} G @param {number} T
+ * @returns {Array<{p: Pt, d: Pt, nIn: Pt, t0: number, t1: number, len: number}>}
+ */
+function edgeSegments(g, w, h, G, T) {
+  const n = w * h, { gx, gy, mag } = G;
+  // thin edges: a pixel is kept where the change is largest across the edge
+  const thin = new Uint8Array(n);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, m = mag[i]; if (m < T) continue;
+    const ax = Math.abs(gx[i]), ay = Math.abs(gy[i]);
+    let j;
+    if (ax > 2.414 * ay) j = 1; else if (ay > 2.414 * ax) j = w; else j = (gx[i] > 0) === (gy[i] > 0) ? w + 1 : w - 1;
+    if (m >= mag[i - j] && m > mag[i + j]) thin[i] = 1;
+  }
+  // pieces of edge: neighbouring thin pixels whose direction stays within SEG_ANGLE_TOL_DEG of the piece's
+  const cosTol = Math.cos(SEG_ANGLE_TOL_DEG * Math.PI / 180), used = new Uint8Array(n), stack = new Int32Array(n);
+  /** @type {Array<{p: Pt, d: Pt, nIn: Pt, t0: number, t1: number, len: number}>} */ const segs = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (!thin[s0] || used[s0]) continue;
+    let sx = gx[s0] / mag[s0], sy = gy[s0] / mag[s0], sp = 0;
+    /** @type {number[]} */ const px = [], py = [];
+    stack[sp++] = s0; used[s0] = 1;
+    while (sp) {
+      const p = stack[--sp], x = p % w, y = (p / w) | 0; px.push(x); py.push(y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const q = p + dy * w + dx; if (q < 0 || q >= n || !thin[q] || used[q]) continue;
+        const ux = gx[q] / mag[q], uy = gy[q] / mag[q], L = Math.hypot(sx, sy);
+        if ((ux * sx + uy * sy) / L < cosTol) continue;
+        used[q] = 1; stack[sp++] = q; sx += ux; sy += uy;
+      }
+    }
+    if (px.length < SEG_MIN_PX) continue;
+    const L = fitLine(px, py, null);
+    let t0 = Infinity, t1 = -Infinity, ss = 0;
+    for (let k = 0; k < px.length; k++) { const t = (px[k] - L.p.x) * L.d.x + (py[k] - L.p.y) * L.d.y, r = (px[k] - L.p.x) * -L.d.y + (py[k] - L.p.y) * L.d.x; if (t < t0) t0 = t; if (t > t1) t1 = t; ss += r * r; }
+    const len = t1 - t0 + 1;
+    if (len < SEG_MIN_PX || Math.sqrt(ss / px.length) > STRAIGHT_MAX_PX) continue;
+    const nl = Math.hypot(sx, sy);
+    segs.push({ p: L.p, d: L.d, nIn: { x: sx / nl, y: sy / nl }, t0, t1, len });      // nIn: towards the brighter side
+  }
+  return segs;
+}
+
+/**
+ * The straight pieces of edge of a picture (for other finders: the broad jump take-off tape). The same as the A4 finder's edge search uses.
+ * @param {ArrayLike<number>} gray @param {number} w @param {number} h
+ * @returns {Array<{x0: number, y0: number, x1: number, y1: number, len: number, step: number}>}  ends in px; step: the change across the edge (grey levels)
+ */
+export function lineSegments(gray, w, h) {
+  const g = blur3(gray, w, h), G = gradient(g, w, h), T = Math.min(G.Tq, G.T * SEG_T_SHARE);
+  return edgeSegments(g, w, h, G, T).map(q => {
+    const mx = q.p.x + q.d.x * (q.t0 + q.t1) / 2, my = q.p.y + q.d.y * (q.t0 + q.t1) / 2;
+    const a = bil(g, w, h, mx + q.nIn.x * 2, my + q.nIn.y * 2), b = bil(g, w, h, mx - q.nIn.x * 2, my - q.nIn.y * 2);
+    return { x0: q.p.x + q.d.x * q.t0, y0: q.p.y + q.d.y * q.t0, x1: q.p.x + q.d.x * q.t1, y1: q.p.y + q.d.y * q.t1, len: q.len, step: a === null || b === null ? 0 : Math.abs(a - b) };
+  });
 }
 
 /**
