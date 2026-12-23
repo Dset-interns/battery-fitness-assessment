@@ -27,11 +27,13 @@ export function heightSetupHtml(lang) {
  <button class="hs-row" id="hsA4Row" type="button"><span class="hs-ico">${sheet}</span><span class="hs-tx"><b>${L(lang, "A4 sheet", "A4 शीट")}</b><small id="hsA4Txt"></small></span><span class="hs-ok" id="hsA4Ok">${TICK}</span></button>
  <div class="hs-row"><span class="hs-ico">${ground}</span><span class="hs-tx"><b>${L(lang, "Ground line", "ज़मीन की रेखा")}</b><small id="hsGrTxt"></small></span><span class="hs-ok" id="hsGrOk">${TICK}</span></div>
  <div class="hs-decl" id="hsDecl"></div>
+ <p class="hs-note" id="hsNote" role="alert" hidden></p>
  <button class="hs-done" id="hsDone" type="button">${L(lang, "Done", "हो गया")}</button>
 </section>`;
 }
 
-/** @typedef {{a4: "found"|"finding"|"moved", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean}} SetupState */
+/** @typedef {{a4: "found"|"finding"|"moved", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string}} SetupState
+ * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
 
 /**
  * The words of the pill and the two rows for a state. Pure, so it is tested without a page.
@@ -76,6 +78,7 @@ export function bindHeightSetup(doc, o) {
     const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found");
     const gro = $("hsGrOk"); if (gro) gro.classList.toggle("on", s.ground !== "none");
     if (decl) decl.hidden = !s.declNeeded;
+    const note = $("hsNote"); if (note) { note.textContent = s.note || ""; note.hidden = !s.note; }
     if (done) (/** @type {HTMLButtonElement} */ (done)).disabled = !w.done;
   };
   refresh();
@@ -110,6 +113,8 @@ export const HEIGHT_SETUP_CSS = `
 .hs-ok.on{background:#111318;border-color:#111318;color:#fff}
 .hs-decl{display:flex;flex-direction:column;gap:8px;padding:10px 0 4px;border-top:1px solid #EEF0F2;font-size:13px;color:#4A4F57}
 .hs-decl[hidden]{display:none}
+.hs-note{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:#FBEED8;color:#6B3D00;font-size:13px;line-height:1.4}
+.hs-note[hidden]{display:none}
 .hs-done{margin-top:6px;height:56px;border:0;border-radius:999px;background:var(--hp-accent,#5265A0);color:#fff;font:600 17px inherit}
 .hs-done:disabled{opacity:.4}
 .gcam.ht .glh span{left:50%;top:34px;transform:translateX(-50%);background:#fff;color:#111318;font-size:12px}

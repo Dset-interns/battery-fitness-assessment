@@ -25,11 +25,11 @@ describe("words", () => {
 describe("binding", () => {
   const fake = () => {
     /** @type {Record<string, any>} */ const els = {};
-    for (const id of ["hsBack", "hsFind", "hsA4Row", "hsDone", "hsPill", "hsA4Txt", "hsGrTxt", "hsA4Ok", "hsGrOk", "hsDecl"]) els[id] = { id, children: /** @type {any[]} */ ([]), innerHTML: "", textContent: "", hidden: false, disabled: false, classList: { on: /** @type {Set<string>} */ (new Set()), toggle(/** @type {string} */ c, /** @type {boolean} */ v) { if (v) this.on.add(c); else this.on.delete(c); } }, appendChild(/** @type {any} */ n) { this.children.push(n); } };
+    for (const id of ["hsBack", "hsFind", "hsA4Row", "hsDone", "hsPill", "hsA4Txt", "hsGrTxt", "hsA4Ok", "hsGrOk", "hsDecl", "hsNote"]) els[id] = { id, children: /** @type {any[]} */ ([]), innerHTML: "", textContent: "", hidden: false, disabled: false, classList: { on: /** @type {Set<string>} */ (new Set()), toggle(/** @type {string} */ c, /** @type {boolean} */ v) { if (v) this.on.add(c); else this.on.delete(c); } }, appendChild(/** @type {any} */ n) { this.children.push(n); } };
     return { els, doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] }) };
   };
   it("Done is disabled until ready, and calls onDone only then; the declarations are moved in and hidden once given", () => {
-    const { els, doc } = fake(); let st = { a4: "finding", ground: "none", declNeeded: true, ready: false }, done = 0;
+    const { els, doc } = fake(); let st = /** @type {Record<string, any>} */ ({ a4: "finding", ground: "none", declNeeded: true, ready: false }), done = 0;
     const ui = bindHeightSetup(doc, { lang: "en", state: () => /** @type {any} */ (st), onBack() {}, onFind() {}, onAdjust() {}, onDone: () => { done++; }, declNodes: /** @type {any[]} */ ([{ n: 1 }, { n: 2 }]) });
     expect(els.hsDecl.children).toHaveLength(2);
     expect(els.hsDone.disabled).toBe(true); els.hsDone.onclick(); expect(done).toBe(0);
@@ -39,6 +39,9 @@ describe("binding", () => {
     expect(els.hsDecl.hidden).toBe(true);
     expect(els.hsA4Ok.classList.on.has("on")).toBe(true);
     expect(els.hsPill.innerHTML).toContain("A4 sheet found");
+    expect(els.hsNote.hidden).toBe(true);
+    st = { ...st, ready: false, note: "The camera is too slow." }; ui.refresh();
+    expect(els.hsNote.hidden).toBe(false); expect(els.hsNote.textContent).toBe("The camera is too slow."); expect(els.hsDone.disabled).toBe(true);
   });
   it("Back, Find and the A4 row call the page", () => {
     const { els, doc } = fake(); const calls = /** @type {string[]} */ ([]);

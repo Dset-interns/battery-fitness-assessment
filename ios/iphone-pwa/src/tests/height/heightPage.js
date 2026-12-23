@@ -20,7 +20,7 @@ function heroSvg(lang) {
   return `<svg class="hp2-svg" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${escHtml(L(lang,
     "Phone on a stand 2.5 m from the wall, an A4 sheet on the wall at waist height, the student standing with the back against the wall",
     "दीवार से 2.5 मीटर दूर स्टैंड पर फ़ोन, दीवार पर कमर की ऊँचाई पर A4 शीट, दीवार से सटकर खड़ा विद्यार्थी"))}">
-<rect class="w" x="250" y="40" width="140" height="250"/><line class="e" x1="250" y1="40" x2="250" y2="290"/><rect class="f" x="0" y="290" width="390" height="40"/>
+<rect class="w" x="250" y="-400" width="800" height="690"/><line class="e" x1="250" y1="-400" x2="250" y2="290"/><rect class="f" x="-800" y="290" width="2000" height="40"/>
 <rect class="a4" x="262" y="176" width="34" height="48" rx="2"/>
 <circle class="hd" cx="330" cy="104" r="14"/><path class="ln" d="M330 118 L330 214 M330 214 L322 288 M330 214 L338 288 M330 134 L314 196 M330 134 L346 196"/>
 <path class="st" d="M72 288 L72 210 M72 236 L52 288 M72 236 L92 288"/><rect class="ph" x="62" y="176" width="20" height="34" rx="4"/>
@@ -67,8 +67,8 @@ export function heightPageHtml(d) {
 </div>`;
 }
 
-/** How far the panel slides down to show the whole drawing (px), and how far the drawing moves with it. */
-export const PANEL_DROP = 330, HERO_LIFT = 90;
+/** How far the panel slides down to show the whole drawing (px), and where the panel's top is when it is up (px from the top of the screen). */
+export const PANEL_DROP = 330, PANEL_TOP = 236;
 
 /**
  * Makes the panel slide: drag the handle, or tap it. Page wiring only (pointer events and a style); nothing is measured or saved.
@@ -80,9 +80,11 @@ export function bindHeightPage(doc) {
   let offset = 0, drag = /** @type {{y: number, from: number, moved: boolean}|null} */ (null);
   const set = (/** @type {number} */ o, /** @type {boolean} */ anim) => {
     offset = Math.max(0, Math.min(PANEL_DROP, o));
-    for (const el of [panel, hero]) el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
+    const ease = "cubic-bezier(.2,.8,.2,1)";
+    panel.style.transition = anim ? `transform .28s ${ease}` : "none";
+    hero.style.transition = anim ? `height .28s ${ease}` : "none";
     panel.style.transform = `translateY(${offset}px)`;
-    hero.style.transform = `translateY(${Math.round(-HERO_LIFT + HERO_LIFT * offset / PANEL_DROP)}px)`;
+    hero.style.height = `${PANEL_TOP + offset}px`;      // the drawing fills the space above the panel, whole, and grows as the panel goes down
     grab.setAttribute("aria-label", offset > PANEL_DROP / 2 ? (doc.documentElement.lang === "hi" ? "चरण दिखाएँ" : "Show the steps") : (doc.documentElement.lang === "hi" ? "चित्र दिखाएँ" : "Show the drawing"));
   };
   set(0, false);
@@ -112,8 +114,8 @@ export function heightManualHtml(d) {
 export const HEIGHT_PAGE_CSS = `
 .hp2{position:relative;height:100dvh;overflow:hidden;background:var(--hp-hero,#E9EAED);--hp-accent:#5265A0;--hp-grey:#6B7079;--hp-chip:#F2F3F5;--hp-line:#DCDEE2}
 :root[data-theme=dark] .hp2{--hp-hero:#1B1F26;--hp-accent:#8D9DD6;--hp-grey:#A3A9B3;--hp-chip:#232933;--hp-line:#343B47}
-.hp2-hero{position:absolute;left:0;right:0;top:0;height:330px;transform:translateY(-90px)}
-.hp2-svg{width:100%;height:100%;display:block}
+.hp2-hero{position:absolute;left:0;right:0;top:0;height:236px;overflow:hidden;padding-top:calc(8px + var(--st,0px));box-sizing:border-box}
+.hp2-svg{width:100%;height:100%;display:block;overflow:visible}
 .hp2-svg .w{fill:var(--surface)}.hp2-svg .e{stroke:var(--hp-line);stroke-width:2}.hp2-svg .f{fill:var(--hp-line)}
 .hp2-svg .a4{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}.hp2-svg .hd{fill:var(--surface);stroke:var(--ink);stroke-width:2}
 .hp2-svg .ln{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}.hp2-svg .st{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
@@ -149,9 +151,9 @@ details[open]>summary .hp2-chev{transform:rotate(180deg)}
 .hp2-earlier li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--hp-line);font-size:14px}
 .hp2-ev{font-weight:600;color:var(--ink)}.hp2-et{color:var(--hp-grey)}.hp2-when{font-size:12px}
 .hp2-bar{position:absolute;left:0;right:0;bottom:0;background:var(--surface);padding:10px 16px calc(12px + var(--sb,0px));display:flex;flex-direction:column;gap:2px;box-shadow:0 -1px 0 var(--hp-line);z-index:4}
-.hp2-start{height:56px;border:0;border-radius:999px;background:var(--hp-accent);color:#fff;font:inherit;font-size:17px;font-weight:600}
+.hp2-start{height:56px;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--hp-accent);color:#fff;font:inherit;font-size:17px;font-weight:600}
 .hp2-start:disabled,.hp2-manual:disabled{opacity:.45}
-.hp2-manual{height:44px;border:0;background:none;font:inherit;font-size:14px;color:var(--hp-grey)}.hp2-manual b{color:var(--ink);font-weight:600}
+.hp2-manual{height:44px;display:flex;align-items:center;justify-content:center;gap:4px;border:0;background:none;font:inherit;font-size:14px;color:var(--hp-grey)}.hp2-manual b{color:var(--ink);font-weight:600}
 .hp{gap:20px}
 .hp-field{display:flex;flex-direction:column;gap:8px;font-size:1rem;color:var(--ink-2)}
 .hp-in{display:flex;align-items:baseline;gap:8px}

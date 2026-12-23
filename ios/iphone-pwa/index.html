@@ -6204,8 +6204,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         hsUi = bindHeightSetup(document, {
           lang: state.lang,
           state: () => {
-            const a4 = calibMoved.height ? "moved" : (frameW && isA4Scale(getCalib("height", frameW, frameH)) ? "found" : "finding");
-            return { a4, ground: _floorLine ? (_floorLine.manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk() };
+            const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
+            const a4 = has && !calibMoved.height ? "found" : (liveSt.lock && calibMoved.height ? "moved" : "finding");      // "moved" only after a sheet was locked in this view
+            const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
+            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
+            return { a4, ground: _floorLine ? (_floorLine.manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFind: () => { liveSt = liveFresh(); liveAt = 0; logEvent("info", "A4_FIND_AGAIN", {}); },

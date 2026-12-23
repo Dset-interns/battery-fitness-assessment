@@ -1,7 +1,7 @@
 // Height page (src/tests/height/heightPage.js), owner design D2 of 23 Dec 2026: the setup drawing, a panel that slides, steps that each open
 // with their own arrow, the latest reading that opens the earlier ones, and Start fixed at the bottom.
 import { describe, it, expect } from "vitest";
-import { heightPageHtml, heightManualHtml, escHtml, bindHeightPage, PANEL_DROP } from "@src/tests/height/heightPage.js";
+import { heightPageHtml, heightManualHtml, escHtml, bindHeightPage, PANEL_DROP, PANEL_TOP } from "@src/tests/height/heightPage.js";
 import { heightSteps, HEIGHT_STEPS } from "@src/tests/height/heightText.js";
 
 const base = { lang: "en", who: "Sinan · Test 1 of 10", steps: heightSteps("en", 3), latest: null, earlier: [], canRecord: true, canManual: true };
@@ -60,6 +60,7 @@ describe("the sliding panel", () => {
     g.pointerdown({ pointerId: 1, clientY: 300 }); g.pointerup();
     expect(els.hp2Panel.style.transform).toBe(`translateY(${PANEL_DROP}px)`);
     expect(els.hp2Grab.attrs["aria-label"]).toBe("Show the steps");
+    expect(els.hp2Hero.style.height).toBe(`${PANEL_TOP + PANEL_DROP}px`);      // the drawing grows into the space
     g.pointerdown({ pointerId: 1, clientY: 600 }); g.pointerup();
     expect(els.hp2Panel.style.transform).toBe("translateY(0px)");
   });
