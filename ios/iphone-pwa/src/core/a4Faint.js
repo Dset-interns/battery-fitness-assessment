@@ -14,6 +14,8 @@ import { findA4, findA4In } from "./a4Find.js";
 
 /** Pictures averaged, how far apart they are taken (ms), and how much the contrast is raised. From the measurement above. */
 export const FAINT_N = 12, FAINT_GRAB_MS = 90, FAINT_GAIN = 4;
+/** While recording the pictures are kept less often (ms), to leave the phone's time to the body reading. Own design. */
+export const FAINT_GRAB_RECORDING_MS = 200;
 /** Shading slower than about twice this many px is taken off (a sheet's border is far sharper). Own design. */
 export const FAINT_BLUR_PX = 40;
 

@@ -25,8 +25,8 @@ export function createFaintSearch({ makeWorker, onFail, now = () => performance.
     } catch (err) { fail(err && /** @type {Error} */ (err).message); }
   };
   return {
-    /** Is it time to keep another picture? None while a search runs: they would only queue up. @param {number} t */
-    due: t => !dead && !busy && t - at >= FAINT_GRAB_MS,
+    /** Is it time to keep another picture? None while a search runs: they would only queue up. @param {number} t @param {number} [every] ms between pictures */
+    due: (t, every = FAINT_GRAB_MS) => !dead && !busy && t - at >= every,
     /** Hands a colour picture over; the caller must not use it afterwards. @param {Uint8ClampedArray} rgba @param {number} w @param {number} h @param {number} t */
     add(rgba, w, h, t) { at = t; if (size !== w * h) kept = 0; size = w * h; kept++; send({ add: rgba, w, h }, [rgba.buffer]); },
     /** Asks for a search, unless one is running or there are too few pictures yet. @param {number} w @param {number} h @param {Box} roi */

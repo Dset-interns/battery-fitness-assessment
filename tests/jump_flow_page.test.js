@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v65"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v66"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -151,15 +151,15 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/id="btnCalCheck"/); expect(page).toMatch(/openScalePicker\(true\)/);
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
-  it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
-    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS \} from "\.\/src\/core\/liveA4\.js"/);
-    expect(page).toMatch(/isRecording \|\| analysing \|\| !frameW/);
+  it("a saved A4 scale is refined from the live picture while the camera only shows it; while recording only for Height", () => {
+    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS, LOOK_RECORDING_MS \} from "\.\/src\/core\/liveA4\.js"/);
+    expect(page).toMatch(/\(isRecording && \(test\.key !== "height" \|\| !liveSt\.lock \|\| liveSt\.lock\.pinned\)\) \|\| analysing \|\| !frameW/);      // the jumps never while recording; Height follows the sheet it holds
     expect(page).toMatch(/liveA4Look\(now\);/); expect(page).toMatch(/"A4_LOCKED"/); expect(page).toMatch(/live: true/);
     expect(sw).toContain("src/core/liveA4.js");
   });
   it("a small yellow line shows where the A4 scale was set, in every camera view; the scale is refined every 0.5 s", () => {
     expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\n        drawScaleLine\(\);/);
-    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt >= \(liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
+    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt >= \(isRecording \? LOOK_RECORDING_MS : liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
     expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
@@ -168,7 +168,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
-    expect(page).toMatch(/calibMoved\[test\.key\] = false; persist\(\);/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| isRecording/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/scaleState: calibrationState\(/);
+    expect(page).toMatch(/if \(!isRecording\) calibMoved\[test\.key\] = false;/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| \(isRecording && /); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/scaleState: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
     expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);

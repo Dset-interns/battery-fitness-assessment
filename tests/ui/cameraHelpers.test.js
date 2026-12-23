@@ -14,7 +14,7 @@ describe("createFaintSearch", () => {
   it("asks only with enough pictures and one at a time; each answer is handed out once", () => {
     const { w, s, fill } = make(); s.ask(2, 2, null); expect(w.sent).toHaveLength(0);
     fill(); s.ask(2, 2, null); expect(s.due(1e9)).toBe(false); s.ask(2, 2, null); expect(w.sent).toHaveLength(1); expect(w.pics).toBe(FAINT_N);
-    w.onmessage({ data: { id: w.sent[0].id, found: ["sheet"], way: "colour", ms: 130 } }); expect(s.lastWay()).toBe("colour"); expect(s.due(1e9)).toBe(true);
+    w.onmessage({ data: { id: w.sent[0].id, found: ["sheet"], way: "colour", ms: 130 } }); expect(s.lastWay()).toBe("colour"); expect(s.due(1e9)).toBe(true); const last = (FAINT_N - 1) * FAINT_GRAB_MS; expect([s.due(last + 100), s.due(last + 100, 200)]).toEqual([true, false]);
     expect(s.take()).toEqual(["sheet"]); expect(s.take()).toEqual([]); expect(s.lastMs()).toBe(130);
   });
   it("an old answer, or one from before Find was pressed, is not used", () => {

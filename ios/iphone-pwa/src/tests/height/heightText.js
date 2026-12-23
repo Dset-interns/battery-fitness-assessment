@@ -40,14 +40,14 @@ export const HEIGHT_STEPS = Object.freeze({
   en: [
     ["Put the phone on a stand", "2.5 m from the wall, at waist height. Do not hold it."],
     ["Stick an A4 sheet on the wall", "At waist height, next to where the student will stand."],
-    ["Student stands against the wall", "Barefoot. Heels, hips and back touching the wall."],
+    ["Student touches the wall with the A4", "Barefoot. Heels, hips, back and head touching the same wall the A4 sheet is on. Standing 4 cm in front of it adds about 3 cm to the height."],
     ["Press Start, then the red button", "The camera finds the A4 sheet by itself. The student looks straight ahead and stands still for {sec} seconds."],
     ["Tips for a good reading", "No cap or bun. Hair off the ears.\nNobody else in the picture.\nNo bright window or light behind the student.\nThe whole body, head to heels, must be seen.\nDo not move the phone after the A4 sheet is found."],
   ],
   hi: [
     ["फ़ोन को स्टैंड पर रखें", "दीवार से 2.5 मीटर दूर, कमर की ऊँचाई पर। हाथ में न पकड़ें।"],
     ["दीवार पर A4 शीट चिपकाएँ", "कमर की ऊँचाई पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में।"],
-    ["विद्यार्थी दीवार से सटकर खड़ा हो", "नंगे पैर। एड़ियाँ, कूल्हे और पीठ दीवार को छुएँ।"],
+    ["विद्यार्थी A4 वाली दीवार से सटकर खड़ा हो", "नंगे पैर। एड़ियाँ, कूल्हे, पीठ और सिर उसी दीवार को छुएँ जिस पर A4 शीट है। 4 सेमी आगे खड़े होने से ऊँचाई लगभग 3 सेमी ज़्यादा आती है।"],
     ["Start दबाएँ, फिर लाल बटन", "कैमरा A4 शीट खुद ढूँढ लेता है। विद्यार्थी सामने देखे और {sec} सेकंड स्थिर खड़ा रहे।"],
     ["अच्छी रीडिंग के लिए", "टोपी या जूड़ा नहीं। बाल कानों से हटे हों।\nतस्वीर में कोई और न हो।\nविद्यार्थी के पीछे तेज़ खिड़की या रोशनी न हो।\nसिर से एड़ी तक पूरा शरीर दिखना चाहिए।\nA4 शीट मिलने के बाद फ़ोन न हिलाएँ।"],
   ],

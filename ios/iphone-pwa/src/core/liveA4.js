@@ -21,6 +21,9 @@ export const RELOCK_N = 3, RELOCK_SPREAD = 0.03;
 export const OPTICS_MIN = 0.6, OPTICS_MAX = 1.6;
 /** Seconds between looks: while not locked, and once locked. Provisional. */
 export const LOOK_FIRST_MS = 500, LOOK_LOCKED_MS = 1000;
+/** Height, while recording: the held sheet is still looked at this often (ms), so a phone that drifts nearer or farther changes the sheet and the student together.
+ * Until 23 Dec 2026 the sheet was read once before the recording; a hand-held phone's tilt changed by 0.9 degrees and the rows by 21 px during one 10 s recording. Own design. */
+export const LOOK_RECORDING_MS = 500;
 
 /** @typedef {{longPx: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind?: string, score?: number}} Seen */
 /** @typedef {{px: number, mid: {x: number, y: number}, ends: Array<{x: number, y: number}>, kind: "upright", pinned: boolean}} Lock */
