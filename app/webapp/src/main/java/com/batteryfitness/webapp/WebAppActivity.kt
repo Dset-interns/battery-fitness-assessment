@@ -180,6 +180,36 @@ class WebAppActivity : Activity() {
         @JavascriptInterface fun wrapDataKey(plainKeyBase64: String?): String = crypto.wrapDataKey(plainKeyBase64)
         @JavascriptInterface fun unwrapDataKey(wrappedBase64: String?): String = crypto.unwrapDataKey(wrappedBase64)
 
+        /**
+         * The cameras' lenses, numbers only, for the ground plane of the broad jump: for each camera its facing ("front", "back" or "other"),
+         * its focal lengths (mm) and its sensor's physical size (mm). JSON, e.g. [{"facing":"back","focalMm":[4.7],"sensorMm":[6.4,4.8]}].
+         * Nothing of the picture is read. An error gives "[]" and the page uses the typical value.
+         */
+        @JavascriptInterface
+        fun cameraLenses(): String = try {
+            val cm = getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+            val out = org.json.JSONArray()
+            for (id in cm.cameraIdList) {
+                val ch = cm.getCameraCharacteristics(id)
+                val facing = when (ch.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING)) {
+                    android.hardware.camera2.CameraCharacteristics.LENS_FACING_FRONT -> "front"
+                    android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK -> "back"
+                    else -> "other"
+                }
+                val f = ch.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS) ?: continue
+                val size = ch.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: continue
+                out.put(org.json.JSONObject().apply {
+                    put("id", id); put("facing", facing)
+                    put("focalMm", org.json.JSONArray().apply { f.forEach { put(it.toDouble()) } })
+                    put("sensorMm", org.json.JSONArray().apply { put(size.width.toDouble()); put(size.height.toDouble()) })
+                })
+            }
+            out.toString()
+        } catch (e: Exception) {
+            android.util.Log.w("BFA", "CAMERA_LENSES_FAILED: ${e.message}")
+            "[]"
+        }
+
         /** Opens the system print screen for the report; "Save as PDF" there makes the file. */
         @JavascriptInterface
         fun print() {

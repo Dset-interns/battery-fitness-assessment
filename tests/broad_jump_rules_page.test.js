@@ -197,6 +197,21 @@ describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete
     expect(r.confidence).toBe("GREEN"); expect([g.confidence, codes(g)]).toEqual(["AMBER", ["BJ_GROUND_DISAGREE"]]);
     expect(g.reasons[0].params.pct).toBe(3.4);
   });
+  it("the ground plane: with the camera's focal length and tilt, the body scale is worked out at the feet with the tilt taken out", () => {
+    // a level camera: the ground-plane scale is the plain one; the head and sole rows are given around the middle of a 1280 px picture
+    const rows = withStature(600).map(f => ({ ...f, headY: 340, soleY: 940 }));
+    const level = pageG("GREEN").computeAttemptResult(TEST, ATH, rows, 30, null, { takeOffLine: LINE, scaleMode: "height", camera: { fPx: 940, pitchUp: 0, roll: 0, yaw: 0, H: 1280 } });
+    expect(level.confidence).toBe("GREEN"); expect(audit(level).bodyMmPerPx).toBeCloseTo(2.5, 2); expect(audit(level).groundPlane).toBe(true);
+    // pitched down 10 degrees: a different scale from the same rows (the plain scale would be wrong)
+    const tilted = pageG("GREEN").computeAttemptResult(TEST, ATH, rows, 30, null, { takeOffLine: LINE, scaleMode: "height", camera: { fPx: 940, pitchUp: -10, roll: 0, yaw: 0, H: 1280 } });
+    expect(Math.abs(audit(tilted).bodyMmPerPx / 2.5 - 1)).toBeGreaterThan(0.005);
+  });
+  it("the camera tilted, leaning or turned beyond the limits: amber with a reason each", () => {
+    const rows = withStature(600).map(f => ({ ...f, headY: 340, soleY: 940 }));
+    const r = pageG("GREEN").computeAttemptResult(TEST, ATH, rows, 30, null, { takeOffLine: LINE, scaleMode: "height", camera: { fPx: 940, pitchUp: -20, roll: 5, yaw: -4, H: 1280 } });
+    expect(r.confidence).toBe("AMBER"); expect(codes(r)).toEqual(expect.arrayContaining(["BJ_CAMERA_TILTED", "BJ_CAMERA_ROLLED", "BJ_CAMERA_NOT_SQUARE"]));
+    for (const c of ["BJ_CAMERA_TILTED", "BJ_CAMERA_ROLLED", "BJ_CAMERA_NOT_SQUARE"]) { expect(isFoulCode(c)).toBe(false); bothLanguages(c, { deg: 5, maxDeg: 3 }); }
+  });
   it("the new reasons are amber reasons, in both languages", () => {
     for (const c of ["BJ_SCALE_HEIGHT_MISSING", "BJ_SCALE_HEIGHT_AMBER"]) { expect(isFoulCode(c)).toBe(false); expect(renderReason({ code: c }, "hi")).toMatch(/[ऀ-ॿ]/); }
     expect(isFoulCode("BJ_GROUND_DISAGREE")).toBe(false); bothLanguages("BJ_GROUND_DISAGREE", { pct: 3.4 });

@@ -17,13 +17,13 @@ export const BJ_SCALE_HEIGHT_DISAGREE = 0.06;
 /**
  * The athlete's height in pixels while standing still and straight: the stand of at least BODY_STILL_MS (90 percent of it, for dropped frames) before `endT`
  * where the height in pixels varies least, if it varies by at most BODY_STILL_SPREAD.
- * @param {Array<{t: number, staturePx?: number|null, kneeDeg?: number|null}>} frames  in time order
+ * @param {Array<{t: number, staturePx?: number|null, kneeDeg?: number|null, headY?: number|null, soleY?: number|null}>} frames  in time order
  * @param {number} endT  the take-off (ms): only frames before it
- * @returns {{px: number, frames: number, spread: number, fromT: number, toT: number}|null}
+ * @returns {{px: number, frames: number, spread: number, fromT: number, toT: number, headY?: number, soleY?: number}|null}  headY, soleY: the medians of the stand's head and sole rows, when the frames carry them (for the ground plane)
  */
 export function standingStaturePx(frames, endT) {
   const f = frames.filter(q => q.t < endT && typeof q.staturePx === "number" && Number.isFinite(q.staturePx) && q.staturePx > 0 && (q.kneeDeg ?? 0) >= BODY_STILL_KNEE_DEG);
-  /** @type {{px: number, frames: number, spread: number, fromT: number, toT: number}|null} */ let best = null;
+  /** @type {{px: number, frames: number, spread: number, fromT: number, toT: number, headY?: number, soleY?: number}|null} */ let best = null;
   let j = 0;
   for (let i = 0; i < f.length; i++) {
     if (j < i) j = i;
@@ -34,18 +34,24 @@ export function standingStaturePx(frames, endT) {
     if (win.some((q, k) => k > 0 && q.t - win[k - 1].t > BODY_STILL_MS / 3)) continue;
     const v = win.map(q => /** @type {number} */ (q.staturePx)).sort((a, b) => a - b), med = v[v.length >> 1], spread = (v[v.length - 1] - v[0]) / med;
     if (spread > BODY_STILL_SPREAD) continue;
-    if (!best || spread < best.spread) best = { px: med, frames: win.length, spread, fromT: f[i].t, toT: f[j].t };
+    if (!best || spread < best.spread) {
+      best = { px: med, frames: win.length, spread, fromT: f[i].t, toT: f[j].t };
+      const md = (/** @type {number[]} */ a) => a.sort((x, y) => x - y)[a.length >> 1];
+      const hy = win.map(q => q.headY).filter(Number.isFinite), sy = win.map(q => q.soleY).filter(Number.isFinite);
+      if (hy.length === win.length && sy.length === win.length) { best.headY = md(/** @type {number[]} */ (hy)); best.soleY = md(/** @type {number[]} */ (sy)); }
+    }
   }
   return best;
 }
 
 /**
  * The body scale and how far it is from the sheet's.
- * @param {{heightCm: number|null, stand: {px: number}|null, sheetCmPerPx: number|null}} o
+ * @param {{heightCm: number|null, stand: {px: number}|null, sheetCmPerPx: number|null, groundCmPerPx?: number|null}} o  groundCmPerPx: the body scale worked out on the ground plane
+ *   (src/core/groundPlane.js bodyGroundCmPerPx, the camera's tilt taken out); used instead of the plain height over the height in px when given
  * @returns {{bodyCmPerPx: number|null, off: number|null, agree: boolean|null}}  off: |sheet / body - 1|; agree null when either scale is missing
  */
-export function compareScales({ heightCm, stand, sheetCmPerPx }) {
-  const bodyCmPerPx = heightCm && stand && stand.px > 0 ? heightCm / stand.px : null;
+export function compareScales({ heightCm, stand, sheetCmPerPx, groundCmPerPx = null }) {
+  const bodyCmPerPx = heightCm && stand && stand.px > 0 ? (groundCmPerPx && groundCmPerPx > 0 ? groundCmPerPx : heightCm / stand.px) : null;
   if (bodyCmPerPx === null || !sheetCmPerPx) return { bodyCmPerPx, off: null, agree: null };
   const off = Math.abs(sheetCmPerPx / bodyCmPerPx - 1);
   return { bodyCmPerPx, off, agree: off <= BJ_SCALE_HEIGHT_DISAGREE };
