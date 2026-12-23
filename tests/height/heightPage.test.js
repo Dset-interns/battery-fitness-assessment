@@ -47,38 +47,26 @@ describe("Height test page", () => {
   });
 });
 
-describe("the sliding panel", () => {
-  /** a tiny stand-in for the three elements the binder uses */
-  const fakeDoc = () => {
-    const mk = () => { const ls = /** @type {Record<string, Function>} */ ({}); return { style: /** @type {Record<string, string>} */ ({}), attrs: /** @type {Record<string, string>} */ ({}), ls, addEventListener: (/** @type {string} */ n, /** @type {Function} */ f) => { ls[n] = f; }, setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; }, setPointerCapture() {} }; };
+describe("the sliding panel (a bottom sheet, src/ui/bottomSheet.js)", () => {
+  const mk = () => { const ls = /** @type {Record<string, Function>} */ ({}); return { ls, style: /** @type {Record<string, string>} */ ({}), attrs: /** @type {Record<string, string>} */ ({}), scrollTop: 0, addEventListener: (/** @type {string} */ n, /** @type {Function} */ f) => { ls[n] = f; }, setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; }, querySelector: () => body } };
+  const body = mk();
+  it("a drag down anywhere on the panel drops it and the drawing grows into the space; a tap on the handle brings it back", () => {
     const els = { hp2Grab: mk(), hp2Panel: mk(), hp2Hero: mk() };
-    return { els, doc: /** @type {any} */ ({ documentElement: { lang: "en" }, getElementById: (/** @type {keyof typeof els} */ id) => els[id] }) };
-  };
-  it("a tap on the handle drops the panel to show the drawing; a second tap brings it back", () => {
-    const { els, doc } = fakeDoc(); bindHeightPage(doc);
-    const g = els.hp2Grab.ls;
-    g.pointerdown({ pointerId: 1, clientY: 300 }); g.pointerup();
+    const sh = bindHeightPage(/** @type {any} */ ({ documentElement: { lang: "en" }, getElementById: (/** @type {keyof typeof els} */ id) => els[id] }));
+    const t = (/** @type {number} */ y) => ({ touches: [{ clientY: y }], cancelable: true, preventDefault() {} });
+    els.hp2Panel.ls.touchstart(t(300)); els.hp2Panel.ls.touchmove(t(600)); els.hp2Panel.ls.touchend();
     expect(els.hp2Panel.style.transform).toBe(`translateY(${PANEL_DROP}px)`);
+    expect(els.hp2Hero.style.height).toBe(`${PANEL_TOP + PANEL_DROP}px`);
     expect(els.hp2Grab.attrs["aria-label"]).toBe("Show the steps");
-    expect(els.hp2Hero.style.height).toBe(`${PANEL_TOP + PANEL_DROP}px`);      // the drawing grows into the space
-    g.pointerdown({ pointerId: 1, clientY: 600 }); g.pointerup();
+    els.hp2Panel.ls.touchstart(t(700)); els.hp2Panel.ls.touchend(); els.hp2Grab.ls.click();      // a finger tap: touch, lift, click
     expect(els.hp2Panel.style.transform).toBe("translateY(0px)");
-  });
-  it("a short drag snaps back, a long one drops; it never goes past the ends", () => {
-    const { els, doc } = fakeDoc(); bindHeightPage(doc);
-    const g = els.hp2Grab.ls;
-    g.pointerdown({ pointerId: 1, clientY: 300 }); g.pointermove({ clientY: 380 }); g.pointerup();
-    expect(els.hp2Panel.style.transform).toBe("translateY(0px)");
-    g.pointerdown({ pointerId: 1, clientY: 300 }); g.pointermove({ clientY: 1300 });
-    expect(els.hp2Panel.style.transform).toBe(`translateY(${PANEL_DROP}px)`);
-    g.pointerup();
-    expect(els.hp2Panel.style.transform).toBe(`translateY(${PANEL_DROP}px)`);
+    expect(sh && sh.isOpen()).toBe(true);
   });
 });
 
 describe("Height manual entry", () => {
   it("one cm field (the page's data-f2=val), a one-line hint, Save and Cancel", () => {
-    const h = heightManualHtml({ lang: "en", header: "", val: "150.5" });
+    const h = heightManualHtml({ lang: "en", who: "Sinan", val: "150.5" });
     expect(h).toMatch(/data-f2="val" value="150.5"/);
     expect(h).toContain('data-act="savemanual"'); expect(h).toContain('data-act="back"');
   });

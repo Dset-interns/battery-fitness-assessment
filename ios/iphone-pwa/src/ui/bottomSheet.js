@@ -1,0 +1,91 @@
+// A bottom sheet that moves like the ones in common phone apps (maps, music players): drag it anywhere, it follows the finger; let go and it
+// snaps open or closed, a quick flick going the way it was flicked; with a list inside, the list scrolls first and the sheet moves only when
+// the list is at its top (pull down to close) or when the sheet is not fully open (push up to open). Owner request 23 Dec 2026.
+// The snapping rule is pure (snapTarget, tested); attachSheet only wires touch, mouse and keyboard to it. Nothing here measures or saves.
+
+/** A flick: at least this fast (px per ms) when the finger is lifted snaps the way it was moving. Own design, from common practice (~0.4-0.6). */
+export const FLICK_PX_PER_MS = 0.45;
+/** The finger must move this far (px) before a drag starts, so a tap still reaches the buttons inside the sheet. */
+export const DRAG_SLOP_PX = 6;
+
+/**
+ * Where the sheet should come to rest.
+ * @param {number} offset   where it is now: 0 is fully open, `closed` is fully closed (px down)
+ * @param {number} velocity px per ms, positive when moving down (closing)
+ * @param {number} closed   the offset of the closed position
+ * @returns {number} 0 or `closed`
+ */
+export function snapTarget(offset, velocity, closed) {
+  if (velocity > FLICK_PX_PER_MS) return closed;
+  if (velocity < -FLICK_PX_PER_MS) return 0;
+  return offset > closed / 2 ? closed : 0;
+}
+
+/**
+ * Who moves for a vertical drag: the sheet or the list inside it.
+ * @param {number} dy        the finger's move so far (px, positive down)
+ * @param {number} offset    the sheet's offset at the start
+ * @param {number} scrollTop the list's scroll at the start (0 when there is no list)
+ * @returns {"sheet"|"scroll"}
+ */
+export function dragOwner(dy, offset, scrollTop) {
+  if (offset > 0) return "sheet";      // not fully open: any drag moves the sheet
+  return dy > 0 && scrollTop <= 0 ? "sheet" : "scroll";      // fully open: pulling down at the top of the list closes; otherwise the list scrolls
+}
+
+/**
+ * @param {{sheet: HTMLElement, scroller?: HTMLElement|null, handle?: HTMLElement|null, closed: () => number, start?: "open"|"closed",
+ *   onMove?: (offset: number, closed: number, animated: boolean) => void}} o
+ *   closed(): the closed offset, read when needed (it can change with the sheet's content);
+ *   handle: tapped or Enter/Space toggles open and closed.
+ * @returns {{set: (open: boolean) => void, isOpen: () => boolean, offset: () => number}}
+ */
+export function attachSheet(o) {
+  const { sheet, scroller = null, handle = null } = o;
+  let offset = 0, startY = 0, startOff = 0, startScroll = 0, mode = /** @type {null|"sheet"|"scroll"} */ (null), tracking = false, dragged = false;
+  /** @type {Array<{y: number, t: number}>} */ let trail = [];
+  const ease = "cubic-bezier(.2,.8,.2,1)";
+  const place = (/** @type {number} */ off, /** @type {boolean} */ anim) => {
+    const c = Math.max(0, o.closed());
+    offset = Math.max(0, Math.min(c, off));
+    sheet.style.transition = anim ? `transform .3s ${ease}` : "none";
+    sheet.style.transform = `translateY(${offset}px)`;
+    if (o.onMove) o.onMove(offset, c, anim);
+  };
+  const begin = (/** @type {number} */ y, /** @type {number} */ t) => { tracking = true; dragged = false; mode = null; startY = y; startOff = offset; startScroll = scroller ? scroller.scrollTop : 0; trail = [{ y, t }]; };
+  /** @returns {boolean} true when the sheet took the move (the page must not scroll) */
+  const move = (/** @type {number} */ y, /** @type {number} */ t) => {
+    if (!tracking) return false;
+    const dy = y - startY;
+    if (!mode) { if (Math.abs(dy) < DRAG_SLOP_PX) return false; mode = dragOwner(dy, startOff, startScroll); }
+    if (mode !== "sheet") return false;
+    dragged = true;
+    trail.push({ y, t }); if (trail.length > 5) trail.shift();
+    place(startOff + dy, false);
+    return true;
+  };
+  const end = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (mode !== "sheet") { mode = null; return; }
+    mode = null;
+    const a = trail[0], b = trail[trail.length - 1], v = b && a && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+    place(snapTarget(offset, v, Math.max(0, o.closed())), true);
+  };
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  sheet.addEventListener("touchstart", e => { const p = e.touches[0]; if (p) begin(p.clientY, now()); }, { passive: true });
+  sheet.addEventListener("touchmove", e => { const p = e.touches[0]; if (p && move(p.clientY, now()) && e.cancelable) e.preventDefault(); }, { passive: false });
+  sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
+  if (handle) {      // mouse (a desktop check) on the handle, and the keyboard
+    handle.addEventListener("mousedown", e => { begin(e.clientY, now()); const mm = (/** @type {MouseEvent} */ ev) => move(ev.clientY, now()); const mu = () => { end(); removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); }; addEventListener("mousemove", mm); addEventListener("mouseup", mu); });
+    handle.addEventListener("click", () => { if (!dragged) api.set(offset > o.closed() / 2); dragged = false; });      // a tap toggles; the click that ends a drag does not
+    handle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.set(offset > o.closed() / 2); } });
+  }
+  const api = {
+    set: (/** @type {boolean} */ open) => place(open ? 0 : o.closed(), true),
+    isOpen: () => offset < o.closed() / 2,
+    offset: () => offset,
+  };
+  place(o.start === "closed" ? o.closed() : 0, false);
+  return api;
+}

@@ -3811,7 +3811,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
 
     SCR.manual = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], isRun = te.id === "run", E = VW.entry;
-      if (te.id === "height") return heightManualHtml({ lang: state.lang, header: barH(t("Enter height", "ऊँचाई दर्ज करें"), esc(a.name)), val: E.val });
+      if (te.id === "height") return heightManualHtml({ lang: state.lang, who: a.name, val: E.val });
       const field = isRun
         ? `<div class="kv"><div><input data-f2="m" value="${esc(E.m)}" inputmode="numeric" maxlength="2" aria-label="${t("Minutes", "मिनट")}" placeholder="0"><label>${t("min", "मिनट")}</label></div><span>:</span><div><input data-f2="s" value="${esc(E.s)}" inputmode="numeric" maxlength="2" aria-label="${t("Seconds", "सेकंड")}" placeholder="00"><label>${t("sec", "सेकंड")}</label></div></div>`
         : `<div class="kv"><div><input data-f2="val" value="${esc(E.val)}" inputmode="decimal" style="width:5.2ch" aria-label="${te.u}" placeholder="0"><label>${UNIT[te.u] || te.u}</label></div></div>`;
@@ -4438,7 +4438,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </label>` : ""}
         <div class="cam-wrap${isBroad || isSprint ? " needls" : ""}">
           <div class="lswarn" role="alert">${t("Turn the phone sideways (landscape) and keep it on a stand", "फ़ोन को आड़ा (लैंडस्केप) करें और स्टैंड पर रखें")}</div>
-          <video id="camVideo" playsinline muted autoplay></video>
+          <video id="camVideo" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>${test.key === "height" ? `<div class="hs-starting" aria-hidden="true"><span class="hs-spin"></span>${t("Starting the camera", "कैमरा चालू हो रहा है")}</div>` : ""}
           <div class="camworld">
           <canvas id="camCanvas"></canvas>
           ${isBroad ? `<div class="glv unset" id="glT" role="slider" aria-label="${t("Take-off line", "टेक-ऑफ़ रेखा")}"><span id="glTLbl">${t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें")}</span></div>` : ""}
@@ -5234,6 +5234,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           // Numbers only, so the frame rates the camera offers and the one it gives can be read from the phone afterwards.
           try { const tr = mediaStream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}, st0 = tr.getSettings(); localStorage.setItem("bfa.camLog", JSON.stringify({ at: Date.now(), fpsRange: cp.frameRate || null, set: { w: st0.width, h: st0.height, fps: st0.frameRate }, exposureModes: cp.exposureMode || null, expTime: cp.exposureTime || null, expComp: cp.exposureCompensation || null })); } catch (err1) { logOnce("warn", "CAMERA_LOG_FAILED", { message: errText(err1) }); }
           videoEl.srcObject = mediaStream;
+          videoEl.addEventListener("playing", () => { videoEl.dataset.live = "1"; videoEl.closest(".cam-wrap")?.classList.add("live"); }, { once: true });      // the camera picture shows only once it really plays (no placeholder)
           await videoEl.play();
           readVideoQuality();
           const vt = mediaStream.getVideoTracks()[0];

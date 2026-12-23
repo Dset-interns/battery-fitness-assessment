@@ -9,6 +9,8 @@
  * @typedef {{no: number, kind: "replaced"|"not_saved"|"set_aside", value: string|null, why: string, when: string}} Earlier
  */
 
+import { attachSheet } from "../../ui/bottomSheet.js";
+
 /** @param {string} s */
 export const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
 
@@ -71,43 +73,46 @@ export function heightPageHtml(d) {
 export const PANEL_DROP = 330, PANEL_TOP = 236;
 
 /**
- * Makes the panel slide: drag the handle, or tap it. Page wiring only (pointer events and a style); nothing is measured or saved.
+ * Makes the panel a bottom sheet (src/ui/bottomSheet.js): drag it anywhere or flick it; the steps scroll first, and pulling down at their top
+ * closes the panel; the drawing grows into the space. Page wiring only.
  * @param {Document} doc
+ * @returns {{set: (open: boolean) => void, isOpen: () => boolean, offset: () => number}|null}
  */
 export function bindHeightPage(doc) {
   const grab = doc.getElementById("hp2Grab"), panel = doc.getElementById("hp2Panel"), hero = doc.getElementById("hp2Hero");
-  if (!grab || !panel || !hero) return;
-  let offset = 0, drag = /** @type {{y: number, from: number, moved: boolean}|null} */ (null);
-  const set = (/** @type {number} */ o, /** @type {boolean} */ anim) => {
-    offset = Math.max(0, Math.min(PANEL_DROP, o));
-    const ease = "cubic-bezier(.2,.8,.2,1)";
-    panel.style.transition = anim ? `transform .28s ${ease}` : "none";
-    hero.style.transition = anim ? `height .28s ${ease}` : "none";
-    panel.style.transform = `translateY(${offset}px)`;
-    hero.style.height = `${PANEL_TOP + offset}px`;      // the drawing fills the space above the panel, whole, and grows as the panel goes down
-    grab.setAttribute("aria-label", offset > PANEL_DROP / 2 ? (doc.documentElement.lang === "hi" ? "चरण दिखाएँ" : "Show the steps") : (doc.documentElement.lang === "hi" ? "चित्र दिखाएँ" : "Show the drawing"));
-  };
-  set(0, false);
-  grab.addEventListener("pointerdown", e => { grab.setPointerCapture(e.pointerId); drag = { y: e.clientY, from: offset, moved: false }; });
-  grab.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 4) drag.moved = true; set(drag.from + dy, false); });
-  const end = () => { if (!drag) return; const to = !drag.moved ? (drag.from > PANEL_DROP / 2 ? 0 : PANEL_DROP) : (offset > PANEL_DROP / 2 ? PANEL_DROP : 0); drag = null; set(to, true); };
-  grab.addEventListener("pointerup", end); grab.addEventListener("pointercancel", end);
-  grab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(offset > PANEL_DROP / 2 ? 0 : PANEL_DROP, true); } });
+  if (!grab || !panel || !hero) return null;
+  const hi = doc.documentElement.lang === "hi";
+  return attachSheet({
+    sheet: panel, scroller: /** @type {HTMLElement|null} */ (panel.querySelector(".hp2-body")), handle: grab, closed: () => PANEL_DROP,
+    onMove: (off, closed, anim) => {
+      hero.style.transition = anim ? "height .3s cubic-bezier(.2,.8,.2,1)" : "none";
+      hero.style.height = `${PANEL_TOP + off}px`;      // the drawing fills the space above the panel, whole
+      grab.setAttribute("aria-label", off > closed / 2 ? (hi ? "चरण दिखाएँ" : "Show the steps") : (hi ? "चित्र दिखाएँ" : "Show the drawing"));
+    },
+  });
 }
 
 /**
- * The page to type a height measured by hand (stadiometer, or a tape on the wall). Shown later as "Entered by hand".
- * @param {{lang: Lang|string, header: string, val: string}} d
+ * The page to type a height measured by hand (stadiometer, or a tape on the wall), in the Height page's style. Saved as entered by hand.
+ * Buttons use the page's own hooks (data-f2=val for the field, savemanual, back).
+ * @param {{lang: Lang|string, who: string, val: string}} d
  * @returns {string}
  */
 export function heightManualHtml(d) {
   const { lang } = d;
-  return `<div class="scr">${d.header}
-<main class="main hp">
- <label class="hp-field"><span>${L(lang, "Height", "ऊँचाई")}</span><span class="hp-in"><input data-f2="val" value="${escHtml(d.val)}" inputmode="decimal" aria-label="${L(lang, "Height in cm", "ऊँचाई सेमी में")}" placeholder="0.0"><span>cm</span></span></label>
- <p class="hp-hint">${L(lang, "Measured barefoot against a stadiometer or a tape on the wall, to the nearest 0.1 cm. It is saved as entered by hand.", "नंगे पैर, स्टैडियोमीटर या दीवार पर टेप से, 0.1 सेमी तक मापा गया। यह हाथ से दर्ज के रूप में सहेजा जाता है।")}</p>
-</main>
-<div class="bb" style="flex-direction:column;gap:4px"><button class="btn p" data-act="savemanual">${L(lang, "Save", "सहेजें")}</button><button class="btn q" data-act="back">${L(lang, "Cancel", "रद्द करें")}</button></div></div>`;
+  return `<div class="scr hp2 hpm">
+ <button class="hp2-back" data-act="back" aria-label="${L(lang, "Back", "वापस")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+ <section class="hpm-body">
+  <h1 class="hp2-h">${L(lang, "Enter height", "ऊँचाई दर्ज करें")}</h1><p class="hp2-who">${escHtml(d.who)}</p>
+  <label class="hpm-field"><span class="hpm-k">${L(lang, "Height", "ऊँचाई")}</span><span class="hpm-in"><input data-f2="val" value="${escHtml(d.val)}" inputmode="decimal" aria-label="${L(lang, "Height in cm", "ऊँचाई सेमी में")}" placeholder="0.0"><span class="hpm-u">cm</span></span></label>
+  <ul class="hpm-hints">
+   <li>${L(lang, "Barefoot, heels, hips and back against a stadiometer or a tape on the wall.", "नंगे पैर, एड़ियाँ, कूल्हे और पीठ स्टैडियोमीटर या दीवार पर लगे टेप से सटी हों।")}</li>
+   <li>${L(lang, "Read it to the nearest 0.1 cm.", "0.1 सेमी तक पढ़ें।")}</li>
+   <li>${L(lang, "It is saved as entered by hand.", "यह हाथ से दर्ज के रूप में सहेजा जाता है।")}</li>
+  </ul>
+ </section>
+ <div class="hp2-bar"><button class="hp2-start" data-act="savemanual">${L(lang, "Save", "सहेजें")}</button><button class="hp2-manual" data-act="back"><b>${L(lang, "Cancel", "रद्द करें")}</b></button></div>
+</div>`;
 }
 
 /** The page's styles for these two pages (added once to the page's style sheet). Flat: no cards inside cards, no tinted info boxes. */
@@ -122,10 +127,10 @@ export const HEIGHT_PAGE_CSS = `
 .hp2-svg .ph{fill:var(--ink)}.hp2-svg .sl{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 5;opacity:.5}
 .hp2-svg .dm{fill:none;stroke:var(--ink);stroke-width:1.4}.hp2-svg .lb{fill:var(--surface)}.hp2-svg text{font-size:12px;font-weight:600;fill:var(--ink)}
 .hp2-back{position:absolute;left:16px;top:calc(16px + var(--st,0px));width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(17,19,24,.08);z-index:3}
-.hp2-panel{position:absolute;left:0;right:0;top:236px;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(17,19,24,.06);display:flex;flex-direction:column;z-index:2}
+.hp2-panel{position:absolute;left:0;right:0;top:236px;bottom:0;touch-action:pan-y;will-change:transform;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(17,19,24,.06);display:flex;flex-direction:column;z-index:2}
 .hp2-grab{flex:none;height:30px;border:0;background:none;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
 .hp2-grab span{width:40px;height:5px;border-radius:3px;background:var(--hp-line)}
-.hp2-body{flex:1;overflow-y:auto;padding:4px 20px 150px;display:flex;flex-direction:column;gap:14px}
+.hp2-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 150px;display:flex;flex-direction:column;gap:14px}
 .hp2-h{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
 .hp2-who{margin:-10px 0 0;font-size:14px;color:var(--hp-grey)}
 .hp2-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -154,7 +159,15 @@ details[open]>summary .hp2-chev{transform:rotate(180deg)}
 .hp2-start{height:56px;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--hp-accent);color:#fff;font:inherit;font-size:17px;font-weight:600}
 .hp2-start:disabled,.hp2-manual:disabled{opacity:.45}
 .hp2-manual{height:44px;display:flex;align-items:center;justify-content:center;gap:4px;border:0;background:none;font:inherit;font-size:14px;color:var(--hp-grey)}.hp2-manual b{color:var(--ink);font-weight:600}
-.hp{gap:20px}
+.hpm{background:var(--surface)}
+.hpm-body{padding:calc(76px + var(--st,0px)) 20px 160px;display:flex;flex-direction:column;gap:14px}
+.hpm-field{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hpm-k{font-size:14px;font-weight:600;color:var(--ink)}
+.hpm-in{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-radius:18px;background:var(--hp-chip)}
+.hpm-in:focus-within{box-shadow:0 0 0 2px var(--hp-accent)}
+.hpm-in input{flex:1;min-width:0;border:0;background:none;outline:none;font-family:var(--font-num);font-size:44px;font-weight:600;color:var(--ink);padding:0}
+.hpm-u{font-size:20px;font-weight:600;color:var(--hp-grey)}
+.hpm-hints{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;color:var(--hp-grey)}
 .hp-field{display:flex;flex-direction:column;gap:8px;font-size:1rem;color:var(--ink-2)}
 .hp-in{display:flex;align-items:baseline;gap:8px}
 .hp-in input{font-family:var(--font-num);font-size:2.5rem;width:6ch;padding:6px 10px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--ink)}
