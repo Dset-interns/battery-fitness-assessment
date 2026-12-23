@@ -679,6 +679,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { readPosition } from "./src/integrity/position.js";
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
+    import { lastRecorded } from "./src/core/lastRecorded.js";
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -4399,11 +4400,23 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
     // Saved result sheet with "Next up" (replaces the old jump back to the test screen)
     SCR.saved = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], r = a.r[te.id], b = bandOf(a, te.id);
-      const nx = pendingList()[0], savedView = attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count);
+      const hist = state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], nPerm = permittedAttempts(rules(a.raw), te.key).count;
+      const nx = pendingList()[0], savedView = attemptsView(hist, nPerm);
+      // The sheet describes the attempt JUST recorded (field test 23 Dec 2026: a rejected attempt showed the earlier counted reading as "Saved · Green")
+      const lr = lastRecorded(te.key, hist, nPerm);
+      const countsLine = lr && lr.stillCounts ? `<div class="sub">${t("Result that counts", "गिना जाने वाला नतीजा")}: <b>${fmtS(te, lr.stillCounts.value)}</b> (${t("attempt", "प्रयास")} ${lr.stillCountsNo})</div>` : "";
+      const head = lr && !lr.saved
+        ? `<div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempt", "प्रयास")} ${lr.no} · ${tN(te)}</span>${chipH("R", t("Not saved", "सहेजा नहीं"))}</div>
+  <div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Not saved", "सहेजा नहीं")}</span></div>
+  <div class="sub">${esc(shortWhy(lr.attempt))}</div>${lr.status === "technical" ? `<div class="sub">${t("This did not use an attempt. Fix it and record again.", "इससे कोई प्रयास खर्च नहीं हुआ। ठीक करके फिर रिकॉर्ड करें।")}</div>` : ""}${countsLine}`
+        : lr && lr.stillCounts
+        ? `<div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Saved", "सहेजा")} · ${t("attempt", "प्रयास")} ${lr.no} · ${tN(te)}</span></div>
+  <div class="val big" style="justify-content:flex-start"><span class="v">${fmtV(te, lr.attempt.value).v}</span><span class="u">${fmtV(te, lr.attempt.value).u}</span></div>${countsLine}`
+        : null;
       return `<div class="saved-wrap"><div class="scrim" style="background:rgba(0,0,0,.35)"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("Saved", "सहेजा")}"><div class="grab"></div><div class="sbody" style="padding-top:14px;gap:10px">
-  <div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
+  ${head !== null ? head : `<div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
   ${b === "R" ? `<div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Rejected", "अस्वीकृत")}</span></div>` : valH(a, te, "big").replace('class="val', 'style="justify-content:flex-start" class="val')}
-  <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}</div>
+  <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}`}</div>
   <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.canRecord ? `<button class="btn q" data-act="go" data-s="capture">${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest ? `<button class="btn q" data-act="retakelast" data-n="${savedView.entries.length}" id="btnRetakeLast">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button>` : ""}</div></div></div>`;
     };
 
