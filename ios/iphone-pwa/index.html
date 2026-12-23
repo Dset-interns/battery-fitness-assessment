@@ -676,7 +676,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
     import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem } from "./src/tests/height/heightCamera.js";
-    import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
+    import { evalHeightFrame, HEAD_FRONT_CM, HEEL_FRONT_CM } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
@@ -3732,10 +3732,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function currentCalib(lm) {
         const c = frameW ? getCalib(test.key, frameW, frameH) : null;
         if (!c || !lm || test.key !== "height" || c.method !== "tape" || !c.ends || c.frameH !== frameH || !lm[0] || !lm[11] || !lm[12]) return c;
-        const pNow = cameraPitchUp(); if (pNow === null || c.pitchV !== 3 || !Number.isFinite(c.pitch0)) return c;
+        const now = cameraPitchUp(), known = now !== null && c.pitchV === 3 && Number.isFinite(c.pitch0), pNow = known ? now : 0;      // no tilt known: taken as level, the body is still in front of the wall
         const noseY = lm[0].y * frameH, shY = (lm[11].y + lm[12].y) / 2 * frameH, feet = [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * frameH);
         if (!feet.length) return c;
-        const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: c.pitch0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH);
+        const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: known ? c.pitch0 : 0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH, { headCm: HEAD_FRONT_CM, heelCm: HEEL_FRONT_CM });
         return sc && sc > 0 ? { ...c, cmPerPx: sc, levelFixed: true } : c;
       }
 

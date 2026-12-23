@@ -22,6 +22,16 @@ describe("a tilted phone: the scale from a sheet high on the wall", () => {
   it("level camera: rows are unchanged", () => { expect(levelRowOf(700, 0, W, H)).toBe(700); });
 });
 
+describe("a body in front of the wall the sheet is on", () => {
+  // the lens at camH cm, D cm from the wall; a student of 153 cm: the top of the head 10 cm and the heels 3 cm in front of the wall; the sheet on the wall
+  const seen = (/** @type {number} */ h, /** @type {number} */ dist, /** @type {number} */ camH, /** @type {number} */ th) => H / 2 - f * Math.tan(Math.atan((h - camH) / dist) - th * Math.PI / 180);
+  for (const [dist, camH, th] of [[217, 80, -1], [217, 120, 0], [250, 100, 4], [300, 60, -3]]) it(`${dist} cm from the wall, lens at ${camH} cm, pitch ${th}: 153 cm reads 153; taken as flat on the wall it reads 3 cm or more too tall`, () => {
+    const ends = [{ x: 200, y: seen(130, dist, camH, th) }, { x: 200, y: seen(100.3, dist, camH, th) }], rawPx = ends[1].y - ends[0].y, yTop = seen(153, dist - 10, camH, th), ySole = seen(0, dist - 3, camH, th), ref = { refCm: 29.7, ends, rawPx, pitch0: th };
+    const cm = (/** @type {any} */ front) => /** @type {number} */ (levelScale(ref, th, yTop, ySole, W, H, front)) * (ySole - yTop);
+    expect(Math.abs(cm({ headCm: 10, heelCm: 3 }) - 153)).toBeLessThan(0.3); expect(cm(undefined)).toBeGreaterThan(156);
+  });
+});
+
 describe("a length between two dots, with the tilt put right", () => {
   it("a 1 m rod low on the wall, measured from a sheet high on the wall with the phone tilted 6 degrees, reads 100 cm; plain it does not", () => {
     const th = 6, ends = [{ x: 480, y: row(0.7, th) }, { x: 480, y: row(0.7 - 0.297, th) }], rawPx = Math.hypot(0, ends[1].y - ends[0].y);

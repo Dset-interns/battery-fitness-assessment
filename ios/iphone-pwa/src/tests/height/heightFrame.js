@@ -35,6 +35,13 @@ export const VFOV_PORTRAIT = 34.61 / 25.4, VFOV_LANDSCAPE = 25.96 / 25.4;
 
 /** @typedef {{x: number, y: number}} Pt */
 /** @typedef {{data: ArrayLike<number>, w: number, h: number, thr: number}} Mask */
+/**
+ * How far in front of the wall the highest point of the head and the heels are when the student stands with the back and heels against it (cm). The sheet is on the
+ * wall, and what is nearer the camera looks bigger: a steady, level recording of 23 Dec 2026 read 163.2 cm with the body taken as flat on the wall, 158.4 with these.
+ * The top of the head is about half a head's length from its back. Estimates, not measured on students: to be checked against tape heights (docs/TUNABLES.md).
+ */
+export const HEAD_FRONT_CM = 10, HEEL_FRONT_CM = 3;
+
 /** @typedef {{cmPerPx: number}} Scale */
 /** @typedef {{vertexY: number, shX: number}} Prev */
 
