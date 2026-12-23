@@ -61,12 +61,12 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
  */
 export function setupWords(s, lang) {
   return {
-    pill: s.a4 === "found" ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "moved" ? L(lang, "The phone moved. Finding the sheet again", "फ़ोन हिल गया। शीट फिर खोज रहे हैं")
+    pill: s.a4 === "found" ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "moved" ? L(lang, "Phone moved. Finding the sheet", "फ़ोन हिला। शीट खोज रहे हैं")
       : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
     a4: s.a4 === "found" ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
       : L(lang, "Keep the whole sheet in view. Tap here to mark it by hand.", "पूरी शीट दिखती रहे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
     ground: s.ground === "manual" ? L(lang, "Set by hand. Drag the line to move it.", "हाथ से रखी गई। खिसकाने के लिए रेखा खींचें।")
-      : s.ground === "auto" ? L(lang, "Found. Drag the line to the heels if needed.", "मिल गई। ज़रूरत हो तो रेखा को एड़ियों तक खींचें।")
+      : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
       : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),
     done: s.ready,
   };
@@ -154,7 +154,7 @@ export const HEIGHT_SETUP_CSS = `
 .hs-dv{display:flex;align-items:center;gap:4px}.hs-dv input{width:76px;height:40px;border:0;border-radius:12px;background:#F2F3F5;text-align:right;padding:0 10px;font:600 15px inherit;color:#111318}
 .hs-dr input[type=checkbox]{width:24px;height:24px}
 .hs-da{display:flex;gap:8px;margin-top:6px}.hs-da button{flex:1;height:48px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 15px inherit}.hs-da button.p{background:var(--k-accent);color:#fff}
-.hs-pill{margin-top:4px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:#fff;color:#111318;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hs-pill{margin-top:4px;max-width:calc(100% - 120px);display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:7px 14px;box-sizing:border-box;border-radius:18px;background:#fff;color:#111318;font-size:14px;font-weight:600;line-height:1.3;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .hs-spin{width:12px;height:12px;border-radius:50%;border:2px solid #C9CCD2;border-top-color:#111318;animation:hsspin .9s linear infinite}
 @keyframes hsspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hs-spin{animation:none}}
@@ -171,7 +171,7 @@ export const HEIGHT_SETUP_CSS = `
 .hs-note[hidden]{display:none}
 .gcam.ht .sp .spseg,.gcam.ht .sp .spother{display:none!important}
 .gcam.ht .sp .sptop{background:none;padding:calc(14px + var(--st,0px)) 16px 0;align-items:center;gap:12px}
-.gcam.ht .sp .sptop button{width:44px;height:44px;margin:0;border-radius:50%;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}      /* the same round back button as src/ui/kit.js .k-round */
+.gcam.ht .sp .sptop button.k-round{flex:none;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;color:#111318;font-size:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}      /* the shared round button (.k-round), over the older picker rule */
 .gcam.ht .sp .sptop>div{background:#fff;color:#111318;border-radius:18px;padding:8px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .gcam.ht .sp .sptop b{font-size:15px;font-weight:700}.gcam.ht .sp .sptop span{font-size:12px;color:#6B7079;opacity:1}.gcam.ht .sp .sptop span.bad{color:#8C4F00}
 .gcam.ht .sp .sph{border-color:#fff;background:rgba(255,255,255,.15)}.gcam.ht .sp .sph::after{background:#fff;box-shadow:0 0 0 1.5px #111318}.gcam.ht .sp .sph.on{border-color:#fff;border-width:3px}

@@ -145,9 +145,12 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
   });
-  it("height: the wall-floor line is looked for every half second with the person's columns left out, and is cached for offline use", () => {
+  it("height (23 Dec 2026): the ground line is the measured sole at the heels, the median of the last frames, not the wall-bottom finder; a line dragged by hand stays", () => {
     expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
-    expect(page).toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
+    expect(page).not.toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
+    expect(page).toMatch(/_floorLine = \{ y: median\(_heelHist\), at: performance\.now\(\), manual: false \};/);
+    expect(page).toMatch(/heelGroundUpdate\(out\.ev, H\);/);
+    expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
     expect(sw).toContain("src/core/floorLine.js");
   });
   it("the scale picker has a check mode that only measures the length between the dots from the saved scale", () => {

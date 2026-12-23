@@ -1312,6 +1312,18 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     let TUNE = (() => { try { return readTuning(localStorage.getItem(TUNE_KEY)); } catch (e) { logOnce("warn", "TUNING_READ_FAILED", { message: errText(e) }); return readTuning(null); } })();
     // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
     let _floorLine = null;
+    // Height: the ground line is the row the measurement uses as the sole (the heel points of the pose model, taken down to the end of the body outline
+    // under the heels: src/tests/height/heightFrame.js), the median of the last HEEL_GROUND_N good frames, so it does not jump (owner, 23 Dec 2026).
+    // The old wall-bottom finder is no longer used for Height; a line dragged by hand stays until it is reset.
+    const HEEL_GROUND_N = 12;      // about 1 s of frames at the live rate (~10 a second, measured on the A001); own design
+    let _heelHist = [];
+    function heelGroundUpdate(ev, H) {
+      const mg = groundManualY(H);
+      if (mg !== null) { _floorLine = { y: mg, at: performance.now(), manual: true }; return; }
+      if (!ev || !ev.postureOk || !Number.isFinite(ev.soleY)) return;
+      _heelHist.push(ev.soleY); if (_heelHist.length > HEEL_GROUND_N) _heelHist.shift();
+      _floorLine = { y: median(_heelHist), at: performance.now(), manual: false };
+    }
     if (state.calib && state.calib.height && state.calib.height.method === "sticky150" && !state.calib.height.lockedFromLiveTap) {
       state.calib.height.lockedFromPhoto = true;
     }
@@ -1964,10 +1976,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     function evalHeight(lm, mask, W, H, calib) {
       const c = calib || getCalib("height", W, H);
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
-      const floorY = _floorLine && performance.now() - _floorLine.at < 3000 ? _floorLine.y : null;
+      const floorY = _floorLine && _floorLine.manual ? _floorLine.y : null;      // only a line set by hand overrides the sole; the automatic line is the sole itself (heelGroundUpdate)
       const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx } });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
+      heelGroundUpdate(out.ev, H);      // the ground line follows the sole this frame measured
       return out.ev;
     }
 
@@ -4478,7 +4491,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
-            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">${test.key === "height" ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>` : "✕"}</button><div><b>${test.key === "height" ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${test.key === "height" ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
+            <div class="sptop"><button id="spClose" type="button"${test.key === "height" ? ' class="k-round"' : ""} aria-label="${t("Close", "बंद करें")}">${test.key === "height" ? ICON.back : "✕"}</button><div><b>${test.key === "height" ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${test.key === "height" ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
             <div class="camworld"><svg id="spSvg" aria-hidden="true"><g id="spCands"></g><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
@@ -5216,7 +5229,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
         const bga = document.getElementById("btnGroundAuto");
-        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
+        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; _heelHist = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
         // Height: the way of setting the scale is chosen from the list; only that way's controls are shown. The A4 sheet or tape is the default and goes through the scale picker.
@@ -5910,8 +5923,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const ownScale = test.key === "height";      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
               if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
               _liveLm = people[0] || null;
-              if (test.key === "height" && people[0]) updateFloorLine(videoEl, people[0], W, H, performance.now());
-              else if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());
+              if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());      // Height no longer looks for the wall-bottom line (heelGroundUpdate)
               const stickyNote = null;      // no sticky note: the A4 sheet is the only reference for the height
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
