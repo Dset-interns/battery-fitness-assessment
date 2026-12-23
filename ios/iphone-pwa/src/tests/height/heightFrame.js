@@ -53,6 +53,24 @@ export function heelPoint(lm, W, H) {
   return seen.length === 2 ? mid(seen[0], seen[1]) : seen[0] || null;
 }
 
+/**
+ * How far the model's heel point sits above the floor (cm): the point is in the heel, not under it. Provisional, from two rough sources that agree
+ * (23 Dec 2026, A001): two people read about 3 cm short against a tape, and in 20 logged frames of one session the floor worked out from the toes
+ * (floorGapCm) lay a median 3.0 cm under the heel point with a 23 cm foot (2.0 cm with 25, 4.1 cm with 21). To be set from a stadiometer.
+ */
+export const HEEL_ABOVE_FLOOR_CM = 3.0;
+
+/**
+ * A second, separate reading of that gap, from the ground plane: the toes touch the floor `footCm` nearer the camera than the heels, so with the
+ * horizon and the distance known the floor's row under the heels follows from the toes' row. For the log only: it leans on the foot's length.
+ * @param {{heelY: number, toeY: number, horizonY: number, distCm: number, cmPerPx: number, footCm?: number}} a
+ * @returns {number|null}
+ */
+export function floorGapCm({ heelY, toeY, horizonY, distCm, cmPerPx, footCm = 23 }) {
+  if (!(distCm > footCm) || !(toeY > horizonY) || !Number.isFinite(heelY) || !(cmPerPx > 0)) return null;
+  return (horizonY + (toeY - horizonY) * (distCm - footCm) / distCm - heelY) * cmPerPx;
+}
+
 /** Over this sideways lean the phone is not standing: the ground line is drawn flat. Own design. */
 export const GROUND_ROLL_MAX_DEG = 15;
 /**
@@ -67,14 +85,15 @@ export function groundSlope(rollDeg) {
 
 /**
  * One frame of the Height test.
- * @param {{lm: any[], mask: Mask|null, W: number, H: number, scale: Scale|null, prev: Prev|null, floorY: number|null, lang: string, still?: {dy: number, dx: number}}} a
+ * @param {{lm: any[], mask: Mask|null, W: number, H: number, scale: Scale|null, prev: Prev|null, floorY: number|null, lang: string, still?: {dy: number, dx: number}, heelCm?: number}} a
  *   scale: the A4 sheet's scale on the wall (cm per picture px), null when no sheet is set;
  *   prev:  the head top and shoulder column of the previous frame that got that far, null at the start;
  *   floorY: a floor row found in the picture recently, or null;
- *   still: the stand-still limits when field tuning (src/core/tuning.js) changed them, else STILL_DY and STILL_DX.
+ *   still: the stand-still limits when field tuning (src/core/tuning.js) changed them, else STILL_DY and STILL_DX;
+ *   heelCm: the heel point's height above the floor when tuning changed it, else HEEL_ABOVE_FLOOR_CM.
  * @returns {{ev: Record<string, any>, prev: Prev|null}}  the frame, and what to pass as `prev` next time
  */
-export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, still }) {
+export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, still, heelCm = HEEL_ABOVE_FLOOR_CM }) {
   const p = (/** @type {number} */ i) => P(lm, i, W, H);
   const say = (/** @type {string} */ code, /** @type {Record<string, any>} */ extra = {}) =>
     fail(heightCue(code, lang), renderReason({ code }, lang === "hi" ? "hi" : "en"), { gate: code, ...extra });
@@ -125,9 +144,9 @@ export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, sti
   const sdy = still ? still.dy : STILL_DY, sdx = still ? still.dx : STILL_DX;
   if (prev && (Math.abs(vertexY - prev.vertexY) > H * sdy || Math.abs(shMid.x - prev.shX) > W * sdx)) return { ev: say("GATE_HOLD_STILL", { vertexY }), prev: next };
 
-  // Sole: exactly the model's heel points (heelPoint above); only a line set by hand (floorY) overrides them
+  // Sole: the floor under the model's heel points (HEEL_ABOVE_FLOOR_CM below them); only a line set by hand (floorY) overrides it
   const heel = heelPoint(lm, W, H);
-  let rawSoleY = Math.min(H - 1, heel ? heel.y : anMid.y + 0.10 * headNeckPx);
+  let rawSoleY = Math.min(H - 1, heel ? heel.y + heelCm / scale.cmPerPx : anMid.y + 0.10 * headNeckPx);
   const soleLmY = rawSoleY;
   let soleFloorY = null;
   if (floorY !== null && Number.isFinite(floorY) && floorY >= soleLmY - FLOOR_ABOVE * H && floorY <= soleLmY + FLOOR_BELOW * H) { soleFloorY = floorY; rawSoleY = Math.min(H - 1, floorY); }

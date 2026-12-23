@@ -9,6 +9,7 @@ describe("words", () => {
     expect(setupWords(base, "en").pill).toBe("Finding the A4 sheet");
     expect(setupWords({ ...base, a4: "found", ready: true }, "en")).toMatchObject({ pill: "A4 sheet found", done: true });
     expect(setupWords({ ...base, a4: "moved" }, "en").pill).toMatch(/phone moved/i);
+    expect(setupWords({ ...base, a4: "lost" }, "en")).toMatchObject({ pill: "A4 sheet not in view", done: false });
     expect(setupWords(base, "hi").pill).toBe("A4 शीट खोज रहे हैं");
   });
   it("the ground line: found, set by hand, or found at the heels later", () => {

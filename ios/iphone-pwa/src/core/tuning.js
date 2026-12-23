@@ -3,18 +3,19 @@
 // out of its range is not used. Every attempt's audit can name the values in force (TUNE_AUDIT). Pure: storage text in, numbers out.
 import { CAMERA_MOVE_MAX_FRACTION } from "../measure/calibration.js";
 import { LOCK_SAMPLES } from "./liveA4.js";
-import { STILL_DY, STILL_DX } from "../tests/height/heightFrame.js";
+import { STILL_DY, STILL_DX, HEEL_ABOVE_FLOOR_CM } from "../tests/height/heightFrame.js";
 
 /** The key the values are kept under in the phone's storage. */
 export const TUNE_KEY = "bfa.tune";
 
-/** @typedef {{moveFraction: number, lockSamples: number, stillDy: number, stillDx: number, exposureGuard: boolean}} Tuning */
+/** @typedef {{moveFraction: number, lockSamples: number, stillDy: number, stillDx: number, heelCm: number, exposureGuard: boolean}} Tuning */
 
 /** @type {Readonly<Tuning>} */
-export const TUNE_DEFAULTS = Object.freeze({ moveFraction: CAMERA_MOVE_MAX_FRACTION, lockSamples: LOCK_SAMPLES, stillDy: STILL_DY, stillDx: STILL_DX, exposureGuard: true });
+export const TUNE_DEFAULTS = Object.freeze({ moveFraction: CAMERA_MOVE_MAX_FRACTION, lockSamples: LOCK_SAMPLES, stillDy: STILL_DY, stillDx: STILL_DX, heelCm: HEEL_ABOVE_FLOOR_CM, exposureGuard: true });
 
 /** What each value means, its range and step, in English and Hindi. Shares are shown as percent. */
 export const TUNE_FIELDS = Object.freeze([
+  { key: "heelCm", pct: false, min: 0, max: 6, step: 0.1, en: "Heel point above the floor, cm", hi: "फ़र्श से एड़ी बिंदु की ऊँचाई, सेमी" },
   { key: "moveFraction", pct: true, min: 0.005, max: 0.1, step: 0.005, en: "Phone moved: picture shift allowed", hi: "फ़ोन हिला: तस्वीर का खिसकना अनुमत" },
   { key: "lockSamples", pct: false, min: 2, max: 15, step: 1, en: "A4 sheet: frames in a row to lock it", hi: "A4 शीट: लॉक के लिए लगातार फ़्रेम" },
   { key: "stillDy", pct: true, min: 0.002, max: 0.05, step: 0.001, en: "Stand still: head move allowed per frame", hi: "स्थिर: हर फ़्रेम में सिर का हिलना अनुमत" },

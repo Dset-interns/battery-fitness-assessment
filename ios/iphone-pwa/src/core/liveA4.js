@@ -10,6 +10,11 @@ export const LOCK_SAMPLES = 5, LOCK_SPREAD = 0.03, LOCK_PLACE = 0.05;
 export const NEAR_LOCK = 0.08, NEAR_PLACE = 0.05;
 /** The scale follows the median of this many latest sheets seen. Provisional. */
 export const SMOOTH_N = 3;
+/** Height: the sheet's length is the median of this many looks (about one a second). It was read as 153 to 155 px on a still sheet (A001, 23 Dec 2026), and 1 px is about
+ * 1 cm of height, so more looks are used than for the jumps. Provisional. */
+export const HEIGHT_SMOOTH_N = 7;
+/** The sheet counts as in view when it was seen within this long (ms): three looks at LOOK_LOCKED_MS and a margin. Provisional. */
+export const A4_IN_VIEW_MS = 3500;
 /** A new place must be seen this many times in a row, agreeing within RELOCK_SPREAD, before the scale moves to it. Provisional. */
 export const RELOCK_N = 3, RELOCK_SPREAD = 0.03;
 /** The length a sheet may have, as a share of what the phone at the set camera distance would show (the optics): outside this it is some other shape. Provisional. */
@@ -44,7 +49,7 @@ export function pickByOrder(list) {
  * One look.
  * @param {LiveState} st
  * @param {Seen|Seen[]|null} seen  the sheet(s) found in this picture (a list: the reflections and the real sheet come together), or null
- * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean, lockSamples?: number}} ctx
+ * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean, lockSamples?: number, smoothN?: number}} ctx
  *        opticsPx: the sheet's length in picture px that the optics expect at the set distance; exclude: the athlete's box, a sheet whose middle lies in it is the shirt; locking false: no new lock is made (during a recording)
  * @returns {{st: LiveState, event: "lock"|"update"|"relock"|"none", lock: Lock|null}}
  */
@@ -74,7 +79,7 @@ export function liveStep(st, seen, ctx) {
   // the sheet that is held, where it was; of several, the nearest (a reflection beside it is ignored)
   const mine = list.filter(c => near(c, L, ctx.w, NEAR_LOCK, NEAR_PLACE)).sort((a, b) => Math.hypot(a.mid.x - L.mid.x, a.mid.y - L.mid.y) - Math.hypot(b.mid.x - L.mid.x, b.mid.y - L.mid.y));
   if (mine.length) {
-    const d = mine[0], buf = [...st.buf, d.longPx].slice(-SMOOTH_N), lock = mk(median(buf), d, L.pinned);
+    const d = mine[0], buf = [...st.buf, d.longPx].slice(-(ctx.smoothN ?? SMOOTH_N)), lock = mk(median(buf), d, L.pinned);
     return { st: { lock, cands: [], buf, other: [] }, event: "update", lock };
   }
   if (L.pinned || ctx.locking === false) return { st: { ...st, other: [] }, event: "none", lock: null };      // a sheet the assessor chose is not left for another shape

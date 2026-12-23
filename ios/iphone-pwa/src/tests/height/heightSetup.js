@@ -52,7 +52,7 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 <div class="hs-da"><button type="button" id="hsDbgReset">${L(lang, "Reset", "रीसेट")}</button><button type="button" id="hsDbgClose">${L(lang, "Cancel", "रद्द")}</button><button type="button" id="hsDbgSave" class="p">${L(lang, "Save", "सहेजें")}</button></div></div>`;
 }
 
-/** @typedef {{a4: "found"|"finding"|"moved", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string}} SetupState
+/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string}} SetupState
  * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
 
 /**
@@ -62,9 +62,9 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 export function setupWords(s, lang) {
   return {
     pill: s.a4 === "found" ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "moved" ? L(lang, "Phone moved. Finding the sheet", "फ़ोन हिला। शीट खोज रहे हैं")
-      : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
+      : s.a4 === "lost" ? L(lang, "A4 sheet not in view", "A4 शीट नहीं दिख रही") : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
     a4: s.a4 === "found" ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
-      : L(lang, "Keep the whole sheet in view. Tap here to mark it by hand.", "पूरी शीट दिखती रहे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
+      : L(lang, "Flat on the wall, whole sheet in view. Tap here to mark it by hand.", "दीवार पर सपाट, पूरी शीट दिखे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
     ground: s.ground === "manual" ? L(lang, "Set by hand. Tap here to put it back on the heels.", "हाथ से रखी गई। एड़ियों पर वापस लाने के लिए यहाँ टैप करें।")
       : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
       : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),

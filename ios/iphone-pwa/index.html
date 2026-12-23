@@ -643,7 +643,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { agree } from "./src/core/a4Detect.js";
     import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
-    import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned } from "./src/core/liveA4.js";
+    import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS } from "./src/core/liveA4.js";
     import { findA4, findA4In, sheetPlane } from "./src/core/a4Find.js";
     import { lineCandidates, floorBand, snapX, tapeLines } from "./src/core/takeoffLine.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
@@ -682,7 +682,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { exposurePlan, EXPOSURE_TRIGGER } from "./src/core/camExposure.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
-    import { evalHeightFrame, heelPoint, groundSlope } from "./src/tests/height/heightFrame.js";
+    import { evalHeightFrame, heelPoint, groundSlope, floorGapCm } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
@@ -1312,15 +1312,15 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     let TUNE = (() => { try { return readTuning(localStorage.getItem(TUNE_KEY)); } catch (e) { logOnce("warn", "TUNING_READ_FAILED", { message: errText(e) }); return readTuning(null); } })();
     // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
     let _floorLine = null;
-    // Height: the ground line goes through the model's heel points in this very frame (heelPoint, the same row the measurement uses as the sole), in the
+    // Height: the ground line is the floor under the model's heel points in this very frame (heelPoint, then HEEL_ABOVE_FLOOR_CM down: the row the measurement uses as the sole), in the
     // direction of the floor from the phone's sideways lean (groundSlope). It follows the heels whether or not the posture passes. A line set by hand stays until
     // the assessor taps the Ground line row (owner, 23 Dec 2026).
-    function heelGroundUpdate(lm, W, H) {
+    function heelGroundUpdate(lm, W, H, cmPerPx) {
       const front = !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user");
       const slope = deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? groundSlope(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll) : 0;
       const mg = groundManualY(H), h = heelPoint(lm, W, H);
       if (mg !== null) _floorLine = { x: W / 2, y: mg, slope, at: performance.now(), manual: true };
-      else if (h) _floorLine = { x: h.x, y: h.y, slope, at: performance.now(), manual: false };
+      else if (h) _floorLine = { x: h.x, y: h.y + (cmPerPx > 0 ? TUNE.heelCm / cmPerPx : 0), slope, at: performance.now(), manual: false };
       else if (_floorLine && (_floorLine.manual || performance.now() - _floorLine.at > 1000)) _floorLine = null;
     }
     // The line to show now: one from the heels only while the heels are being seen.
@@ -1977,9 +1977,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     function evalHeight(lm, mask, W, H, calib) {
       const c = calib || getCalib("height", W, H);
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
-      heelGroundUpdate(lm, W, H);
+      heelGroundUpdate(lm, W, H, isA4Scale(c) ? c.cmPerPx : 0);
       const floorY = _floorLine && _floorLine.manual ? _floorLine.y : null;      // only a line set by hand overrides the sole; the automatic line is the sole itself (heelGroundUpdate)
-      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx } });
+      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
       return out.ev;
@@ -4716,6 +4716,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
+      let a4SeenAt = -Infinity;      // when the sheet was last really seen in this camera view
+      const a4InView = () => !!liveSt.lock && (liveSt.lock.pinned || performance.now() - a4SeenAt < A4_IN_VIEW_MS);      // a sheet marked by hand counts until the phone moves
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
       // The broad jump's ground line (src/core/groundRow.js): the feet's row while the athlete stands still, the sheet's bottom edge, or a line the assessor dragged.
       // _bjStand: the recent standing frames for the body scale shown on the Scale button (bodyScale.js standingStaturePx).
@@ -4797,7 +4799,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
-          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, lockSamples: TUNE.lockSamples });
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, lockSamples: TUNE.lockSamples, ...(test.key === "height" ? { smoothN: HEIGHT_SMOOTH_N } : {}) });
           liveSt = r.st;
           if (isBroad) {      // the take-off tape: a slanted edge on the floor, read where it crosses the row of the feet (the sheet's bottom edge); upright stripes if no slanted edge is seen
             const lk = liveSt.lock, foot = lk ? Math.max(...(state.calib?.[test.key]?.corners || lk.ends).map(e => e.y)) / frameH : null;
@@ -4806,9 +4808,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             _tlCands = tl.length ? tl : lineCandidates(g, cw, ch, floorBand(foot)).map(c => ({ ...c, slope: 0 }));
           }
           if (r.lock) {
+            a4SeenAt = nowMs;
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
-            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, pitch0: null, ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
+            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, ...(test.key === "height" ? { pitch0: cameraPitchUp(), pitchV: 2 } : { pitch0: null }),      // Height: the tilt when the sheet was seen, so currentCalib puts the scale back to a level camera (it was left out for sheets the app found itself until 23 Dec 2026)
+              ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
             { const L0 = r.lock, near = seen.slice().sort((a, b) => Math.hypot(a.mid.x - L0.mid.x, a.mid.y - L0.mid.y) - Math.hypot(b.mid.x - L0.mid.x, b.mid.y - L0.mid.y))[0];      // the outline of the sheet seen now
               if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) state.calib[test.key].corners = near.corners; else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
             calibMoved[test.key] = false; persist(); refreshCalStatus();
@@ -5504,6 +5508,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
+        if (test.key === "height" && !isRecording && !a4InView()) return;      // no outline where no sheet is seen
         if (test.key === "height") {      // owner design E: the sheet's outline in white with a dot at each corner, no words on the picture
           ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
           const cs = Array.isArray(c0.corners) && c0.corners.length === 4 ? c0.corners.map(q => ({ x: q.x * sx, y: q.y * sy })) : null;
@@ -5965,7 +5970,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), maskY: ev.soleMaskY == null ? null : Math.round(ev.soleMaskY), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), camPitchUp: cameraPitchUp(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), gap: (() => {      // the heel's height above the floor from the ground plane (floorGapCm), to check HEEL_ABOVE_FLOOR_CM on more people
+                    const h = heelPoint(lm, W, H), cam = bjCameraNow(); if (!h || !cam) return null;
+                    const xs = [27, 28, 29, 30, 31, 32].map(i => lm[i].x * W), toe = maskFeetBottomY(mask, W, H, Math.min(...xs) - 0.02 * W, Math.max(...xs) + 0.02 * W, h.y, h.y + 0.12 * H);
+                    const g0 = toe === null ? null : floorGapCm({ heelY: h.y, toeY: toe, horizonY: cam.horizonY, distCm: cam.fPx * ev.cmPerPx, cmPerPx: ev.cmPerPx }); return g0 === null ? null : Number(g0.toFixed(1));
+                  })(), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), camPitchUp: cameraPitchUp(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
@@ -6284,7 +6293,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           lang: state.lang,
           state: () => {
             const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
-            const a4 = has && !calibMoved.height ? "found" : (liveSt.lock && calibMoved.height ? "moved" : "finding");      // "moved" only after a sheet was locked in this view
+            const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
             return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };

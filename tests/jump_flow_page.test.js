@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v56"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v57"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -148,8 +148,10 @@ describe("the vertical jump flow on the capture page", () => {
   it("height (23 Dec 2026): the ground line goes through the model's heel points, not the wall-bottom finder; a line set by hand stays until the row is tapped", () => {
     expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).not.toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
-    expect(page).toMatch(/_floorLine = \{ x: h\.x, y: h\.y, slope,/);
-    expect(page).toMatch(/heelGroundUpdate\(lm, W, H\);/);
+    expect(page).toMatch(/_floorLine = \{ x: h\.x, y: h\.y \+ \(cmPerPx > 0 \? TUNE\.heelCm \/ cmPerPx : 0\), slope,/);
+    expect(page).toMatch(/pitch0: cameraPitchUp\(\), pitchV: 2 \} : \{ pitch0: null \}/);      // the tilt correction is on for a sheet the app found itself
+    expect(page).toMatch(/&& a4InView\(\) \? "found"/);      // found only while it is really seen
+    expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
     expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
     expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
     expect(sw).toContain("src/core/floorLine.js");
@@ -161,7 +163,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it, never while recording", () => {
-    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned \} from "\.\/src\/core\/liveA4\.js"/);
+    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS \} from "\.\/src\/core\/liveA4\.js"/);
     expect(page).toMatch(/isRecording \|\| analysing \|\| !frameW/);
     expect(page).toMatch(/liveA4Look\(now\);/); expect(page).toMatch(/"A4_LOCKED"/); expect(page).toMatch(/live: true/);
     expect(sw).toContain("src/core/liveA4.js");
