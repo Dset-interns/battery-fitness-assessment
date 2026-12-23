@@ -3802,6 +3802,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
+      let _a4LogAt = -Infinity;
+      // Why the sheet was or was not found, numbers only, every 2 seconds, the last 30 (localStorage "bfa.a4Log"): read from the phone after a field try
+      const keepA4Log = (/** @type {any} */ d) => { try { localStorage.setItem("bfa.a4Log", JSON.stringify([...JSON.parse(localStorage.getItem("bfa.a4Log") || "[]"), d].slice(-30))); } catch (err) { logOnce("warn", "A4_LOG_FAILED", { message: errText(err) }); } };
       let a4Faint = false;      // the sheet was last seen by the averaged search
       let a4SeenAt = -Infinity;      // when the sheet was last really seen in this camera view
       const a4InView = () => !!liveSt.lock && (liveSt.lock.pinned || performance.now() - a4SeenAt < A4_IN_VIEW_MS);      // a sheet marked by hand counts until the phone moves
@@ -3880,8 +3883,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const cw = test.key === "broad_jump" ? 960 : 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;      // the broad jump sheet stands 3 to 4 m away and is only 60 to 80 px long: looked at in a larger picture
           if (!liveCv || liveCv.width !== cw) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
           liveCv.ctx.drawImage(camSrcOf(videoEl), 0, 0, cw, ch);
-          const g = sheetPlane(liveCv.ctx.getImageData(0, 0, cw, ch).data, cw * ch);      // brightness and whiteness together: a white sheet stands out on a coloured wall too
-          if (grabNow) faintSearch.add(g, nowMs);
+          const rgba = liveCv.ctx.getImageData(0, 0, cw, ch).data, g = sheetPlane(rgba, cw * ch);      // brightness and whiteness together: a white sheet stands out on a coloured wall too
+          if (grabNow) faintSearch.add(rgba, cw, ch, nowMs);
           if (!lookNow) return;
           liveAt = nowMs;
           // once a sheet is locked, four looks in five search only a box around it (three sheet lengths wide); every fifth searches the whole picture, so a moved sheet is found again
@@ -3892,7 +3895,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             if (more.length) { found = more; faint = true; }
             faintSearch.ask(cw, ch, roi);
           }
-          window.__a4dbg = { faint, faintMs: faintSearch.lastMs(), at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
+          window.__a4dbg = { faint, way: faintSearch.lastWay(), faintMs: faintSearch.lastMs(), at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
+          if (test.key === "height" && nowMs - _a4LogAt > 2000) { _a4LogAt = nowMs; keepA4Log(window.__a4dbg); }
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));

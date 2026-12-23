@@ -6,20 +6,20 @@ import { FAINT_N, FAINT_GRAB_MS } from "@src/core/a4Faint.js";
 
 describe("createFaintSearch", () => {
   const make = () => {
-    const w = /** @type {any} */ ({ sent: [], ended: 0, postMessage(/** @type {any} */ m) { this.sent.push(m); }, terminate() { this.ended++; } }); let t = 0; const fails = /** @type {string[]} */ ([]);
+    const w = /** @type {any} */ ({ sent: [], pics: 0, resets: 0, ended: 0, postMessage(/** @type {any} */ m) { if (m.add) this.pics++; else if (m.reset) this.resets++; else this.sent.push(m); }, terminate() { this.ended++; } }); let t = 0; const fails = /** @type {string[]} */ ([]);
     const s = createFaintSearch({ makeWorker: () => w, onFail: m => fails.push(m), now: () => t });
-    const fill = (size = 4) => { for (let i = 0; i < FAINT_N; i++) s.add(new Uint8Array(size), i * FAINT_GRAB_MS); };
+    const fill = (size = 4) => { for (let i = 0; i < FAINT_N; i++) s.add(new Uint8ClampedArray(4 * size), size / 2, 2, i * FAINT_GRAB_MS); };
     return { w, s, fails, fill, tick: (/** @type {number} */ ms) => { t += ms; } };
   };
   it("asks only with enough pictures and one at a time; each answer is handed out once", () => {
     const { w, s, fill } = make(); s.ask(2, 2, null); expect(w.sent).toHaveLength(0);
-    fill(); s.ask(2, 2, null); s.ask(2, 2, null); expect(w.sent).toHaveLength(1); expect(w.sent[0].frames).toHaveLength(FAINT_N);
-    w.onmessage({ data: { id: w.sent[0].id, found: ["sheet"], ms: 130 } });
+    fill(); s.ask(2, 2, null); expect(s.due(1e9)).toBe(false); s.ask(2, 2, null); expect(w.sent).toHaveLength(1); expect(w.pics).toBe(FAINT_N);
+    w.onmessage({ data: { id: w.sent[0].id, found: ["sheet"], way: "colour", ms: 130 } }); expect(s.lastWay()).toBe("colour"); expect(s.due(1e9)).toBe(true);
     expect(s.take()).toEqual(["sheet"]); expect(s.take()).toEqual([]); expect(s.lastMs()).toBe(130);
   });
   it("an old answer, or one from before Find was pressed, is not used", () => {
     const { w, s, fill, tick } = make(); fill(); s.ask(2, 2, null); w.onmessage({ data: { id: 1, found: ["a"], ms: 1 } }); tick(FAINT_ANSWER_MS); expect(s.take()).toEqual([]);
-    s.ask(2, 2, null); s.reset(); w.onmessage({ data: { id: 2, found: ["b"], ms: 1 } }); expect(s.take()).toEqual([]);
+    s.ask(2, 2, null); s.reset(); expect(w.resets).toBe(1); w.onmessage({ data: { id: 2, found: ["b"], ms: 1 } }); expect(s.take()).toEqual([]);
   });
   it("the camera closing ends the worker, and it starts again with the next camera; a worker that fails is not tried again", () => {
     const { w, s, fill, fails } = make(); fill(); s.ask(2, 2, null); s.stop(); expect(w.ended).toBe(1);
