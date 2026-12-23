@@ -70,7 +70,7 @@ export function setupWords(s, lang) {
       : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
       : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),
     problem: s.problem === "phone" ? L(lang, "The phone is leaning, which makes the height wrong. Put it on a stand, upright and level.", "फ़ोन झुका है, इससे ऊँचाई ग़लत आती है। इसे स्टैंड पर सीधा और समतल रखें।")
-      : s.problem === "sheet" ? L(lang, "Stick the sheet flat and upright on the wall, right beside the student. Not on a chair or a table.", "शीट को दीवार पर, विद्यार्थी के ठीक बगल में, सपाट और सीधा चिपकाएँ। कुर्सी या मेज़ पर नहीं।") : "",
+      : s.problem === "sheet" ? L(lang, "Stick the sheet flat and upright on the wall, right beside the student, and point the phone straight at the wall.", "शीट को दीवार पर, विद्यार्थी के ठीक बगल में, सपाट और सीधा चिपकाएँ, और फ़ोन को दीवार के ठीक सामने रखें।") : "",
     done: s.ready,
   };
 }

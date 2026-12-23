@@ -60,7 +60,7 @@ describe("setupProblem", () => {
   it("a straight phone and a flat upright sheet are fine; so is a phone with no tilt sensor", () => { expect(setupProblem({ pitchUp: 2, rollDeg: -1, corners: sheet(0) })).toBeNull(); expect(setupProblem({ pitchUp: null, rollDeg: null, corners: null })).toBeNull(); });
   it("the phone tilted up or down, or leaning sideways", () => { for (const t of [{ pitchUp: -6, rollDeg: 0 }, { pitchUp: 6, rollDeg: 0 }, { pitchUp: 0, rollDeg: 4 }, { pitchUp: 0, rollDeg: -6 }]) expect(setupProblem({ ...t, corners: sheet(0) })).toBe("phone"); });
   it("a sheet that is crooked or leaning back; whichever corner comes first", () => {
-    for (const turn of [0, 1, 2, 3]) { const r = (/** @type {any[]} */ c) => [...c.slice(turn), ...c.slice(0, turn)]; expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(6)) })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(0, 0.93)) })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(2)) })).toBeNull(); }
+    for (const turn of [0, 1, 2, 3]) { const r = (/** @type {any[]} */ c) => [...c.slice(turn), ...c.slice(0, turn)]; expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(6)) })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(0)), shape: 1.45 })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(2)) })).toBeNull(); }
   });
   it("the phone's own lean is taken out before the sheet is judged", () => {
     const turned = Math.atan(groundSlope(2.5)) / D; expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(turned) })).toBeNull(); expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(-turned) })).toBe("sheet");

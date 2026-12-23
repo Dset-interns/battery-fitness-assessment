@@ -688,6 +688,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
+    import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
     import { heightPlanes, tiltWords, planeWords, lowCameraWords } from "./src/tests/height/heightPlanes.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
@@ -3812,7 +3813,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         _planes = { ...p, at: performance.now(), headNod: ev.headNod ?? null, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
       }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
-      let _a4LogAt = -Infinity;
+      let _a4LogAt = -Infinity, _badShape = /** @type {{shape: number|null, at: number}|null} */ (null);
       // Why the sheet was or was not found, numbers only, every 2 seconds, the last 30 (localStorage "bfa.a4Log"): read from the phone after a field try
       const keepA4Log = (/** @type {any} */ d) => { try { localStorage.setItem("bfa.a4Log", JSON.stringify([...JSON.parse(localStorage.getItem("bfa.a4Log") || "[]"), d].slice(-30))); } catch (err) { logOnce("warn", "A4_LOG_FAILED", { message: errText(err) }); } };
       let a4Faint = false;      // the sheet was last seen by the averaged search
@@ -3899,17 +3900,22 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           liveAt = nowMs;
           // once a sheet is locked, four looks in five search only a box around it (three sheet lengths wide); every fifth searches the whole picture, so a moved sheet is found again
           const lk0 = liveSt.lock, roi = lk0 && (++_liveN % 5 || isRecording) ? { x0: (lk0.mid.x - 1.5 * lk0.px) / k, y0: (lk0.mid.y - 1.5 * lk0.px) / k, x1: (lk0.mid.x + 1.5 * lk0.px) / k, y1: (lk0.mid.y + 1.5 * lk0.px) / k } : null;
-          const t0 = performance.now(), dbg = {}; let faint = false, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }); const lm = _liveLm;
+          const t0 = performance.now(), dbg = {}; let faint = false, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }); if (test.key === "height") found = found.filter(q => q.edge >= PLAIN_EDGE_MIN); const lm = _liveLm;
           if (test.key === "height" && !found.some(f => f.kind === "upright")) {      // nothing in the plain picture: the averaged one
             const more = faintSearch.take();      // each answer counts once: five separate answers lock a sheet
             if (more.length) { found = more; faint = true; }
             faintSearch.ask(cw, ch, roi);
           }
           window.__a4dbg = { faint, way: faintSearch.lastWay(), faintMs: faintSearch.lastMs(), at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
-          if (test.key === "height" && nowMs - _a4LogAt > 2000) { _a4LogAt = nowMs; keepA4Log(window.__a4dbg); }
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
-          const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
+          let seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
+          if (test.key === "height") {      // a sheet of the wrong shape (part of it, a shadow taken with it, curled, or seen at an angle) gives a wrong height: not used, and the set-up says so
+            const pitch = cameraPitchUp(), all = seen.map(q => ({ q, shape: sheetShape(q.corners, pitch, frameW, frameH) })), good = all.filter(o => shapeOk(o.shape));
+            if (good.length) _badShape = null; else if (all.length) _badShape = { shape: all[0].shape, at: nowMs };
+            window.__a4dbg.shape = all[0] && all[0].shape ? Math.round(all[0].shape * 1000) / 1000 : null; seen = good.map(o => o.q);
+            if (nowMs - _a4LogAt > 2000) { _a4LogAt = nowMs; keepA4Log(window.__a4dbg); }
+          }
           const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, lockSamples: TUNE.lockSamples, locking: !isRecording, ...(test.key === "height" ? { smoothN: HEIGHT_SMOOTH_N } : {}) });
           liveSt = r.st;
           if (isBroad) {      // the take-off tape: a slanted edge on the floor, read where it crosses the row of the feet (the sheet's bottom edge); upright stripes if no slanted edge is seen
@@ -4978,7 +4984,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).concat(_planes && performance.now() - _planes.at < 5000 ? [lowCameraWords(_planes.lensEstCm, state.lang)] : []).filter(Boolean).join(" ");
             const tl = phoneTilt();
-            const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null });
+            const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null, shape: a4 !== "found" && _badShape && performance.now() - _badShape.at < 3000 ? _badShape.shape : null });
             return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),

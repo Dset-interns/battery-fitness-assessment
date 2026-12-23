@@ -1,6 +1,7 @@
 // Height, on the live camera picture: the ground line (where it is, which one is shown), the sheet's outline, and the once-a-second log of numbers.
 // The page passes what it knows (landmarks, the sensor, what is saved) and a canvas; nothing here reads a sensor, a clock, the page or the storage.
 import { heelPoint, groundSlope, floorGapCm } from "./heightFrame.js";
+import { shapeOk } from "./sheetShape.js";
 
 /** @typedef {{x: number, y: number, slope: number, at: number, manual: boolean}} GroundLine  passes through (x, y), `slope` rows down per column right */
 /** A line found at the heels is shown while the heels were seen within this long (ms). Own design. */
@@ -86,23 +87,21 @@ export function soleLogLine(a) {
 export const SETUP_PITCH_MAX_DEG = 5, SETUP_ROLL_MAX_DEG = 3;
 /** The sheet may be this far off upright (degrees), after the phone's own lean is taken out. Own design. */
 export const SHEET_PLUMB_MAX_DEG = 4;
-/** An A4 sheet's long side over its short side may look this much too small or large: more, and it is not flat facing the camera. Own design. */
-export const SHEET_SHAPE_TOL = 0.05;
 
 /**
  * What is wrong with the set-up, or null: the phone leans, or the sheet is not flat and upright (field test 23 Dec 2026: a sheet propped on a chair behind the
  * student read 168 cm for 152). How far the sheet is from the student cannot be seen in one picture.
- * @param {{pitchUp: number|null, rollDeg: number|null, corners?: Array<{x: number, y: number}>|null}} a  corners: in order round the sheet
+ * @param {{pitchUp: number|null, rollDeg: number|null, corners?: Array<{x: number, y: number}>|null, shape?: number|null}} a  corners: in order round the sheet; shape: sheetShape() of the sheet seen now
  * @returns {"phone"|"sheet"|null}
  */
-export function setupProblem({ pitchUp, rollDeg, corners }) {
+export function setupProblem({ pitchUp, rollDeg, corners, shape }) {
   if ((pitchUp !== null && Math.abs(pitchUp) > SETUP_PITCH_MAX_DEG) || (rollDeg !== null && Math.abs(rollDeg) > SETUP_ROLL_MAX_DEG)) return "phone";
+  if (typeof shape === "number" && !shapeOk(shape)) return "sheet";
   if (!Array.isArray(corners) || corners.length !== 4) return null;
   const side = (/** @type {number} */ i) => { const a = corners[i], b = corners[(i + 1) % 4]; return { dx: b.x - a.x, dy: b.y - a.y, len: Math.hypot(b.x - a.x, b.y - a.y) }; };
   const s = [0, 1, 2, 3].map(side), even = s[0].len + s[2].len > s[1].len + s[3].len, L = even ? [s[0], s[2]] : [s[1], s[3]], K = even ? [s[1], s[3]] : [s[0], s[2]];
   if (!(K[0].len + K[1].len > 0)) return null;
-  const shape = (L[0].len + L[1].len) / (K[0].len + K[1].len) / Math.SQRT2;
   const lean = L.reduce((t, q) => t + Math.atan(-q.dx / (q.dy || 1e-6)) * 90 / Math.PI, 0);      // of the long sides, top to the right = +
   const phone = Math.atan(groundSlope(rollDeg)) * 180 / Math.PI;      // the room's upright in the picture leans as the floor does
-  return Math.abs(shape - 1) > SHEET_SHAPE_TOL || Math.abs(lean - phone) > SHEET_PLUMB_MAX_DEG ? "sheet" : null;
+  return Math.abs(lean - phone) > SHEET_PLUMB_MAX_DEG ? "sheet" : null;
 }
