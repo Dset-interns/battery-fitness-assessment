@@ -63,9 +63,9 @@ describe("500 athletes", () => {
     const plain = new Map();                         // no copying: this measures the splitting, joining and comparing, not the store emulation
     const kv = { map: plain, put: async (/** @type {string} */ k, /** @type {any} */ v) => { plain.set(k, v); }, get: async (/** @type {string} */ k) => plain.get(k), del: async (/** @type {string} */ k) => { plain.delete(k); }, keys: async (/** @type {string} */ p) => [...plain.keys()].filter(k => k.startsWith(p)) };
     const s = new StateStore(kv); await s.flush(state);
-    // The smallest of three runs: a busy machine (other test runs in parallel) slows one run, never all three equally, while a real slowdown of the logic slows every run.
+    // The smallest of five runs: a busy machine (other test runs or programs) slows some runs, rarely all five, while a real slowdown of the logic slows every run. Five, not three: three still failed at about 330 ms under heavy machine load (23 Dec) and passed when run alone.
     let load = Infinity, write = Infinity;
-    for (let run = 0; run < 3; run++) {
+    for (let run = 0; run < 5; run++) {
       let t = performance.now(); const back = await new StateStore(kv).load(); load = Math.min(load, performance.now() - t);
       const next = structuredClone(/** @type {any} */ (back)); next.results["9:sit_ups"].value = 31 + run;
       const s2 = new StateStore(kv); await s2.load();
