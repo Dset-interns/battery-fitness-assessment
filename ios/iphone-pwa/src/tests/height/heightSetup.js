@@ -52,7 +52,7 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 <div class="hs-da"><button type="button" id="hsDbgReset">${L(lang, "Reset", "रीसेट")}</button><button type="button" id="hsDbgClose">${L(lang, "Cancel", "रद्द")}</button><button type="button" id="hsDbgSave" class="p">${L(lang, "Save", "सहेजें")}</button></div></div>`;
 }
 
-/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string}} SetupState
+/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null}} SetupState
  * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
 
 /**
@@ -61,13 +61,15 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
  */
 export function setupWords(s, lang) {
   return {
-    pill: s.a4 === "found" ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "moved" ? L(lang, "Phone moved. Finding the sheet", "फ़ोन हिला। शीट खोज रहे हैं")
+    pill: s.problem === "phone" ? L(lang, "Stand the phone up straight", "फ़ोन को सीधा खड़ा करें") : s.problem === "sheet" ? L(lang, "The sheet is not straight", "शीट सीधी नहीं है") : s.a4 === "found" ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "moved" ? L(lang, "Phone moved. Finding the sheet", "फ़ोन हिला। शीट खोज रहे हैं")
       : s.a4 === "lost" ? L(lang, "A4 sheet not in view", "A4 शीट नहीं दिख रही") : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
     a4: s.a4 === "found" ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
       : L(lang, "Flat on the wall, whole sheet in view. Tap here to mark it by hand.", "दीवार पर सपाट, पूरी शीट दिखे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
     ground: s.ground === "manual" ? L(lang, "Set by hand. Tap here to put it back on the heels.", "हाथ से रखी गई। एड़ियों पर वापस लाने के लिए यहाँ टैप करें।")
       : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
       : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),
+    problem: s.problem === "phone" ? L(lang, "The phone is leaning, which makes the height wrong. Put it on a stand, upright and level.", "फ़ोन झुका है, इससे ऊँचाई ग़लत आती है। इसे स्टैंड पर सीधा और समतल रखें।")
+      : s.problem === "sheet" ? L(lang, "Stick the sheet flat and upright on the wall, right beside the student. Not on a chair or a table.", "शीट को दीवार पर, विद्यार्थी के ठीक बगल में, सपाट और सीधा चिपकाएँ। कुर्सी या मेज़ पर नहीं।") : "",
     done: s.ready,
   };
 }
@@ -112,13 +114,14 @@ export function bindHeightSetup(doc, o) {
     const s = o.state(), w = setupWords(s, o.lang), key = JSON.stringify([s, w.pill]);
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
-    const pill = $("hsPill"); if (pill) { pill.innerHTML = (s.a4 === "found" ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + esc(w.pill); pill.classList.toggle("ok", s.a4 === "found"); }
+    const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note].filter(Boolean).join(" ");
+    const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + esc(w.pill); pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
-    const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found");
+    const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found" && s.problem !== "sheet");
     const gro = $("hsGrOk"); if (gro) gro.classList.toggle("on", s.ground !== "none");
     if (decl) decl.hidden = !s.declNeeded;
-    const note = $("hsNote"); if (note) { note.textContent = s.note || ""; note.hidden = !s.note; }
+    const note = $("hsNote"); if (note) { note.textContent = words; note.hidden = !words; }
     if (done) (/** @type {HTMLButtonElement} */ (done)).disabled = !w.done;
   };
   refresh();

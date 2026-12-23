@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v61"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v62"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -142,7 +142,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
     expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
     expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
-    expect(page).toMatch(/pitch0: cameraPitchUp\(\), pitchV: 2 \} : \{ pitch0: null \}/);      // the tilt correction is on for a sheet the app found itself
+    expect(page).toMatch(/pitch0: cameraPitchUp\(\), pitchV: 3 \} : \{ pitch0: null \}/);      // the tilt correction is on for a sheet the app found itself
     expect(page).toMatch(/&& a4InView\(\) \? "found"/);      // found only while it is really seen
   });
   it("the scale picker has a check mode that only measures the length between the dots from the saved scale", () => {
@@ -185,7 +185,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the height scale uses the camera pitch with the sign checked on a rod, keeps an old reading, and only trusts scales saved with that sign", () => {
     expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/tiltIn\(deviceTilt\.beta, deviceTilt\.gamma \|\| 0, camTurnNow\(\)\)\.pitchUp/);
-    expect(page).toMatch(/c\.pitchV !== 2/); expect(page).toMatch(/pitchV: 2,/);
+    expect(page).toMatch(/c\.pitchV !== 3/); expect(page).toMatch(/pitchV: 3,/);
   });
   it("height: a ground line dragged by hand is kept for the session and dropped with a new scale; only the broad jump snaps to floor edges", () => {
     expect(page).toMatch(/import \{ floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);

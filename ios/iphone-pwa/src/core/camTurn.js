@@ -41,14 +41,16 @@ export function nextQuarter(beta, gamma, prevQ = 0) {
 
 /**
  * The camera's pitch (up = +) and its roll (the turn left over after the quarter turn) in degrees, for any way the phone stands. With the phone upright
- * (q = 0, gamma = 0) the pitch is 90 - beta, the value the page has used and checked on a rod (cameraPitchUp).
+ * (q = 0, gamma = 0) the pitch is beta - 90: a phone lying on its back (beta 0) has its back camera looking straight down. Until 23 Dec 2026 the sign was
+ * the other way (taken from one check on a rod, which was likely not flat on the wall). Two logs of the A001 settled it: as the phone tilted, the body moved in
+ * the picture 12 px a degree the wrong way for the old sign (correlation -0.95, 20 frames), and heights read at 6 to 16 degrees spread 8.1 cm with it, 5.5 cm now.
  * @param {number} beta @param {number} gamma @param {number} q
  * @returns {{pitchUp: number, roll: number}}
  */
 export function tiltIn(beta, gamma, q = 0) {
   const s = Math.max(-1, Math.min(1, Math.cos(beta * R) * Math.cos(gamma * R)));
   const { ang } = screenUp(beta, gamma);
-  return { pitchUp: Math.asin(s) / R, roll: wrap180(-ang - 90 * q) };
+  return { pitchUp: -Math.asin(s) / R, roll: wrap180(-ang - 90 * q) };
 }
 
 /**

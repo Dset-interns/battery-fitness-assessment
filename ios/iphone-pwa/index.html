@@ -675,7 +675,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
-    import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine } from "./src/tests/height/heightCamera.js";
+    import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem } from "./src/tests/height/heightCamera.js";
     import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
@@ -1063,18 +1063,14 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         return { known: false, ok: true, pitch: 0, roll: 0, text: t("Level OK", "समतल") };
       }
       const tl = tiltIn(deviceTilt.beta, deviceTilt.gamma, camTurnNow());      // on its side too (src/core/camTurn.js); upright this is beta - 90 and gamma as before
-      const pitch = -tl.pitchUp;
+      const pitch = tl.pitchUp;
       const roll = tl.roll;
       const ok = Math.abs(pitch) <= 8 && Math.abs(roll) <= 8;
       return { known: true, ok, pitch, roll, text: `${t("Tilt", "झुकाव")} ${pitch.toFixed(1)}°` };
     }
 
-    // Camera pitch in degrees (up = +) from the tilt sensor, or null when it is unavailable/stale.
-    // Used to correct for the phone being tilted differently from when the wall mark was set.
-
-    // The camera's pitch in degrees, up = +, for the height scale (levelScale.js). Two differences from phoneLevel's pitch: the sign is the other way (checked on a 1 m rod low on a wall, a sheet higher up
-    // and a phone that reads -5: with this sign the rod reads 101 where the plain scale gives 104, with the other it gave 106), and an old reading is kept (the sensor sends nothing while the phone is
-    // perfectly still, which is what a phone on a stand is). Null only when no reading has come at all.
+    // The camera's pitch in degrees, up = + (src/core/camTurn.js tiltIn), for the height scale (levelScale.js). An old reading is kept: the sensor sends nothing while the
+    // phone is perfectly still, which is what a phone on a stand is. Null only when no reading has come at all.
     function cameraPitchUp() {
       return deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).pitchUp : null;
     }
@@ -3736,7 +3732,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function currentCalib(lm) {
         const c = frameW ? getCalib(test.key, frameW, frameH) : null;
         if (!c || !lm || test.key !== "height" || c.method !== "tape" || !c.ends || c.frameH !== frameH || !lm[0] || !lm[11] || !lm[12]) return c;
-        const pNow = cameraPitchUp(); if (pNow === null || c.pitchV !== 2 || !Number.isFinite(c.pitch0)) return c;
+        const pNow = cameraPitchUp(); if (pNow === null || c.pitchV !== 3 || !Number.isFinite(c.pitch0)) return c;
         const noseY = lm[0].y * frameH, shY = (lm[11].y + lm[12].y) / 2 * frameH, feet = [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * frameH);
         if (!feet.length) return c;
         const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: c.pitch0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH);
@@ -3789,7 +3785,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           frameW: frameW || 720,
           frameH: frameH || 1280,
           at: Date.now(),
-          pitch0: method === "tape" ? cameraPitchUp() : null, pitchV: 2,      // the phone's pitch when the sheet was set: the scale is put back to a level camera (levelScale.js)
+          pitch0: method === "tape" ? cameraPitchUp() : null, pitchV: 3,      // (3: the sign of 23 Dec 2026)  the phone's pitch when the sheet was set: the scale is put back to a level camera (levelScale.js)
           ends: method === "tape" && spPts ? spPts.map(q => ({ x: q.x, y: q.y })) : null      // where the two dots were set: the yellow line is drawn there
         };
         stampCalib(test.key, videoEl);
@@ -3912,7 +3908,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             a4SeenAt = nowMs; a4Faint = faint;
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
-            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, ...(test.key === "height" ? { pitch0: cameraPitchUp(), pitchV: 2 } : { pitch0: null }),      // Height: the tilt when the sheet was seen, so currentCalib puts the scale back to a level camera (it was left out for sheets the app found itself until 23 Dec 2026)
+            state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, ...(test.key === "height" ? { pitch0: cameraPitchUp(), pitchV: 3 } : { pitch0: null }),      // Height: the tilt when the sheet was seen, so currentCalib puts the scale back to a level camera (it was left out for sheets the app found itself until 23 Dec 2026)
               ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
             { const L0 = r.lock, near = seen.slice().sort((a, b) => Math.hypot(a.mid.x - L0.mid.x, a.mid.y - L0.mid.y) - Math.hypot(b.mid.x - L0.mid.x, b.mid.y - L0.mid.y))[0];      // the outline of the sheet seen now
               if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) state.calib[test.key].corners = near.corners; else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
@@ -3962,7 +3958,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           { const cg = document.getElementById("spCands"); if (cg) cg.innerHTML = sheetMode ? cands.map(c => `<polygon points="${c.corners.map(e => { const q = toBox(e, fit); return q.x + "," + q.y; }).join(" ")}" fill="none" stroke="#FFD166" stroke-width="${chosen && c.corners === chosen ? 3 : 1.5}" stroke-dasharray="${chosen && c.corners === chosen ? "" : "5 4"}"/>`).join("") + cands.flatMap(c => c.ends.map(e => { const q = toBox(e, fit); return `<circle cx="${q.x}" cy="${q.y}" r="9"/>`; })).join("") : ""; }
           if (checkMode) {
             const px = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), pNow = cameraPitchUp();
-            const lv = cs.method === "tape" && cs.ends && cs.pitchV === 2 && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
+            const lv = cs.method === "tape" && cs.ends && cs.pitchV === 3 && (cs.frameH || H) === H ? levelLengthCm({ refCm: cs.refCm, ends: cs.ends, rawPx: cs.refPx, pitch0: cs.pitch0 }, pts[0], pts[1], pNow ?? NaN, W, H) : null;
             const cmv = lv ?? px * cs.cmPerPx * ((cs.frameH || H) / H);
             // Numbers only, kept so a scale check can be read from the phone afterwards: the plain and the tilt-corrected length, the tilt now and when the scale was set, the dots and the sheet.
             clearTimeout(window.__chkT);      // written 0.6 s after the dots stop moving, so the final position is the one kept
@@ -4959,7 +4955,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
-            return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
+            const tl = deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()) : null;
+            const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null });
+            return { a4, problem, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFind: () => { liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); logEvent("info", "A4_FIND_AGAIN", {}); },

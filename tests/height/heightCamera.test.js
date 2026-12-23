@@ -1,6 +1,7 @@
 // Height on the camera picture (src/tests/height/heightCamera.js): the ground line, the sheet's outline, the log line. Made-up landmarks only.
 import { describe, it, expect } from "vitest";
-import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, GROUND_FRESH_MS, GROUND_MANUAL_MS } from "@src/tests/height/heightCamera.js";
+import { groundSlope } from "@src/tests/height/heightFrame.js";
+import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem, GROUND_FRESH_MS, GROUND_MANUAL_MS } from "@src/tests/height/heightCamera.js";
 
 const W = 720, H = 1280;
 const lmk = (/** @type {number} */ v) => { const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 })); lm[29] = { x: 340 / W, y: 1000 / H, visibility: v }; lm[30] = { x: 380 / W, y: 1004 / H, visibility: v }; return lm; };
@@ -50,4 +51,18 @@ it("the log line holds numbers and a state word only, and the gap from the groun
   expect(l.gap).toBeCloseTo((640 + 440 * (188 - 23) / 188 - 1002) * 0.2, 1); expect(l.cm).toBe(163.4); expect(l.cst).toBe("ok");
   for (const [k, v] of Object.entries(l)) if (k !== "cst") expect(v === null || typeof v === "number").toBe(true);
   expect(soleLogLine({ ...base, cam: null }).gap).toBeNull();
+});
+
+describe("setupProblem", () => {
+  const D = Math.PI / 180;
+  /** corners of an A4 sheet 150 px long, turned clockwise by `deg`, its long side seen `squash` times as long */
+  const sheet = (/** @type {number} */ deg, squash = 1) => [[-53, -75], [53, -75], [53, 75], [-53, 75]].map(([x, y]) => ({ x: 300 + x * Math.cos(deg * D) - y * squash * Math.sin(deg * D), y: 700 + x * Math.sin(deg * D) + y * squash * Math.cos(deg * D) }));
+  it("a straight phone and a flat upright sheet are fine; so is a phone with no tilt sensor", () => { expect(setupProblem({ pitchUp: 2, rollDeg: -1, corners: sheet(0) })).toBeNull(); expect(setupProblem({ pitchUp: null, rollDeg: null, corners: null })).toBeNull(); });
+  it("the phone tilted up or down, or leaning sideways", () => { for (const t of [{ pitchUp: -6, rollDeg: 0 }, { pitchUp: 6, rollDeg: 0 }, { pitchUp: 0, rollDeg: 4 }, { pitchUp: 0, rollDeg: -6 }]) expect(setupProblem({ ...t, corners: sheet(0) })).toBe("phone"); });
+  it("a sheet that is crooked or leaning back; whichever corner comes first", () => {
+    for (const turn of [0, 1, 2, 3]) { const r = (/** @type {any[]} */ c) => [...c.slice(turn), ...c.slice(0, turn)]; expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(6)) })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(0, 0.93)) })).toBe("sheet"); expect(setupProblem({ pitchUp: 0, rollDeg: 0, corners: r(sheet(2)) })).toBeNull(); }
+  });
+  it("the phone's own lean is taken out before the sheet is judged", () => {
+    const turned = Math.atan(groundSlope(2.5)) / D; expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(turned) })).toBeNull(); expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(-turned) })).toBe("sheet");
+  });
 });

@@ -25,8 +25,9 @@ describe("camTurn: which way up the camera frame is", () => {
     expect(TURN_SWITCH_DEG).toBeLessThan(45);
   });
   it("the pitch matches the old 90 - beta for an upright phone and the roll is what is left after the turn", () => {
-    expect(tiltIn(80, 0, 0).pitchUp).toBeCloseTo(10, 6);
-    expect(tiltIn(100, 0, 0).pitchUp).toBeCloseTo(-10, 6);
+    expect(tiltIn(80, 0, 0).pitchUp).toBeCloseTo(-10, 6);      // leaning back, screen up: the back camera looks down
+    expect(tiltIn(100, 0, 0).pitchUp).toBeCloseTo(10, 6);
+    expect(tiltIn(0, 0, 0).pitchUp).toBeCloseTo(-90, 6);      // flat on a table: straight down
     expect(Math.abs(tiltIn(90, 0, 0).roll)).toBeLessThan(1e-9);
     const q = nextQuarter(0, 90, 0);
     expect(Math.abs(tiltIn(0, 90, q).roll)).toBeLessThan(1e-6);
