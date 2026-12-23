@@ -1,6 +1,6 @@
 // The body scale of the broad jump (src/measure/bodyScale.js): the steadiest straight stand of the recording, and the comparison with the sheet's scale. Synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { standingStaturePx, compareScales, BODY_STILL_MS, BJ_SCALE_HEIGHT_DISAGREE } from "@src/measure/bodyScale.js";
+import { standingStaturePx, compareScales, pickBroadScale, BODY_STILL_MS, BJ_SCALE_HEIGHT_DISAGREE } from "@src/measure/bodyScale.js";
 
 /** frames at 30 fps for `s` seconds: the height in pixels and the knee angle as functions of the time (ms) */
 const clip = (/** @type {number} */ s, /** @type {(t: number) => number|null} */ px, /** @type {(t: number) => number} */ knee = () => 175) =>
@@ -36,5 +36,22 @@ describe("compareScales", () => {
     expect(compareScales({ heightCm: null, stand: { px: 600 }, sheetCmPerPx: 0.25 }).agree).toBeNull();
     expect(compareScales({ heightCm: 150, stand: null, sheetCmPerPx: 0.25 }).bodyCmPerPx).toBeNull();
     expect(compareScales({ heightCm: 150, stand: { px: 600 }, sheetCmPerPx: null })).toEqual({ bodyCmPerPx: 0.25, off: null, agree: null });
+  });
+});
+
+describe("pickBroadScale: the athlete's height or the A4 sheet, chosen by the assessor", () => {
+  const base = { bodyCmPerPx: 0.25, sheetCmPerPx: 0.26, legCmPerPx: 0.3, heightGreen: true };
+  it("height: the body scale, green only if the Height result was green", () => {
+    expect(pickBroadScale({ ...base, mode: "height" })).toEqual({ cmPerPx: 0.25, source: "body", codes: [], greenScale: true });
+    expect(pickBroadScale({ ...base, mode: "height", heightGreen: false })).toEqual({ cmPerPx: 0.25, source: "body", codes: ["BJ_SCALE_HEIGHT_AMBER"], greenScale: false });
+  });
+  it("height with no body scale: the sheet, then the leg, both amber with BJ_SCALE_HEIGHT_MISSING", () => {
+    expect(pickBroadScale({ ...base, mode: "height", bodyCmPerPx: null })).toEqual({ cmPerPx: 0.26, source: "sheet", codes: ["BJ_SCALE_HEIGHT_MISSING"], greenScale: false });
+    expect(pickBroadScale({ ...base, mode: "height", bodyCmPerPx: null, sheetCmPerPx: null })).toEqual({ cmPerPx: 0.3, source: "leg", codes: ["BJ_SCALE_HEIGHT_MISSING"], greenScale: false });
+  });
+  it("a4: the sheet (green allowed), then the body, then the leg (as before)", () => {
+    expect(pickBroadScale({ ...base, mode: "a4" })).toMatchObject({ cmPerPx: 0.26, source: "sheet", greenScale: true });
+    expect(pickBroadScale({ ...base, mode: "a4", sheetCmPerPx: null })).toMatchObject({ cmPerPx: 0.25, source: "body", greenScale: false });
+    expect(pickBroadScale({ ...base, mode: "a4", sheetCmPerPx: null, bodyCmPerPx: null })).toMatchObject({ cmPerPx: 0.3, source: "leg", greenScale: false });
   });
 });

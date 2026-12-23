@@ -699,7 +699,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { guideBullets, guideSentences } from "./src/core/guideBullets.js";
     import { guideSteps } from "./src/core/testGuides.js";
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
-    import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx } from "./src/measure/bodyScale.js";
+    import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx, pickBroadScale, BODY_STILL_KNEE_DEG } from "./src/measure/bodyScale.js";
+    import { heelRow, pickGround, slideAlongTape } from "./src/core/groundRow.js";
     import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
@@ -1847,6 +1848,20 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const g = state.groundLine;
       return g && g.frameH === H && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !calibMoved.height ? g.y : null;
     }
+    // The broad jump: only the edges across the floor, as places the dragged ground line snaps to (never the ground line by themselves: a wall stands behind the lane).
+    function floorEdgesOnly(videoEl, lm, W, H, nowMs) {
+      if (nowMs - _floorAt < 1000 || !videoEl || !videoEl.videoWidth) return;
+      _floorAt = nowMs;
+      try {
+        const cw = 144, ch = Math.round(cw * H / W);
+        if (!_floorCv) { _floorCv = document.createElement("canvas"); _floorCv.width = cw; _floorCv.height = ch; _floorCv.ctx = _floorCv.getContext("2d", { willReadFrequently: true }); }
+        _floorCv.ctx.drawImage(camSrcOf(videoEl), 0, 0, cw, ch);
+        const d = _floorCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
+        for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
+        const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw) : [];
+        _floorCands = floorCandidates(g, cw, ch, xs.length ? [[Math.min(...xs) - 0.14 * cw, Math.max(...xs) + 0.14 * cw]] : []).map(c => ({ y: c.y * H / ch, share: c.share }));
+      } catch (err) { logOnce("warn", "FLOOR_EDGES_FAILED", { message: errText(err) }); }
+    }
     function updateFloorLine(videoEl, lm, W, H, nowMs) {
       if (nowMs - _floorAt < 500 || !videoEl || !videoEl.videoWidth) return;
       _floorAt = nowMs;
@@ -2667,6 +2682,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         torsoPx,
         kneeDeg,
         staturePx,
+        // the lowest heel or toe point seen (px): where the feet touch the ground, for the ground line before the jump (src/core/groundRow.js)
+        groundY: (() => { const ys = [29, 30, 31, 32].filter(i => vis(lm, i, 0.35)).map(i => p(i).y); return ys.length ? Math.max(...ys) : null; })(),
         liveMetric: `✅ ${t("Side Profile OK", "साइड प्रोफ़ाइल सही")} · ${t("Knee", "घुटना")} ${kneeDeg.toFixed(0)}°`,
         reason: t("Stand sideways ~1s on both feet, jump forward across the screen, and land on both feet.",
                   "~1 सेकंड दोनों पैरों पर बगल से स्थिर खड़े रहें, फिर स्क्रीन के पार आगे कूदें और दोनों पैरों पर उतरें।")
@@ -3216,8 +3233,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         const bodyHeightCm = measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt);
         const bodyStand = standingStaturePx(ok, Infinity);
         const bodyCmp = compareScales({ heightCm: bodyHeightCm, stand: bodyStand, sheetCmPerPx: calib && calib.cmPerPx ? calib.cmPerPx : null });
-        // The scale: the sheet; with no sheet, the body scale; with neither, the leg as 47.5% of the stature (Winter 2009). Without the sheet the result is amber (below).
-        const cmPerPx = (calib && calib.cmPerPx) ? calib.cmPerPx : bodyCmp.bodyCmPerPx !== null ? bodyCmp.bodyCmPerPx : ((0.475 * refHeightCm) / Math.max(50, medLegPx));
+        // The scale, chosen by the assessor (opts.scaleMode, src/measure/bodyScale.js pickBroadScale): "height" (the page's default) takes the body scale, "a4" the sheet;
+        // the other one, or the leg as 47.5% of the stature (Winter 2009), is the stand-in, amber with a reason. With no mode given the sheet comes first, as before.
+        const heightCell = state.results[cellKey(athlete.id, "height")];
+        const scalePick = pickBroadScale({ mode: opts.scaleMode === "height" ? "height" : "a4", bodyCmPerPx: bodyCmp.bodyCmPerPx, sheetCmPerPx: calib && calib.cmPerPx ? calib.cmPerPx : null, legCmPerPx: (0.475 * refHeightCm) / Math.max(50, medLegPx), heightGreen: !!(heightCell && heightCell.confidence === "GREEN") });
+        const cmPerPx = scalePick.cmPerPx;
 
         const ankXSm = medianFilter(ok.map(f => f.ankX), 3);
         const toeXSm = medianFilter(ok.map(f => f.toeX ?? f.ankX), 3);
@@ -3330,7 +3350,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
         // Why it is amber: the conditions of the band. Without a tape reference the scale comes from the athlete's height.
         const whyAmber = [];
-        if (!calib) whyAmber.push(refHeightReason(athlete));
+        if (opts.scaleMode === "height" ? scalePick.source === "leg" : !calib) whyAmber.push(refHeightReason(athlete));
+        for (const c of scalePick.codes) whyAmber.push(rsn(c));
+        // The ground line from the feet and the sheet's bottom edge (src/core/groundRow.js pickGround), compared before the recording: a sheet out of the lane shows here.
+        if (opts.ground && opts.ground.agree === false) whyAmber.push(rsn("BJ_GROUND_DISAGREE", { pct: Number((opts.ground.off * 100).toFixed(1)) }));
         // Two independent scales: the sheet, and the athlete's height measured by the camera in this session against their height in pixels while standing still before the jump
         // (bodyScale, worked out above). A sheet that is not A4, not in the lane, or a moved phone shows as a disagreement.
         if (bodyCmp.agree === false) whyAmber.push(rsn("BJ_SCALE_BODY_DISAGREE", { pct: Math.round(/** @type {number} */ (bodyCmp.off) * 100) }));
@@ -3341,12 +3364,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           valid: true,
           value: jumpRounded,
           unit: "cm",
-          confidence: (calib && travelOk && whyAmber.length === 0) ? "GREEN" : "AMBER",
+          confidence: (scalePick.greenScale && travelOk && whyAmber.length === 0) ? "GREEN" : "AMBER",
           reasons: whyAmber,
           method: rsn(fromLine ? "METHOD_BJUMP_LINE" : "METHOD_BJUMP", { jumpCm: jumpRounded, liftCm: verticalClearanceCm, kneeDeg: minKnee }),
           audit: [fromLine
-            ? { code: "AUDIT_BJUMP_LINE", params: { sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
-            : { code: "AUDIT_BJUMP", params: { sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
+            ? { code: "AUDIT_BJUMP_LINE", params: { scaleFrom: scalePick.source, sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
+            : { code: "AUDIT_BJUMP", params: { scaleFrom: scalePick.source, sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, toeHeelCm: rawToeToHeelCm, travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }]
         };
       }
 
@@ -4618,10 +4641,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The broad jump's guide (src/core/broadGuide.js): the same screen as the vertical jump's, with its own steps.
       let bg = newBroadGuide();
       function bgStart() {
-        window.scrollTo(0, 0); bg = newBroadGuide(); bgStands = []; bgPhases = [];
+        window.scrollTo(0, 0); bg = newBroadGuide(); bgStands = []; bgPhases = []; bjGroundAtStart = { ..._bjGround };
         const wrap = document.querySelector(".cam-wrap"), ov = document.getElementById("jgOverlay"); if (wrap) wrap.classList.remove("rd"); if (wrap && ov) wrap.classList.add("fs");
       }
-      let bgStands = /** @type {number[]} */ ([]), bgPhases = /** @type {Array<[string, number]>} */ ([]);
+      let bgStands = /** @type {number[]} */ ([]), bgPhases = /** @type {Array<[string, number]>} */ ([]), bjGroundAtStart = /** @type {{y: number|null, source: string|null, agree: boolean|null, off: number|null}|null} */ (null);
       function bgTick(lm, W, H, now) {
         const ov = document.getElementById("jgOverlay"); if (!ov || !isRecording) return;
         const s = broadSample(lm || [], W, H), cal = state.calib?.[test.key], L = trackL();
@@ -4747,19 +4770,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div></details>
         ` : ""}
         ${isBroad ? `
-          <details class="cfold cline" ${(trackL() && trackL().startX != null) ? "" : "open"}>
-            <summary><span>${t("Set up the take-off line", "टेक-ऑफ़ रेखा सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
-            <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. Tap Set take-off line, then tap the tape on the floor.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। टेक-ऑफ़ रेखा तय करें दबाएँ, फिर फ़र्श पर टेप पर टैप करें।")}</span>
-            <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")}</button></div>
-            <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset line", "रेखा रीसेट")}</button></div>
-          </div></details>
+          <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. In the picture, drag the blue ground line to the heels and the yellow take-off line onto the tape. The take-off line stays on the ground line.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। तस्वीर में नीली ज़मीन की रेखा को एड़ियों तक और पीली टेक-ऑफ़ रेखा को टेप पर खींचें। टेक-ऑफ़ रेखा ज़मीन की रेखा पर टिकी रहती है।")}</span>
+          <div class="row" style="justify-content:space-between;margin:6px 0"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
         ` : ""}
         ${supportsCalib ? `
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
-            <summary><span>${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
+            <summary><span id="bjScaleSum">${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
+            ${isBroad ? `<div class="seg" id="bjScaleSeg" role="group" aria-label="${t("Scale from", "स्केल किससे")}">${[["height", t("Athlete's height", "एथलीट की ऊँचाई")], ["a4", t("A4 sheet", "A4 शीट")]].map(([v, l]) => `<button type="button" data-bjs="${v}" aria-pressed="${bjScaleMode() === v}">${l}</button>`).join("")}</div>
+            <div class="sphelp" data-bjsh="height">${t("The athlete's height, measured by the camera in the Height test today, is the scale. Before each jump the athlete stands still in the lane for a moment, and the app reads their height in the picture. An A4 sheet in the lane, if the camera sees one, is used as a check.", "आज ऊँचाई टेस्ट में कैमरे से मापी एथलीट की ऊँचाई स्केल है। हर कूद से पहले एथलीट लेन में एक पल स्थिर खड़ा होता है, और ऐप तस्वीर में उसकी ऊँचाई पढ़ता है। लेन में A4 शीट दिखे तो उसे जाँच के लिए लिया जाता है।")}</div>
+            <div class="sphelp" id="bjScaleLong" role="status" data-bjsh="height"></div>` : ""}
             ${test.key === "height" ? `<label class="cmsel" hidden><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
-            <div class="spmain"><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
+            <div class="spmain" ${isBroad ? 'data-bjsh="a4"' : ""}><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               ${test.key === "broad_jump" ? "" : `<div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>`}
               <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Stand an A4 sheet upright in the lane by the take-off line, facing the camera. The camera finds it by itself and draws a yellow line on it. If it picks the wrong thing, press the blue button and put the dots on the sheet.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के पास कैमरे की ओर सीधी खड़ी करें। कैमरा उसे अपने आप ढूँढकर उस पर पीली रेखा बनाता है। ग़लत चीज़ चुने तो नीला बटन दबाकर बिंदुओं को शीट पर रखें।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
@@ -4857,6 +4879,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <canvas id="camCanvas"></canvas>
           ${isBroad ? `<div class="glv unset" id="glT" role="slider" aria-label="${t("Take-off line", "टेक-ऑफ़ रेखा")}"><span id="glTLbl">${t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें")}</span></div>` : ""}
           ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Floor line", "फ़र्श की रेखा")}"><span>${t("Floor line: drag to the bottom of the wall", "फ़र्श की रेखा: दीवार के नीचे तक खींचें")}</span></div>` : ""}
+          ${isBroad ? `<div class="glh" id="glH" role="slider" aria-label="${t("Ground line", "ज़मीन की रेखा")}"><span id="glHLbl">${t("Ground line: drag to the heels", "ज़मीन की रेखा: एड़ियों तक खींचें")}</span></div>` : ""}
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
@@ -5084,6 +5107,53 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
+      // The broad jump's ground line (src/core/groundRow.js): the feet's row while the athlete stands still, the sheet's bottom edge, or a line the assessor dragged.
+      // _bjStand: the recent standing frames for the body scale shown on the Scale button (bodyScale.js standingStaturePx).
+      let _bjHeel = /** @type {Array<{y: number, still: boolean, t: number}>} */ ([]), _bjHeelY = /** @type {number|null} */ (null), _bjSheetFoot = /** @type {number|null} */ (null);
+      let _bjGround = /** @type {ReturnType<typeof pickGround>} */ ({ y: null, source: null, agree: null, off: null }), _bjStand = /** @type {Array<{t: number, staturePx: number|null, kneeDeg: number}>} */ ([]), _bjScaleAt = 0;
+      function bjGroundManual() {
+        const g = state.groundLines && state.groundLines[test.key];
+        return g && g.frameH === frameH && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !lineMoved ? g.y : null;
+      }
+      // The ground line now, and the take-off line kept on it: a new ground row slides the line's reading point along the tape's slant.
+      function bjGroundUpdate() {
+        if (!isBroad) return;
+        _bjGround = pickGround({ manual: bjGroundManual(), heel: _bjHeelY, sheet: _bjSheetFoot });
+        _tlFoot = _bjGround.y ?? 0.85;
+        const L = trackL();
+        if (L && L.startX != null && L.footY != null && Math.abs(L.footY - _tlFoot) > 0.004 && frameW) {
+          setTrackL({ ...L, startX: slideAlongTape(L.startX, L.slope ?? 0, L.footY, _tlFoot, frameW, frameH), footY: _tlFoot });
+        }
+      }
+      // A preview frame of the broad jump (not recording): the feet's row and the standing height in pixels, newest last, the last 3 s.
+      function bjPreviewSample(ev, H, tMs) {
+        if (!isBroad || isRecording || !ev || !ev.postureOk) return;
+        const still = (ev.kneeDeg ?? 0) >= BODY_STILL_KNEE_DEG;
+        if (Number.isFinite(ev.groundY)) _bjHeel.push({ y: ev.groundY / H, still, t: tMs });
+        _bjStand.push({ t: tMs, staturePx: ev.staturePx ?? null, kneeDeg: ev.kneeDeg ?? 0 });
+        _bjHeel = _bjHeel.filter(q => tMs - q.t < 3000); _bjStand = _bjStand.filter(q => tMs - q.t < 3000);
+        const hr = heelRow(_bjHeel); if (hr) _bjHeelY = hr.y;
+        bjGroundUpdate();
+        if (tMs - _bjScaleAt > 1000) { _bjScaleAt = tMs; refreshBjScale(); }
+      }
+      function bjScaleMode() { return state.bjScale === "a4" ? "a4" : "height"; }
+      // The Scale button's label: which scale is used and its size now, e.g. "Scale (Height: 2.31 mm per pixel)".
+      function refreshBjScale() {
+        if (!isBroad) return;
+        const sum = document.getElementById("bjScaleSum"), long = document.getElementById("bjScaleLong"); if (!sum) return;
+        const mode = bjScaleMode(), hCm = measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt);
+        const st = standingStaturePx(_bjStand, Infinity), c = state.calib?.[test.key];
+        const mm = mode === "height" ? (hCm !== null && st ? hCm * 10 / st.px : null) : (c && c.cmPerPx ? c.cmPerPx * 10 : null);
+        const name = mode === "height" ? t("Height", "ऊँचाई") : "A4";
+        sum.textContent = `${t("Scale", "स्केल")} (${name}: ${mm !== null ? mm.toFixed(2) + " " + t("mm per pixel", "मिमी प्रति पिक्सेल") : t("not yet", "अभी नहीं")})`;
+        if (long) {
+          long.textContent = mode !== "height" ? "" : hCm === null ? t("Measure height first, or switch to A4.", "पहले ऊँचाई मापें, या A4 पर बदलें।")
+            : !st ? t(`Height ${hCm} cm. Ask the athlete to stand still and straight in the lane, side-on, with the whole body in view.`, `ऊँचाई ${hCm} सेमी। एथलीट से कहें कि लेन में बगल से, पूरा शरीर दिखते हुए, स्थिर और सीधा खड़ा हो।`)
+            : t(`Height ${hCm} cm, ${Math.round(st.px)} pixels tall in the picture.`, `ऊँचाई ${hCm} सेमी, तस्वीर में ${Math.round(st.px)} पिक्सेल ऊँचा।`);
+          long.style.color = mode === "height" && (hCm === null || !st) ? "var(--amber)" : "var(--ink)";
+        }
+        document.querySelectorAll("[data-bjsh]").forEach(el => { const h = /** @type {HTMLElement} */ (el); h.style.display = h.dataset.bjsh !== mode ? "none" : ""; });
+      }
       function liveA4Look(nowMs) {
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
@@ -5104,7 +5174,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           liveSt = r.st;
           if (isBroad) {      // the take-off tape: a slanted edge on the floor, read where it crosses the row of the feet (the sheet's bottom edge); upright stripes if no slanted edge is seen
             const lk = liveSt.lock, foot = lk ? Math.max(...(state.calib?.[test.key]?.corners || lk.ends).map(e => e.y)) / frameH : null;
-            _tlFoot = foot ?? 0.85;
+            _bjSheetFoot = foot; bjGroundUpdate(); refreshBjScale();
             const tl = tapeLines(g, cw, ch, _tlFoot);
             _tlCands = tl.length ? tl : lineCandidates(g, cw, ch, floorBand(foot)).map(c => ({ ...c, slope: 0 }));
           }
@@ -5390,13 +5460,21 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }
         el.style.color = sprintSet ? "var(--amber)" : "var(--ink)";
       }
+      if (isBroad) {      // the Scale button's choice: the athlete's height (the default) or the A4 sheet
+        document.querySelectorAll("[data-bjs]").forEach(b => b.addEventListener("click", () => {
+          state.bjScale = /** @type {HTMLElement} */ (b).dataset.bjs === "a4" ? "a4" : "height"; persist();
+          document.querySelectorAll("[data-bjs]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+          logEvent("info", "BJ_SCALE_MODE", { mode: state.bjScale }); refreshBjScale();
+        }));
+        refreshBjScale();
+      }
       if (isSprint || isBroad) {
         const armSet = k => { sprintSet = k; canvasEl.style.pointerEvents = "auto"; refreshSprintStatus(); };
-        document.getElementById("btnSetStart").onclick = () => armSet("start");
+        { const b = document.getElementById("btnSetStart"); if (b) b.onclick = () => armSet("start"); }      // the broad jump has no button: its line is dragged in the picture
         const markSel = document.getElementById("markSel"); if (markSel) markSel.onchange = () => { setTrackL({ ...(trackL() || {}), refM: +markSel.value }); refreshSprintStatus(); syncDecl(); };
         document.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { setTrackL({ lapM: 400, ...(trackL() || {}), lapM: +b.dataset.lap }); document.querySelectorAll("[data-lap]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); refreshSprintStatus(); });
         const btnFinish = document.getElementById("btnSetFinish"); if (btnFinish) btnFinish.onclick = () => armSet("finish");
-        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; lineMoved = false; takeOffAtStart = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
+        document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; if (isBroad && state.groundLines) delete state.groundLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; lineMoved = false; takeOffAtStart = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
         canvasEl.addEventListener("pointerdown", (e) => {
           if (!sprintSet || !frameW) return;
           const cwrap = /** @type {HTMLElement} */ (videoEl.closest(".cam-wrap")), rect = { ...layerBox(cwrap), ...layerPoint(e.clientX, e.clientY, cwrap) };
@@ -5775,6 +5853,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The ground line: drawn thin and cyan across the picture, with a handle the assessor can drag. While dragging it snaps to the nearest edge found in the picture (within 3 % of the height);
       // left alone, the app puts it where it finds the wall-floor line.
       function drawGroundLine() {
+        if (isBroad) {      // the broad jump: the ground line from the feet (solid when the assessor put it there)
+          if (cal.mode || isRecording || _bjGround.y === null) return;
+          ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_bjGround.source === "manual" ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _bjGround.y * frameH); ctx.lineTo(frameW, _bjGround.y * frameH); ctx.stroke(); ctx.restore();
+          return;
+        }
         if (test.key !== "height" || cal.mode || !_floorLine) return;
         ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_floorLine.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _floorLine.y); ctx.lineTo(frameW, _floorLine.y); ctx.stroke(); ctx.restore();
       }
@@ -5785,8 +5868,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const show = !isRecording && !analysing && !wrap.classList.contains("spm") && !cal.mode;
         wrap.classList.toggle("gl", show);
         if (!show) return;
-        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), y = _floorLine ? _floorLine.y : frameH * 0.8;
+        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), y = isBroad ? (_bjGround.y ?? 0.85) * frameH : _floorLine ? _floorLine.y : frameH * 0.8;
         glH.style.top = toBox({ x: 0, y }, fit).y + "px";
+        if (isBroad) { const lb = document.getElementById("glHLbl"); if (lb) lb.textContent = _bjGround.source === "manual" ? t("Ground line", "ज़मीन की रेखा") : _bjGround.source === "heel" ? t("Ground line: found at the heels", "ज़मीन की रेखा: एड़ियों पर मिली") : t("Ground line: drag to the heels", "ज़मीन की रेखा: एड़ियों तक खींचें"); }
       }
       if (glH) {
         let gd = false;
@@ -5794,7 +5878,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         glH.onpointerdown = e => { gd = true; glH.setPointerCapture(e.pointerId); e.preventDefault(); };
         glH.onpointermove = e => {
           if (!gd) return;
-          const raw = gy(e), snap = nearestFloor(_floorCands, raw, 0.03 * frameH), y = snap ? snap.y : raw;
+          const raw = gy(e);
+          if (isBroad) {      // snaps to the feet's row, the sheet's bottom edge or an edge across the floor, whichever is nearest within 3 % of the height
+            const c = [_bjHeelY, _bjSheetFoot].filter(v => v !== null).map(v => ({ y: /** @type {number} */ (v) * frameH, share: 1 })).concat(_floorCands);
+            const snap = nearestFloor(c, raw, 0.03 * frameH), y = snap ? snap.y : raw;
+            if (!state.groundLines) state.groundLines = {};
+            state.groundLines[test.key] = { y: y / frameH, frameH, at: Date.now(), session: sessionStamp() }; bjGroundUpdate();
+            return;
+          }
+          const snap = nearestFloor(_floorCands, raw, 0.03 * frameH), y = snap ? snap.y : raw;
           state.groundLine = { y, frameH, at: Date.now(), session: sessionStamp() }; _floorLine = { y, at: performance.now(), manual: true };
         };
         glH.onpointerup = glH.onpointercancel = () => { if (gd) { gd = false; persist(); } };
@@ -6165,6 +6257,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
               _liveLm = people[0] || null;
               if (test.key === "height" && people[0]) updateFloorLine(videoEl, people[0], W, H, performance.now());
+              else if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());
               const stickyNote = null;      // no sticky note: the A4 sheet is the only reference for the height
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
@@ -6199,6 +6292,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete, stickyNote);
                 seg("eval", tE);
                 if (ev.postureOk) latestValidEv = ev;
+                if (isBroad && !isRecording) bjPreviewSample(ev, H, tFrame);
                 // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
@@ -6411,7 +6505,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, standEnds: isBroad ? bgStands.slice() : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null });
+        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, standEnds: isBroad ? bgStands.slice() : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null, scaleMode: isBroad ? bjScaleMode() : undefined, ground: isBroad ? bjGroundAtStart : null });
         let analysisNote = null;      // vertical jump: the numbers of the pass over the saved clip (meta.analysis); its result replaces the live one, which stays as the fallback
         if (test.key === "vertical_jump") {
           try { const A = await analyseVerticalJump(await wholeVideo); scored = A.scored; analysisNote = A.note; }

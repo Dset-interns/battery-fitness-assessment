@@ -138,10 +138,10 @@ describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete
   /** frames where the athlete is `px` px tall while standing (the knees straight before and after the jump) */
   const withStature = (/** @type {number|((t: number) => number)} */ px) => frames().map(f => ({ ...f, staturePx: typeof px === "number" ? px : px(f.t) }));
   /** a page whose athlete 1 has a Height result: measured by the camera in this session (150 cm), or typed */
-  const page = (/** @type {number|null} */ cm, typed = false) => {
+  const page = (/** @type {number|null} */ cm, typed = false, /** @type {string|undefined} */ conf = undefined) => {
     const stateX = { lang: "en", athletes: [], results: /** @type {Record<string, unknown>} */ ({}), calib: {}, session: { startedAt: NOW - 3_600_000 } };
     const L2 = loadLegacy({ ...({}), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state: stateX, ...MG });
-    if (cm !== null) stateX.results[L2.cellKey(1, "height")] = { valid: true, value: cm, method: { code: typed ? "METHOD_MANUAL_ENTRY" : "METHOD_HEIGHT_WALL" }, video: { decl: { at: NOW - 60_000 } } };
+    if (cm !== null) stateX.results[L2.cellKey(1, "height")] = { valid: true, value: cm, method: { code: typed ? "METHOD_MANUAL_ENTRY" : "METHOD_HEIGHT_WALL" }, video: { decl: { at: NOW - 60_000 } }, ...(conf ? { confidence: conf } : {}) };
     return L2;
   };
   const audit = (/** @type {any} */ r) => r.audit[0].params;
@@ -173,4 +173,32 @@ describe("BJ_SCALE_BODY_DISAGREE: the sheet scale is checked against the athlete
     expect(noSheet.valid).toBe(true); expect(noSheet.value).toBeCloseTo(withSheet.value, 1); expect(noSheet.confidence).toBe("AMBER");
   });
   it("the reason is an amber reason, in both languages", () => { expect(isFoulCode("BJ_SCALE_BODY_DISAGREE")).toBe(false); bothLanguages("BJ_SCALE_BODY_DISAGREE", { pct: 40 }); });
+  // 23 Dec (owner request): the athlete's height is the broad jump's default scale; the A4 sheet is the other choice (opts.scaleMode).
+  const pageG = (/** @type {string} */ conf) => page(150, false, conf);
+  it("scale set to height: the body scale is used with no sheet at all, and the result can be green when the Height result was green", () => {
+    const r = pageG("GREEN").computeAttemptResult(TEST, ATH, withStature(600), 30, null, { takeOffLine: LINE, scaleMode: "height" });
+    expect([r.valid, r.confidence, codes(r)]).toEqual([true, "GREEN", []]); expect(audit(r).scaleFrom).toBe("body");
+  });
+  it("scale set to height, the Height result amber: amber with BJ_SCALE_HEIGHT_AMBER", () => {
+    const r = pageG("AMBER").computeAttemptResult(TEST, ATH, withStature(600), 30, null, { takeOffLine: LINE, scaleMode: "height" });
+    expect([r.confidence, codes(r)]).toEqual(["AMBER", ["BJ_SCALE_HEIGHT_AMBER"]]);
+  });
+  it("scale set to height with no measured height: the sheet is used, amber with BJ_SCALE_HEIGHT_MISSING", () => {
+    const r = page(null).computeAttemptResult(TEST, ATH, withStature(600), 30, TAPE, { takeOffLine: LINE, scaleMode: "height" });
+    expect([r.confidence, codes(r)]).toEqual(["AMBER", ["BJ_SCALE_HEIGHT_MISSING"]]); expect(audit(r).scaleFrom).toBe("sheet");
+  });
+  it("scale set to height and a sheet 40 % off: the body scale is used and the disagreement still makes it amber", () => {
+    const r = pageG("GREEN").computeAttemptResult(TEST, ATH, withStature(600), 30, { ...TAPE, cmPerPx: 0.35 }, { takeOffLine: LINE, scaleMode: "height" });
+    expect(r.confidence).toBe("AMBER"); expect(codes(r)).toContain("BJ_SCALE_BODY_DISAGREE"); expect(audit(r).scaleFrom).toBe("body");
+  });
+  it("the ground line from the feet and the sheet's bottom disagreeing: amber with BJ_GROUND_DISAGREE and the share", () => {
+    const r = run(frames());
+    const g = L.computeAttemptResult(TEST, ATH, frames(), 30, TAPE, { takeOffLine: LINE, ground: { agree: false, off: 0.034 } });
+    expect(r.confidence).toBe("GREEN"); expect([g.confidence, codes(g)]).toEqual(["AMBER", ["BJ_GROUND_DISAGREE"]]);
+    expect(g.reasons[0].params.pct).toBe(3.4);
+  });
+  it("the new reasons are amber reasons, in both languages", () => {
+    for (const c of ["BJ_SCALE_HEIGHT_MISSING", "BJ_SCALE_HEIGHT_AMBER"]) { expect(isFoulCode(c)).toBe(false); expect(renderReason({ code: c }, "hi")).toMatch(/[ऀ-ॿ]/); }
+    expect(isFoulCode("BJ_GROUND_DISAGREE")).toBe(false); bothLanguages("BJ_GROUND_DISAGREE", { pct: 3.4 });
+  });
 });

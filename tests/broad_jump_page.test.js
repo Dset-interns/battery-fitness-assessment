@@ -135,9 +135,12 @@ describe("can't verify, so amber with a reason", () => {
 
 describe("the page: tapping the take-off line (the sprint line tapping, reused)", () => {
   const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
-  it("the broad jump gets a take-off line button, in both languages, from the same tap code as the sprint lines", () => {
+  it("the broad jump has no set-up button (23 Dec): the take-off line and the ground line are dragged in the picture; the sprint tap code is shared and guarded", () => {
     expect(page).toMatch(/const isBroad = test\.key === "broad_jump"/);
-    expect(page).toContain('t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")');
+    expect(page).not.toContain('t("Set take-off line", "टेक-ऑफ़ रेखा तय करें")');
+    expect(page).not.toContain('t("Set up the take-off line"');
+    expect(page).toContain('id="glH" role="slider" aria-label="${t("Ground line", "ज़मीन की रेखा")}"');
+    expect(page).toMatch(/const b = document\.getElementById\("btnSetStart"\); if \(b\) b\.onclick/);
     expect(page).toMatch(/if \(isSprint \|\| isBroad\) \{\s*\n\s*const armSet/);
     expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(2);       // still two handlers: the line tap is the sprint one, not a copy
   });

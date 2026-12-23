@@ -62,3 +62,22 @@ export function crownOffsetPx({ eyeY, shY, ankY, torsoPx, H }) {
   const anatomicalLegTorsoPx = Math.max(rawLegTorsoPx, headNeckPx * 7.35, torsoPx * 2.42);
   return 0.50 * (0.62 * headNeckPx) + 0.50 * (0.075 * anatomicalLegTorsoPx);
 }
+
+/**
+ * The broad jump's scale, chosen by the assessor (owner request 23 Dec: the athlete's height is the default, the A4 sheet the other choice).
+ * "height": the body scale when there is one (the athlete's camera-measured height of this session over their height in pixels while standing still);
+ * without it the sheet, then the leg estimate, each amber with BJ_SCALE_HEIGHT_MISSING. The body scale can be green only if the Height result it comes
+ * from was green (else BJ_SCALE_HEIGHT_AMBER). "a4": the sheet first, as before.
+ * @param {{mode: "height"|"a4", bodyCmPerPx: number|null, sheetCmPerPx: number|null, legCmPerPx: number, heightGreen: boolean}} o
+ * @returns {{cmPerPx: number, source: "body"|"sheet"|"leg", codes: string[], greenScale: boolean}}  greenScale: the scale itself allows a green result
+ */
+export function pickBroadScale({ mode, bodyCmPerPx, sheetCmPerPx, legCmPerPx, heightGreen }) {
+  if (mode === "height") {
+    if (bodyCmPerPx !== null) return { cmPerPx: bodyCmPerPx, source: "body", codes: heightGreen ? [] : ["BJ_SCALE_HEIGHT_AMBER"], greenScale: heightGreen };
+    if (sheetCmPerPx) return { cmPerPx: sheetCmPerPx, source: "sheet", codes: ["BJ_SCALE_HEIGHT_MISSING"], greenScale: false };
+    return { cmPerPx: legCmPerPx, source: "leg", codes: ["BJ_SCALE_HEIGHT_MISSING"], greenScale: false };
+  }
+  if (sheetCmPerPx) return { cmPerPx: sheetCmPerPx, source: "sheet", codes: [], greenScale: true };
+  if (bodyCmPerPx !== null) return { cmPerPx: bodyCmPerPx, source: "body", codes: [], greenScale: false };
+  return { cmPerPx: legCmPerPx, source: "leg", codes: [], greenScale: false };
+}
