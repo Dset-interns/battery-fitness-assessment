@@ -687,6 +687,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
+    import { heightPlanes, tiltWords, planeWords } from "./src/tests/height/heightPlanes.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
@@ -3801,6 +3802,14 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
+      // Height: the floor, the sheet's wall and the student as planes (src/tests/height/heightPlanes.js), from the last good frame; saved with the attempt
+      let _planes = /** @type {any} */ (null);
+      const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()) : null;
+      function readPlanes(ev) {
+        const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
+        const p = heightPlanes({ ends: c.ends || null, refPx: c.refPx, refCm: c.refCm, pitch0: c.pitchV === 3 ? c.pitch0 : null, topY: ev.vertexY, soleY: ev.soleY, pitchUp: tl ? tl.pitchUp : null, lensCm: TUNE.lensCm, W: frameW, H: frameH });
+        _planes = { ...p, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
+      }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let _a4LogAt = -Infinity;
       // Why the sheet was or was not found, numbers only, every 2 seconds, the last 30 (localStorage "bfa.a4Log"): read from the phone after a field try
@@ -4237,9 +4246,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const lab = Number.isFinite(ev.cm) ? `${ev.cm.toFixed(1)} cm` : "";
             if (lab) {
               const fs2 = Math.max(18, Math.round(frameH * 0.022)); ctx.font = `700 ${fs2}px -apple-system, sans-serif`;
-              const pw = ctx.measureText(lab).width + 28, ph = fs2 * 1.9, px = frameW - pw - 14, py = Math.max(8, ev.vertexY - ph - 8);
-              ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, ph / 2); else ctx.rect(px, py, pw, ph); ctx.fill();
-              ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, px + pw / 2, py + ph / 2 + 1);
+              const more = _planes ? _planes.words : [], big = ctx.font, small = `600 ${Math.round(fs2 * 0.68)}px -apple-system, sans-serif`, lh = fs2 * 0.95;      // under the height: the phone's tilt, and how far the sheet and the student are
+              let tw = ctx.measureText(lab).width; ctx.font = small; for (const m of more) tw = Math.max(tw, ctx.measureText(m).width); ctx.font = big;
+              const pw = tw + 28, h1 = fs2 * 1.9, ph = h1 + (more.length ? more.length * lh + 4 : 0), px = frameW - pw - 14, py = Math.max(8, ev.vertexY - ph - 8);
+              ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, h1 / 2); else ctx.rect(px, py, pw, ph); ctx.fill();
+              ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, px + pw / 2, py + h1 / 2 + 1); ctx.font = small; more.forEach((m, i) => ctx.fillText(m, px + pw / 2, py + h1 + lh * (i + 0.4)));
             }
           }
           ctx.restore(); return;
@@ -4630,6 +4641,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 const tE = performance.now();
                 ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete);
+                readPlanes(ev);
                 seg("eval", tE);
                 if (isBroad && !isRecording) bjPreviewSample(ev, H, tFrame);
                 // Numbers only, once a second, the last 20 (localStorage "bfa.soleLog"): src/tests/height/heightCamera.js soleLogLine
@@ -4865,6 +4877,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (attemptOut) {
           attemptOut.atMs = Date.now();      // when the attempt was recorded: an earlier Height or Weight reading keeps its time in the audit
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
+          if (test.key === "height" && _planes) {      // numbers only: which plane was off, for comparing recordings later
+            const n = (/** @type {any} */ v, d = 1) => typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(d)) : null, q = _planes;
+            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0) };
+          }
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
           // percent (timed tests, the same camMove the HAND_HELD rule uses) and the largest shift of the picture against the first frame in pixels (pose tests).
@@ -4959,9 +4975,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
-            const tl = deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()) : null;
+            const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null });
-            return { a4, problem, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
+            return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFind: () => { liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); logEvent("info", "A4_FIND_AGAIN", {}); },

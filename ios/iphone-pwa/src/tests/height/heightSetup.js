@@ -52,7 +52,8 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 <div class="hs-da"><button type="button" id="hsDbgReset">${L(lang, "Reset", "रीसेट")}</button><button type="button" id="hsDbgClose">${L(lang, "Cancel", "रद्द")}</button><button type="button" id="hsDbgSave" class="p">${L(lang, "Save", "सहेजें")}</button></div></div>`;
 }
 
-/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null}} SetupState
+/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null, tilt?: string}} SetupState
+ * tilt: the phone's tilt in words, under the pill's message
  * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
 
 /**
@@ -115,7 +116,7 @@ export function bindHeightSetup(doc, o) {
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
     const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note].filter(Boolean).join(" ");
-    const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + esc(w.pill); pill.classList.toggle("ok", good); }
+    const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
     const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found" && s.problem !== "sheet");
@@ -159,6 +160,7 @@ export const HEIGHT_SETUP_CSS = `
 .hs-dr input[type=checkbox]{width:24px;height:24px}
 .hs-da{display:flex;gap:8px;margin-top:6px}.hs-da button{flex:1;height:48px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 15px inherit}.hs-da button.p{background:var(--k-accent);color:#fff}
 .hs-pill{margin-top:4px;max-width:calc(100% - 120px);display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:7px 14px;box-sizing:border-box;border-radius:18px;background:#fff;color:#111318;font-size:14px;font-weight:600;line-height:1.3;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hs-tilt{display:block;font-size:12px;font-weight:500;color:#6B7079;font-variant-numeric:tabular-nums}
 .hs-spin{width:12px;height:12px;border-radius:50%;border:2px solid #C9CCD2;border-top-color:#111318;animation:hsspin .9s linear infinite}
 @keyframes hsspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hs-spin{animation:none}}

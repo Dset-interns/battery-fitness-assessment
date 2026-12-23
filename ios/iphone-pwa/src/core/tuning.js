@@ -8,13 +8,14 @@ import { STILL_DY, STILL_DX, HEEL_ABOVE_FLOOR_CM } from "../tests/height/heightF
 /** The key the values are kept under in the phone's storage. */
 export const TUNE_KEY = "bfa.tune";
 
-/** @typedef {{moveFraction: number, lockSamples: number, stillDy: number, stillDx: number, heelCm: number, exposureGuard: boolean}} Tuning */
+/** @typedef {{moveFraction: number, lockSamples: number, stillDy: number, stillDx: number, heelCm: number, lensCm: number, exposureGuard: boolean}} Tuning */
 
 /** @type {Readonly<Tuning>} */
-export const TUNE_DEFAULTS = Object.freeze({ moveFraction: CAMERA_MOVE_MAX_FRACTION, lockSamples: LOCK_SAMPLES, stillDy: STILL_DY, stillDx: STILL_DX, heelCm: HEEL_ABOVE_FLOOR_CM, exposureGuard: true });
+export const TUNE_DEFAULTS = Object.freeze({ moveFraction: CAMERA_MOVE_MAX_FRACTION, lockSamples: LOCK_SAMPLES, stillDy: STILL_DY, stillDx: STILL_DX, heelCm: HEEL_ABOVE_FLOOR_CM, lensCm: 0, exposureGuard: true });
 
 /** What each value means, its range and step, in English and Hindi. Shares are shown as percent. */
 export const TUNE_FIELDS = Object.freeze([
+  { key: "lensCm", pct: false, min: 0, max: 200, step: 0.5, en: "Camera lens above the floor, cm (0: not measured)", hi: "फ़र्श से कैमरा लेंस की ऊँचाई, सेमी (0: नहीं मापी)" },
   { key: "heelCm", pct: false, min: 0, max: 6, step: 0.1, en: "Heel point above the floor, cm", hi: "फ़र्श से एड़ी बिंदु की ऊँचाई, सेमी" },
   { key: "moveFraction", pct: true, min: 0.005, max: 0.1, step: 0.005, en: "Phone moved: picture shift allowed", hi: "फ़ोन हिला: तस्वीर का खिसकना अनुमत" },
   { key: "lockSamples", pct: false, min: 2, max: 15, step: 1, en: "A4 sheet: frames in a row to lock it", hi: "A4 शीट: लॉक के लिए लगातार फ़्रेम" },
