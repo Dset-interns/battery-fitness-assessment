@@ -1,6 +1,6 @@
 // The three planes (src/tests/height/heightPlanes.js): made-up rooms seen by a pinhole camera.
 import { describe, it, expect } from "vitest";
-import { heightPlanes, tiltWords, planeWords } from "@src/tests/height/heightPlanes.js";
+import { heightPlanes, tiltWords, planeWords, lowCameraWords } from "@src/tests/height/heightPlanes.js";
 import { focalPx } from "@src/core/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H);
@@ -26,6 +26,11 @@ describe("heightPlanes", () => {
     for (const o of [{ lensCm: 0 }, { pitchUp: null }]) { const p = heightPlanes({ ...room(), ...o }); expect(p.sheetCm).toBeCloseTo(210, 0); expect([p.studentCm, p.floorHeightCm, p.offPct]).toEqual([null, null, null]); }
     expect(heightPlanes({ ...room(), ends: null }).sheetCm).toBeNull(); expect(heightPlanes({ ...room(), soleY: 500 }).studentCm).toBeNull();
   });
+});
+
+describe("the camera's height, from the sheet and the heels", () => {
+  it("is found without a tape when the student touches the wall, tilted or not", () => { for (const o of [{ lens: 65 }, { lens: 110, th: 3 }]) expect(Math.abs(Number(heightPlanes({ ...room(o), lensCm: 0 }).lensEstCm) - o.lens)).toBeLessThan(0.5); expect(heightPlanes({ ...room(), pitchUp: null }).lensEstCm).toBeNull(); });
+  it("asks for a higher camera only when it is low", () => { expect(lowCameraWords(66, "en")).toBe("The camera is about 65 cm above the floor. Raise it to about 110 cm."); expect(lowCameraWords(66, "hi")).toMatch(/65 सेमी/); expect(lowCameraWords(100, "en")).toBe(""); expect(lowCameraWords(null, "en")).toBe(""); });
 });
 
 describe("the words", () => {

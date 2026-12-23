@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v66"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v67"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);

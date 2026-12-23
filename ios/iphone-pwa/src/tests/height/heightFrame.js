@@ -6,6 +6,7 @@
 // that function used; none is measured (docs/TUNABLES.md, Height).
 // Pure: landmarks, mask and numbers in, a frame out. The page gives the previous frame (for "stand still") and the floor row; nothing here
 // reads a clock, a sensor or the page.
+import { headNodDeg, HEAD_NOD_MAX_DEG } from "./heightHead.js";
 import { P, vis, dist2D, angleDeg } from "../../core/geometry.js";
 import { fail } from "../../core/result.js";
 import { renderReason } from "../../core/reasons.js";
@@ -92,15 +93,16 @@ export function groundSlope(rollDeg) {
 
 /**
  * One frame of the Height test.
- * @param {{lm: any[], mask: Mask|null, W: number, H: number, scale: Scale|null, prev: Prev|null, floorY: number|null, lang: string, still?: {dy: number, dx: number}, heelCm?: number}} a
+ * @param {{lm: any[], mask: Mask|null, W: number, H: number, scale: Scale|null, prev: Prev|null, floorY: number|null, lang: string, still?: {dy: number, dx: number}, heelCm?: number, horizonY?: number, nodMax?: number}} a
  *   scale: the A4 sheet's scale on the wall (cm per picture px), null when no sheet is set;
  *   prev:  the head top and shoulder column of the previous frame that got that far, null at the start;
  *   floorY: a floor row found in the picture recently, or null;
  *   still: the stand-still limits when field tuning (src/core/tuning.js) changed them, else STILL_DY and STILL_DX;
- *   heelCm: the heel point's height above the floor when tuning changed it, else HEEL_ABOVE_FLOOR_CM.
+ *   heelCm: the heel point's height above the floor when tuning changed it, else HEEL_ABOVE_FLOOR_CM;
+ *   horizonY: the picture row level with the lens (the middle when the tilt is not known); nodMax: the head nod allowed (src/tests/height/heightHead.js).
  * @returns {{ev: Record<string, any>, prev: Prev|null}}  the frame, and what to pass as `prev` next time
  */
-export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, still, heelCm = HEEL_ABOVE_FLOOR_CM }) {
+export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, still, heelCm = HEEL_ABOVE_FLOOR_CM, horizonY = H / 2, nodMax = HEAD_NOD_MAX_DEG }) {
   const p = (/** @type {number} */ i) => P(lm, i, W, H);
   const say = (/** @type {string} */ code, /** @type {Record<string, any>} */ extra = {}) =>
     fail(heightCue(code, lang), renderReason({ code }, lang === "hi" ? "hi" : "en"), { gate: code, ...extra });
@@ -147,7 +149,12 @@ export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, sti
     ? Math.abs(Math.atan2(p(8).y - p(7).y, Math.abs(p(8).x - p(7).x) + 1e-6) * 180 / Math.PI)
     : null;      // ears not seen: the roll is unknown (HEIGHT_HEAD_ROLL_UNVERIFIED)
 
+  // Chin up or down moves the top of the head: such a picture is not used. Not checked when an ear or the nose is not seen.
+  const headNod = vis(lm, 7, 0.35) && vis(lm, 8, 0.35)
+    ? headNodDeg({ noseY: p(0).y, earY: (p(7).y + p(8).y) / 2, cmPerPx: scale.cmPerPx, fPx: H / (H >= W ? VFOV_PORTRAIT : VFOV_LANDSCAPE), horizonY }) : null;
+
   const next = { vertexY, shX: shMid.x };
+  if (headNod !== null && Math.abs(headNod) > nodMax) return { ev: say("GATE_LOOK_AHEAD", { vertexY, headNod }), prev: next };
   const sdy = still ? still.dy : STILL_DY, sdx = still ? still.dx : STILL_DX;
   if (prev && (Math.abs(vertexY - prev.vertexY) > H * sdy || Math.abs(shMid.x - prev.shX) > W * sdx)) return { ev: say("GATE_HOLD_STILL", { vertexY }), prev: next };
 
@@ -177,7 +184,7 @@ export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, sti
   return {
     ev: {
       postureOk: true, bodyPx: Math.round(bodyPx), vertexY, soleY: Math.min(H - 4, soleY), estDistM, vertexSource, vertexEstimateY, eyesSeen,
-      cm, cmPerPx: scale.cmPerPx, calibMethod: "a4", soleLmY, soleFloorY, noseY: p(0).y, headRoll, postureVerified: hasAnkles && hasHips,
+      cm, cmPerPx: scale.cmPerPx, calibMethod: "a4", soleLmY, soleFloorY, noseY: p(0).y, headRoll, headNod, postureVerified: hasAnkles && hasHips,
       liveMetric: `${cm.toFixed(1)} cm`, reason: heightCue("MEASURING", lang),
     },
     prev: next,

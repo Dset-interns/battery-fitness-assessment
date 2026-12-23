@@ -104,3 +104,14 @@ describe("the ground line", () => {
   });
   it("no reading, or a phone lying on its side: flat", () => { expect(groundSlope(null)).toBe(0); expect(groundSlope(40)).toBe(0); });
 });
+
+describe("Height frame: the chin", () => {
+  const nod = (/** @type {number} */ noseY) => { const lm = body(0.94, 0.7); lm[0] = pt(noseY, 1); return lm; };
+  it("level: a reading, with the angle; chin clearly down or up: no reading, and the screen says what to do", () => {
+    const { ev } = run({}); expect(ev.postureOk).toBe(true); expect(Math.abs(ev.headNod)).toBeLessThan(5);
+    for (const y of [478, 442]) { const r = run({ lm: nod(y) }).ev; expect(r.gate).toBe("GATE_LOOK_AHEAD"); expect(r.liveMetric).toBe("Look straight ahead, chin level"); }
+  });
+  it("switched off in the debug settings, or an ear not seen: not checked", () => {
+    expect(run({ lm: nod(478), nodMax: 90 }).ev.gate).toBeUndefined(); const lm = nod(478); lm[7] = { ...lm[7], visibility: 0.1 }; const r = run({ lm }).ev; expect(r.gate).not.toBe("GATE_LOOK_AHEAD"); expect(r.headNod).toBeNull();
+  });
+});

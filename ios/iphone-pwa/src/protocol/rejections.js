@@ -52,7 +52,7 @@ const TABLE = {
   GATE_A4_MARKER: "technical", GATE_WALL_MARK_MOVED_PHOTO: "technical", GATE_WALL_MARK_MOVED: "technical", GATE_PHONE_MOVED_MARK: "technical",
   GATE_MARK_NOT_CONFIRMED: "technical", GATE_HEIGHT_OUT_OF_RANGE: "technical", PHONE_NOT_STEADY: "technical", VJ_PHONE_MOVED: "technical", VJ_HEELS_RAISED: "technical",   // Test 4: a gross heel raise at the standing reach (owner decision 9 Dec: technical, no attempt used)
   SCENE_CHANGED: "technical",               // the phone or the lighting changed
-  GATE_NOT_UPRIGHT: "technical", GATE_HOLD_STILL: "technical", GATE_STAND_AT_MARK: "technical", GATE_LEANING: "technical", GATE_NOT_SEATED: "technical",
+  GATE_NOT_UPRIGHT: "technical", GATE_HOLD_STILL: "technical", GATE_STAND_AT_MARK: "technical", GATE_LEANING: "technical", GATE_LOOK_AHEAD: "technical", GATE_NOT_SEATED: "technical",
   GATE_LYING_FLAT: "technical", GATE_BJ_NOT_UPRIGHT: "technical", GATE_SITUP_STANDING: "technical",
   HEIGHT_UNSTEADY: "technical", HEIGHT_NO_READING: "technical",      // no cm reading in any usable frame (reject audit, 11 Dec): never a valid NaN
   // lines not set, recording too short or without usable frames, age missing

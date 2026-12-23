@@ -11,7 +11,8 @@ import { focalPx, levelRowOf, levelLen } from "../../core/levelScale.js";
 import { HEAD_FRONT_CM, HEEL_FRONT_CM } from "./heightFrame.js";
 
 /**
- * @typedef {{sheetCm: number|null, studentCm: number|null, floorHeightCm: number|null, offPct: number|null}} Planes
+ * @typedef {{sheetCm: number|null, studentCm: number|null, floorHeightCm: number|null, offPct: number|null, lensEstCm: number|null}} Planes
+ *   lensEstCm: the lens above the floor, from the sheet's distance and the heels' row, taking the student as touching the wall (rough: 61 to 67 cm on 7 recordings of one set-up, 23 Dec 2026, from the sheet's known height);
  *   sheetCm: the lens to the sheet's wall; studentCm: the lens to the wall the student would be touching; floorHeightCm: the height without the sheet;
  *   offPct: how much farther the sheet's wall is than the student's, in percent (about how much too tall the sheet's height is)
  */
@@ -21,11 +22,12 @@ import { HEAD_FRONT_CM, HEEL_FRONT_CM } from "./heightFrame.js";
  * @returns {Planes}
  */
 export function heightPlanes({ ends, refPx, refCm, pitch0, topY, soleY, pitchUp, lensCm, W, H }) {
-  const f = focalPx(W, H), out = /** @type {Planes} */ ({ sheetCm: null, studentCm: null, floorHeightCm: null, offPct: null });
+  const f = focalPx(W, H), out = /** @type {Planes} */ ({ sheetCm: null, studentCm: null, floorHeightCm: null, offPct: null, lensEstCm: null });
   if (ends && ends.length === 2 && refPx > 0) {
     const raw = Math.hypot(ends[1].x - ends[0].x, ends[1].y - ends[0].y), lvl = raw > 0 ? levelLen(ends[0], ends[1], pitch0 || 0, W, H) * refPx / raw : 0;
     if (lvl > 0) out.sheetCm = f * refCm / lvl;
   }
+  if (out.sheetCm !== null && pitchUp !== null) { const below = levelRowOf(soleY, pitchUp, W, H) - H / 2; if (below > 0) out.lensEstCm = (out.sheetCm - HEEL_FRONT_CM) * below / f; }
   if (lensCm > 0 && pitchUp !== null) {
     const below = levelRowOf(soleY, pitchUp, W, H) - H / 2, above = H / 2 - levelRowOf(topY, pitchUp, W, H);
     if (below > 0) {
@@ -47,3 +49,13 @@ export function tiltWords(pitchUp, rollDeg, lang) {
 /** The two distances in words, or "" while the lens height is not set. @param {Planes} p @param {string} lang */
 export const planeWords = (p, lang) => p.sheetCm === null || p.studentCm === null ? ""
   : lang === "hi" ? `A4 ${Math.round(p.sheetCm)}, विद्यार्थी ${Math.round(p.studentCm)} सेमी` : `A4 ${Math.round(p.sheetCm)}, student ${Math.round(p.studentCm)} cm`;
+
+/** Below this the set-up screen asks for a higher camera (cm); about 110 is asked for. The nearer the camera is to the head's level, the less a student who does not quite
+ * touch the wall changes the height at the head. Own design. */
+export const LENS_LOW_CM = 95;
+/** The line for a camera that stands low, or "". Rounded to 5 cm: the estimate is rough. @param {number|null} lensEstCm @param {string} lang */
+export function lowCameraWords(lensEstCm, lang) {
+  if (lensEstCm === null || lensEstCm >= LENS_LOW_CM) return "";
+  const v = Math.round(lensEstCm / 5) * 5;
+  return lang === "hi" ? `कैमरा फ़र्श से लगभग ${v} सेमी ऊपर है। इसे लगभग 110 सेमी तक उठाएँ।` : `The camera is about ${v} cm above the floor. Raise it to about 110 cm.`;
+}

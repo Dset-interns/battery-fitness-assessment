@@ -154,6 +154,7 @@ def("GATE_STAND_AT_MARK", "reject", "⏸ Timer paused while reaching for the pho
 def("GATE_HEIGHT_OUT_OF_RANGE", "reject", "The wall mark gives {cm:0} cm, which is not a plausible height. Check that the note really is at {markCm} cm (measure with a tape) and set the mark again.", "दीवार का निशान {cm:0} सेमी दे रहा है, जो संभव ऊँचाई नहीं है। जाँचें कि नोट सच में {markCm} सेमी पर है (टेप से नापें) और निशान फिर से सेट करें।");
 def("GATE_FEET_BLOCKED", "reject", "The feet were hidden. Move anything in front of the feet, or move the phone so the heels are seen.", "पैर छिपे हुए थे। पैरों के सामने की चीज़ हटाएँ, या फ़ोन ऐसे रखें कि एड़ियाँ दिखें।"); // NEW-HI
 def("GATE_FEET_CUT_OFF", "reject", "The feet were out of the picture. Move the phone back a little.", "पैर तस्वीर से बाहर थे। फ़ोन थोड़ा पीछे करें।"); // NEW-HI
+def("GATE_LOOK_AHEAD", "reject", "The chin was up or down. The student must look straight ahead with the chin level.", "ठुड्डी ऊपर या नीचे थी। विद्यार्थी सीधे सामने देखे और ठुड्डी सीधी रखे।"); // NEW-HI
 def("GATE_LEANING", "reject", "Stand straight with the weight on both feet.", "दोनों पैरों पर वज़न रखकर सीधे खड़े हों।"); // NEW-HI
 def("GATE_SITREACH_SIDE_PROFILE", "reject", "Camera at your side: shoulder, hip, knee, ankle, toes and hands visible.", "कैमरा बगल में रखें: कंधा, कूल्हा, घुटना, टखना और हाथ दिखें।");
 def("GATE_HANDS_NOT_VISIBLE", "reject", "Keep your reaching hands visible in frame.", "अपने हाथ फ्रेम में रखें।");

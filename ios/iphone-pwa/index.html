@@ -688,7 +688,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
-    import { heightPlanes, tiltWords, planeWords } from "./src/tests/height/heightPlanes.js";
+    import { heightPlanes, tiltWords, planeWords, lowCameraWords } from "./src/tests/height/heightPlanes.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
@@ -713,7 +713,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
     import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx, pickBroadScale, BODY_STILL_KNEE_DEG } from "./src/measure/bodyScale.js";
     import { heelRow, pickGround, slideAlongTape } from "./src/core/groundRow.js";
-    import { focalPxFor, horizonRow, bodyGroundCmPerPx, yawFromTape, GP_MAX_PITCH_DEG, GP_MAX_ROLL_DEG, GP_MAX_YAW_DEG } from "./src/core/groundPlane.js";
+    import { typicalFocalPx, focalPxFor, horizonRow, bodyGroundCmPerPx, yawFromTape, GP_MAX_PITCH_DEG, GP_MAX_ROLL_DEG, GP_MAX_YAW_DEG } from "./src/core/groundPlane.js";
     import { vertexSearchWindow, selectVertex, maskTopInBand, storedHeightView } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
@@ -1315,7 +1315,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
       heelGroundUpdate(lm, W, H, isA4Scale(c) ? c.cmPerPx : 0);
       const floorY = _floorLine && _floorLine.manual ? _floorLine.y : null;      // only a line set by hand overrides the sole; the automatic line is the sole itself (heelGroundUpdate)
-      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm });
+      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm, nodMax: TUNE.nodDeg, horizonY: horizonRow(cameraPitchUp() || 0, typicalFocalPx(W, H), H) });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
       return out.ev;
@@ -3809,7 +3809,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function readPlanes(ev) {
         const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
         const p = heightPlanes({ ends: c.ends || null, refPx: c.refPx, refCm: c.refCm, pitch0: c.pitchV === 3 ? c.pitch0 : null, topY: ev.vertexY, soleY: ev.soleY, pitchUp: tl ? tl.pitchUp : null, lensCm: TUNE.lensCm, W: frameW, H: frameH });
-        _planes = { ...p, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
+        _planes = { ...p, at: performance.now(), headNod: ev.headNod ?? null, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
       }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let _a4LogAt = -Infinity;
@@ -4881,7 +4881,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (test.key === "height" && _planes) {      // numbers only: which plane was off, for comparing recordings later
             const n = (/** @type {any} */ v, d = 1) => typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(d)) : null, q = _planes;
-            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0) };
+            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0), lensEstCm: n(q.lensEstCm), headNod: n(q.headNod) };
           }
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
@@ -4976,7 +4976,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
-            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
+            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).concat(_planes && performance.now() - _planes.at < 5000 ? [lowCameraWords(_planes.lensEstCm, state.lang)] : []).filter(Boolean).join(" ");
             const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null });
             return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
