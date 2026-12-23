@@ -686,7 +686,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
-    import { faintPlane, FAINT_N, FAINT_GRAB_MS } from "./src/core/a4Faint.js";
+    import { FAINT_N, FAINT_GRAB_MS } from "./src/core/a4Faint.js";
     import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
@@ -1116,7 +1116,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       return Math.hypot(x - (a.x + tt * dx), y - (a.y + tt * dy));
     }
 
+    let _faintWorker = /** @type {Worker|null} */ (null);      // the background search for a faint A4 sheet; ends with the camera
     function stopCamera() {
+      if (_faintWorker) { _faintWorker.terminate(); _faintWorker = null; }
       captureToken++;
       if (captureTimer) { clearInterval(captureTimer); captureTimer = null; }
       sitTimers.forEach(clearTimeout); sitTimers = [];
@@ -4718,6 +4720,20 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let faintRing = /** @type {Uint8Array[]} */ ([]), faintAt = 0, a4Faint = false;      // Height: the last pictures, for a sheet almost the colour of the wall (src/core/a4Faint.js); a4Faint: the lock was seen that way
+      // The averaged look runs in a worker (src/ui/a4FaintWorker.js); its answer is used by the next plain look that finds nothing, if it is fresh.
+      let _faintMs = 0, faintBusy = false, faintId = 0, faintAnswer = /** @type {{found: any[], at: number, ms: number}|null} */ (null), faintDead = false;
+      function askFaint(cw, ch, roi) {
+        if (!_faintWorker) faintBusy = false;
+        if (faintBusy || faintDead || faintRing.length < FAINT_N) return;
+        try {
+          if (!_faintWorker) {
+            _faintWorker = new Worker(new URL("./src/ui/a4FaintWorker.js", document.baseURI), { type: "module" });
+            _faintWorker.onmessage = e => { faintBusy = false; if (e.data.id === faintId) faintAnswer = { found: e.data.found, at: performance.now(), ms: _faintMs = e.data.ms }; };
+            _faintWorker.onerror = e => { faintBusy = false; faintDead = true; logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: String(e.message || "") }); };
+          }
+          faintBusy = true; _faintWorker.postMessage({ id: ++faintId, frames: faintRing, w: cw, h: ch, roi });
+        } catch (err) { faintDead = true; logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: errText(err) }); }
+      }
       let a4SeenAt = -Infinity;      // when the sheet was last really seen in this camera view
       const a4InView = () => !!liveSt.lock && (liveSt.lock.pinned || performance.now() - a4SeenAt < A4_IN_VIEW_MS);      // a sheet marked by hand counts until the phone moves
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
@@ -4802,11 +4818,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           // once a sheet is locked, four looks in five search only a box around it (three sheet lengths wide); every fifth searches the whole picture, so a moved sheet is found again
           const lk0 = liveSt.lock, roi = lk0 && (++_liveN % 5) ? { x0: (lk0.mid.x - 1.5 * lk0.px) / k, y0: (lk0.mid.y - 1.5 * lk0.px) / k, x1: (lk0.mid.x + 1.5 * lk0.px) / k, y1: (lk0.mid.y + 1.5 * lk0.px) / k } : null;
           const t0 = performance.now(), dbg = {}; let faint = false, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }); const lm = _liveLm;
-          if (test.key === "height" && faintRing.length === FAINT_N && !found.some(f => f.kind === "upright")) {      // nothing in the plain picture: look in the averaged one
-            const fp = faintPlane(faintRing, cw, ch), f2 = roi ? findA4In(fp, cw, ch, roi) : findA4(fp, cw, ch);
-            if (f2.length) { found = f2; faint = true; }
+          if (test.key === "height" && !found.some(f => f.kind === "upright")) {      // nothing in the plain picture: the averaged one
+            if (faintAnswer && performance.now() - faintAnswer.at < 1.5 * LOOK_LOCKED_MS && faintAnswer.found.length) { found = faintAnswer.found; faint = true; }
+            faintAnswer = null;      // each answer counts once: five separate answers lock a sheet
+            askFaint(cw, ch, roi);
           }
-          window.__a4dbg = { faint, at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
+          window.__a4dbg = { faint, faintMs: faintAnswer ? faintAnswer.ms : _faintMs, at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
@@ -6310,7 +6327,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
-          onFind: () => { liveSt = liveFresh(); liveAt = 0; faintRing = []; a4Faint = false; logEvent("info", "A4_FIND_AGAIN", {}); },
+          onFind: () => { liveSt = liveFresh(); liveAt = 0; faintRing = []; a4Faint = false; faintAnswer = null; faintId++; logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
           onDone: () => startCapBtn?.click(),
