@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v59"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v60"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -123,38 +123,27 @@ describe("the vertical jump flow on the capture page", () => {
   it("sit-ups: the count is also shown in the full-screen recording view", () => {
     expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
   });
-  it("height: the A4 sheet is the default scale, the other ways come from a real drop-down list, the landing page has no wall photo card, and the old controls are hidden", () => {
-    expect(page).toMatch(/id="calMethod"/);
-    expect(page).toMatch(/\["a4", t\("A4 sheet on the wall \(recommended\)"/);
-    for (const m of ["a4", "tape"]) expect(page).toContain(`["${m}", t(`); expect(page).not.toContain('["person", t(');
-    expect(page).toMatch(/: "a4"\);      \/\/ height: which way the scale was set/);
-    expect(page).toMatch(/\.cmsel select\{appearance:none/); expect(page).toMatch(/\.cm-off\{display:none!important\}/);
-    expect(page).not.toMatch(/data-cm="person"><div class="sphelp"/); expect(page).not.toMatch(/data-cm="distance"><div class="sphelp"/);
-    expect(page).toMatch(/<div hidden id="legacyScale">/);
-    expect(page).toMatch(/const refCard = "";/); expect(page).not.toMatch(/id="cellHeightRefCard"/);
+  it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
+    for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);
+    expect(page).toMatch(/\$\{supportsCalib && test\.key !== "height" \?/);      // no hidden old Scale panel behind the set-up screen
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\n          if \(sheetMode\)/);
   });
-
-  it("height: with a scale from a sheet, a tape or a known height no sticky note is searched for; the picture is drawn cleanly with two lines and one label, with no red banner; the preview shows no pills", () => {
-    expect(page).toMatch(/const ownScale = test\.key === "height";/); expect(page).toMatch(/const stickyNote = null;/);
-    expect(page).toMatch(/ctx\.restore\(\); return;\n        \}\n        if \(test\.key === "height_old"\)/);
-    expect(page).toMatch(/\.ht \.cam-hud-top,\.ht \.cam-hud-bottom,\.ht \.capzone \.zl/);
+  it("height: the picture is drawn by its own module: the sheet's outline (only while seen) and the ground line", () => {
+    expect(page).toMatch(/if \(isRecording \|\| a4InView\(\)\) drawSheet\(ctx, c0, frameW, frameH, !!calibMoved\.height\); return;/);
+    expect(page).toMatch(/if \(test\.key === "height" && gl\) drawGround\(ctx, gl, frameW\);/);
     expect(page).toMatch(/\$\{test\.key === "height" \? " ht" : ""\}/);
   });
   it("height: when the feet-blocked gate fires, the landmark numbers (no picture) are kept for reading from the phone", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
   });
-  it("height (23 Dec 2026): the ground line goes through the model's heel points, not the wall-bottom finder; a line set by hand stays until the row is tapped", () => {
-    expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
-    expect(page).not.toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
-    expect(page).toMatch(/_floorLine = \{ x: h\.x, y: h\.y \+ \(cmPerPx > 0 \? TUNE\.heelCm \/ cmPerPx : 0\), slope,/);
+  it("height (23 Dec 2026): the ground line comes from the heels (src/tests/height/heightCamera.js) and one set by hand stays until its row is tapped", () => {
+    expect(page).toMatch(/_floorLine = nextGround\(_floorLine, \{/); expect(page).toMatch(/manualY: manualGroundY\(state\.groundLine,/);
+    expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
+    expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
+    expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
     expect(page).toMatch(/pitch0: cameraPitchUp\(\), pitchV: 2 \} : \{ pitch0: null \}/);      // the tilt correction is on for a sheet the app found itself
     expect(page).toMatch(/&& a4InView\(\) \? "found"/);      // found only while it is really seen
-    expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
-    expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
-    expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
-    expect(sw).toContain("src/core/floorLine.js");
   });
   it("the scale picker has a check mode that only measures the length between the dots from the saved scale", () => {
     expect(page).toMatch(/function openScalePicker\(checkMode = false\)/);
@@ -179,11 +168,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
-    expect(page).toMatch(/calibMoved\[test\.key\] = false; persist\(\);/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| isRecording/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/cst: calibrationState\(/);
+    expect(page).toMatch(/calibMoved\[test\.key\] = false; persist\(\);/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| isRecording/); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/scaleState: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
     expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
-    expect(page).toMatch(/currentCalib\(lm\), athlete, stickyNote\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
+    expect(page).toMatch(/currentCalib\(lm\), athlete\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
     expect(sw).toContain("src/core/levelScale.js");
   });
   it("the tilt sensor is switched on when the camera screen opens, and the tilt is shown on the yellow line and in the scale check", () => {
@@ -198,13 +187,10 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/tiltIn\(deviceTilt\.beta, deviceTilt\.gamma \|\| 0, camTurnNow\(\)\)\.pitchUp/);
     expect(page).toMatch(/c\.pitchV !== 2/); expect(page).toMatch(/pitchV: 2,/);
   });
-  it("height: the floor line is found as the edge nearest the feet, can be dragged (snapping only while dragged), and is kept for the session", () => {
-    expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
-    expect(page).toMatch(/nearestFloor\(_floorCands, Math\.max\(\.\.\.feet\) \+ 0\.012 \* H, 0\.08 \* H\)/);
-    expect(page).toMatch(/id="glH"/); expect(page).toMatch(/nearestFloor\(_floorCands, raw, 0\.03 \* frameH\)/);
+  it("height: a ground line dragged by hand is kept for the session and dropped with a new scale; only the broad jump snaps to floor edges", () => {
+    expect(page).toMatch(/import \{ floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).toMatch(/state\.groundLine = \{ v: 2, y, frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
-    expect(page).toMatch(/function groundManualY\(H\)/); expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/);
-    expect(page).toMatch(/id="btnGroundAuto"/); expect(page).toMatch(/\.glh\{position:absolute/);
+    expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/); expect(page).toMatch(/\.glh\{position:absolute/);
   });
   it("an amber height that used the A4 scale does not say there was no physical reference", () => {
     expect(page).toMatch(/scaleAmber: \["The scale was measured from the A4 sheet/); expect(page).toMatch(/te\.id === "height" && band === "A" && r\.method && \["METHOD_HEIGHT_TAPE"/);

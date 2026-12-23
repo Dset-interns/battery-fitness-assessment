@@ -173,6 +173,7 @@ export const HEIGHT_SETUP_CSS = `
 .gcam.ht .sp .spseg,.gcam.ht .sp .spother{display:none!important}
 .gcam.ht .sp .sptop{background:none;padding:calc(14px + var(--st,0px)) 16px 0;align-items:center;gap:12px}
 .gcam.ht .sp .sptop button.k-round{flex:none;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;color:#111318;font-size:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}      /* the shared round button (.k-round), over the older picker rule */
+.gcam.ht .sp .sptop button svg{position:static;inset:auto;width:20px;height:20px}      /* the picker's own rule stretches every svg inside it over the whole picture */
 .gcam.ht .sp .sptop>div{background:#fff;color:#111318;border-radius:18px;padding:8px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .gcam.ht .sp .sptop b{font-size:15px;font-weight:700}.gcam.ht .sp .sptop span{font-size:12px;color:#6B7079;opacity:1}.gcam.ht .sp .sptop span.bad{color:#8C4F00}
 .gcam.ht .sp .sph{border-color:#fff;background:rgba(255,255,255,.15)}.gcam.ht .sp .sph::after{background:#fff;box-shadow:0 0 0 1.5px #111318}.gcam.ht .sp .sph.on{border-color:#fff;border-width:3px}

@@ -142,7 +142,7 @@ describe("the page: tapping the take-off line (the sprint line tapping, reused)"
     expect(page).toContain('id="glH" role="slider" aria-label="${t("Ground line", "ज़मीन की रेखा")}"');
     expect(page).toMatch(/const b = document\.getElementById\("btnSetStart"\); if \(b\) b\.onclick/);
     expect(page).toMatch(/if \(isSprint \|\| isBroad\) \{\s*\n\s*const armSet/);
-    expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(2);       // still two handlers: the line tap is the sprint one, not a copy
+    expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(1);       // one handler: the line tap is the sprint one, not a copy (the second was the height's wall mark, removed 23 Dec)
   });
   it("the first recorded frame resolves the line against the picture saved when it was tapped, and the scorer receives it", () => {
     expect(page).toMatch(/takeOffAtStart = resolveTakeOffLine\(/);

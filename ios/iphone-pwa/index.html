@@ -436,7 +436,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .small,.tag,.badge,.lang-btn,.input-row label{font-size:var(--fs-s)}
 .lang-btn{border-radius:var(--r-md)}
 @media (orientation:landscape) and (max-height:480px){.jg .jgtimer{font-size:2rem;min-height:2rem}.jg .jgbot #jgStop,.jr #jrGo{width:56px;height:56px}.jg .jgtop,.jr .jrtop{padding-top:6px;padding-bottom:6px}.jg .jgbot,.jr .jrbot{padding-top:6px;padding-bottom:8px}}
-.cm-off{display:none!important}
 .glh{position:absolute;left:0;right:0;height:48px;margin-top:-24px;z-index:7;display:none;touch-action:none}
 .cam-wrap.gl .glh{display:block}
 /* the broad jump take-off line: an upright yellow line over the picture with a round handle to drag; dashed while it is only a suggestion (not set) */
@@ -455,9 +454,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .sp.shm .spact button{min-height:44px}
 .sp.shm #spCancel{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .sp #spCands circle{fill:rgba(255,209,102,.18);stroke:#FFD166;stroke-width:2}
-.cmsel{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);font-weight:600}
-.cmsel>span{color:var(--ink-2)}
-.cmsel select{appearance:none;-webkit-appearance:none;min-height:var(--touch);border:0;border-radius:var(--r-md);padding:0 40px 0 14px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font-size:var(--fs-b);font-weight:600;width:100%}
 .cmeth{display:flex;flex-direction:column;gap:8px}
 .cmeth .sphelp{text-align:left}
 .cmeth .cmrow{display:flex;justify-content:space-between;font-size:var(--fs-s);color:var(--ink-2)}
@@ -487,7 +483,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 .cfold button,.cfold select,.cfold .lang-btn,.cfold .spgo{font-size:var(--fs-b);line-height:1.25;white-space:normal;text-align:center;justify-content:center;overflow-wrap:anywhere}
 .cfold .spgo,.cfold .lang-btn{min-height:var(--touch);padding:10px 14px;border-radius:var(--r-md);font-weight:600}
 .cfold .sphelp,.cfold .small{font-size:var(--fs-s);line-height:1.45;font-weight:400;text-align:left;color:var(--ink-2)}
-.cfold .cmsel select{text-align:left;text-align-last:left}
 .ht #vidQuality:empty,.ht #storageNote:empty{display:none}
 .gcam #btnStartCapture{position:sticky;bottom:calc(8px + var(--sb));z-index:6}
 /* the full-screen camera before recording: a status line on top, Cancel and the round record button at the bottom */
@@ -640,14 +635,13 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
     import { readClip } from "./src/ui/clipReader.js";
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
-    import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
+    import { SCALE_PRESETS, containFit, toBox, toPicture, clampToPicture, defaultHandles, parseLengthCm, scaleFrom, loupeView } from "./src/core/scalePick.js";
     import { agree } from "./src/core/a4Detect.js";
-    import { agreeFloor, floorCandidates, nearestFloor } from "./src/core/floorLine.js";
+    import { floorCandidates, nearestFloor } from "./src/core/floorLine.js";
     import { liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS } from "./src/core/liveA4.js";
     import { findA4, findA4In, sheetPlane } from "./src/core/a4Find.js";
     import { lineCandidates, floorBand, snapX, tapeLines } from "./src/core/takeoffLine.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
-    import { refineScale, sheetStillThere } from "./src/core/scaleRefine.js";
     import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
@@ -680,13 +674,14 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { lastRecorded } from "./src/core/lastRecorded.js";
-    import { exposurePlan, EXPOSURE_TRIGGER } from "./src/core/camExposure.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
-    import { evalHeightFrame, heelPoint, groundSlope, floorGapCm } from "./src/tests/height/heightFrame.js";
+    import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine } from "./src/tests/height/heightCamera.js";
+    import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
-    import { FAINT_N, FAINT_GRAB_MS } from "./src/core/a4Faint.js";
+    import { createFaintSearch } from "./src/ui/a4FaintSearch.js";
+    import { startExposureGuard } from "./src/ui/exposureGuard.js";
     import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
@@ -706,7 +701,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
-    import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
+    import { GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets, guideSentences } from "./src/core/guideBullets.js";
     import { guideSteps } from "./src/core/testGuides.js";
@@ -714,7 +709,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx, pickBroadScale, BODY_STILL_KNEE_DEG } from "./src/measure/bodyScale.js";
     import { heelRow, pickGround, slideAlongTape } from "./src/core/groundRow.js";
     import { focalPxFor, horizonRow, bodyGroundCmPerPx, yawFromTape, GP_MAX_PITCH_DEG, GP_MAX_ROLL_DEG, GP_MAX_YAW_DEG } from "./src/core/groundPlane.js";
-    import { vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView, VERTEX_DISAGREE_MAX_CM } from "./src/measure/heightVertex.js";
+    import { vertexSearchWindow, selectVertex, maskTopInBand, storedHeightView } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
@@ -966,14 +961,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       return cells;
     }
 
-    function getProgress() {
-      const cells = getTraversal();
-      const done = cells.filter(c => {
-        const r = state.results[cellKey(c.athleteId, c.testKey)];
-        return r && r.valid !== false && r.value !== null;
-      }).length;
-      return { done, total: cells.length };
-    }
 
     // =========================================================================
     // Geometry & Pose Helpers (33 MediaPipe Landmarks + Segmentation Mask)
@@ -1081,12 +1068,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     // Camera pitch in degrees (up = +) from the tilt sensor, or null when it is unavailable/stale.
     // Used to correct for the phone being tilted differently from when the wall mark was set.
-    function currentPitchDeg() {
-      const l = phoneLevel();
-      return l.known ? l.pitch : null;
-    }
 
-    // The camera's pitch in degrees, up = +, for the height scale (levelScale.js). Two differences from currentPitchDeg: the sign is the other way (checked on a 1 m rod low on a wall, a sheet higher up
+    // The camera's pitch in degrees, up = +, for the height scale (levelScale.js). Two differences from phoneLevel's pitch: the sign is the other way (checked on a 1 m rod low on a wall, a sheet higher up
     // and a phone that reads -5: with this sign the rod reads 101 where the plain scale gives 104, with the other it gave 106), and an old reading is kept (the sensor sends nothing while the phone is
     // perfectly still, which is what a phone on a stand is). Null only when no reading has come at all.
     function cameraPitchUp() {
@@ -1099,9 +1082,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const l = phoneLevel();
       if (!l.known) return null;
       return { pitch: l.pitch, roll: l.roll, yaw: (deviceTilt && deviceTilt.alpha != null) ? deviceTilt.alpha : null };
-    }
-    function yawDiffDeg(a, b) {
-      return Math.abs(((a - b + 540) % 360) - 180);
     }
 
     function mid(a, b) {
@@ -1116,9 +1096,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       return Math.hypot(x - (a.x + tt * dx), y - (a.y + tt * dy));
     }
 
-    let _faintWorker = /** @type {Worker|null} */ (null);      // the background search for a faint A4 sheet; ends with the camera
+    // Height: the background search for a sheet almost the colour of the wall (src/ui/a4FaintSearch.js); it ends with the camera.
+    const faintSearch = createFaintSearch({ makeWorker: () => new Worker(new URL("./src/ui/a4FaintWorker.js", document.baseURI), { type: "module" }), onFail: m => logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: m }) });
+    let _stopExposureGuard = () => {};
     function stopCamera() {
-      if (_faintWorker) { _faintWorker.terminate(); _faintWorker = null; }
+      faintSearch.stop(); _stopExposureGuard();
       captureToken++;
       if (captureTimer) { clearInterval(captureTimer); captureTimer = null; }
       sitTimers.forEach(clearTimeout); sitTimers = [];
@@ -1187,12 +1169,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     // Map an image row from a camera pitched by `pitchDeg` (up = +) to the row a perfectly
     // level camera would see. Uses the portrait/landscape 35mm-equivalent focal length.
-    function levelRow(y, pitchDeg, W, H) {
-      if (!pitchDeg) return y;
-      const f = H / (H >= W ? (34.61 / 25.4) : (25.96 / 25.4));
-      const elev = Math.atan((H / 2 - y) / f) + pitchDeg * Math.PI / 180;
-      return H / 2 - f * Math.tan(elev);
-    }
 
     // A hand-held phone moves a little during a recording and the whole picture moves with it. The jump tests compare positions
     // taken at different moments (standing reach then jump reach; take-off then landing), so each recorded frame is put back on
@@ -1300,584 +1276,21 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     // Per-Frame Evaluators (All 4 AI Tests)
     // =========================================================================
 
-    // =========================================================================
-    // Universal Wall Reference & Photo Template Detector (144x256 fast scan)
-    // Supports ALL wall reference types:
-    //  1. Uploaded Reference Photo template matching (tracks any uploaded sticky note,
-    //     A4 paper, ruler, OR bare-wall pencil/pen/chalk mark with "100 cm" / "150 cm")
-    //  2. Colored/Yellow Sticky Note or Tape on wall
-    //  3. Bare-wall handwritten pen/marker line & numbers ("100 cm", "150 cm", etc.)
-    //     or white A4 paper sheet surrounded by smooth wall
-    // =========================================================================
-    let _stickyCanvas = null, _stickyCtx = null;
     let _prevHeightVertexY = null, _prevHeightShX = null;
     // Field tuning from the debug settings of the camera set-up (src/core/tuning.js): read once here, changed when saved there.
     let TUNE = (() => { try { return readTuning(localStorage.getItem(TUNE_KEY)); } catch (e) { logOnce("warn", "TUNING_READ_FAILED", { message: errText(e) }); return readTuning(null); } })();
-    // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
-    let _floorLine = null;
-    // Height: the ground line is the floor under the model's heel points in this very frame (heelPoint, then HEEL_ABOVE_FLOOR_CM down: the row the measurement uses as the sole), in the
-    // direction of the floor from the phone's sideways lean (groundSlope). It follows the heels whether or not the posture passes. A line set by hand stays until
-    // the assessor taps the Ground line row (owner, 23 Dec 2026).
+    // Height's ground line (src/tests/height/heightCamera.js): from the heels of this frame, or the one set by hand (state.groundLine).
+    let _floorLine = /** @type {import("./src/tests/height/heightCamera.js").GroundLine|null} */ (null);
+    const groundNow = () => groundShown(_floorLine, performance.now());
     function heelGroundUpdate(lm, W, H, cmPerPx) {
       const front = !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user");
-      const slope = deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? groundSlope(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll) : 0;
-      const mg = groundManualY(H), h = heelPoint(lm, W, H);
-      if (mg !== null) _floorLine = { x: W / 2, y: mg, slope, at: performance.now(), manual: true };
-      else if (h) _floorLine = { x: h.x, y: h.y + (cmPerPx > 0 ? TUNE.heelCm / cmPerPx : 0), slope, at: performance.now(), manual: false };
-      else if (_floorLine && (_floorLine.manual || performance.now() - _floorLine.at > 1000)) _floorLine = null;
+      _floorLine = nextGround(_floorLine, {
+        lm, W, H, cmPerPx, heelCm: TUNE.heelCm, nowMs: performance.now(),
+        rollDeg: deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll : null,
+        manualY: manualGroundY(state.groundLine, { H, session: sessionStamp(), nowMs: Date.now(), moved: !!calibMoved.height }),
+      });
     }
-    // The line to show now: one from the heels only while the heels are being seen.
-    const groundNow = () => (_floorLine && (_floorLine.manual || performance.now() - _floorLine.at < 1000) ? _floorLine : null);
-    if (state.calib && state.calib.height && state.calib.height.method === "sticky150" && !state.calib.height.lockedFromLiveTap) {
-      state.calib.height.lockedFromPhoto = true;
-    }
-    // A saved wall-mark position is NOT trusted on load: the phone may have moved since it was set.
-    // It becomes usable only after the camera sees the mark live (liveSeenAt) or the user taps it this session.
-    let _tapConfirmed = false;
-    let _autoStickyCalib = (state.calib && state.calib.height && state.calib.height.method === "sticky150" && state.calib.height.topY > 0)
-      ? { ...state.calib.height, liveDetected: false }
-      : null;
-
-    function extractPatchTemplate(gray, grad, SW, SH, cx, cy) {
-      const PW = 16, PH = 16;
-      const tpl = new Float32Array(PW * PH);
-      let sum = 0;
-      for (let dy = 0; dy < PH; dy++) {
-        const y = Math.min(SH - 1, Math.max(0, Math.round(cy - PH / 2 + dy)));
-        for (let dx = 0; dx < PW; dx++) {
-          const x = Math.min(SW - 1, Math.max(0, Math.round(cx - PW / 2 + dx)));
-          const v = 0.65 * grad[y * SW + x] + 0.35 * (255 - gray[y * SW + x]);
-          tpl[dy * PW + dx] = v;
-          sum += v;
-        }
-      }
-      const mean = sum / (PW * PH);
-      let norm = 0;
-      for (let i = 0; i < tpl.length; i++) {
-        tpl[i] -= mean;
-        norm += tpl[i] * tpl[i];
-      }
-      norm = Math.sqrt(norm) || 1;
-      for (let i = 0; i < tpl.length; i++) tpl[i] /= norm;
-      return Array.from(tpl);
-    }
-
-    function analyzeWallImageBuffer(img, SW, SH, W, H, mask, uploadedCalib) {
-      const yel = new Float32Array(SW * SH);
-      const gray = new Float32Array(SW * SH);
-      const grad = new Float32Array(SW * SH);
-      const rArr = new Uint8Array(SW * SH);
-      const gArr = new Uint8Array(SW * SH);
-      const bArr = new Uint8Array(SW * SH);
-      for (let i = 0, p = 0; i < SW * SH; i++, p += 4) {
-        const r = img[p], g = img[p + 1], b = img[p + 2];
-        rArr[i] = r; gArr[i] = g; bArr[i] = b;
-        yel[i] = 0.5 * (r + g) - b;
-        gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-      }
-      for (let y = 1; y < SH; y++) {
-        const row = y * SW;
-        for (let x = 1; x < SW; x++) {
-          const idx = row + x;
-          grad[idx] = Math.abs(gray[idx] - gray[idx - 1]) + Math.abs(gray[idx] - gray[idx - SW]);
-        }
-      }
-
-      // 1. If the user tapped a mark directly in the live video, keep that live tap locked:
-      if (uploadedCalib && uploadedCalib.lockedFromLiveTap && uploadedCalib.topY > 0) {
-        const sy = H / (uploadedCalib.frameH || H);
-        const sx = W / (uploadedCalib.frameW || W);
-        return {
-          ...uploadedCalib,
-          liveDetected: true,
-          confirmedThisSession: _tapConfirmed,
-          topY: uploadedCalib.topY * sy,
-          botY: (uploadedCalib.botY || (uploadedCalib.topY + (uploadedCalib.noteH || H * 0.04))) * sy,
-          leftX: (uploadedCalib.leftX || W * 0.44) * sx,
-          rightX: (uploadedCalib.rightX || W * 0.56) * sx,
-          noteH: (uploadedCalib.noteH || H * 0.04) * sy,
-          noteW: (uploadedCalib.noteW || W * 0.08) * sx,
-          frameW: W,
-          frameH: H
-        };
-      }
-
-      // 2. Check for Colored/Yellow Sticky Note on the wall in the LIVE video frame
-      //    Requires ALL 4 surrounding sides (left, right, top, AND bottom) to be non-yellow wall
-      //    so vertical yellow doorframes/strips are completely ignored and only the square sticky note matches!
-      const hitsX = [], hitsY = [];
-      const y0 = Math.floor(0.06 * SH), y1 = Math.floor(0.66 * SH);
-      const x0 = Math.floor(0.18 * SW), x1 = Math.floor(0.88 * SW);
-      for (let y = y0; y < y1; y++) {
-        const row = y * SW;
-        for (let x = x0; x < x1; x++) {
-          const idx = row + x;
-          const yv = yel[idx], rv = rArr[idx], gv = gArr[idx];
-          if (yv > 26 && rv > 120 && gv > 110 && Math.abs(rv - gv) < 42) {
-            if (mask) {
-              const mx = Math.min(mask.w - 1, Math.floor((x / SW) * mask.w));
-              const my = Math.min(mask.h - 1, Math.floor((y / SH) * mask.h));
-              if (mask.data[my * mask.w + mx] > mask.thr) continue;
-            }
-            const check4Sides = (rx, ry) => {
-              const xl = Math.max(0, x - rx), xr = Math.min(SW - 1, x + rx);
-              const yt = Math.max(0, y - ry), yb = Math.min(SH - 1, y + ry);
-              const iL = row + xl, iR = row + xr, iT = yt * SW + x, iB = yb * SW + x;
-              return (
-                yv - yel[iL] > 14 && yv - yel[iR] > 14 &&
-                yv - yel[iT] > 14 && yv - yel[iB] > 14 &&
-                bArr[iL] > 95 && bArr[iR] > 95
-              );
-            };
-            if (check4Sides(10, 14) || check4Sides(16, 22)) {
-              hitsX.push(x);
-              hitsY.push(y);
-            }
-          }
-        }
-      }
-      if (hitsX.length >= 4) {
-        const xm = median(hitsX), ym = median(hitsY);
-        const kx = [], ky = [];
-        for (let i = 0; i < hitsX.length; i++) {
-          if (Math.abs(hitsX[i] - xm) <= 12 && Math.abs(hitsY[i] - ym) <= 16) {
-            kx.push(hitsX[i]);
-            ky.push(hitsY[i]);
-          }
-        }
-        if (kx.length >= 4) {
-          const topY = (pct(ky, 0.03) / SH) * H;
-          const botY = (pct(ky, 0.97) / SH) * H;
-          const leftX = (pct(kx, 0.03) / SW) * W;
-          const rightX = (pct(kx, 0.97) / SW) * W;
-          const noteH = Math.max(H * 0.018, botY - topY), noteW = Math.max(W * 0.022, rightX - leftX);
-          if (noteH >= H * 0.015 && noteH <= H * 0.22 && noteW >= W * 0.02 && noteW <= W * 0.30) {
-            const cx = Math.round(xm), cy = Math.round(ym);
-            // If a reference position was saved and the live note is somewhere else, either the phone moved or this
-            // blob is not the note. Do not guess which: flag it so the height test blocks until the mark is re-set.
-            const savedTopY = (uploadedCalib && uploadedCalib.topY > 0) ? uploadedCalib.topY * (H / (uploadedCalib.frameH || H)) : null;
-            return {
-              ...(uploadedCalib || {}),
-              liveDetected: true,
-              liveSeenAt: performance.now(),
-              pitchAtSeen: currentPitchDeg(),
-              refMismatch: savedTopY !== null && Math.abs(topY - savedTopY) > 0.03 * H,
-              topY, botY: topY + noteH, leftX, rightX: leftX + noteW, noteH, noteW,
-              cxNorm: cx / SW, cyNorm: cy / SH,
-              noteHNorm: noteH / H, noteWNorm: noteW / W,
-              template: (uploadedCalib && uploadedCalib.template) || extractPatchTemplate(gray, grad, SW, SH, cx, cy),
-              markCm: uploadedCalib?.markCm || state.lastWallMarkCm || 150.0,
-              objSizeCm: uploadedCalib?.objSizeCm || 7.62,
-              refLabel: uploadedCalib?.refLabel || `${state.lastWallMarkCm || 150} cm Sticky Note`,
-              frameW: W, frameH: H
-            };
-          }
-        }
-      }
-
-      // If the athlete's head/hair temporarily covers the sticky note while standing at the wall,
-      // keep using the saved Reference Photo's wall coordinates scaled to (W, H):
-      if (uploadedCalib && uploadedCalib.topY > 0) {
-        const sy = H / (uploadedCalib.frameH || H);
-        const sx = W / (uploadedCalib.frameW || W);
-        return {
-          ...uploadedCalib,
-          liveDetected: false, // saved position only; not seen in this video (see liveSeenAt)
-          topY: uploadedCalib.topY * sy,
-          botY: (uploadedCalib.botY || (uploadedCalib.topY + (uploadedCalib.noteH || H * 0.08))) * sy,
-          leftX: (uploadedCalib.leftX || W * 0.44) * sx,
-          rightX: (uploadedCalib.rightX || W * 0.56) * sx,
-          noteH: (uploadedCalib.noteH || H * 0.08) * sy,
-          noteW: (uploadedCalib.noteW || W * 0.12) * sx,
-          frameW: W,
-          frameH: H
-        };
-      }
-
-      // 3. Pure Grayscale Wall-Mark / Handwriting / A4 Detector (when someone draws a line
-      //    and writes "100 cm" or "150 cm" directly on the wall without a sticky note!)
-      let bestScore = -1, bestCx = -1, bestCy = -1;
-      for (let cy = Math.floor(0.12 * SH); cy < Math.floor(0.65 * SH); cy += 3) {
-        for (let cx = Math.floor(0.24 * SW); cx < Math.floor(0.84 * SW); cx += 3) {
-          if (mask) {
-            const mx = Math.min(mask.w - 1, Math.floor((cx / SW) * mask.w));
-            const my = Math.min(mask.h - 1, Math.floor((cy / SH) * mask.h));
-            if (mask.data[my * mask.w + mx] > mask.thr) continue;
-          }
-          let inner = 0, cnt = 0;
-          for (let dy = -9; dy <= 9; dy += 2) {
-            for (let dx = -7; dx <= 7; dx += 2) {
-              inner += grad[(cy + dy) * SW + (cx + dx)];
-              cnt++;
-            }
-          }
-          inner /= cnt;
-          if (inner < 3.6) continue;
-          const ringGrad = (ox, oy) => {
-            let s = 0, c = 0;
-            for (let dy = -5; dy <= 5; dy += 3) {
-              for (let dx = -3; dx <= 3; dx += 3) {
-                const yy = Math.min(SH - 1, Math.max(0, cy + oy + dy));
-                const xx = Math.min(SW - 1, Math.max(0, cx + ox + dx));
-                s += grad[yy * SW + xx];
-                c++;
-              }
-            }
-            return s / c;
-          };
-          const s4 = [ringGrad(-20, 0), ringGrad(20, 0), ringGrad(0, -22), ringGrad(0, 22)].sort((a, b) => a - b);
-          const wallSmooth = s4[2]; // At least 3 of 4 surrounding sides are smooth wall
-          const b4 = [
-            gray[cy * SW + Math.max(0, cx - 20)],
-            gray[cy * SW + Math.min(SW - 1, cx + 20)],
-            gray[Math.max(0, cy - 22) * SW + cx],
-            gray[Math.min(SH - 1, cy + 22) * SW + cx]
-          ].sort((a, b) => a - b);
-          if (wallSmooth < 1.8 && b4[1] > 115) {
-            const score = inner / (wallSmooth + 0.4);
-            if (score > bestScore) {
-              bestScore = score;
-              bestCx = cx;
-              bestCy = cy;
-            }
-          }
-        }
-      }
-      if (bestScore >= 6.5 && bestCx > 0) {
-        const gxPts = [], gyPts = [];
-        for (let dy = -14; dy <= 14; dy++) {
-          for (let dx = -12; dx <= 12; dx++) {
-            const yy = Math.min(SH - 1, Math.max(0, bestCy + dy));
-            const xx = Math.min(SW - 1, Math.max(0, bestCx + dx));
-            if (grad[yy * SW + xx] > 3.5) {
-              gxPts.push(xx);
-              gyPts.push(yy);
-            }
-          }
-        }
-        if (gxPts.length >= 6) {
-          const topY = (pct(gyPts, 0.04) / SH) * H;
-          const botY = (pct(gyPts, 0.96) / SH) * H;
-          const leftX = (pct(gxPts, 0.04) / SW) * W;
-          const rightX = (pct(gxPts, 0.96) / SW) * W;
-          const noteH = Math.max(H * 0.03, botY - topY);
-          const noteW = Math.max(W * 0.04, rightX - leftX);
-          const savedTopY3 = (uploadedCalib && uploadedCalib.topY > 0) ? uploadedCalib.topY * (H / (uploadedCalib.frameH || H)) : null;
-          return {
-            liveSeenAt: performance.now(),
-            pitchAtSeen: currentPitchDeg(),
-            refMismatch: savedTopY3 !== null && Math.abs(topY - savedTopY3) > 0.03 * H,
-            topY, botY: topY + noteH, leftX, rightX: leftX + noteW, noteH, noteW,
-            cxNorm: bestCx / SW, cyNorm: bestCy / SH,
-            noteHNorm: noteH / H, noteWNorm: noteW / W,
-            template: extractPatchTemplate(gray, grad, SW, SH, bestCx, bestCy),
-            markCm: state.lastWallMarkCm || 150.0,
-            objSizeCm: 7.62,
-            refLabel: `${state.lastWallMarkCm || 150} cm Wall Mark`,
-            frameW: W, frameH: H
-          };
-        }
-      }
-      return null;
-    }
-
-    // =========================================================================
-    // Printed A4 marker (a4_marker.html): a thick black frame whose OUTER size is exactly 27.0 x 18.0 cm.
-    // It gives the image scale directly (cm per pixel at the wall) AND the height anchor (its top edge is at a height
-    // the assessor enters), so no camera distance has to be typed in.
-    // =========================================================================
-    // Sizes of the marker sheet in cm. The defaults are the printed a4_marker.html; a hand-made sheet can differ, so the
-    // assessor enters the real measurements (state.a4Dims). The scale comes from the WHITE part, so measure it exactly.
-    const A4_MARKER_DEFAULT = { longCm: 27.0, shortCm: 18.0, innerLongCm: 23.0, innerShortCm: 14.0 };
-    function a4Dims() {
-      const d = (state && state.a4Dims) || {};
-      const num = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
-      const longCm = num(d.longCm, A4_MARKER_DEFAULT.longCm), shortCm = num(d.shortCm, A4_MARKER_DEFAULT.shortCm);
-      const innerLongCm = num(d.innerLongCm, A4_MARKER_DEFAULT.innerLongCm), innerShortCm = num(d.innerShortCm, A4_MARKER_DEFAULT.innerShortCm);
-      // the ring can have a different thickness along the long and the short side
-      return { longCm, shortCm, innerLongCm, innerShortCm,
-        ringLongCm: Math.max(0.3, (longCm - innerLongCm) / 2), ringShortCm: Math.max(0.3, (shortCm - innerShortCm) / 2) };
-    }
-    let _a4Canvas = null, _a4Ctx = null, _a4Frame = 0, _a4Last = null;
-    let _a4Why = "";   // why the last look for the marker failed (shown to the user)
-
-    // The marker is found by its WHITE INSIDE: a solid bright 14 x 23 cm rectangle fully enclosed by the 2 cm black ring.
-    // That works on any wall colour (the ring separates it from everything else), unlike looking for the black frame itself,
-    // which merges with a dark wall once the thin white paper margin is blurred.
-    // gray: Uint8 brightness (w*h). excl: optional Uint8 (1 = ignore this pixel, e.g. the athlete).
-    // Returns the marker's OUTER edges in these pixels, or null. Pure function (no DOM), so it can be tested.
-    function findA4MarkerInGray(gray, w, h, excl) {
-      const BRIGHT = 128;
-      _a4Why = "no white 14 x 23 cm block with the right proportions in view. Check: the sheet is upright and flat, it is within about 3.5 m, and the ring is SOLID BLACK (a light, grey or shiny ring merges with the white)";
-      const n = w * h;
-      const lab = new Uint8Array(n);
-      const stack = new Int32Array(n);
-      const isBright = (q) => gray[q] >= BRIGHT && !(excl && excl[q]);
-      let best = null;
-      for (let i = 0; i < n; i++) {
-        if (lab[i] || !isBright(i)) continue;
-        let sp = 0, cnt = 0, minX = w, maxX = 0, minY = h, maxY = 0;
-        stack[sp++] = i; lab[i] = 1;
-        while (sp) {
-          const p = stack[--sp];
-          const x = p % w, y = (p / w) | 0;
-          cnt++;
-          if (x < minX) minX = x; if (x > maxX) maxX = x;
-          if (y < minY) minY = y; if (y > maxY) maxY = y;
-          if (x > 0 && !lab[p - 1] && isBright(p - 1)) { lab[p - 1] = 1; stack[sp++] = p - 1; }
-          if (x < w - 1 && !lab[p + 1] && isBright(p + 1)) { lab[p + 1] = 1; stack[sp++] = p + 1; }
-          if (y > 0 && !lab[p - w] && isBright(p - w)) { lab[p - w] = 1; stack[sp++] = p - w; }
-          if (y < h - 1 && !lab[p + w] && isBright(p + w)) { lab[p + w] = 1; stack[sp++] = p + w; }
-        }
-        const cand = a4Candidate(gray, w, h, minX, minY, maxX, maxY, cnt);
-        if (cand && (!best || cand.outerLong > best.outerLong)) best = cand;
-      }
-      if (best) _a4Why = "";
-      return best;
-    }
-
-    // Is this bright blob the marker's white inside? Checks proportions, solidity and the black ring around it, measures the
-    // white rectangle's edges to sub-pixel accuracy, then expands by the known 2 cm ring to get the outer frame.
-    function a4Candidate(gray, w, h, minX, minY, maxX, maxY, cnt) {
-      const bw = maxX - minX + 1, bh = maxY - minY + 1;
-      const long = Math.max(bw, bh), short = Math.min(bw, bh);
-      if (short < 10 || long > 0.8 * h) return null;
-      const D = a4Dims();
-      const want = D.innerLongCm / D.innerShortCm;
-      if (Math.abs(long / short - want) / want > 0.12) return null;
-      if (cnt / (bw * bh) < 0.9) return null;                    // must be a solid white rectangle
-      const portrait = bh >= bw;
-      const innerVcm = portrait ? D.innerLongCm : D.innerShortCm;
-      const innerHcm = portrait ? D.innerShortCm : D.innerLongCm;
-      const outerVcm = portrait ? D.longCm : D.shortCm;
-      const outerHcm = portrait ? D.shortCm : D.longCm;
-      const ringVcm = portrait ? D.ringLongCm : D.ringShortCm;     // ring thickness (cm) above/below the white part
-      const ringHcm = portrait ? D.ringShortCm : D.ringLongCm;     // ring thickness (cm) left/right of the white part
-      const bt = (ringHcm / innerHcm) * bw;                        // ring thickness in px (horizontal)
-      const bv = (ringVcm / innerVcm) * bh;                        // ring thickness in px (vertical)
-      const px = (x, y) => gray[Math.min(h - 1, Math.max(0, Math.floor(y + 0.5))) * w + Math.min(w - 1, Math.max(0, Math.floor(x + 0.5)))];
-      // Sub-pixel edges of the white rectangle: walk from inside outwards and find where brightness crosses halfway.
-      const scan = (x, y, dx, dy, steps) => {
-        const at = (k) => px(x + dx * k, y + dy * k);
-        const bright = at(0), dark = at(steps);
-        if (bright - dark < 60) return null;
-        const thr = (bright + dark) / 2;
-        for (let k = 1; k <= steps; k++) {
-          const g1 = at(k - 1), g2 = at(k);
-          if (g1 > thr && g2 <= thr) return k - 1 + (g1 - thr) / (g1 - g2);
-        }
-        return null;
-      };
-      const med = (a) => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
-      const top = [], bot = [], left = [], right = [];
-      const stepsV = 3 + Math.round(0.6 * bv), stepsH = 3 + Math.round(0.6 * bt);
-      for (let k = 0; k < 24; k++) {
-        const x = minX + bw * (0.25 + 0.5 * k / 23), y = minY + bh * (0.25 + 0.5 * k / 23);
-        const tv = scan(x, minY + 3, 0, -1, stepsV); if (tv !== null) top.push(minY + 3 - tv);
-        const bv2 = scan(x, maxY - 3, 0, 1, stepsV); if (bv2 !== null) bot.push(maxY - 3 + bv2);
-        const lv = scan(minX + 3, y, -1, 0, stepsH); if (lv !== null) left.push(minX + 3 - lv);
-        const rv = scan(maxX - 3, y, 1, 0, stepsH); if (rv !== null) right.push(maxX - 3 + rv);
-      }
-      if ([top, bot, left, right].some((e) => e.length < 14)) {
-        _a4Why = "white block seen, but the edge between it and the ring is too faint: the ring is not clearly black or the picture is blurred";
-        return null;
-      }
-      // +0.5: the crossings above are in pixel-index space; the pose landmarks use pixel-edge coordinates (0..H)
-      const iTop = med(top) + 0.5, iBot = med(bot) + 0.5, iLeft = med(left) + 0.5, iRight = med(right) + 0.5;
-      const innerHpx = iBot - iTop, innerWpx = iRight - iLeft;
-      if (innerHpx <= 0 || innerWpx <= 0) return null;
-      const skew = (innerVcm / innerHpx) / (innerHcm / innerWpx);   // 1.0 when the marker is seen square-on
-      if (skew < 0.9 || skew > 1.1) {                               // viewed at an angle: the scale would be wrong
-        _a4Why = "white block seen, but the sheet is viewed at an angle (width/height ratio off by " + Math.round(Math.abs(skew - 1) * 100) + "%): face the camera at the sheet";
-        return null;
-      }
-      // outer frame = white rectangle grown by the known 2 cm ring (in px, using this marker's own scale)
-      const ringV = innerHpx * (ringVcm / innerVcm), ringH = innerWpx * (ringHcm / innerHcm);
-      const topY = iTop - ringV, botY = iBot + ringV, leftX = iLeft - ringH, rightX = iRight + ringH;
-      // The black ring must really surround the white rectangle: sample its middle band, placed from the measured edges
-      // (pixel-edge coordinates, so floor() picks the pixel), and require it to be dark on all four sides.
-      const ringMean = (x0, y0, x1, y1) => {
-        if (x1 <= x0 || y1 <= y0) return null;
-        let acc = 0;
-        for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) {
-          const xx = x0 + (x1 - x0) * a / 11, yy = y0 + (y1 - y0) * b / 11;
-          acc += gray[Math.min(h - 1, Math.max(0, Math.floor(yy))) * w + Math.min(w - 1, Math.max(0, Math.floor(xx)))];
-        }
-        return acc / 144;
-      };
-      const ringMeans = [
-        ringMean(iLeft - 0.8 * ringH, iTop, iLeft - 0.35 * ringH, iBot),
-        ringMean(iRight + 0.35 * ringH, iTop, iRight + 0.8 * ringH, iBot),
-        ringMean(iLeft, iTop - 0.8 * ringV, iRight, iTop - 0.35 * ringV),
-        ringMean(iLeft, iBot + 0.35 * ringV, iRight, iBot + 0.8 * ringV)
-      ];
-      if (ringMeans.some((m) => m === null || m > 110)) {
-        const worst = Math.max(...ringMeans.filter((m) => m !== null));
-        _a4Why = "white block seen, but the ring around it is too light (brightness " + Math.round(worst) + " of 255, needs under 110): colour it blacker";
-        return null;
-      }
-      const outerH = botY - topY, outerW = rightX - leftX;
-      return { topY, botY, leftX, rightX, outerH, outerW, vCm: outerVcm, hCm: outerHcm, portrait, skew, outerLong: Math.max(outerH, outerW) };
-    }
-
-    // =========================================================================
-    // Plain white A4 sheet (no black frame): found by colour. Paper is bright in ALL three channels (min of R,G,B is high),
-    // while a yellow / coloured / dark wall is not, so the sheet stands out even where its brightness is similar to the wall.
-    // It fails on a white or cream wall, where paper and wall look alike; the framed marker is for those walls.
-    // The scale comes from the paper's size: 29.7 x 21.0 cm.
-    // =========================================================================
-    const A4_PAPER = { longCm: 29.7, shortCm: 21.0 };
-
-    // white: Uint8 = min(R,G,B) per pixel (w*h). excl: optional Uint8 (1 = ignore, e.g. the athlete).
-    // Returns the sheet's edges in these pixels, or null. Pure function (no DOM), so it can be tested.
-    function findPlainA4InWhite(white, w, h, excl) {
-      const n = w * h;
-      for (const T of [190, 150]) {
-        const lab = new Uint8Array(n);
-        const stack = new Int32Array(n);
-        const on = (q) => white[q] >= T && !(excl && excl[q]);
-        let best = null;
-        for (let i = 0; i < n; i++) {
-          if (lab[i] || !on(i)) continue;
-          let sp = 0, cnt = 0, minX = w, maxX = 0, minY = h, maxY = 0;
-          stack[sp++] = i; lab[i] = 1;
-          while (sp) {
-            const p = stack[--sp];
-            const x = p % w, y = (p / w) | 0;
-            cnt++;
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-            if (x > 0 && !lab[p - 1] && on(p - 1)) { lab[p - 1] = 1; stack[sp++] = p - 1; }
-            if (x < w - 1 && !lab[p + 1] && on(p + 1)) { lab[p + 1] = 1; stack[sp++] = p + 1; }
-            if (y > 0 && !lab[p - w] && on(p - w)) { lab[p - w] = 1; stack[sp++] = p - w; }
-            if (y < h - 1 && !lab[p + w] && on(p + w)) { lab[p + w] = 1; stack[sp++] = p + w; }
-          }
-          const cand = plainA4Candidate(white, w, h, minX, minY, maxX, maxY, cnt);
-          if (cand && (!best || cand.outerLong > best.outerLong)) best = cand;
-        }
-        if (best) return best;
-      }
-      return null;
-    }
-
-    function plainA4Candidate(white, w, h, minX, minY, maxX, maxY, cnt) {
-      const bw = maxX - minX + 1, bh = maxY - minY + 1;
-      const long = Math.max(bw, bh), short = Math.min(bw, bh);
-      if (short < 14 || long > 0.9 * h) return null;
-      const want = A4_PAPER.longCm / A4_PAPER.shortCm;
-      if (Math.abs(long / short - want) / want > 0.07) return null;     // A-series proportions (1 : 1.414)
-      if (cnt / (bw * bh) < 0.88) return null;                          // a solid sheet, not a ragged shape
-      const portrait = bh >= bw;
-      const vCm = portrait ? A4_PAPER.longCm : A4_PAPER.shortCm;
-      const hCm = portrait ? A4_PAPER.shortCm : A4_PAPER.longCm;
-      const px = (x, y) => white[Math.min(h - 1, Math.max(0, Math.floor(y + 0.5))) * w + Math.min(w - 1, Math.max(0, Math.floor(x + 0.5)))];
-      // sub-pixel edge: walk from inside the sheet outwards; the wall beside it must be clearly less white than the paper
-      const scan = (x, y, dx, dy, steps) => {
-        const at = (k) => px(x + dx * k, y + dy * k);
-        const bright = at(0), dark = at(steps);
-        if (bright - dark < 45) return null;
-        const thr = (bright + dark) / 2;
-        for (let k = 1; k <= steps; k++) {
-          const g1 = at(k - 1), g2 = at(k);
-          if (g1 > thr && g2 <= thr) return k - 1 + (g1 - thr) / (g1 - g2);
-        }
-        return null;
-      };
-      const med = (a) => { const t = [...a].sort((p, q) => p - q); return t[t.length >> 1]; };
-      const top = [], bot = [], left = [], right = [];
-      const steps = 13;
-      for (let k = 0; k < 24; k++) {
-        const x = minX + bw * (0.25 + 0.5 * k / 23), y = minY + bh * (0.25 + 0.5 * k / 23);
-        const tv = scan(x, minY + 3, 0, -1, steps); if (tv !== null) top.push(minY + 3 - tv);
-        const bv = scan(x, maxY - 3, 0, 1, steps); if (bv !== null) bot.push(maxY - 3 + bv);
-        const lv = scan(minX + 3, y, -1, 0, steps); if (lv !== null) left.push(minX + 3 - lv);
-        const rv = scan(maxX - 3, y, 1, 0, steps); if (rv !== null) right.push(maxX - 3 + rv);
-      }
-      if ([top, bot, left, right].some((e) => e.length < 14)) return null;   // no clear edge: wall too similar to the paper
-      // +0.5: pixel-index space -> pixel-edge coordinates (as used by the pose landmarks)
-      const topY = med(top) + 0.5, botY = med(bot) + 0.5, leftX = med(left) + 0.5, rightX = med(right) + 0.5;
-      const outerH = botY - topY, outerW = rightX - leftX;
-      if (outerH <= 0 || outerW <= 0) return null;
-      const skew = (vCm / outerH) / (hCm / outerW);
-      if (skew < 0.9 || skew > 1.1) return null;                         // viewed at an angle
-      return { topY, botY, leftX, rightX, outerH, outerW, vCm, hCm, portrait, skew, outerLong: Math.max(outerH, outerW), kind: "plain" };
-    }
-
-    // Looks for the marker in the live video (analysed on a 540-px-wide copy, every 3rd frame) and returns the same kind of
-    // object as a detected sticky note, in full-resolution coordinates, plus isMarker/objSizeCm for the height maths.
-    function detectA4Marker(videoEl, mask, W, H) {
-      if (!state.useA4Marker || !videoEl || !videoEl.videoWidth) return null;
-      _a4Frame++;
-      if (_a4Frame % 3 !== 0 && _a4Last) return _a4Last;
-      const CW = 540, CH = Math.round(CW * H / W);
-      if (!_a4Canvas || _a4Canvas.width !== CW || _a4Canvas.height !== CH) {
-        _a4Canvas = document.createElement("canvas");
-        _a4Canvas.width = CW; _a4Canvas.height = CH;
-        _a4Ctx = _a4Canvas.getContext("2d", { willReadFrequently: true });
-      }
-      try {
-        _a4Ctx.drawImage(camSrcOf(videoEl), 0, 0, CW, CH);
-        const img = _a4Ctx.getImageData(0, 0, CW, CH).data;
-        const gray = new Uint8Array(CW * CH), white = new Uint8Array(CW * CH);
-        for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-          gray[i] = (0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2]) | 0;
-          white[i] = Math.min(img[p], img[p + 1], img[p + 2]);
-        }
-        let excl = null;
-        if (mask) {   // ignore the athlete (dark clothes must not look like a frame)
-          excl = new Uint8Array(CW * CH);
-          for (let y = 0; y < CH; y++) {
-            const my = Math.min(mask.h - 1, Math.floor(y / CH * mask.h));
-            for (let x = 0; x < CW; x++) {
-              const mx = Math.min(mask.w - 1, Math.floor(x / CW * mask.w));
-              if (mask.data[my * mask.w + mx] > mask.thr) excl[y * CW + x] = 1;
-            }
-          }
-        }
-        let f = findA4MarkerInGray(gray, CW, CH, excl);
-        if (!f) {
-          const framedWhy = _a4Why;
-          f = findPlainA4InWhite(white, CW, CH, excl);
-          if (f) _a4Why = "";
-          else _a4Why = /white block seen/.test(framedWhy) ? framedWhy
-            : "no framed marker and no plain white A4 sheet found (a plain sheet needs a wall clearly darker or more coloured than the paper, e.g. yellow)";
-        }
-        if (!f) return _a4Last;
-        const sy = H / CH, sx = W / CW;
-        const prev = (_a4Last && _a4Last.frameH === H && performance.now() - _a4Last.liveSeenAt < 1500) ? _a4Last : null;
-        const sm = (a, b) => (prev ? 0.5 * prev[a] + 0.5 * b : b);   // light smoothing against frame-to-frame jitter
-        _a4Last = {
-          isMarker: true,
-          liveDetected: true,
-          liveSeenAt: performance.now(),
-          pitchAtSeen: currentPitchDeg(),
-          refMismatch: false,
-          topY: sm("topY", f.topY * sy),
-          botY: sm("botY", f.botY * sy),
-          leftX: sm("leftX", f.leftX * sx),
-          rightX: sm("rightX", f.rightX * sx),
-          noteH: sm("noteH", f.outerH * sy),
-          noteW: sm("noteW", f.outerW * sx),
-          objSizeCm: f.vCm,
-          markCm: Number(state.a4TopCm) || 150,
-          skew: f.skew,
-          frameW: W,
-          frameH: H
-        };
-        return _a4Last;
-      } catch (_) {
-        return _a4Last;
-      }
-    }
-
-    // The ground line (the wall-floor line) for the height. A line the assessor dragged into place is kept (state.groundLine, valid for the session, the same picture size, and while the camera has not moved).
-    // Otherwise, every 0.5 s the edges that run across the whole picture are found (floorLine.js); the one nearest the feet is the line, once 3 pictures in a row agree. A dark line on the tiles is also an edge,
-    // which is why the nearest one to the feet is taken and not the strongest.
-    let _floorCv = null, _floorRecent = [], _floorAt = 0, _floorCands = [];
-    function groundManualY(H) {
-      const g = state.groundLine;
-      return g && g.v === 2 && g.frameH === H && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !calibMoved.height ? g.y : null;
-    }
+    let _floorCv = null, _floorAt = 0, _floorCands = [];
     // The broad jump: only the edges across the floor, as places the dragged ground line snaps to (never the ground line by themselves: a wall stands behind the lane).
     function floorEdgesOnly(videoEl, lm, W, H, nowMs) {
       if (nowMs - _floorAt < 1000 || !videoEl || !videoEl.videoWidth) return;
@@ -1891,87 +1304,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw) : [];
         _floorCands = floorCandidates(g, cw, ch, xs.length ? [[Math.min(...xs) - 0.14 * cw, Math.max(...xs) + 0.14 * cw]] : []).map(c => ({ y: c.y * H / ch, share: c.share }));
       } catch (err) { logOnce("warn", "FLOOR_EDGES_FAILED", { message: errText(err) }); }
-    }
-    function updateFloorLine(videoEl, lm, W, H, nowMs) {
-      if (nowMs - _floorAt < 500 || !videoEl || !videoEl.videoWidth) return;
-      _floorAt = nowMs;
-      try {
-        const cw = 144, ch = Math.round(cw * H / W);
-        if (!_floorCv) { _floorCv = document.createElement("canvas"); _floorCv.width = cw; _floorCv.height = ch; _floorCv.ctx = _floorCv.getContext("2d", { willReadFrequently: true }); }
-        _floorCv.ctx.drawImage(camSrcOf(videoEl), 0, 0, cw, ch);
-        const d = _floorCv.ctx.getImageData(0, 0, cw, ch).data, g = new Uint8Array(cw * ch);
-        for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
-        const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * cw) : [];
-        const skip = xs.length ? [[Math.min(...xs) - 0.14 * cw, Math.max(...xs) + 0.14 * cw]] : [];
-        _floorCands = floorCandidates(g, cw, ch, skip).map(c => ({ y: c.y * H / ch, share: c.share }));
-        const mg = groundManualY(H);
-        if (mg !== null) { _floorLine = { y: mg, at: nowMs, manual: true }; return; }
-        const feet = lm ? [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * H) : [];
-        if (!feet.length) return;
-        const pick = nearestFloor(_floorCands, Math.max(...feet) + 0.012 * H, 0.08 * H);
-        _floorRecent.push(pick ? { ok: true, y: pick.y * ch / H, share: pick.share } : { ok: false, code: "NO_FLOOR_LINE" }); if (_floorRecent.length > 3) _floorRecent.shift();
-        const a = agreeFloor(_floorRecent, ch);
-        if (a.ok) _floorLine = { y: a.y * H / ch, at: nowMs }; else if (_floorLine && nowMs - _floorLine.at > 3000) _floorLine = null;
-      } catch (err) { logOnce("warn", "FLOOR_LINE_FAILED", { message: errText(err) }); }
-    }
-
-    function detectWallStickyNote(videoEl, mask, W, H) {
-      if (state.useA4Marker) {
-        // Marker mode: only the printed marker counts; saved sticky-note positions are ignored.
-        const mk = detectA4Marker(videoEl, mask, W, H);
-        if (mk) {
-          mk.markCm = Number(state.a4TopCm) || 150;
-          mk.liveDetected = performance.now() - mk.liveSeenAt < 4000;
-          _autoStickyCalib = mk;
-        }
-        return (_autoStickyCalib && _autoStickyCalib.isMarker) ? _autoStickyCalib : null;
-      }
-      // The assessor tapped the mark in this live view: trust that position and skip colour detection. Otherwise a
-      // yellowish wall, door frame or lamp was picked up as "the note", pulled the tapped mark toward it every frame and
-      // flagged a false "Wall mark moved". Moving or turning the phone is still caught by the tilt/compass check.
-      if (_autoStickyCalib && _autoStickyCalib.lockedFromLiveTap && _autoStickyCalib.confirmedThisSession) {
-        _autoStickyCalib.liveDetected = true;
-        _autoStickyCalib.refMismatch = false;
-        return _autoStickyCalib;
-      }
-      if (!videoEl || !videoEl.videoWidth) return _autoStickyCalib;
-      const SW = 144, SH = 256;
-      if (!_stickyCanvas) {
-        _stickyCanvas = document.createElement("canvas");
-        _stickyCanvas.width = SW;
-        _stickyCanvas.height = SH;
-        _stickyCtx = _stickyCanvas.getContext("2d", { willReadFrequently: true });
-      }
-      try {
-        _stickyCtx.drawImage(camSrcOf(videoEl), 0, 0, SW, SH);
-        const img = _stickyCtx.getImageData(0, 0, SW, SH).data;
-        const uploadedCalib = state.calib?.height?.method === "sticky150" ? state.calib.height : null;
-        const det = analyzeWallImageBuffer(img, SW, SH, W, H, mask, uploadedCalib);
-        if (det) {
-          const prev = _autoStickyCalib;
-          const sameFrame = !!prev && prev.frameH === H;
-          if (sameFrame && !det.liveSeenAt && prev.liveSeenAt) {
-            // The mark is not visible right now (e.g. the athlete covers it). Keep the last position actually SEEN in
-            // this video (with the phone tilt recorded then) instead of blending in the saved position every frame,
-            // which drifted toward coordinates taken at a different phone angle.
-          } else if (!sameFrame) {
-            _autoStickyCalib = det;
-          } else {
-            _autoStickyCalib = {
-              ...det,
-              topY: 0.75 * prev.topY + 0.25 * det.topY,
-              botY: 0.75 * prev.botY + 0.25 * det.botY,
-              leftX: 0.75 * prev.leftX + 0.25 * det.leftX,
-              rightX: 0.75 * prev.rightX + 0.25 * det.rightX,
-              noteH: 0.75 * prev.noteH + 0.25 * det.noteH,
-              noteW: 0.75 * prev.noteW + 0.25 * det.noteW
-            };
-          }
-          _autoStickyCalib.liveDetected = !!(_autoStickyCalib.confirmedThisSession ||
-            (_autoStickyCalib.liveSeenAt && performance.now() - _autoStickyCalib.liveSeenAt < 4000));
-        }
-      } catch (err) { logOnce("warn", "STICKY_NOTE_DETECT_FAILED", { message: errText(err) }); }
-      return _autoStickyCalib;
     }
 
     // TEST 1: STANDING HEIGHT. The checks and the reading are in src/tests/height/heightFrame.js (A4 sheet only, owner decision 23 Dec 2026);
@@ -2322,7 +1654,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       };
     }
 
-    function evaluateLiveFrame(testKey, lm, mask, W, H, calib, athlete, stickyNote) {
+    function evaluateLiveFrame(testKey, lm, mask, W, H, calib, athlete) {
       if (testKey === "height") return evalHeight(lm, mask, W, H, calib);
       if (testKey === "sit_and_reach") return evalSitReach(lm, mask, W, H, calib, athlete);
       if (testKey === "vertical_jump") return evalJump(lm, mask, W, H);
@@ -3823,10 +3155,6 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
     };
     function bindCell() {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
-      const up = document.getElementById("btnCellUploadRef"), inp = document.getElementById("inpCellRefPhoto"), panel = document.getElementById("cellRefPhotoPanel");
-      if (up && inp && panel) { up.onclick = () => inp.click(); inp.onchange = e => { const f = e.target.files?.[0]; if (f) openRefPhotoEditor(f, panel, 720, 1280, closed => { if (closed) render(); }); }; }
-      const clr = document.getElementById("btnCellClearRef");
-      if (clr) clr.onclick = () => { if (state.calib) delete state.calib.height; _autoStickyCalib = null; render(); };
       const cam = document.getElementById("btnOpenCamera");
       if (cam) cam.onclick = () => nav("capture");
       if (te.key === "height") bindHeightPage(document);
@@ -4017,164 +3345,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 </main>
 <div class="bb"><button class="btn p" data-act="modal" data-v="shareall">${IC.dl}${t("Download all as PDF", "सभी PDF डाउनलोड करें")} · ${ATH.length + 1} ${t("pages", "पृष्ठ")}</button></div></div>`;
 
-    function openRefPhotoEditor(file, targetPanel, W0, H0, onSaved) {
-      if (!file || !targetPanel) return;
-      const url = URL.createObjectURL(file);
-      const imgEl = new Image();
-      imgEl.onload = async () => {
-        const SW = 144, SH = 256;
-        const off = document.createElement("canvas");
-        off.width = SW; off.height = SH;
-        const octx = off.getContext("2d", { willReadFrequently: true });
-        octx.drawImage(imgEl, 0, 0, SW, SH);
-        const buf = octx.getImageData(0, 0, SW, SH).data;
-        let det = analyzeWallImageBuffer(buf, SW, SH, W0, H0, null, null);
-        if (!det) {
-          det = {
-            topY: H0 * 0.20,
-            botY: H0 * 0.28,
-            leftX: W0 * 0.42,
-            rightX: W0 * 0.58,
-            noteH: H0 * 0.08,
-            noteW: W0 * 0.16,
-            cxNorm: 0.50,
-            cyNorm: 0.24,
-            noteHNorm: 0.08,
-            noteWNorm: 0.16,
-            markCm: state.lastWallMarkCm || 150.0,
-            objSizeCm: 9.5,
-            frameW: W0,
-            frameH: H0
-          };
-        }
-
-        targetPanel.style.display = "block";
-        targetPanel.innerHTML = `
-          <div style="font-weight:800;color:var(--primary);margin-bottom:6px;">
-            📸 ${t("Reference Photo Setup (Saved automatically for all future attempts):", "संदर्भ फोटो सेटअप (सभी अगले प्रयासों के लिए स्वतः सहेजा जाएगा):")}
-          </div>
-          <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
-            <canvas id="refPhotoCanvas" width="180" height="320" style="width:140px;height:248px;border-radius:8px;border:2px solid var(--primary);cursor:crosshair;touch-action:none;"></canvas>
-            <div style="flex:1;min-width:190px;">
-              <div id="refStatusMsg" style="font-size:11px;font-weight:700;color:var(--green-fg,#137333);margin-bottom:6px;">
-                ✅ ${t("Reference mark saved! Confirm height (e.g. 150 cm or 100 cm) below.", "संदर्भ निशान सहेजा गया! नीचे ऊँचाई की पुष्टि करें।")}
-              </div>
-              <label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px;">${t("1. Reference Object / Marking Type:", "1. संदर्भ वस्तु / निशान का प्रकार:")}</label>
-              <select id="selRefObjType" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--border);font-weight:700;margin-bottom:8px;">
-                <option value="9.5" selected>📌 ${t("Sticky Note / Written Wall Mark (~8–10 cm)", "स्टिकी नोट / दीवार पर लिखा निशान")}</option>
-                <option value="29.7">📄 ${t("A4 Sheet Portrait on Wall (29.7 cm tall)", "दीवार पर A4 शीट (29.7 सेमी)")}</option>
-                <option value="21.0">📄 ${t("A4 Sheet Landscape on Wall (21.0 cm tall)", "A4 शीट लैंडस्केप (21.0 सेमी)")}</option>
-                <option value="30.0">📏 ${t("30 cm Ruler / Scale on Wall", "30 सेमी स्केल / रूलर")}</option>
-                <option value="15.0">📏 ${t("15 cm Small Scale on Wall", "15 सेमी छोटा स्केल")}</option>
-              </select>
-              <label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px;">${t("2. Height Written on Mark / Wall (cm from floor):", "2. निशान की फ़र्श से ऊँचाई (cm):")}</label>
-              <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-                <input id="inpPhotoMarkCm" type="number" step="0.5" value="${det.markCm || 150}" style="width:76px;padding:5px 6px;border-radius:6px;border:1px solid var(--border);font-weight:800;" />
-                <button class="lang-btn" data-hpreset="100" style="font-size:10px;padding:3px 6px;">100 cm</button>
-                <button class="lang-btn" data-hpreset="120" style="font-size:10px;padding:3px 6px;">120 cm</button>
-                <button class="lang-btn" data-hpreset="140" style="font-size:10px;padding:3px 6px;">140 cm</button>
-                <button class="lang-btn" data-hpreset="150" style="font-size:10px;padding:3px 6px;">150 cm</button>
-                <button class="lang-btn" data-hpreset="160" style="font-size:10px;padding:3px 6px;">160 cm</button>
-              </div>
-              <button class="btn primary" id="btnLockRefPhoto" style="margin-top:4px;padding:8px 10px;">✅ ${t("Save & Keep Using This Reference", "सहेजें और इसी संदर्भ का उपयोग जारी रखें")}</button>
-            </div>
-          </div>
-        `;
-
-        const pCan = targetPanel.querySelector("#refPhotoCanvas");
-        const pCtx = pCan.getContext("2d");
-
-        function drawPreview() {
-          pCtx.clearRect(0, 0, pCan.width, pCan.height);
-          pCtx.drawImage(imgEl, 0, 0, pCan.width, pCan.height);
-          const sx = pCan.width / W0, sy = pCan.height / H0;
-          pCtx.strokeStyle = "#FFD166";
-          pCtx.lineWidth = 2;
-          pCtx.strokeRect(det.leftX * sx, det.topY * sy, (det.rightX - det.leftX) * sx, (det.botY - det.topY) * sy);
-          pCtx.strokeStyle = "#00E6A8";
-          pCtx.lineWidth = 3;
-          pCtx.beginPath();
-          pCtx.moveTo(0, det.topY * sy);
-          pCtx.lineTo(pCan.width, det.topY * sy);
-          pCtx.stroke();
-          pCtx.fillStyle = "rgba(0,0,0,0.72)";
-          pCtx.fillRect(4, Math.max(4, det.topY * sy - 20), pCan.width - 8, 18);
-          pCtx.fillStyle = "#00E6A8";
-          pCtx.font = "bold 11px -apple-system, sans-serif";
-          const curCm = parseFloat(targetPanel.querySelector("#inpPhotoMarkCm")?.value) || det.markCm || 150;
-          pCtx.fillText(`📌 ${curCm} cm MARK`, 8, Math.max(16, det.topY * sy - 7));
-        }
-
-        function applyPhotoCalib(closePanel) {
-          drawPreview();
-          const markCm = parseFloat(targetPanel.querySelector("#inpPhotoMarkCm")?.value) || 150.0;
-          const objSizeCm = parseFloat(targetPanel.querySelector("#selRefObjType")?.value) || 9.5;
-          state.lastWallMarkCm = markCm;
-          const refLabel = `${markCm} cm (${objSizeCm === 29.7 ? "A4" : objSizeCm === 30 ? "Ruler" : "Wall Note/Mark"})`;
-          let thumbDataUrl = state.calib?.height?.thumbDataUrl || "";
-          try {
-            const tCan = document.createElement("canvas");
-            tCan.width = 90; tCan.height = 160;
-            tCan.getContext("2d").drawImage(pCan, 0, 0, 90, 160);
-            thumbDataUrl = tCan.toDataURL("image/jpeg", 0.68);
-          } catch (err) { logEvent("warn", "REF_THUMBNAIL_FAILED", { message: errText(err) }); }
-          const stationDistCm = (state.cameraDistanceM || 2.50) * 100.0;
-          const vfovFactor = H0 >= W0 ? (34.61 / 25.4) : (25.96 / 25.4);
-          const calibObj = {
-            ...det,
-            method: "sticky150",
-            lockedFromPhoto: true,
-            lockedFromLiveTap: false,
-            thumbDataUrl,
-            markCm,
-            objSizeCm,
-            refLabel,
-            cmPerPx: (stationDistCm * vfovFactor) / H0,
-            refCm: markCm,
-            refPx: det.noteH,
-            frameW: W0,
-            frameH: H0,
-            at: Date.now()
-          };
-          _autoStickyCalib = null;
-          if (!state.calib) state.calib = {};
-          state.calib.height = calibObj;
-          stampCalib("height");
-          persist();
-          if (closePanel) {
-            targetPanel.style.display = "none";
-          }
-          if (onSaved) onSaved(closePanel);
-        }
-
-        applyPhotoCalib(false);
-
-        pCan.addEventListener("pointerdown", (ev) => {
-          const r = pCan.getBoundingClientRect();
-          const ny = Math.max(0.04, Math.min(0.85, (ev.clientY - r.top) / r.height));
-          const nx = Math.max(0.10, Math.min(0.90, (ev.clientX - r.left) / r.width));
-          det.topY = ny * H0;
-          det.botY = Math.min(H0 - 10, det.topY + det.noteH);
-          det.leftX = Math.max(10, nx * W0 - det.noteW / 2);
-          det.rightX = Math.min(W0 - 10, det.leftX + det.noteW);
-          det.cxNorm = nx;
-          det.cyNorm = ny + (det.noteH / H0) * 0.45;
-          applyPhotoCalib(false);
-        });
-
-        targetPanel.querySelectorAll("[data-hpreset]").forEach(b => {
-          b.onclick = () => {
-            targetPanel.querySelector("#inpPhotoMarkCm").value = b.dataset.hpreset;
-            applyPhotoCalib(false);
-          };
-        });
-        targetPanel.querySelector("#inpPhotoMarkCm").oninput = () => applyPhotoCalib(false);
-        targetPanel.querySelector("#selRefObjType").onchange = () => applyPhotoCalib(false);
-        targetPanel.querySelector("#btnLockRefPhoto").onclick = () => applyPhotoCalib(true);
-
-      };
-      imgEl.src = url;
-    }
 
     async function renderCapture(root) {
       const athlete = state.athletes.find(a => a.id === state.selectedAthleteId) || state.athletes[0];
@@ -4358,14 +3528,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
-      const cal = { mode: null, pts: [], active: 0 };
       let frameW = 0, frameH = 0;
-      let latestValidEv = null;
       let takeOffAtStart = null;   // broad jump: the take-off line placed on the first recorded frame ({status, xPx}, src/measure/broadJump.js), read by finishRecording
       let lineMoved = false;       // broad jump: the picture no longer matches the one saved when the line was tapped (checked once a second before recording)
 
-      if (test.key === "height" && state.useA4Marker) { state.useA4Marker = false; persist(); }      // the printed-marker mode is no longer offered; it would refuse a scale set from a sheet
-      const calMethodNow = state.calib?.height?.method === "person" ? "person" : (state.calib?.height?.method === "tape" && Math.abs(state.calib.height.refCm - 29.7) > 0.05 && Math.abs(state.calib.height.refCm - 21) > 0.05 ? "tape" : "a4");      // height: which way the scale was set (the A4 sheet is the default)
       root.innerHTML = `
         <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + ((state.results[cellKey(athlete.id, test.key)]?.attemptsHistory?.length || 0) + 1) + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
@@ -4385,97 +3551,24 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. In the picture, drag the blue ground line to the heels and the yellow take-off line onto the tape. The take-off line stays on the ground line.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। तस्वीर में नीली ज़मीन की रेखा को एड़ियों तक और पीली टेक-ऑफ़ रेखा को टेप पर खींचें। टेक-ऑफ़ रेखा ज़मीन की रेखा पर टिकी रहती है।")}</span>
           <div class="row" style="justify-content:space-between;margin:6px 0"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
         ` : ""}
-        ${supportsCalib ? `
+        ${supportsCalib && test.key !== "height" ? `
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span id="bjScaleSum">${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
             ${isBroad ? `<div class="seg" id="bjScaleSeg" role="group" aria-label="${t("Scale from", "स्केल किससे")}">${[["height", t("Athlete's height", "एथलीट की ऊँचाई")], ["a4", t("A4 sheet", "A4 शीट")]].map(([v, l]) => `<button type="button" data-bjs="${v}" aria-pressed="${bjScaleMode() === v}">${l}</button>`).join("")}</div>
             <div class="sphelp" data-bjsh="height">${t("The athlete's height, measured by the camera in the Height test today, is the scale. Before each jump the athlete stands still in the lane for a moment, and the app reads their height in the picture. An A4 sheet in the lane, if the camera sees one, is used as a check.", "आज ऊँचाई टेस्ट में कैमरे से मापी एथलीट की ऊँचाई स्केल है। हर कूद से पहले एथलीट लेन में एक पल स्थिर खड़ा होता है, और ऐप तस्वीर में उसकी ऊँचाई पढ़ता है। लेन में A4 शीट दिखे तो उसे जाँच के लिए लिया जाता है।")}</div>
             <div class="sphelp" id="bjScaleLong" role="status"></div>` : ""}
-            ${test.key === "height" ? `<label class="cmsel" hidden><span>${t("Scale reference", "स्केल का संदर्भ")}</span><select id="calMethod">${[["a4", t("A4 sheet on the wall (recommended)", "दीवार पर A4 शीट (सुझाया)")], ["tape", t("A tape or ruler of known length", "ज्ञात लंबाई का टेप या रूलर")]].map(([v, l]) => `<option value="${v}" ${v === calMethodNow ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
             <div class="spmain" ${isBroad ? 'data-bjsh="a4"' : ""}><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
               ${test.key === "broad_jump" ? "" : `<div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>`}
               <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Stand an A4 sheet upright in the lane by the take-off line, facing the camera. The camera finds it by itself and draws a yellow line on it. If it picks the wrong thing, press the blue button and put the dots on the sheet.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के पास कैमरे की ओर सीधी खड़ी करें। कैमरा उसे अपने आप ढूँढकर उस पर पीली रेखा बनाता है। ग़लत चीज़ चुने तो नीला बटन दबाकर बिंदुओं को शीट पर रखें।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
               <div class="sphelp" id="calStatusLong" role="status"></div>
-              ${test.key === "height" ? `<button class="lang-btn" id="btnGroundAuto" type="button">${t("Let the app find the floor line again", "फ़र्श की रेखा ऐप को फिर खोजने दें")}</button>` : ""}
               <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
-            ${test.key === "height" ? `
-            ` : ""}
-
-            ${test.key === "height" ? `<div hidden id="legacyScale">` : ""}
-            ${test.key === "height" ? `
-              <div id="savedRefBanner" style="display:${state.calib?.height?.method === "sticky150" ? "flex" : "none"};gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,230,168,0.12);border:1px solid #00E6A8;">
-                ${state.calib?.height?.thumbDataUrl ? `<img id="savedRefThumb" src="${state.calib.height.thumbDataUrl}" alt="Ref" style="width:42px;height:74px;object-fit:cover;border-radius:5px;border:1.5px solid #00E6A8;" />` : ""}
-                <div style="flex:1;line-height:1.35;">
-                  <div style="font-weight:800;color:var(--green-fg,#137333);" id="savedRefTitle">
-                    ✅ ${t("Using Saved Reference Photo Automatically", "सहेजी गई संदर्भ फोटो स्वतः उपयोग में")}: ${state.calib?.height?.refLabel || ((state.calib?.height?.markCm || 150) + " cm")}
-                  </div>
-                  <div style="color:var(--text-sub);margin-top:2px;">
-                    ${t("Kept active for all height attempts (no need to upload again unless you want to change it.", "सभी प्रयासों के लिए सक्रिय) बदलने की आवश्यकता नहीं है।")}
-                  </div>
-                </div>
-              </div>
-              <details style="margin-top:8px;line-height:1.45;" ${(state.calib?.height?.method === "wall" || state.calib?.height?.method === "sticky150") ? "" : "open"}>
-                <summary style="font-weight:800;cursor:pointer;">📋 ${t("Teacher setup (SAI Wall Stadiometer (do once per station)", "शिक्षक सेटअप) SAI दीवार स्टेडियोमीटर (प्रति स्टेशन एक बार)")}</summary>
-                <ol style="margin:6px 0 0 18px;padding:0;">
-                  <li>${t("Stick a measuring tape (or two marks) on a flat wall: one at the floor (0 cm) and one at <b>150 cm</b>.", "समतल दीवार पर टेप लगाएँ: एक निशान फ़र्श (0 cm) पर और एक <b>150 cm</b> पर।")}</li>
-                  <li>${t("Mark a spot on the floor <b>2.5 m</b> from the wall. Hold the phone there (or rest it on a stool or stand) at about <b>waist height (≈100 cm)</b>, upright and level (Tilt ≈ 0°).", "दीवार से <b>2.5 m</b> पर फ़र्श पर निशान लगाएँ। फ़ोन को वहाँ स्टैंड या स्थिर सतह (स्टूल) पर रखकर <b>कमर की ऊँचाई (≈100 cm)</b> पर सीधा और समतल रखें।")}</li>
-                  <li>${t("Measure the phone lens height from the floor with the tape.", "टेप से फ़र्श से फ़ोन लेंस की ऊँचाई मापें।")}</li>
-                  <li>${t("Tap <b>🧱 Lock SAI Wall Stadiometer</b>, tap the floor-line mark, then the 150 cm mark, enter the lens height, Save.", "<b>🧱 SAI दीवार स्टेडियोमीटर लॉक</b> दबाएँ, फ़र्श-रेखा और फिर 150 cm निशान पर टैप करें, लेंस ऊँचाई डालें, सहेजें।")}</li>
-                  <li>${t("Do not move the phone again. Each athlete stands barefoot, <b>heels, buttocks and shoulders touching the wall</b>, beside the tape, looking straight ahead.", "फ़ोन को फिर न हिलाएँ। हर एथलीट नंगे पैर, <b>एड़ी, कूल्हे और कंधे दीवार से सटाकर</b>, टेप के बगल में सीधा देखते हुए खड़ा हो।")}</li>
-                </ol>
-              </details>
-              <div style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;">
-                <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;">
-                  <input type="checkbox" id="chkA4" ${state.useA4Marker ? "checked" : ""} />
-                  📐 ${t("Use A4 marker (printed frame, or a plain white A4 sheet on a coloured wall (scale from the sheet, no distance needed)", "A4 मार्कर उपयोग करें) छपा फ्रेम, या रंगीन दीवार पर सादा सफ़ेद A4 शीट (शीट से स्केल, दूरी की ज़रूरत नहीं)")}
-                </label>
-                <div id="a4Row" style="display:${state.useA4Marker ? "flex" : "none"};gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;">
-                  <span style="font-weight:700;">${t("Height of the TOP edge from the floor (cm): the frame's outer top edge, or the plain sheet's top edge", "ऊपरी किनारे की फ़र्श से ऊँचाई (cm): फ्रेम का बाहरी ऊपरी किनारा, या सादी शीट का ऊपरी किनारा")}</span>
-                  <input id="inpA4Top" type="number" step="0.1" value="${state.a4TopCm || 150}" style="width:72px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-                </div>
-                <div id="a4DimsRow" style="display:${state.useA4Marker ? "block" : "none"};margin-top:8px;font-size:12px;">
-                  <div style="font-weight:700;margin-bottom:4px;">${t("Sheet size in cm (measure with a ruler; long side × short side)", "शीट का आकार cm में (रूलर से नापें; लंबी भुजा × छोटी भुजा)")}</div>
-                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                    <span>${t("White part", "सफ़ेद हिस्सा")}</span>
-                    <input id="inpA4InnerLong" type="number" step="0.1" value="${state.a4Dims?.innerLongCm ?? 23}" style="width:58px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" /> ×
-                    <input id="inpA4InnerShort" type="number" step="0.1" value="${state.a4Dims?.innerShortCm ?? 14}" style="width:58px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-                    <span style="margin-left:6px;">${t("Outer frame", "बाहरी फ्रेम")}</span>
-                    <input id="inpA4OuterLong" type="number" step="0.1" value="${state.a4Dims?.longCm ?? 27}" style="width:58px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" /> ×
-                    <input id="inpA4OuterShort" type="number" step="0.1" value="${state.a4Dims?.shortCm ?? 18}" style="width:58px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-                  </div>
-                  <div id="a4DimsMsg" style="margin-top:4px;font-size:11px;font-weight:700;color:var(--red-fg,#B3261E);"></div>
-                </div>
-                <div style="margin-top:6px;font-size:11px;line-height:1.4;color:var(--text-sub);">
-                  ${t("Print a4_marker.html at 100% (Actual size) on A4 and check with a ruler that the black frame is 27.0 cm tall and 18.0 cm wide. Stick the sheet flat on the wall beside the athlete. Measure the height of the frame's top edge with a tape and enter it above. A plain white A4 sheet (29.7 x 21.0 cm, upright and flat) also works on a wall that is clearly darker or more coloured than the paper, such as a yellow wall; it does not work on a white or cream wall.",
-                      "a4_marker.html को A4 पर 100% (वास्तविक आकार) में छापें और रूलर से जाँचें कि काला फ्रेम 27.0 cm ऊँचा और 18.0 cm चौड़ा है। शीट को एथलीट के बगल में दीवार पर सपाट चिपकाएँ। फ्रेम के ऊपरी किनारे की ऊँचाई टेप से नापकर ऊपर दर्ज करें।")}
-                </div>
-                <div style="margin-top:8px;">
-                  <a href="a4_marker.html" target="_blank" rel="noopener" style="display:inline-block;padding:7px 10px;border-radius:8px;background:var(--primary);color:#fff;font-size:12px;font-weight:800;text-decoration:none;">
-                    🖨️ ${t("Open the printable A4 marker (print it on a computer at 100%)", "छपने योग्य A4 मार्कर खोलें (कंप्यूटर से 100% पर छापें)")}
-                  </a>
-                </div>
-              </div>
-            ` : ""}
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-              ${test.key === "height" ? `
-                <input type="file" id="inpRefPhoto" accept="image/*" style="display:none;" />
-                <button class="lang-btn" id="btnUploadRefPhoto" style="font-size:11px;padding:5px 8px;font-weight:800;background:var(--primary);color:#fff;border:none;">
-                  ${state.calib?.height?.method === "sticky150"
-                    ? `🔄 ${t("Change Reference Photo", "संदर्भ फोटो बदलें")}`
-                    : `📸 ${t("Upload Reference Photo Once (Sticky Note / A4 / Wall Mark)", "संदर्भ फोटो एक बार अपलोड करें")}`}
-                </button>
-                <button class="lang-btn" id="btnCalWall" style="font-size:11px;padding:5px 8px;font-weight:800;">📌 ${t("1-Tap Wall Mark / Sticky Note", "1-टैप दीवार निशान / स्टिकी नोट")}</button>
-              ` : ""}
-
             </div>
-            ${test.key === "height" ? `</div>` : ""}
             ${test.key === "sit_and_reach" ? `
               <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
                 <label style="font-size:11px;font-weight:700;">${t(`Tape mark on the heel line (cm), ${sitReachRules().heelLineCm} per the handbook`, `एड़ी रेखा पर टेप का निशान (cm), हैंडबुक में ${sitReachRules().heelLineCm}`)}</label>
                 <input id="inpBoxZero" type="number" step="0.5" value="${state.boxZeroCm !== undefined ? state.boxZeroCm : sitReachRules().heelLineCm}" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
               </div>` : ""}
-            <div id="calPanel" style="display:none;margin-top:8px;font-size:12px;"></div>
           </details>
         ` : ""}
 
@@ -4555,7 +3648,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const hudMetricVal = document.getElementById("hudMetricVal");
       const hudLive = document.getElementById("hudLive");
       const btnRec = document.getElementById("btnRecToggle");
-      const calPanel = document.getElementById("calPanel");
 
       // Authenticity declaration (ruling C43): athlete (or guardian) and coach both confirm before recording, and the
       // declaration is stored with every clip. Owner decision 23 Dec 2026: ticked once per athlete per session, for all the tests of that session.
@@ -4672,21 +3764,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           longEl.innerHTML = el.innerHTML; longEl.style.color = el.style.color;
           el.textContent = stale ? t("⚠ Set it again", "⚠ फिर तय करें") : (c && c.cmPerPx) ? t("✓ Set", "✓ तय") : test.key === "height" ? t("Guided", "निर्देशित") : t("⚠ Not set", "⚠ तय नहीं");
         }
-        const savedBanner = document.getElementById("savedRefBanner");
-        const savedTitle = document.getElementById("savedRefTitle");
-        const btnUpRef = document.getElementById("btnUploadRefPhoto");
-        if (test.key === "height") {
-          const hasSavedPhoto = c && c.method === "sticky150";
-          if (savedBanner) savedBanner.style.display = hasSavedPhoto ? "flex" : "none";
-          if (savedTitle && hasSavedPhoto) {
-            savedTitle.textContent = `✅ ${t("Using Saved Reference Photo Automatically", "सहेजी गई संदर्भ फोटो स्वतः उपयोग में")}: ${c.refLabel || ((c.markCm || 150) + " cm")}`;
-          }
-          if (btnUpRef) {
-            btnUpRef.innerHTML = hasSavedPhoto
-              ? `🔄 ${t("Change Reference Photo", "संदर्भ फोटो बदलें")}`
-              : `📸 ${t("Upload Reference Photo Once (Sticky Note / A4 / Wall Mark)", "संदर्भ फोटो एक बार अपलोड करें")}`;
-          }
-        }
       }
 
       function saveCalib(method, refCm, refPx) {
@@ -4705,10 +3782,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         stampCalib(test.key, videoEl);
         delete state.groundLine;      // a new scale usually means the phone was moved: the floor line is found or dragged again
         persist();
-        cal.mode = null;
-        cal.pts = [];
         canvasEl.style.pointerEvents = "none";
-        if (calPanel) calPanel.style.display = "none";
         refreshCalStatus();
       }
 
@@ -4717,23 +3791,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The A4 sheet is the one physical reference for the height, the vertical jump (on the wall) and the broad jump (standing in the lane), and it is looked for again in the live picture (src/core/liveA4.js): 5 agreeing pictures lock the scale to it, then it is looked
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
-      if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
+      if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
-      let faintRing = /** @type {Uint8Array[]} */ ([]), faintAt = 0, a4Faint = false;      // Height: the last pictures, for a sheet almost the colour of the wall (src/core/a4Faint.js); a4Faint: the lock was seen that way
-      // The averaged look runs in a worker (src/ui/a4FaintWorker.js); its answer is used by the next plain look that finds nothing, if it is fresh.
-      let _faintMs = 0, faintBusy = false, faintId = 0, faintAnswer = /** @type {{found: any[], at: number, ms: number}|null} */ (null), faintDead = false;
-      function askFaint(cw, ch, roi) {
-        if (!_faintWorker) faintBusy = false;
-        if (faintBusy || faintDead || faintRing.length < FAINT_N) return;
-        try {
-          if (!_faintWorker) {
-            _faintWorker = new Worker(new URL("./src/ui/a4FaintWorker.js", document.baseURI), { type: "module" });
-            _faintWorker.onmessage = e => { faintBusy = false; if (e.data.id === faintId) faintAnswer = { found: e.data.found, at: performance.now(), ms: _faintMs = e.data.ms }; };
-            _faintWorker.onerror = e => { faintBusy = false; faintDead = true; logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: String(e.message || "") }); };
-          }
-          faintBusy = true; _faintWorker.postMessage({ id: ++faintId, frames: faintRing, w: cw, h: ch, roi });
-        } catch (err) { faintDead = true; logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: errText(err) }); }
-      }
+      let a4Faint = false;      // the sheet was last seen by the averaged search
       let a4SeenAt = -Infinity;      // when the sheet was last really seen in this camera view
       const a4InView = () => !!liveSt.lock && (liveSt.lock.pinned || performance.now() - a4SeenAt < A4_IN_VIEW_MS);      // a sheet marked by hand counts until the phone moves
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
@@ -4805,25 +3865,25 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm")) return;
         const lookNow = nowMs - liveAt >= (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS);
-        const grabNow = test.key === "height" && (!liveSt.lock || a4Faint || nowMs - a4SeenAt > 1.5 * LOOK_LOCKED_MS) && nowMs - faintAt >= FAINT_GRAB_MS;
+        const grabNow = test.key === "height" && (!liveSt.lock || a4Faint || nowMs - a4SeenAt > 1.5 * LOOK_LOCKED_MS) && faintSearch.due(nowMs);
         if (!lookNow && !grabNow) return;
         try {
           const cw = test.key === "broad_jump" ? 960 : 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;      // the broad jump sheet stands 3 to 4 m away and is only 60 to 80 px long: looked at in a larger picture
           if (!liveCv || liveCv.width !== cw) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
           liveCv.ctx.drawImage(camSrcOf(videoEl), 0, 0, cw, ch);
           const g = sheetPlane(liveCv.ctx.getImageData(0, 0, cw, ch).data, cw * ch);      // brightness and whiteness together: a white sheet stands out on a coloured wall too
-          if (grabNow) { faintAt = nowMs; if (faintRing.length && faintRing[0].length !== g.length) faintRing = []; faintRing.push(g); if (faintRing.length > FAINT_N) faintRing.shift(); }
+          if (grabNow) faintSearch.add(g, nowMs);
           if (!lookNow) return;
           liveAt = nowMs;
           // once a sheet is locked, four looks in five search only a box around it (three sheet lengths wide); every fifth searches the whole picture, so a moved sheet is found again
           const lk0 = liveSt.lock, roi = lk0 && (++_liveN % 5) ? { x0: (lk0.mid.x - 1.5 * lk0.px) / k, y0: (lk0.mid.y - 1.5 * lk0.px) / k, x1: (lk0.mid.x + 1.5 * lk0.px) / k, y1: (lk0.mid.y + 1.5 * lk0.px) / k } : null;
           const t0 = performance.now(), dbg = {}; let faint = false, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }); const lm = _liveLm;
           if (test.key === "height" && !found.some(f => f.kind === "upright")) {      // nothing in the plain picture: the averaged one
-            if (faintAnswer && performance.now() - faintAnswer.at < 1.5 * LOOK_LOCKED_MS && faintAnswer.found.length) { found = faintAnswer.found; faint = true; }
-            faintAnswer = null;      // each answer counts once: five separate answers lock a sheet
-            askFaint(cw, ch, roi);
+            const more = faintSearch.take();      // each answer counts once: five separate answers lock a sheet
+            if (more.length) { found = more; faint = true; }
+            faintSearch.ask(cw, ch, roi);
           }
-          window.__a4dbg = { faint, faintMs: faintAnswer ? faintAnswer.ms : _faintMs, at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
+          window.__a4dbg = { faint, faintMs: faintSearch.lastMs(), at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
@@ -4934,7 +3994,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           draw();
         });
         len.oninput = draw;
-        if (test.key === "height" && document.getElementById("calMethod")?.value === "tape") { const ob = seg.find(b => b.dataset.len === "other"); if (ob) { seg.forEach(x => x.setAttribute("aria-checked", String(x === ob))); other.classList.add("on"); } }      // a tape: its length is typed
         // Automatic: the sheet is found in three pictures of the live camera (src/core/a4Detect.js) and the dots are put on its two ends; the assessor still checks them and presses Save.
         // The phone is turned while the picker is open: the picture is laid out again so the dots stay on the picture; if the camera's own picture turned too (its size changed) the dots no longer
         // mean anything, so the picker closes and says so.
@@ -4978,7 +4037,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const L = lengthNow(); if (L === null) return;
           const r = scaleFrom(L, pts[0], pts[1], H); if (!r.ok) return;
           spPts = pts.map(p => ({ ...p })); state.lastRefCm = L;
-          if (test.key === "height") { state.useA4Marker = false; const sel = document.getElementById("calMethod"); if (sel) { sel.value = (Math.abs(L - 29.7) < 0.05 || Math.abs(L - 21) < 0.05) ? "a4" : "tape"; sel.onchange && sel.onchange(); } }      // the printed-marker mode would refuse a scale set from a sheet
           saveCalib("tape", L, r.px);
           if (sheetMode) {      // the sheet the assessor chose is kept: the live look follows it and no other shape takes its place
             const m = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, kind = "upright";
@@ -4994,112 +4052,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (sheetMode || (!spPts && !checkMode)) autoFind();      // opening the A4 sheet setting always looks for the sheet again (the dots go onto it); the old dots stay if it is not found
       }
 
-      function renderWallPanel() {
-        const n = cal.pts.length;
-        calPanel.style.display = "block";
-        calPanel.innerHTML = `
-          <div style="font-weight:700;margin-bottom:4px;">
-            ${n === 0 ? t("Tap exactly on the 150 cm line on the wall (the top edge of your sticky note or white sheet, or a pen line). Any colour works.", "दीवार पर 150 cm की रेखा पर ठीक टैप करें (स्टिकी नोट या सफ़ेद शीट का ऊपरी किनारा, या पेन की रेखा)। कोई भी रंग चलेगा।")
-              : n === 1 ? t("✅ 150 cm line tapped. For the best scale, also tap the FLOOR at the wall (where the wall meets the floor), then Lock. Or Lock now: the athlete's heels are then used as the floor.", "✅ 150 cm रेखा चुनी गई। सबसे सही स्केल के लिए दीवार के पास फ़र्श (जहाँ दीवार फ़र्श से मिलती है) पर भी टैप करें, फिर लॉक करें। या अभी लॉक करें: तब एथलीट की एड़ियाँ फ़र्श मानी जाएँगी।")
-              : t("Fine-tune the marks, enter values, then Save.", "दोनों निशान ठीक करें, मान डालें, फिर सहेजें।")}
-          </div>
-          ${n >= 1 ? `
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
-              <label style="font-weight:700;">${t("Sticky note height on wall (cm)", "निशान की ऊँचाई (cm)")}</label>
-              <input id="inpMarkCm" type="number" step="0.1" value="${state.lastWallMarkCm || 150}" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-              <button class="lang-btn" data-mv="0,-1" style="padding:3px 8px;">▲</button>
-              <button class="lang-btn" data-mv="0,1" style="padding:3px 8px;">▼</button>
-            </div>
-            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-              <button class="btn primary" id="btnSticky150Save" style="margin-top:0;">📌 ${t("Lock 150 cm Sticky Note (1-Tap GREEN)", "150 cm स्टिकी नोट लॉक करें")}</button>
-              ${n === 2 ? `<button class="btn secondary" id="btnWallSave" style="margin-top:0;">${t("Lock 2-Point Wall+Floor", "दीवार+फ़र्श लॉक करें")}</button>` : ""}
-              <button class="btn secondary" id="btnWallReset" style="margin-top:0;">${t("Re-tap", "फिर टैप करें")}</button>
-            </div>
-            <div id="wallMsg" style="margin-top:6px;font-weight:700;color:var(--red-fg,#B3261E);"></div>
-          ` : ""}
-        `;
-        calPanel.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
-          const [dx, dy] = b.dataset.mv.split(",").map(Number);
-          cal.pts[cal.active].x += dx;
-          cal.pts[cal.active].y += dy;
-          renderWallPanel();
-        });
-        const stickyBtn = document.getElementById("btnSticky150Save");
-        if (stickyBtn) {
-          stickyBtn.onclick = () => {
-            const markCm = parseFloat(document.getElementById("inpMarkCm").value) || 150.0;
-            state.lastWallMarkCm = markCm;
-            const W0 = frameW || 720, H0 = frameH || 1280;
-            const topY = n === 1 ? cal.pts[0].y : Math.min(cal.pts[0].y, cal.pts[1].y);
-            // A tapped mark has no known size (sticky note, white sheet or a pen line), so no note height is stored.
-            // The second tap, if given, is the FLOOR (it used to be stored as the note height, a scale about 20x off).
-            const noteH = null;
-            const floorY = n === 2 ? Math.max(cal.pts[0].y, cal.pts[1].y) : null;
-            const vfovF = H0 >= W0 ? (34.61 / 25.4) : (25.96 / 25.4);
-            const cmPerPxOpt = ((state.cameraDistanceM || 2.50) * 100.0 * vfovF) / H0;
-            _tapConfirmed = true;
-            const pitchAtLock = (cal.tapPitch === undefined) ? null : cal.tapPitch;
-            // Phone orientation at the moment of locking: if the phone is later moved or turned, the mark is no longer valid
-            const orientAtLock = currentOrientation();
-            _autoStickyCalib = { topY, botY: topY + H0 * 0.04, leftX: cal.pts[0].x - 25, rightX: cal.pts[0].x + 25, noteH, floorY, markCm, liveDetected: true, confirmedThisSession: true, lockedFromLiveTap: true, pitchAtLock, orientAtLock, frameW: W0, frameH: H0 };
-            if (!state.calib) state.calib = {};
-            state.calib.height = {
-              method: "sticky150",
-              lockedFromLiveTap: true,
-              lockedFromPhoto: false,
-              liveDetected: true,
-              topY,
-              noteH,
-              floorY,
-              markCm,
-              cmPerPx: cmPerPxOpt,
-              refCm: markCm,
-              refPx: H0 - topY,
-              pitchAtLock,
-              orientAtLock,
-              frameW: W0,
-              frameH: H0,
-              at: Date.now()
-            };
-            stampCalib("height", videoEl);
-            persist();
-            cal.mode = null;
-            cal.pts = [];
-            canvasEl.style.pointerEvents = "none";
-            calPanel.style.display = "none";
-            refreshCalStatus();
-          };
-          document.getElementById("btnWallReset").onclick = () => { cal.pts = []; renderWallPanel(); };
-        }
-        const saveBtn = document.getElementById("btnWallSave");
-        if (saveBtn) {
-          saveBtn.onclick = () => {
-            const markCm = parseFloat(document.getElementById("inpMarkCm").value) || 150.0;
-            const yFloor = Math.max(cal.pts[0].y, cal.pts[1].y);
-            const yMark = Math.min(cal.pts[0].y, cal.pts[1].y);
-            const refPx = Math.max(20, yFloor - yMark);
-            state.lastWallMarkCm = markCm;
-            const W0 = frameW || 720, H0 = frameH || 1280;
-            if (!state.calib) state.calib = {};
-            state.calib.height = {
-              method: "wall",
-              yFloor, yMark, markCm, camHcm: 100,
-              cmPerPx: markCm / refPx,
-              refCm: markCm, refPx,
-              frameW: W0,
-              frameH: H0,
-              at: Date.now()
-            };
-            stampCalib("height", videoEl);
-            persist();
-            cal.mode = null;
-            cal.pts = [];
-            canvasEl.style.pointerEvents = "none";
-            calPanel.style.display = "none";
-            refreshCalStatus();
-          };
-        }
-      }
 
       function refreshSprintStatus() {
         const el = document.getElementById("sprintStatus"); if (!el) return;
@@ -5150,146 +4102,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         });
         refreshSprintStatus();
       }
-      canvasEl.addEventListener("pointerdown", (e) => {
-        if (cal.mode !== "wall" || !frameW) return;
-        const cwrap = /** @type {HTMLElement} */ (videoEl.closest(".cam-wrap")), lb = layerBox(cwrap), lp = layerPoint(e.clientX, e.clientY, cwrap);
-        const s = Math.min(lb.w / frameW, lb.h / frameH);
-        const ox = (lb.w - frameW * s) / 2, oy = (lb.h - frameH * s) / 2;
-        const x = (lp.x - ox) / s, y = (lp.y - oy) / s;
-        if (x < 0 || y < 0 || x > frameW || y > frameH) return;
-        if (cal.pts.length < 2) {
-          cal.pts.push({ x, y });
-          cal.active = cal.pts.length - 1;
-        } else {
-          const d0 = dist2D(cal.pts[0], { x, y }), d1 = dist2D(cal.pts[1], { x, y });
-          cal.active = d0 <= d1 ? 0 : 1;
-          cal.pts[cal.active] = { x, y };
-        }
-        // The tapped position belongs to the picture at THIS moment, so remember the phone tilt now
-        // (the Lock button is pressed later, after the phone has usually been handled and re-tilted).
-        cal.tapPitch = currentPitchDeg();
-        renderWallPanel();
-      });
 
-      function renderPersonPanel() {
-        calPanel.style.display = "block";
-        calPanel.innerHTML = `
-          <div style="margin-bottom:6px;">${t(
-            "Stand at the floor mark and enter your known height (cm) to lock the exact pixel-to-cm scale at this distance:",
-            "इस दूरी पर सटीक स्केल लॉक करने के लिए अपनी ज्ञात ऊँचाई (cm) दर्ज करें:")}</div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <input id="inpPersonCm" type="number" step="0.5" placeholder="e.g. 156" value="156" style="width:90px;padding:6px;border-radius:6px;border:1px solid var(--border);font-weight:700;" />
-            <button class="btn primary" id="btnPersonLock" style="margin-top:0;padding:8px 12px;width:auto;">${t("Lock Scale at Current Pose", "वर्तमान पोज़ पर स्केल लॉक करें")}</button>
-          </div>
-          <div id="personMsg" style="margin-top:6px;font-weight:700;color:var(--primary);"></div>
-        `;
-        document.getElementById("btnPersonLock").onclick = () => {
-          const cm = parseFloat(document.getElementById("inpPersonCm").value);
-          if (!(cm >= 80 && cm <= 230)) return;
-          if (latestValidEv && latestValidEv.bodyPx > 50) {
-            saveCalib("person", cm, latestValidEv.bodyPx);
-          } else {
-            document.getElementById("personMsg").textContent = t(
-              "Step into full-body view first so your VERTEX and HEELS are visible, then tap Lock Scale!",
-              "पहले पूरे शरीर के साथ फ्रेम में खड़े हों, फिर लॉक करें!"
-            );
-          }
-        };
-      }
 
-      function renderRefPhotoPanel(file) {
-        openRefPhotoEditor(file, calPanel, frameW || 720, frameH || 1280, () => refreshCalStatus());
-      }
 
-      if (supportsCalib) {
-        const btnUp = document.getElementById("btnUploadRefPhoto");
-        const inpUp = document.getElementById("inpRefPhoto");
-        if (btnUp && inpUp) {
-          btnUp.onclick = () => inpUp.click();
-          inpUp.onchange = (e) => {
-            const f = e.target.files?.[0];
-            if (f) renderRefPhotoPanel(f);
-          };
-        }
-        const chkA4 = document.getElementById("chkA4");
-        if (chkA4) {
-          chkA4.onchange = () => {
-            state.useA4Marker = chkA4.checked;
-            _a4Last = null;
-            _autoStickyCalib = null;      // never carry a sticky-note position into marker mode (or the reverse)
-            const row = document.getElementById("a4Row");
-            if (row) row.style.display = chkA4.checked ? "flex" : "none";
-            const dimsRow = document.getElementById("a4DimsRow");
-            if (dimsRow) dimsRow.style.display = chkA4.checked ? "block" : "none";
-            persist();
-          };
-        }
-        const saveA4Dims = () => {
-          const v = (id) => parseFloat(document.getElementById(id)?.value);
-          const d = { innerLongCm: v("inpA4InnerLong"), innerShortCm: v("inpA4InnerShort"), longCm: v("inpA4OuterLong"), shortCm: v("inpA4OuterShort") };
-          const msg = document.getElementById("a4DimsMsg");
-          const good = Object.values(d).every((x) => Number.isFinite(x) && x > 0) &&
-            d.innerLongCm >= d.innerShortCm && d.longCm >= d.shortCm && d.innerLongCm < d.longCm && d.innerShortCm < d.shortCm;
-          if (!good) {
-            if (msg) msg.textContent = t("Check the sizes: each long side must be at least its short side, and the white part must be smaller than the outer frame.", "आकार जाँचें: हर लंबी भुजा छोटी भुजा से कम न हो, और सफ़ेद हिस्सा बाहरी फ्रेम से छोटा हो।");
-            return;
-          }
-          if (msg) msg.textContent = "";
-          state.a4Dims = d;
-          _a4Last = null;
-          persist();
-        };
-        ["inpA4InnerLong", "inpA4InnerShort", "inpA4OuterLong", "inpA4OuterShort"].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.oninput = saveA4Dims;
-        });
-        const inpA4Top = document.getElementById("inpA4Top");
-        if (inpA4Top) {
-          inpA4Top.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            if (v > 0) { state.a4TopCm = v; persist(); }
-          };
-        }
-        const rngDist = document.getElementById("rngDist");
-        if (rngDist) {
-          rngDist.oninput = (e) => {
-            state.cameraDistanceM = parseFloat(e.target.value);
-            document.getElementById("lblDistVal").textContent = `${state.cameraDistanceM.toFixed(2)} m`;
-            if (state.calib && state.calib.height && state.calib.height.method !== "wall" && state.calib.height.method !== "sticky150") delete state.calib.height;
-            persist();
-            refreshCalStatus();
-          };
-        }
+      if (supportsCalib && test.key !== "height") {      // Height has its own set-up screen (src/tests/height/heightSetup.js)
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
-        const bga = document.getElementById("btnGroundAuto");
-        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
-        // Height: the way of setting the scale is chosen from the list; only that way's controls are shown. The A4 sheet or tape is the default and goes through the scale picker.
-        const calSel = document.getElementById("calMethod");
-        const showCalMethod = v => document.querySelectorAll(".cfoldb [data-cm]").forEach(el => el.classList.toggle("cm-off", !el.dataset.cm.split(" ").includes(v)));
-        if (calSel) {
-          calSel.onchange = () => {
-            const v = calSel.value; showCalMethod(v);
-            cal.mode = null; cal.pts = []; canvasEl.style.pointerEvents = "none"; if (calPanel) calPanel.style.display = "none";
-            if (v === "distance" && state.calib && state.calib.height) { delete state.calib.height; _autoStickyCalib = null; persist(); refreshCalStatus(); }
-          };
-          showCalMethod(calSel.value);
-        }
-        const bw = document.getElementById("btnCalWall");
-        if (bw) bw.onclick = () => {
-          enableTiltSensor();
-          cal.mode = "wall";
-          cal.pts = [];
-          canvasEl.style.pointerEvents = "auto";
-          renderWallPanel();
-        };
-        const bp = document.getElementById("btnCalPerson");
-        if (bp) bp.onclick = () => {
-          cal.mode = "person";
-          canvasEl.style.pointerEvents = "none";
-          renderPersonPanel();
-        };
         const bz = document.getElementById("inpBoxZero");
         if (bz) bz.oninput = (e) => { state.boxZeroCm = parseFloat(e.target.value) || 0; persist(); };
         refreshCalStatus();
@@ -5300,35 +4119,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let lastVideoTime = -1;
       const useRVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
 
-      // In a dim room the camera's automatic exposure grows past 1/30 s and the frame rate falls under 30 (src/core/camExposure.js). Once a second: if it has,
-      // the exposure is set by hand just under 1/30 s with the gain raised to keep the brightness; a phone that does not take a hand-set exposure is put back
-      // to automatic and left alone (it is never made worse).
-      let expoTimer = null;
-      function startExposureGuard(stream) {
-        if (expoTimer) clearInterval(expoTimer);
-        const tr = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-        if (!tr || !tr.getSettings || !tr.applyConstraints) return;
-        const cp = tr.getCapabilities ? tr.getCapabilities() : {};
-        if (!TUNE.exposureGuard || !cp.exposureTime || !cp.iso || !(cp.exposureMode || []).includes("manual")) return;
-        let busy = false;
-        expoTimer = setInterval(async () => {
-          if (busy || tr.readyState !== "live") { if (tr.readyState !== "live") clearInterval(expoTimer); return; }
-          const st = tr.getSettings(), plan = exposurePlan({ exposureTime: st.exposureTime, iso: st.iso, isoMin: cp.iso.min, isoMax: cp.iso.max });
-          if (!plan) return;
-          busy = true;
-          try {
-            await tr.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: plan.exposureTime, iso: plan.iso }] });
-            await new Promise(r => setTimeout(r, 700));
-            const after = tr.getSettings();
-            if (!(after.exposureTime <= EXPOSURE_TRIGGER)) {      // not taken: back to automatic, and stop trying on this camera
-              await tr.applyConstraints({ advanced: [{ exposureMode: "continuous" }] });
-              clearInterval(expoTimer);
-              logEvent("warn", "CAMERA_EXPOSURE_NOT_TAKEN", { asked: plan.exposureTime, got: after.exposureTime });
-            } else logEvent("info", "CAMERA_EXPOSURE_CAPPED", { from: Math.round(st.exposureTime), iso: plan.iso });
-          } catch (e) { clearInterval(expoTimer); logEvent("warn", "CAMERA_EXPOSURE_FAILED", { message: errText(e) }); }
-          busy = false;
-        }, 1000);
-      }
+      // Keeps 30 frames a second in a dim room (src/ui/exposureGuard.js); it can be switched off in the debug settings.
+      const guardExposure = () => { _stopExposureGuard(); _stopExposureGuard = TUNE.exposureGuard ? startExposureGuard(mediaStream, logEvent) : () => {}; };
 
       async function startStream() {
         stopCamera();
@@ -5342,7 +4134,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           // Numbers only, so the frame rates the camera offers and the one it gives can be read from the phone afterwards.
           try { const tr = mediaStream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}, st0 = tr.getSettings(); localStorage.setItem("bfa.camLog", JSON.stringify({ at: Date.now(), fpsRange: cp.frameRate || null, set: { w: st0.width, h: st0.height, fps: st0.frameRate }, exposureModes: cp.exposureMode || null, expTime: cp.exposureTime || null, expComp: cp.exposureCompensation || null })); } catch (err1) { logOnce("warn", "CAMERA_LOG_FAILED", { message: errText(err1) }); }
           videoEl.srcObject = mediaStream;
-          startExposureGuard(mediaStream);
+          guardExposure();
           videoEl.addEventListener("playing", () => { videoEl.dataset.live = "1"; videoEl.closest(".cam-wrap")?.classList.add("live"); }, { once: true });      // the camera picture shows only once it really plays (no placeholder)
           await videoEl.play();
           readVideoQuality();
@@ -5439,74 +4231,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           }
           ctx.restore(); return;
         }
-        if (test.key === "height_old") {
-          if (ev.postureOk) {
-            ctx.strokeStyle = "#00E5FF";
-            ctx.fillStyle = "#00E5FF";
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(0, ev.vertexY); ctx.lineTo(frameW, ev.vertexY);
-            ctx.moveTo(0, ev.soleY); ctx.lineTo(frameW, ev.soleY);
-            ctx.stroke();
-            ctx.fillText(`▲ VERTEX (${ev.vertexSource})`, 14, Math.max(22, ev.vertexY - 8));
-            ctx.fillText(`▼ ${noDash(ev.liveMetric)}`, 14, Math.min(frameH - 10, ev.soleY + 24));
-
-            if (isRecording) {
-              const bw = Math.min(frameW - 24, 620);
-              const bx = (frameW - bw) / 2;
-              const by = Math.max(68, frameH * 0.08);
-              ctx.fillStyle = "rgba(0, 180, 120, 0.88)";
-              ctx.fillRect(bx, by, bw, Math.round(fontMain * 2.5));
-              ctx.fillStyle = "#FFFFFF";
-              ctx.textAlign = "center";
-              ctx.fillText(noDash(ev.liveMetric), frameW / 2, by + Math.round(fontMain * 1.6));
-              ctx.textAlign = "left";
-            }
-          } else {
-            // Draw live RED error banner + heel guide on video so the person can adjust distance while recording!
-            const bw = Math.min(frameW - 20, 660);
-            const bh = Math.round(fontMain * 3.6);
-            const bx = (frameW - bw) / 2;
-            const by = Math.max(68, frameH * 0.08);
-            ctx.fillStyle = "rgba(210, 25, 35, 0.92)";
-            ctx.fillRect(bx, by, bw, bh);
-            ctx.strokeStyle = "#FFFFFF";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(bx, by, bw, bh);
-            ctx.fillStyle = "#FFFFFF";
-            ctx.textAlign = "center";
-            ctx.font = `bold ${Math.round(fontMain * 1.1)}px -apple-system, sans-serif`;
-            ctx.fillText(`🚫 BLOCKED: ${noDash(ev.liveMetric)}`, frameW / 2, by + Math.round(fontMain * 1.45));
-            ctx.font = `bold ${Math.round(fontMain * 0.85)}px -apple-system, sans-serif`;
-            ctx.fillText(
-              isRecording
-                ? t("⏸ Recording PAUSED (Adjust position to continue!", "⏸ रिकॉर्डिंग रुकी है) जारी रखने के लिए स्थिति सुधारें!")
-                : t("Stand next to your 150 cm sticky note (or place heels in Green Zone)!", "150 सेमी स्टिकी नोट के पास खड़े हों (या एड़ी हरे ज़ोन में रखें)!"),
-              frameW / 2,
-              by + Math.round(fontMain * 2.85)
-            );
-            ctx.textAlign = "left";
-
-            if (typeof ev.soleY === "number") {
-              const targetY = frameH * 0.795;
-              ctx.strokeStyle = "#FF3B30";
-              ctx.fillStyle = "#FF3B30";
-              ctx.lineWidth = 4;
-              ctx.beginPath();
-              ctx.moveTo(0, ev.soleY); ctx.lineTo(frameW, ev.soleY);
-              ctx.stroke();
-              const distTxt = ev.estDistM ? ` (~${ev.estDistM.toFixed(2)} m)` : "";
-              ctx.font = `bold ${fontMain}px -apple-system, sans-serif`;
-              ctx.fillText(
-                ev.soleY > targetY
-                  ? `▼ YOUR HEELS${distTxt}: ⬆️ STEP BACK INTO GREEN ZONE!`
-                  : `▼ YOUR HEELS${distTxt}: ⬇️ STEP CLOSER INTO GREEN ZONE!`,
-                14,
-                Math.min(frameH - 12, Math.max(30, ev.soleY - 10))
-              );
-            }
-          }
-        }
         if (test.key === "sit_and_reach" && ev.postureOk) {
           ctx.strokeStyle = "#FFD166";
           ctx.fillStyle = "#FFD166";
@@ -5531,45 +4255,35 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // lies on the sheet, and it is dashed once the app has noticed the move.
       function drawScaleLine() {
         const c0 = state.calib?.[test.key];
-        if (!c0 || c0.method !== "tape" || !c0.ends || c0.ends.length !== 2 || cal.mode) return;
+        if (!c0 || c0.method !== "tape" || !c0.ends || c0.ends.length !== 2) return;
+        if (test.key === "height") { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved.height); return; }      // no outline where no sheet is seen
         const sx = frameW / (c0.frameW || frameW), sy = frameH / (c0.frameH || frameH);
         const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
-        if (test.key === "height" && !isRecording && !a4InView()) return;      // no outline where no sheet is seen
-        if (test.key === "height") {      // owner design E: the sheet's outline in white with a dot at each corner, no words on the picture
-          ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
-          const cs = Array.isArray(c0.corners) && c0.corners.length === 4 ? c0.corners.map(q => ({ x: q.x * sx, y: q.y * sy })) : null;
-          if (cs) { ctx.beginPath(); cs.forEach((q, z) => (z ? ctx.lineTo : ctx.moveTo).call(ctx, q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = "#FFFFFF"; for (const q of cs) { ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, Math.PI * 2); ctx.fill(); } }
-          else { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-          ctx.restore(); return;
-        }
         ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
         if (Array.isArray(c0.corners) && c0.corners.length === 4) { ctx.save(); ctx.lineWidth = 2; ctx.beginPath(); c0.corners.forEach((q, z) => (z ? ctx.lineTo : ctx.moveTo).call(ctx, q.x * sx, q.y * sy)); ctx.closePath(); ctx.stroke(); ctx.restore(); }      // the sheet's outline, so the fit can be seen
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
         ctx.setLineDash([]); ctx.font = "700 18px -apple-system, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 4; { const pn = cameraPitchUp(); ctx.fillText((calibMoved[test.key] ? "A4 ?" : "A4") + (pn === null ? " · no tilt" : ` · ${pn.toFixed(1)}°`), mx + 12, my + 6); } ctx.restore();
       }
 
-      // The ground line: drawn thin and cyan across the picture, with a handle the assessor can drag. While dragging it snaps to the nearest edge found in the picture (within 3 % of the height);
-      // left alone, the app puts it where it finds the wall-floor line.
+      // The ground line across the picture, with a handle the assessor can drag.
       function drawGroundLine() {
         if (isBroad) {      // the broad jump: the ground line from the feet (solid when the assessor put it there)
-          if (cal.mode || isRecording || _bjGround.y === null) return;
+          if (isRecording || _bjGround.y === null) return;
           ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_bjGround.source === "manual" ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _bjGround.y * frameH); ctx.lineTo(frameW, _bjGround.y * frameH); ctx.stroke(); ctx.restore();
           return;
         }
-        const gl = groundNow(); if (test.key !== "height" || cal.mode || !gl) return;
-        const rowAt = (/** @type {number} */ x) => gl.y + gl.slope * (x - gl.x);
-        ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; ctx.lineWidth = 3; ctx.setLineDash(gl.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, rowAt(0)); ctx.lineTo(frameW, rowAt(frameW)); ctx.stroke(); ctx.restore();
+        const gl = groundNow(); if (test.key === "height" && gl) drawGround(ctx, gl, frameW);
       }
       const glH = document.getElementById("glH");
       function placeGroundHandle() {
         if (!glH) return;
         const wrap = videoEl.closest(".cam-wrap"); if (!wrap || !frameW) return;
-        const show = !isRecording && !analysing && !wrap.classList.contains("spm") && !cal.mode;
+        const show = !isRecording && !analysing && !wrap.classList.contains("spm");
         wrap.classList.toggle("gl", show);
         if (!show) return;
-        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), gl = isBroad ? null : groundNow(), y = isBroad ? (_bjGround.y ?? 0.85) * frameH : gl ? gl.y + gl.slope * (frameW / 2 - gl.x) : frameH * 0.8;
+        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), gl = isBroad ? null : groundNow(), y = isBroad ? (_bjGround.y ?? 0.85) * frameH : gl ? groundRowAt(gl, frameW / 2) : frameH * 0.8;
         if (!isBroad) glH.style.transform = gl ? `rotate(${(Math.atan(gl.slope) * 180 / Math.PI).toFixed(2)}deg)` : "";
         glH.style.top = toBox({ x: 0, y }, fit).y + "px";
         if (isBroad) { const lb = document.getElementById("glHLbl"); if (lb) lb.textContent = _bjGround.source === "manual" ? t("Ground line", "ज़मीन की रेखा") : _bjGround.source === "heel" ? t("Ground line: found at the heels", "ज़मीन की रेखा: एड़ियों पर मिली") : t("Ground line: drag to the heels", "ज़मीन की रेखा: एड़ियों तक खींचें"); }
@@ -5588,7 +4302,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             state.groundLines[test.key] = { y: y / frameH, frameH, at: Date.now(), session: sessionStamp() }; bjGroundUpdate();
             return;
           }
-          const snap = nearestFloor(_floorCands, raw, 0.03 * frameH), y = snap ? snap.y : raw;
+          const y = raw;
           state.groundLine = { v: 2, y, frameH, at: Date.now(), session: sessionStamp() }; _floorLine = { x: frameW / 2, y, slope: 0, at: performance.now(), manual: true };      // v 2: lines saved before 23 Dec 2026 could be a stray touch and are not used
         };
         glH.onpointerup = glH.onpointercancel = () => { if (gd) { gd = false; persist(); } };
@@ -5627,86 +4341,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       function drawCalibOverlay() {
         drawScaleLine(); drawGroundLine(); placeGroundHandle(); placeTakeoffHandle();
-        const c = cal.mode === "wall" ? cal.pts : [];
-        const wc = state.calib?.height;
-        const liveSticky = (_autoStickyCalib && _autoStickyCalib.liveDetected)
-          ? _autoStickyCalib
-          : (wc && wc.method === "sticky150" && wc.lockedFromLiveTap ? wc : null);
-        if (test.key === "height" && !cal.mode) {
-          ctx.save();
-          if (liveSticky && liveSticky.topY > 0) {
-            const sy = frameH / (liveSticky.frameH || frameH);
-            const sx = frameW / (liveSticky.frameW || frameW);
-            const yM = liveSticky.topY * sy;
-            if (liveSticky.leftX !== undefined && liveSticky.botY !== undefined) {
-              ctx.strokeStyle = "#FFD166";
-              ctx.lineWidth = 3;
-              ctx.strokeRect(liveSticky.leftX * sx, yM, (liveSticky.rightX - liveSticky.leftX) * sx, (liveSticky.botY - liveSticky.topY) * sy);
-            }
-            ctx.setLineDash([10, 6]);
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = "#FFD166";
-            ctx.beginPath(); ctx.moveTo(0, yM); ctx.lineTo(frameW, yM); ctx.stroke();
-            ctx.fillStyle = "#FFD166";
-            ctx.font = `bold ${Math.max(15, Math.round(frameH * 0.017))}px -apple-system, sans-serif`;
-            ctx.fillText(liveSticky.isMarker
-              ? `📐 A4 MARKER · top edge ${Number(liveSticky.markCm).toFixed(1)} cm`
-              : `📌 ${(wc?.markCm || liveSticky.markCm || 150).toFixed(1)} cm WALL STICKY NOTE LOCKED`, 12, Math.max(24, yM - 8));
-          } else if (wc && wc.method === "sticky150" && latestLiveEv && latestLiveEv.postureOk && latestLiveEv.cmPerPx > 0) {
-            const markCm = Number(wc.markCm) || 150.0;
-            const yM = latestLiveEv.vertexY + (latestLiveEv.cm - markCm) / latestLiveEv.cmPerPx;
-            ctx.setLineDash([10, 6]);
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = "#FFD166";
-            ctx.beginPath(); ctx.moveTo(0, yM); ctx.lineTo(frameW, yM); ctx.stroke();
-            ctx.fillStyle = "#FFD166";
-            ctx.font = `bold ${Math.max(15, Math.round(frameH * 0.017))}px -apple-system, sans-serif`;
-            ctx.fillText(`📌 ${markCm.toFixed(1)} cm WALL REFERENCE LINE`, 12, Math.max(24, yM - 8));
-          } else if (wc && wc.method === "wall") {
-            const sy = frameH / (wc.frameH || frameH);
-            ctx.setLineDash([10, 6]);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = "#FFD166";
-            ctx.beginPath(); ctx.moveTo(0, wc.yMark * sy); ctx.lineTo(frameW, wc.yMark * sy); ctx.stroke();
-            ctx.fillStyle = "#FFD166";
-            ctx.font = `bold ${Math.max(14, Math.round(frameH * 0.016))}px -apple-system, sans-serif`;
-            ctx.fillText(`📌 ${wc.markCm} cm WALL MARK`, 10, Math.max(24, wc.yMark * sy - 6));
-          } else if (!wc || wc.method === "distance") {
-            const yTop = frameH * 0.735;
-            const yBot = frameH * 0.855;
-            ctx.fillStyle = "rgba(0, 230, 168, 0.14)";
-            ctx.fillRect(0, yTop, frameW, yBot - yTop);
-            ctx.setLineDash([8, 6]);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = "#00E6A8";
-            ctx.beginPath();
-            ctx.moveTo(0, yTop); ctx.lineTo(frameW, yTop);
-            ctx.moveTo(0, yBot); ctx.lineTo(frameW, yBot);
-            ctx.stroke();
-            ctx.fillStyle = "#00E6A8";
-            ctx.font = `bold ${Math.max(14, Math.round(frameH * 0.016))}px -apple-system, sans-serif`;
-            ctx.fillText(t("🎯 VALID HEEL ZONE (Or stick a 150 cm yellow note on the wall!", "🎯 मान्य एड़ी ज़ोन) या दीवार पर 150 सेमी पीला नोट लगाएँ!"), 12, yTop - 6);
-          }
-          ctx.restore();
-        }
-        if (!c.length) return;
-        ctx.save();
-        ctx.strokeStyle = "#FFD166";
-        ctx.fillStyle = "#FFD166";
-        ctx.lineWidth = 3;
-        ctx.font = `bold ${Math.max(16, Math.round(frameH * 0.02))}px -apple-system, sans-serif`;
-        c.forEach((pt, k) => {
-          ctx.beginPath();
-          ctx.moveTo(pt.x - 14, pt.y); ctx.lineTo(pt.x + 14, pt.y);
-          ctx.moveTo(pt.x, pt.y - 14); ctx.lineTo(pt.x, pt.y + 14);
-          ctx.stroke();
-          ctx.fillText(k === 0 ? "A" : "B", pt.x + 10, pt.y - 8);
-        });
-        if (c.length === 2) {
-          ctx.setLineDash([6, 4]);
-          ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y); ctx.lineTo(c[1].x, c[1].y); ctx.stroke();
-        }
-        ctx.restore();
       }
 
       // Sit-ups: a bar at the top with the live count, fouls and time left, and a flash on every completed rep.
@@ -5956,11 +4590,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               const people = res.landmarks || [];
               if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame); else if (isBroad) bgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
-              const ownScale = test.key === "height";      // a scale set from a sheet, a tape or a known height: no sticky note is searched for, it would override that scale
-              if (ownScale && _autoStickyCalib) _autoStickyCalib = null;
               _liveLm = people[0] || null;
               if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());      // Height no longer looks for the wall-bottom line (heelGroundUpdate)
-              const stickyNote = null;      // no sticky note: the A4 sheet is the only reference for the height
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
                 const ai = pickAthlete(people, W, H, test.key);
@@ -5974,13 +4605,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 [0, 11, 12, 23, 24].reduce((s, i) => s + (people[1][i]?.visibility ?? 0), 0) / 5 > 0.55;
               if (!people.length) {
                 ev = fail(
-                  stickyNote
-                    ? t("📌 150 cm Note Locked (Step into frame!", "📌 150 सेमी नोट लॉक) फ्रेम में आएँ!")
-                    : t("NO PERSON (Step into frame", "कोई व्यक्ति नहीं) फ्रेम में आएँ"),
-                  stickyNote
-                    ? t("✅ 150.0 cm wall note detected! Stand next to the note so your head is visible.", "✅ 150.0 सेमी निशान मिल गया! नोट के पास खड़े हों।")
-                    : t("Step into the frame (or point at your 150 cm yellow sticky note).", "फ्रेम में आएँ (या 150 सेमी पीले स्टिकी नोट की ओर कैमरा करें)।")
-                , { gate: stickyNote ? "GATE_NO_PERSON_NOTE" : "GATE_NO_PERSON" });
+                  t("No one in the picture", "तस्वीर में कोई नहीं"), t("Step into the picture.", "तस्वीर में आएँ।"), { gate: "GATE_NO_PERSON" });
                 drawMeasureOverlay(ev);
               } else if (secondVisible) {
                 ev = fail(t("Multiple people", "एक से अधिक व्यक्ति"), t("Only the athlete may be in the frame.", "फ्रेम में केवल एथलीट रहे।"), { gate: "GATE_MULTIPLE_PEOPLE" });
@@ -5991,18 +4616,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
                 const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 const tE = performance.now();
-                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete, stickyNote);
+                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete);
                 seg("eval", tE);
-                if (ev.postureOk) latestValidEv = ev;
                 if (isBroad && !isRecording) bjPreviewSample(ev, H, tFrame);
-                // Numbers only: where the sole line came from (the heel landmark or the end of the mask), once a second, the last 20 in localStorage "bfa.soleLog".
+                // Numbers only, once a second, the last 20 (localStorage "bfa.soleLog"): src/tests/height/heightCamera.js soleLogLine
                 if (test.key === "height" && ev.postureOk && Number.isFinite(ev.soleLmY) && performance.now() - (window.__soleLogAt || 0) > 1000) {
                   window.__soleLogAt = performance.now();
-                  try { const g = JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"); g.push({ at: Date.now(), H, vertexY: Math.round(ev.vertexY), soleY: Math.round(ev.soleY), soleLmY: Math.round(ev.soleLmY), floorY: ev.soleFloorY == null ? null : Math.round(ev.soleFloorY), gap: (() => {      // the heel's height above the floor from the ground plane (floorGapCm), to check HEEL_ABOVE_FLOOR_CM on more people
-                    const h = heelPoint(lm, W, H), cam = bjCameraNow(); if (!h || !cam) return null;
-                    const xs = [27, 28, 29, 30, 31, 32].map(i => lm[i].x * W), toe = maskFeetBottomY(mask, W, H, Math.min(...xs) - 0.02 * W, Math.max(...xs) + 0.02 * W, h.y, h.y + 0.12 * H);
-                    const g0 = toe === null ? null : floorGapCm({ heelY: h.y, toeY: toe, horizonY: cam.horizonY, distCm: cam.fPx * ev.cmPerPx, cmPerPx: ev.cmPerPx }); return g0 === null ? null : Number(g0.toFixed(1));
-                  })(), cmPerPx: Number(ev.cmPerPx.toFixed(4)), cm: Number(ev.cm.toFixed(1)), pitch: currentPitchDeg(), camPitchUp: cameraPitchUp(), cst: calibrationState(state.calib?.height, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }), refPx: Math.round(state.calib?.height?.refPx || 0), refined: state.calib?.height?.refined || 0, noseY: ev.noseY == null ? null : Math.round(ev.noseY) }); localStorage.setItem("bfa.soleLog", JSON.stringify(g.slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
+                  const hc = state.calib?.height;
+                  const line = soleLogLine({ ev, lm, W, H, cam: bjCameraNow(), toeY: (x0, x1, from, to) => maskFeetBottomY(mask, W, H, x0, x1, from, to), pitchUp: cameraPitchUp(), refPx: hc?.refPx || 0, atMs: Date.now(), scaleState: calibrationState(hc, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }) });
+                  try { localStorage.setItem("bfa.soleLog", JSON.stringify([...JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"), line].slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
@@ -6327,7 +4949,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
-          onFind: () => { liveSt = liveFresh(); liveAt = 0; faintRing = []; a4Faint = false; faintAnswer = null; faintId++; logEvent("info", "A4_FIND_AGAIN", {}); },
+          onFind: () => { liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
           onDone: () => startCapBtn?.click(),
@@ -6338,7 +4960,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               try { if (v) localStorage.setItem(TUNE_KEY, JSON.stringify(v)); else localStorage.removeItem(TUNE_KEY); } catch (e) { logEvent("warn", "TUNING_SAVE_FAILED", { message: errText(e) }); }
               TUNE = readTuning(v ? JSON.stringify(v) : null);
               logEvent("info", "TUNING_SAVED", tuningChanges(TUNE));
-              if (mediaStream) startExposureGuard(mediaStream);
+              if (mediaStream) guardExposure();
             },
           },
         });
@@ -6353,9 +4975,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       btnRec.onclick = () => {
         enableTiltSensor();
         if (!isRecording) {
-          cal.mode = null;
           canvasEl.style.pointerEvents = "none";
-          if (calPanel) calPanel.style.display = "none";
           if (!readyOk()) return syncDecl();
           // No attempt left (the permitted number is used and none was set aside by a retake, ruling C23): nothing is recorded. Fails closed.
           const gate = attemptsView(state.results[cellKey(athlete.id, test.key)]?.attemptsHistory || [], permittedN);
