@@ -682,7 +682,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
-    import { heightPageHtml, heightManualHtml, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
+    import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
+    import { heightSteps } from "./src/tests/height/heightText.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: HEIGHT_PAGE_CSS }));
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
@@ -3782,7 +3783,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
           why: e.status === "superseded" || e.status === "retaken" ? "" : shortWhy(e.attempt), when: timeText(e.attempt.atMs),
         }));
         return heightPageHtml({
-          lang: state.lang, header: barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`), steps: guideSteps(te.key, state.lang),
+          lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, steps: heightSteps(state.lang, HOLD_REQUIRED.height.sec),
           latest: last ? { value: fmtS(te, last.attempt.value), no: last.no, band: bandOf(a, te.id) === "G" ? "G" : "A", when: timeText(last.attempt.atMs) } : null,
           earlier, canRecord: view.canRecord, canManual: canManual(te),
         });
@@ -3804,6 +3805,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       if (clr) clr.onclick = () => { if (state.calib) delete state.calib.height; _autoStickyCalib = null; render(); };
       const cam = document.getElementById("btnOpenCamera");
       if (cam) cam.onclick = () => nav("capture");
+      if (te.key === "height") bindHeightPage(document);
     }
 
     SCR.manual = () => {

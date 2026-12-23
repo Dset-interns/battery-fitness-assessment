@@ -30,3 +30,35 @@ export function heightCue(code, lang) {
   if (!c) return lang === "hi" ? "स्थिर खड़े रहें" : "Stand still";
   return lang === "hi" ? c[1] : c[0];
 }
+
+/**
+ * The Height page's steps: a short action (shown) and one plain sentence (opened with the step's arrow). {sec} is the stand-still time from the
+ * protocol (src/protocol/limits.js HOLD_REQUIRED.height.sec). The last entry is the tips row; its detail is one tip per line.
+ * Owner decision 23 Dec 2026: the assessor is never asked to "calibrate": the camera finds the A4 sheet by itself.
+ */
+export const HEIGHT_STEPS = Object.freeze({
+  en: [
+    ["Put the phone on a stand", "2.5 m from the wall, at waist height. Do not hold it."],
+    ["Stick an A4 sheet on the wall", "At waist height, next to where the student will stand."],
+    ["Student stands against the wall", "Barefoot. Heels, hips and back touching the wall."],
+    ["Press Start, then the red button", "The camera finds the A4 sheet by itself. The student looks straight ahead and stands still for {sec} seconds."],
+    ["Tips for a good reading", "No cap or bun. Hair off the ears.\nNobody else in the picture.\nNo bright window or light behind the student.\nThe whole body, head to heels, must be seen.\nDo not move the phone after the A4 sheet is found."],
+  ],
+  hi: [
+    ["फ़ोन को स्टैंड पर रखें", "दीवार से 2.5 मीटर दूर, कमर की ऊँचाई पर। हाथ में न पकड़ें।"],
+    ["दीवार पर A4 शीट चिपकाएँ", "कमर की ऊँचाई पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में।"],
+    ["विद्यार्थी दीवार से सटकर खड़ा हो", "नंगे पैर। एड़ियाँ, कूल्हे और पीठ दीवार को छुएँ।"],
+    ["Start दबाएँ, फिर लाल बटन", "कैमरा A4 शीट खुद ढूँढ लेता है। विद्यार्थी सामने देखे और {sec} सेकंड स्थिर खड़ा रहे।"],
+    ["अच्छी रीडिंग के लिए", "टोपी या जूड़ा नहीं। बाल कानों से हटे हों।\nतस्वीर में कोई और न हो।\nविद्यार्थी के पीछे तेज़ खिड़की या रोशनी न हो।\nसिर से एड़ी तक पूरा शरीर दिखना चाहिए।\nA4 शीट मिलने के बाद फ़ोन न हिलाएँ।"],
+  ],
+});
+
+/**
+ * The steps in a language, with the stand-still time filled in.
+ * @param {string} lang @param {number} sec
+ * @returns {Array<{title: string, detail: string, tips: boolean}>}
+ */
+export function heightSteps(lang, sec) {
+  const list = lang === "hi" ? HEIGHT_STEPS.hi : HEIGHT_STEPS.en;
+  return list.map(([title, detail], i) => ({ title, detail: detail.replace("{sec}", String(sec)), tips: i === list.length - 1 }));
+}

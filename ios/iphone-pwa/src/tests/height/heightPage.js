@@ -15,35 +15,82 @@ export const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", 
 /** @param {Lang|string} lang @param {string} en @param {string} hi */
 const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 
+/** The setup drawing (side view): phone on a stand, 2.5 m, the wall with the A4 sheet, the student against it. Its words are in aria-label. @param {string} lang */
+function heroSvg(lang) {
+  return `<svg class="hp2-svg" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${escHtml(L(lang,
+    "Phone on a stand 2.5 m from the wall, an A4 sheet on the wall at waist height, the student standing with the back against the wall",
+    "दीवार से 2.5 मीटर दूर स्टैंड पर फ़ोन, दीवार पर कमर की ऊँचाई पर A4 शीट, दीवार से सटकर खड़ा विद्यार्थी"))}">
+<rect class="w" x="250" y="40" width="140" height="250"/><line class="e" x1="250" y1="40" x2="250" y2="290"/><rect class="f" x="0" y="290" width="390" height="40"/>
+<rect class="a4" x="262" y="176" width="34" height="48" rx="2"/>
+<circle class="hd" cx="330" cy="104" r="14"/><path class="ln" d="M330 118 L330 214 M330 214 L322 288 M330 214 L338 288 M330 134 L314 196 M330 134 L346 196"/>
+<path class="st" d="M72 288 L72 210 M72 236 L52 288 M72 236 L92 288"/><rect class="ph" x="62" y="176" width="20" height="34" rx="4"/>
+<path class="sl" d="M84 193 L262 160 M84 193 L262 288"/>
+<path class="dm" d="M80 306 L322 306 M80 300 L80 312 M322 300 L322 312"/><rect class="lb" x="176" y="296" width="50" height="20" rx="10"/><text x="201" y="310" text-anchor="middle">2.5 m</text></svg>`;
+}
+
+const CHEV = `<svg class="hp2-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+
 /**
- * The Height test page.
- * @param {{lang: Lang|string, header: string, steps: string[], latest: {value: string, no: number, band: "G"|"A", when: string}|null,
- *   earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
+ * The Height test page: the setup drawing, a panel that slides down to show the whole drawing, the steps (each opens with its arrow),
+ * the latest reading (it opens the earlier ones), and Start fixed at the bottom.
+ * @param {{lang: Lang|string, who: string, steps: Array<{title: string, detail: string, tips: boolean}>,
+ *   latest: {value: string, no: number, band: "G"|"A", when: string}|null, earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
  * @returns {string}
  */
 export function heightPageHtml(d) {
   const { lang } = d;
-  const steps = `<ol class="hp-steps">${d.steps.map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`;
-  const manual = d.canManual
-    ? `<button class="hp-manual" data-act="manualfromcell" ${d.canRecord ? "" : "disabled"}>${L(lang, "Measured with a stadiometer? Enter the height", "स्टैडियोमीटर से मापा? ऊँचाई दर्ज करें")}</button>`
-    : "";
-  const latest = d.latest
-    ? `<div class="hp-latest"><span class="hp-k">${L(lang, "Latest reading", "नवीनतम रीडिंग")}</span><span class="hp-v">${escHtml(d.latest.value)}</span><span class="hp-d">${d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान")} · ${L(lang, "attempt", "प्रयास")} ${d.latest.no} · ${escHtml(d.latest.when)}</span></div>`
-    : "";
+  const steps = d.steps.map(st => `<li class="hp2-step${st.tips ? " tips" : ""}"><details><summary><span class="hp2-dot" aria-hidden="true"></span><span class="hp2-t">${escHtml(st.title)}</span>${CHEV}</summary>${
+    st.tips ? `<ul class="hp2-tips">${st.detail.split("\n").map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<p class="hp2-d">${escHtml(st.detail)}</p>`}</details></li>`).join("");
   const kindText = (/** @type {Earlier["kind"]} */ k) => k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
     : k === "set_aside" ? L(lang, "Set aside", "अलग रखी गई") : L(lang, "Not saved", "सहेजी नहीं गई");
-  const earlier = d.earlier.length
-    ? `<details class="hp-earlier"><summary>${L(lang, "Earlier readings", "पहले की रीडिंग")} (${d.earlier.length})</summary><ul>${[...d.earlier].reverse().map(e =>
-      `<li><span class="hp-no">${e.no}</span><span class="hp-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp-et">${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>
-      <p class="hp-foot">${L(lang, "The latest reading counts. Earlier ones are kept with their time.", "नवीनतम रीडिंग गिनी जाती है। पहले की रीडिंग समय के साथ रखी जाती हैं।")}</p></details>`
-    : "";
-  return `<div class="scr">${d.header}
-<main class="main hp">
- ${manual}
- ${steps}
- ${latest}${earlier}
-</main>
-<div class="bb"><button class="btn p" id="btnOpenCamera" ${d.canRecord ? "" : "disabled"}>${L(lang, "Start", "शुरू करें")}</button></div></div>`;
+  const earlier = d.earlier.length ? `<ul class="hp2-earlier">${[...d.earlier].reverse().map(e =>
+    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${L(lang, "Attempt", "प्रयास")} ${e.no} · ${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
+  const ruler = `<span class="hp2-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="20" rx="1.5"/><path d="M8 6h3M8 10h4M8 14h3M8 18h4"/></svg></span>`;
+  const latest = d.latest
+    ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${escHtml(d.latest.value)}</b><small>${L(lang, "Latest reading", "नवीनतम रीडिंग")} · ${escHtml(d.latest.when)}</small></span><span class="hp2-pill ${d.latest.band === "G" ? "g" : "a"}">${d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान")}</span>${d.earlier.length ? CHEV : ""}</summary>${earlier ? `<p class="hp2-foot">${L(lang, "Earlier readings. The latest one counts.", "पहले की रीडिंग। नवीनतम गिनी जाती है।")}</p>${earlier}` : ""}</details>`
+    : (earlier ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${L(lang, "No reading yet", "अभी कोई रीडिंग नहीं")}</b><small>${L(lang, "Earlier attempts", "पहले के प्रयास")} (${d.earlier.length})</small></span>${CHEV}</summary>${earlier}</details>` : "");
+  return `<div class="scr hp2">
+ <div class="hp2-hero" id="hp2Hero">${heroSvg(lang)}</div>
+ <button class="hp2-back" data-act="back" aria-label="${L(lang, "Back", "वापस")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+ <section class="hp2-panel" id="hp2Panel">
+  <button class="hp2-grab" id="hp2Grab" aria-label="${L(lang, "Show the drawing", "चित्र दिखाएँ")}"><span></span></button>
+  <div class="hp2-body">
+   <h1 class="hp2-h">${L(lang, "Height", "ऊँचाई")}</h1><p class="hp2-who">${escHtml(d.who)}</p>
+   <ol class="hp2-steps">${steps}</ol>
+   ${latest}
+  </div>
+ </section>
+ <div class="hp2-bar">
+  <button class="hp2-start" id="btnOpenCamera" ${d.canRecord ? "" : "disabled"}>${L(lang, "Start", "शुरू करें")}</button>
+  ${d.canManual ? `<button class="hp2-manual" data-act="manualfromcell" ${d.canRecord ? "" : "disabled"}>${L(lang, "Measured by hand?", "हाथ से मापा?")} <b>${L(lang, "Enter height", "ऊँचाई दर्ज करें")}</b></button>` : ""}
+ </div>
+</div>`;
+}
+
+/** How far the panel slides down to show the whole drawing (px), and how far the drawing moves with it. */
+export const PANEL_DROP = 330, HERO_LIFT = 90;
+
+/**
+ * Makes the panel slide: drag the handle, or tap it. Page wiring only (pointer events and a style); nothing is measured or saved.
+ * @param {Document} doc
+ */
+export function bindHeightPage(doc) {
+  const grab = doc.getElementById("hp2Grab"), panel = doc.getElementById("hp2Panel"), hero = doc.getElementById("hp2Hero");
+  if (!grab || !panel || !hero) return;
+  let offset = 0, drag = /** @type {{y: number, from: number, moved: boolean}|null} */ (null);
+  const set = (/** @type {number} */ o, /** @type {boolean} */ anim) => {
+    offset = Math.max(0, Math.min(PANEL_DROP, o));
+    for (const el of [panel, hero]) el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
+    panel.style.transform = `translateY(${offset}px)`;
+    hero.style.transform = `translateY(${Math.round(-HERO_LIFT + HERO_LIFT * offset / PANEL_DROP)}px)`;
+    grab.setAttribute("aria-label", offset > PANEL_DROP / 2 ? (doc.documentElement.lang === "hi" ? "चरण दिखाएँ" : "Show the steps") : (doc.documentElement.lang === "hi" ? "चित्र दिखाएँ" : "Show the drawing"));
+  };
+  set(0, false);
+  grab.addEventListener("pointerdown", e => { grab.setPointerCapture(e.pointerId); drag = { y: e.clientY, from: offset, moved: false }; });
+  grab.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 4) drag.moved = true; set(drag.from + dy, false); });
+  const end = () => { if (!drag) return; const to = !drag.moved ? (drag.from > PANEL_DROP / 2 ? 0 : PANEL_DROP) : (offset > PANEL_DROP / 2 ? PANEL_DROP : 0); drag = null; set(to, true); };
+  grab.addEventListener("pointerup", end); grab.addEventListener("pointercancel", end);
+  grab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(offset > PANEL_DROP / 2 ? 0 : PANEL_DROP, true); } });
 }
 
 /**
@@ -63,20 +110,49 @@ export function heightManualHtml(d) {
 
 /** The page's styles for these two pages (added once to the page's style sheet). Flat: no cards inside cards, no tinted info boxes. */
 export const HEIGHT_PAGE_CSS = `
+.hp2{position:relative;height:100dvh;overflow:hidden;background:var(--hp-hero,#E9EAED);--hp-accent:#5265A0;--hp-grey:#6B7079;--hp-chip:#F2F3F5;--hp-line:#DCDEE2}
+:root[data-theme=dark] .hp2{--hp-hero:#1B1F26;--hp-accent:#8D9DD6;--hp-grey:#A3A9B3;--hp-chip:#232933;--hp-line:#343B47}
+.hp2-hero{position:absolute;left:0;right:0;top:0;height:330px;transform:translateY(-90px)}
+.hp2-svg{width:100%;height:100%;display:block}
+.hp2-svg .w{fill:var(--surface)}.hp2-svg .e{stroke:var(--hp-line);stroke-width:2}.hp2-svg .f{fill:var(--hp-line)}
+.hp2-svg .a4{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}.hp2-svg .hd{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.hp2-svg .ln{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}.hp2-svg .st{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.hp2-svg .ph{fill:var(--ink)}.hp2-svg .sl{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 5;opacity:.5}
+.hp2-svg .dm{fill:none;stroke:var(--ink);stroke-width:1.4}.hp2-svg .lb{fill:var(--surface)}.hp2-svg text{font-size:12px;font-weight:600;fill:var(--ink)}
+.hp2-back{position:absolute;left:16px;top:calc(16px + var(--st,0px));width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(17,19,24,.08);z-index:3}
+.hp2-panel{position:absolute;left:0;right:0;top:236px;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(17,19,24,.06);display:flex;flex-direction:column;z-index:2}
+.hp2-grab{flex:none;height:30px;border:0;background:none;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.hp2-grab span{width:40px;height:5px;border-radius:3px;background:var(--hp-line)}
+.hp2-body{flex:1;overflow-y:auto;padding:4px 20px 150px;display:flex;flex-direction:column;gap:14px}
+.hp2-h{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
+.hp2-who{margin:-10px 0 0;font-size:14px;color:var(--hp-grey)}
+.hp2-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hp2-step{position:relative;padding-left:26px}
+.hp2-step:not(:nth-last-child(-n+2))::before{content:"";position:absolute;left:3.25px;top:33px;bottom:-15px;width:1.5px;background:var(--hp-line)}
+.hp2-step summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:16px;font-weight:600;color:var(--ink)}
+.hp2-step summary::-webkit-details-marker{display:none}
+.hp2-dot{position:absolute;left:0;top:19px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.hp2-step.tips .hp2-dot{background:var(--hp-line)}
+.hp2-t{flex:1}
+.hp2-chev{flex:none;color:var(--hp-grey);transition:transform .2s}
+details[open]>summary .hp2-chev{transform:rotate(180deg)}
+.hp2-d{margin:0 26px 10px 0;font-size:14px;line-height:1.45;color:var(--hp-grey)}
+.hp2-tips{margin:0 26px 10px 0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--hp-grey);display:flex;flex-direction:column;gap:4px}
+.hp2-card{border-radius:16px;background:var(--surface);box-shadow:0 2px 14px rgba(17,19,24,.07);padding:0 14px}
+.hp2-card summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;cursor:pointer}
+.hp2-card summary::-webkit-details-marker{display:none}
+.hp2-ico{flex:none;width:40px;height:40px;border-radius:50%;background:var(--hp-chip);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.hp2-lv{flex:1;display:flex;flex-direction:column}.hp2-lv b{font-size:18px;color:var(--ink)}.hp2-lv small{font-size:12px;color:var(--hp-grey)}
+.hp2-pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}.hp2-pill.a{background:var(--amber-bg);color:var(--amber)}.hp2-pill.g{background:var(--green-bg);color:var(--green)}
+.hp2-foot{margin:0 0 6px;font-size:13px;color:var(--hp-grey)}
+.hp2-earlier{list-style:none;margin:0;padding:0 0 8px}
+.hp2-earlier li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--hp-line);font-size:14px}
+.hp2-ev{font-weight:600;color:var(--ink)}.hp2-et{color:var(--hp-grey)}.hp2-when{font-size:12px}
+.hp2-bar{position:absolute;left:0;right:0;bottom:0;background:var(--surface);padding:10px 16px calc(12px + var(--sb,0px));display:flex;flex-direction:column;gap:2px;box-shadow:0 -1px 0 var(--hp-line);z-index:4}
+.hp2-start{height:56px;border:0;border-radius:999px;background:var(--hp-accent);color:#fff;font:inherit;font-size:17px;font-weight:600}
+.hp2-start:disabled,.hp2-manual:disabled{opacity:.45}
+.hp2-manual{height:44px;border:0;background:none;font:inherit;font-size:14px;color:var(--hp-grey)}.hp2-manual b{color:var(--ink);font-weight:600}
 .hp{gap:20px}
-.hp-steps{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:10px;font-size:1.0625rem;line-height:1.45;color:var(--ink)}
-.hp-steps li::marker{color:var(--muted);font-weight:600}
-.hp-manual{align-self:flex-start;background:none;border:1px solid var(--line-strong);border-radius:var(--r-md);padding:10px 14px;font:inherit;font-size:.9375rem;color:var(--primary);min-height:var(--touch)}
-.hp-manual:disabled{opacity:.5}
-.hp-latest{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.hp-k{color:var(--ink-2);font-size:.9375rem}
-.hp-v{grid-row:span 2;font-family:var(--font-num);font-size:2rem;font-weight:600;align-self:center}
-.hp-d{color:var(--muted);font-size:.875rem}
-.hp-earlier summary{cursor:pointer;color:var(--ink-2);padding:6px 0;min-height:var(--touch);display:flex;align-items:center}
-.hp-earlier ul{list-style:none;margin:0;padding:0}
-.hp-earlier li{display:grid;grid-template-columns:2.2em 5em 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:.9375rem}
-.hp-no{color:var(--muted)}.hp-ev{font-family:var(--font-num)}.hp-et{color:var(--ink-2)}.hp-when{color:var(--muted);font-size:.8125rem}
-.hp-foot{color:var(--muted);font-size:.875rem;margin:8px 0 0}
 .hp-field{display:flex;flex-direction:column;gap:8px;font-size:1rem;color:var(--ink-2)}
 .hp-in{display:flex;align-items:baseline;gap:8px}
 .hp-in input{font-family:var(--font-num);font-size:2.5rem;width:6ch;padding:6px 10px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--ink)}

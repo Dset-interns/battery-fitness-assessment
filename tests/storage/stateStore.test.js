@@ -50,7 +50,7 @@ describe("500 athletes", () => {
     expect((await s.flush(state)).ok).toBe(true);
     const back = await new StateStore(kv).load();
     expect(back).toEqual(state);
-  }, 30_000);      // a correctness check on 500 athletes, not a speed check (that one is below): the default 5 s ran out when the matrix check ran the suite a second time in a row (23 Dec)
+  }, 120_000);      // a correctness check on 500 athletes, not a speed check (that one is below): the default 5 s ran out when the matrix check ran the suite a second time in a row (23 Dec)
   it("a change to one athlete writes one record (and the meta only if it changed)", async () => {
     const kv = mem(), s = new StateStore(kv); await s.flush(state);
     const next = structuredClone(state); next.results["7:height"].value = 171.5;

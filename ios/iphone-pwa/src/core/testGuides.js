@@ -3,25 +3,17 @@
 // measured and what must be visible. The distances are starting values (about 70 degrees field of view) to be confirmed on the field days: they say "about".
 // The first words of each step are what the assessor reads first, so they are the action. Hindi needs a native-speaker check (every string is NEW-HI).
 
+import { HEIGHT_STEPS } from "../tests/height/heightText.js";
+
 /** The most steps a guide may show before "More detail". */
 export const GUIDE_MAX_STEPS = 5;
 
 /** @typedef {{en: string[], hi: string[]}} Steps */
 /** @type {Readonly<Record<string, Steps>>} */
 export const TEST_GUIDES = Object.freeze({
-  height: {      // 23 Dec 2026 (owner): four short steps, one line each; the A4 sheet is the only scale and is set on the camera screen
-    en: [
-      "Put the phone on a stand or a fixed surface at waist height, 2.5 m from the wall.",
-      "Stick an A4 sheet on the wall beside the student, at waist height.",
-      "The student stands barefoot with heels, hips and back against the wall, looking straight ahead.",
-      "Press Start, set the A4 sheet, then press the red button. Stand still until the reading is taken.",
-    ],
-    hi: [
-      "फ़ोन को स्टैंड या स्थिर सतह पर कमर की ऊँचाई पर, दीवार से 2.5 मीटर दूर रखें।",
-      "दीवार पर विद्यार्थी के बगल में, कमर की ऊँचाई पर, एक A4 शीट चिपकाएँ।",
-      "विद्यार्थी नंगे पैर खड़ा हो: एड़ियाँ, कूल्हे और पीठ दीवार से सटी हों, सामने देखे।",
-      "Start दबाएँ, A4 शीट सेट करें, फिर लाल बटन दबाएँ। रीडिंग पूरी होने तक स्थिर खड़े रहें।",
-    ],
+  height: {      // 23 Dec 2026 (owner): the Height page's own steps (src/tests/height/heightText.js), each as one sentence; the tips row is not a step
+    en: HEIGHT_STEPS.en.slice(0, 4).map(([t, d]) => `${t}. ${d.replace("{sec}", "3")}`),
+    hi: HEIGHT_STEPS.hi.slice(0, 4).map(([t, d]) => `${t}। ${d.replace("{sec}", "3")}`),
   },
   weight: {
     en: [
