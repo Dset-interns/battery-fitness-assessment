@@ -28,8 +28,6 @@ export const FEET_EDGE = 0.992;
 export const MIN_BODY_SHARE = 0.28;
 /** Shoulders off the ankles sideways by more than this share of the body: leaning. Provisional (from evalHeight). */
 export const LEAN_MAX = 0.14;
-/** The mask's foot end is followed at most this far below the heel landmark (share of the picture height). Provisional (from evalHeight). */
-export const SOLE_MASK_BELOW = 0.08;
 /** A floor row is taken as the ground when it lies from this far above to this far below the heel landmark (shares of the height). Provisional. */
 export const FLOOR_ABOVE = 0.04, FLOOR_BELOW = 0.10;
 /** The typical phone lens across the long side: 34.61 mm sensor over 25.4 mm (35 mm equivalent), as levelScale.js. */
@@ -44,21 +42,27 @@ export const VFOV_PORTRAIT = 34.61 / 25.4, VFOV_LANDSCAPE = 25.96 / 25.4;
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 /**
- * The lowest row of the person mask between two columns, searched upward from yTo to yFrom (picture px): where the feet end on the floor.
- * A row counts when 2 or more of its pixels are person. Null with no mask or no such row. (Moved from index.html.)
- * @param {Mask|null} mask @param {number} W @param {number} H @param {number} x0 @param {number} x1 @param {number} yFrom @param {number} yTo
- * @returns {number|null}
+ * Where the feet stand: the middle of the model's two heel points (the one seen, when only one is), in picture px. Null when no heel is seen.
+ * The end of the body outline is NOT used: from the front it is the toes, which are nearer the camera and so lower in the picture (phone log of
+ * 23 Dec 2026: outline end 70 to 75 px, about 14 cm on the wall, below the heels; heights came out that much too tall).
+ * @param {any[]} lm @param {number} W @param {number} H
+ * @returns {Pt|null}
  */
-export function maskFeetBottomY(mask, W, H, x0, x1, yFrom, yTo) {
-  if (!mask) return null;
-  const sx = mask.w / W, sy = mask.h / H;
-  const c0 = Math.max(0, Math.floor(x0 * sx)), c1 = Math.min(mask.w - 1, Math.ceil(x1 * sx));
-  const r0 = Math.max(0, Math.floor(yFrom * sy)), r1 = Math.min(mask.h - 1, Math.ceil(yTo * sy));
-  for (let r = r1; r >= r0; r--) {
-    let n = 0;
-    for (let c = c0; c <= c1; c++) if (mask.data[r * mask.w + c] >= mask.thr && ++n >= 2) return (r + 1) / sy;
-  }
-  return null;
+export function heelPoint(lm, W, H) {
+  const seen = [29, 30].filter(i => vis(lm, i, 0.35)).map(i => P(lm, i, W, H));
+  return seen.length === 2 ? mid(seen[0], seen[1]) : seen[0] || null;
+}
+
+/** Over this sideways lean the phone is not standing: the ground line is drawn flat. Own design. */
+export const GROUND_ROLL_MAX_DEG = 15;
+/**
+ * The direction of the floor in the picture, as rows per column (down = +), from the phone's sideways lean. A line on the floor along the wall is
+ * level in the room, so a leaning phone shows it slanted by its own lean. 0 when the lean is not known.
+ * @param {number|null|undefined} rollDeg  tiltIn().roll (src/core/camTurn.js)
+ * @returns {number}
+ */
+export function groundSlope(rollDeg) {
+  return typeof rollDeg === "number" && Number.isFinite(rollDeg) && Math.abs(rollDeg) <= GROUND_ROLL_MAX_DEG ? -Math.tan(rollDeg * Math.PI / 180) : 0;
 }
 
 /**
@@ -121,15 +125,10 @@ export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, sti
   const sdy = still ? still.dy : STILL_DY, sdx = still ? still.dx : STILL_DX;
   if (prev && (Math.abs(vertexY - prev.vertexY) > H * sdy || Math.abs(shMid.x - prev.shX) > W * sdx)) return { ev: say("GATE_HOLD_STILL", { vertexY }), prev: next };
 
-  // Sole: the heels (plus 2 % of the head and neck), then the mask's foot end below them, then a floor row near them
-  let rawSoleY;
-  if (vis(lm, 29, 0.35) && vis(lm, 30, 0.35)) rawSoleY = Math.min(H - 1, 0.5 * (p(29).y + p(30).y) + 0.02 * headNeckPx);
-  else if (vis(lm, 29, 0.35) || vis(lm, 30, 0.35)) rawSoleY = Math.min(H - 1, (vis(lm, 29, 0.35) ? p(29).y : p(30).y) + 0.02 * headNeckPx);
-  else rawSoleY = Math.min(H - 1, anMid.y + 0.10 * headNeckPx);
+  // Sole: exactly the model's heel points (heelPoint above); only a line set by hand (floorY) overrides them
+  const heel = heelPoint(lm, W, H);
+  let rawSoleY = Math.min(H - 1, heel ? heel.y : anMid.y + 0.10 * headNeckPx);
   const soleLmY = rawSoleY;
-  const fx = [29, 30, 27, 28].filter(i => vis(lm, i, 0.35)).map(i => p(i).x);
-  const soleMaskY = fx.length ? maskFeetBottomY(mask, W, H, Math.min(...fx) - 0.06 * W, Math.max(...fx) + 0.06 * W, rawSoleY - 0.01 * H, rawSoleY + SOLE_MASK_BELOW * H) : null;
-  if (soleMaskY !== null && soleMaskY > rawSoleY) rawSoleY = Math.min(H - 1, soleMaskY);
   let soleFloorY = null;
   if (floorY !== null && Number.isFinite(floorY) && floorY >= soleLmY - FLOOR_ABOVE * H && floorY <= soleLmY + FLOOR_BELOW * H) { soleFloorY = floorY; rawSoleY = Math.min(H - 1, floorY); }
 
@@ -152,7 +151,7 @@ export function evalHeightFrame({ lm, mask, W, H, scale, prev, floorY, lang, sti
   return {
     ev: {
       postureOk: true, bodyPx: Math.round(bodyPx), vertexY, soleY: Math.min(H - 4, soleY), estDistM, vertexSource, vertexEstimateY, eyesSeen,
-      cm, cmPerPx: scale.cmPerPx, calibMethod: "a4", soleLmY, soleFloorY, soleMaskY, noseY: p(0).y, headRoll, postureVerified: hasAnkles && hasHips,
+      cm, cmPerPx: scale.cmPerPx, calibMethod: "a4", soleLmY, soleFloorY, noseY: p(0).y, headRoll, postureVerified: hasAnkles && hasHips,
       liveMetric: `${cm.toFixed(1)} cm`, reason: heightCue("MEASURING", lang),
     },
     prev: next,

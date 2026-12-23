@@ -187,7 +187,8 @@ no reading (`GATE_A4_MARKER`, technical). The checks and limits were moved uncha
 | `STILL_DY`, `STILL_DX` | same | 0.012 of the height, 0.015 of the width | moved between two frames: stand still | tune from validation |
 | `MIN_BODY_SHARE` | same | 0.28 of the height | body too small: phone too far | tune from validation |
 | `LEAN_MAX` | same | 0.14 of the body | leaning sideways | tune from validation |
-| `SOLE_MASK_BELOW`, `FLOOR_ABOVE`, `FLOOR_BELOW` | same | 0.08; 0.04 and 0.10 of the height | how far from the heel landmark the mask end and a floor row are taken as the sole | tune from validation; the ground line is to be replaced (plan of 23 Dec) |
+| `FLOOR_ABOVE`, `FLOOR_BELOW` | same | 0.04 and 0.10 of the height | how far from the heel points a ground line set by hand may lie. The sole is the model's heel points; the end of the body outline is no longer used (it is the toes: about 14 cm too tall, A001 log of 23 Dec 2026). Whether the heel points sit above the true floor is not measured yet: compare with a stadiometer | tune from validation |
+| `GROUND_ROLL_MAX_DEG` | same | 15 deg | the ground line is slanted by the phone's sideways lean up to this; drawing only, the reading is not changed | own design |
 | `WINDOW_SHARE`, `WINDOW_MIN`, `TRIM` | `src/tests/height/heightResult.js` | 0.55 of the frames, at least 6; 20 % cut from each end | the steadiest stretch and its middle | tune from validation |
 
 Changed on purpose after the freeze tag (owner permission, 15 Dec): `evalHeight` (now a wrapper), the Height part of `computeAttemptResultCore`,

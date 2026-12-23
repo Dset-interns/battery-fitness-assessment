@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v55"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v56"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -145,11 +145,12 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
   });
-  it("height (23 Dec 2026): the ground line is the measured sole at the heels, the median of the last frames, not the wall-bottom finder; a line dragged by hand stays", () => {
+  it("height (23 Dec 2026): the ground line goes through the model's heel points, not the wall-bottom finder; a line set by hand stays until the row is tapped", () => {
     expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).not.toMatch(/updateFloorLine\(videoEl, people\[0\], W, H, performance\.now\(\)\)/);
-    expect(page).toMatch(/_floorLine = \{ y: median\(_heelHist\), at: performance\.now\(\), manual: false \};/);
-    expect(page).toMatch(/heelGroundUpdate\(out\.ev, H\);/);
+    expect(page).toMatch(/_floorLine = \{ x: h\.x, y: h\.y, slope,/);
+    expect(page).toMatch(/heelGroundUpdate\(lm, W, H\);/);
+    expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
     expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
     expect(sw).toContain("src/core/floorLine.js");
   });
@@ -199,7 +200,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/import \{ agreeFloor, floorCandidates, nearestFloor \} from "\.\/src\/core\/floorLine\.js"/);
     expect(page).toMatch(/nearestFloor\(_floorCands, Math\.max\(\.\.\.feet\) \+ 0\.012 \* H, 0\.08 \* H\)/);
     expect(page).toMatch(/id="glH"/); expect(page).toMatch(/nearestFloor\(_floorCands, raw, 0\.03 \* frameH\)/);
-    expect(page).toMatch(/state\.groundLine = \{ y, frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
+    expect(page).toMatch(/state\.groundLine = \{ v: 2, y, frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
     expect(page).toMatch(/function groundManualY\(H\)/); expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/);
     expect(page).toMatch(/id="btnGroundAuto"/); expect(page).toMatch(/\.glh\{position:absolute/);
   });

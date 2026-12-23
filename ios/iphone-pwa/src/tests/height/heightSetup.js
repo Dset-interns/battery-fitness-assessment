@@ -29,7 +29,7 @@ ${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsG
   <label class="hs-sel"><span class="hs-sr">${L(lang, "Reference", "संदर्भ")}</span><select id="hsRef"><option value="a4" selected>${L(lang, "A4 sheet", "A4 शीट")}</option></select></label>
   ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}</div>
  ${kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" })}
- ${kRow({ icon: ICON.ground, title: L(lang, "Ground line", "ज़मीन की रेखा"), sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
+ ${kRow({ tag: "button", id: "hsGrRow", icon: ICON.ground, title: L(lang, "Ground line", "ज़मीन की रेखा"), sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
  <div class="hs-decl" id="hsDecl"></div>
  <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>
@@ -65,7 +65,7 @@ export function setupWords(s, lang) {
       : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
     a4: s.a4 === "found" ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
       : L(lang, "Keep the whole sheet in view. Tap here to mark it by hand.", "पूरी शीट दिखती रहे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
-    ground: s.ground === "manual" ? L(lang, "Set by hand. Drag the line to move it.", "हाथ से रखी गई। खिसकाने के लिए रेखा खींचें।")
+    ground: s.ground === "manual" ? L(lang, "Set by hand. Tap here to put it back on the heels.", "हाथ से रखी गई। एड़ियों पर वापस लाने के लिए यहाँ टैप करें।")
       : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
       : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),
     done: s.ready,
@@ -75,7 +75,7 @@ export function setupWords(s, lang) {
 /**
  * Wires the overlay. The page passes what is found now (state()), and what each button does.
  * @param {Document} doc
- * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onDone: () => void, declNodes: Element[],
+ * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onGround?: () => void, onDone: () => void, declNodes: Element[],
  *   tune?: {fields: ReadonlyArray<any>, values: () => Record<string, number|boolean>, defaults: Record<string, number|boolean>, onSave: (v: Record<string, number|boolean>|null) => void}}} o
  *   tune: the debug settings; onSave(null) resets to the defaults
  * @returns {{refresh: () => void, sheet: ReturnType<typeof attachSheet>|null}}
@@ -88,6 +88,7 @@ export function bindHeightSetup(doc, o) {
   if (back) back.onclick = () => o.onBack();
   if (find) find.onclick = () => o.onFind();
   if (row) row.onclick = () => o.onAdjust();
+  const gr = $("hsGrRow"); if (gr) gr.onclick = () => { if (o.onGround) o.onGround(); };
   const gear = $("hsGear"), dbg = $("hsDbg"), tn = o.tune;
   if (gear && !tn) gear.hidden = true;
   if (gear && dbg && tn) {
@@ -191,5 +192,7 @@ export const HEIGHT_SETUP_CSS = `
 .gcam.ht .jr .jrbot,.gcam.ht .jg .jgbot{background:none}
 .gcam.ht .jr .jrbot #jrCancel,.gcam.ht .jg .jgbot #jgCancel{justify-self:start;min-height:0;padding:0}      /* the shared round button (.k-round) */
 .gcam.ht .glh span{left:50%;top:34px;transform:translateX(-50%);background:#fff;color:#111318;font-size:12px}
+/* only the white knob can be dragged: the band is as wide as the screen and a stray touch used to move the line */
+.gcam.ht .camworld .glh{pointer-events:none}.gcam.ht .camworld .glh::before{pointer-events:auto}
 .gcam.ht .glh::before{background:#fff}.gcam.ht .glh::after{background:#111318;box-shadow:0 5px 0 #111318}
 `;

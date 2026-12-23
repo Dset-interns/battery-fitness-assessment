@@ -682,7 +682,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { exposurePlan, EXPOSURE_TRIGGER } from "./src/core/camExposure.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
-    import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
+    import { evalHeightFrame, heelPoint, groundSlope } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
@@ -1312,18 +1312,19 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     let TUNE = (() => { try { return readTuning(localStorage.getItem(TUNE_KEY)); } catch (e) { logOnce("warn", "TUNING_READ_FAILED", { message: errText(e) }); return readTuning(null); } })();
     // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
     let _floorLine = null;
-    // Height: the ground line is the row the measurement uses as the sole (the heel points of the pose model, taken down to the end of the body outline
-    // under the heels: src/tests/height/heightFrame.js), the median of the last HEEL_GROUND_N good frames, so it does not jump (owner, 23 Dec 2026).
-    // The old wall-bottom finder is no longer used for Height; a line dragged by hand stays until it is reset.
-    const HEEL_GROUND_N = 12;      // about 1 s of frames at the live rate (~10 a second, measured on the A001); own design
-    let _heelHist = [];
-    function heelGroundUpdate(ev, H) {
-      const mg = groundManualY(H);
-      if (mg !== null) { _floorLine = { y: mg, at: performance.now(), manual: true }; return; }
-      if (!ev || !ev.postureOk || !Number.isFinite(ev.soleY)) return;
-      _heelHist.push(ev.soleY); if (_heelHist.length > HEEL_GROUND_N) _heelHist.shift();
-      _floorLine = { y: median(_heelHist), at: performance.now(), manual: false };
+    // Height: the ground line goes through the model's heel points in this very frame (heelPoint, the same row the measurement uses as the sole), in the
+    // direction of the floor from the phone's sideways lean (groundSlope). It follows the heels whether or not the posture passes. A line set by hand stays until
+    // the assessor taps the Ground line row (owner, 23 Dec 2026).
+    function heelGroundUpdate(lm, W, H) {
+      const front = !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user");
+      const slope = deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? groundSlope(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll) : 0;
+      const mg = groundManualY(H), h = heelPoint(lm, W, H);
+      if (mg !== null) _floorLine = { x: W / 2, y: mg, slope, at: performance.now(), manual: true };
+      else if (h) _floorLine = { x: h.x, y: h.y, slope, at: performance.now(), manual: false };
+      else if (_floorLine && (_floorLine.manual || performance.now() - _floorLine.at > 1000)) _floorLine = null;
     }
+    // The line to show now: one from the heels only while the heels are being seen.
+    const groundNow = () => (_floorLine && (_floorLine.manual || performance.now() - _floorLine.at < 1000) ? _floorLine : null);
     if (state.calib && state.calib.height && state.calib.height.method === "sticky150" && !state.calib.height.lockedFromLiveTap) {
       state.calib.height.lockedFromPhoto = true;
     }
@@ -1872,7 +1873,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     let _floorCv = null, _floorRecent = [], _floorAt = 0, _floorCands = [];
     function groundManualY(H) {
       const g = state.groundLine;
-      return g && g.frameH === H && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !calibMoved.height ? g.y : null;
+      return g && g.v === 2 && g.frameH === H && g.session === sessionStamp() && Date.now() - g.at < 2 * 60 * 60 * 1000 && !calibMoved.height ? g.y : null;
     }
     // The broad jump: only the edges across the floor, as places the dragged ground line snaps to (never the ground line by themselves: a wall stands behind the lane).
     function floorEdgesOnly(videoEl, lm, W, H, nowMs) {
@@ -1976,11 +1977,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     function evalHeight(lm, mask, W, H, calib) {
       const c = calib || getCalib("height", W, H);
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
+      heelGroundUpdate(lm, W, H);
       const floorY = _floorLine && _floorLine.manual ? _floorLine.y : null;      // only a line set by hand overrides the sole; the automatic line is the sole itself (heelGroundUpdate)
       const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx } });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
-      heelGroundUpdate(out.ev, H);      // the ground line follows the sole this frame measured
       return out.ev;
     }
 
@@ -5229,7 +5230,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
         const bga = document.getElementById("btnGroundAuto");
-        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; _heelHist = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
+        if (bga) bga.onclick = () => { delete state.groundLine; _floorLine = null; _floorRecent = []; persist(); capHint(t("The app will look for the floor line again.", "ऐप फ़र्श की रेखा फिर खोजेगा।")); };
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
         // Height: the way of setting the scale is chosen from the list; only that way's controls are shown. The A4 sheet or tape is the default and goes through the scale picker.
@@ -5524,8 +5525,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_bjGround.source === "manual" ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _bjGround.y * frameH); ctx.lineTo(frameW, _bjGround.y * frameH); ctx.stroke(); ctx.restore();
           return;
         }
-        if (test.key !== "height" || cal.mode || !_floorLine) return;
-        ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; ctx.lineWidth = 3; ctx.setLineDash(_floorLine.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _floorLine.y); ctx.lineTo(frameW, _floorLine.y); ctx.stroke(); ctx.restore();
+        const gl = groundNow(); if (test.key !== "height" || cal.mode || !gl) return;
+        const rowAt = (/** @type {number} */ x) => gl.y + gl.slope * (x - gl.x);
+        ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; ctx.lineWidth = 3; ctx.setLineDash(gl.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, rowAt(0)); ctx.lineTo(frameW, rowAt(frameW)); ctx.stroke(); ctx.restore();
       }
       const glH = document.getElementById("glH");
       function placeGroundHandle() {
@@ -5534,7 +5536,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const show = !isRecording && !analysing && !wrap.classList.contains("spm") && !cal.mode;
         wrap.classList.toggle("gl", show);
         if (!show) return;
-        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), y = isBroad ? (_bjGround.y ?? 0.85) * frameH : _floorLine ? _floorLine.y : frameH * 0.8;
+        const fit = containFit(layerBox(wrap).w, layerBox(wrap).h, frameW, frameH), gl = isBroad ? null : groundNow(), y = isBroad ? (_bjGround.y ?? 0.85) * frameH : gl ? gl.y + gl.slope * (frameW / 2 - gl.x) : frameH * 0.8;
+        if (!isBroad) glH.style.transform = gl ? `rotate(${(Math.atan(gl.slope) * 180 / Math.PI).toFixed(2)}deg)` : "";
         glH.style.top = toBox({ x: 0, y }, fit).y + "px";
         if (isBroad) { const lb = document.getElementById("glHLbl"); if (lb) lb.textContent = _bjGround.source === "manual" ? t("Ground line", "ज़मीन की रेखा") : _bjGround.source === "heel" ? t("Ground line: found at the heels", "ज़मीन की रेखा: एड़ियों पर मिली") : t("Ground line: drag to the heels", "ज़मीन की रेखा: एड़ियों तक खींचें"); }
       }
@@ -5553,7 +5556,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             return;
           }
           const snap = nearestFloor(_floorCands, raw, 0.03 * frameH), y = snap ? snap.y : raw;
-          state.groundLine = { y, frameH, at: Date.now(), session: sessionStamp() }; _floorLine = { y, at: performance.now(), manual: true };
+          state.groundLine = { v: 2, y, frameH, at: Date.now(), session: sessionStamp() }; _floorLine = { x: frameW / 2, y, slope: 0, at: performance.now(), manual: true };      // v 2: lines saved before 23 Dec 2026 could be a stray touch and are not used
         };
         glH.onpointerup = glH.onpointercancel = () => { if (gd) { gd = false; persist(); } };
       }
@@ -6284,11 +6287,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const a4 = has && !calibMoved.height ? "found" : (liveSt.lock && calibMoved.height ? "moved" : "finding");      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
-            return { a4, ground: _floorLine ? (_floorLine.manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
+            return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFind: () => { liveSt = liveFresh(); liveAt = 0; logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
+          onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
           onDone: () => startCapBtn?.click(),
           declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
           tune: {      // the debug settings (src/core/tuning.js): saved on this phone, used from the next frame

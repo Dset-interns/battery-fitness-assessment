@@ -1,7 +1,8 @@
 // Height, one frame (src/tests/height/heightFrame.js). The landmark rows are those read from the phone on 14 Dec (a 149 cm athlete, picture 720 x 1280),
 // numbers only; the cases of the old tests/height_feet_gate.test.js are kept so the move changed nothing they cover.
 import { describe, it, expect } from "vitest";
-import { evalHeightFrame, maskFeetBottomY } from "@src/tests/height/heightFrame.js";
+import { tiltIn } from "@src/core/camTurn.js";
+import { evalHeightFrame, heelPoint, groundSlope } from "@src/tests/height/heightFrame.js";
 import { heightCue, HEIGHT_CUES } from "@src/tests/height/heightText.js";
 
 const W = 720, H = 1280;
@@ -43,15 +44,10 @@ describe("Height frame: feet blocked (carried over)", () => {
   it("ankles only half seen: the estimate still applies and blocks", () => {
     expect(run({ lm: body(0.5, 0.4) }).ev.gate).toBe("GATE_FEET_BLOCKED");
   });
-  it("the sole is where the person mask ends at the feet, not the heel landmark above it", () => {
-    const data = new Float32Array(W * H); for (let r = 400; r < 990; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
-    const withMask = run({ mask: { data, w: W, h: H, thr: 0.5 } }).ev, without = run({}).ev;
-    expect(without.soleY).toBeLessThan(960); expect(withMask.soleY).toBeGreaterThan(985); expect(withMask.soleY).toBeLessThanOrEqual(992);
-    expect(withMask.cm).toBeGreaterThan(without.cm + 5);
-  });
-  it("a mask far below the landmarks (a shadow) is not followed past 8 % of the picture", () => {
-    const data = new Float32Array(W * H); for (let r = 400; r < 1200; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
-    expect(run({ mask: { data, w: W, h: H, thr: 0.5 } }).ev.soleY).toBeLessThan(955 + 0.08 * H + 2);
+  it("the sole is the heel points; an outline that ends 75 px lower at the toes does not move it (phone log, 23 Dec 2026: 14 cm too tall)", () => {
+    const data = new Float32Array(W * H); for (let r = 400; r < 1029; r++) for (let c = 300; c < 420; c++) data[r * W + c] = 1;
+    const withMask = run({ mask: { data, w: W, h: H, thr: 0.5 } }).ev;
+    expect(withMask.soleY).toBeCloseTo(953.5, 1); expect(run({}).ev.soleY).toBeCloseTo(953.5, 1);
   });
   it("a floor row near the heels is the ground; one far from them is ignored", () => {
     const near = run({ floorY: 990 }).ev, far = run({ floorY: 1200 }).ev;
@@ -86,6 +82,18 @@ describe("Height words", () => {
   it("Hindi is given when asked", () => { expect(heightCue("GATE_HOLD_STILL", "hi")).toBe("स्थिर खड़े रहें"); });
 });
 
-describe("maskFeetBottomY", () => {
-  it("no mask gives null", () => { expect(maskFeetBottomY(null, W, H, 0, 10, 0, 10)).toBeNull(); });
+describe("the ground line", () => {
+  it("heelPoint: the middle of both heels, the one seen, or nothing", () => {
+    const lm = body(0.94, 0.7); expect(heelPoint(lm, W, H)?.y).toBeCloseTo(953.5, 1); expect(heelPoint(lm, W, H)?.x).toBeCloseTo(360, 1);
+    lm[30].visibility = 0; expect(heelPoint(lm, W, H)?.y).toBeCloseTo(954, 1);
+    lm[29].visibility = 0; expect(heelPoint(lm, W, H)).toBeNull();
+  });
+  it("groundSlope agrees with where 'up' is in the picture, worked out from the sensor angles alone, and with the lean both ways", () => {
+    const rad = Math.PI / 180;
+    for (const [beta, gamma] of [[80, 20], [80, -20], [85, 30], [95, 25], [90, 0]]) {
+      const ux = -Math.cos(beta * rad) * Math.sin(gamma * rad), uy = Math.sin(beta * rad);      // the room's up, in the phone's own right and up (W3C device orientation)
+      expect(groundSlope(tiltIn(beta, gamma, 0).roll)).toBeCloseTo(ux / uy, 3);      // the level direction, rows down per column right
+    }
+  });
+  it("no reading, or a phone lying on its side: flat", () => { expect(groundSlope(null)).toBe(0); expect(groundSlope(40)).toBe(0); });
 });
