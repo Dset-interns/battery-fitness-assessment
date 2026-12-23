@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v57"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v58"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -170,7 +170,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("a small yellow line shows where the A4 scale was set, in every camera view; the scale is refined every 0.5 s", () => {
     expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\n        drawScaleLine\(\);/);
-    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt < \(liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
+    expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt >= \(liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
     expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {

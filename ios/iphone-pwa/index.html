@@ -686,6 +686,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
+    import { faintPlane, FAINT_N, FAINT_GRAB_MS } from "./src/core/a4Faint.js";
     import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
@@ -4716,6 +4717,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
+      let faintRing = /** @type {Uint8Array[]} */ ([]), faintAt = 0, a4Faint = false;      // Height: the last pictures, for a sheet almost the colour of the wall (src/core/a4Faint.js); a4Faint: the lock was seen that way
       let a4SeenAt = -Infinity;      // when the sheet was last really seen in this camera view
       const a4InView = () => !!liveSt.lock && (liveSt.lock.pinned || performance.now() - a4SeenAt < A4_IN_VIEW_MS);      // a sheet marked by hand counts until the phone moves
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
@@ -4785,17 +4787,26 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
       function liveA4Look(nowMs) {
         if (!["height", "vertical_jump", "broad_jump"].includes(test.key) || isRecording || analysing || !frameW || !videoEl.videoWidth) return;
-        const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm") || nowMs - liveAt < (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS)) return;
-        liveAt = nowMs;
+        const wrap = videoEl.closest(".cam-wrap"); if (!wrap || wrap.classList.contains("spm")) return;
+        const lookNow = nowMs - liveAt >= (liveSt.lock ? LOOK_LOCKED_MS : LOOK_FIRST_MS);
+        const grabNow = test.key === "height" && (!liveSt.lock || a4Faint || nowMs - a4SeenAt > 1.5 * LOOK_LOCKED_MS) && nowMs - faintAt >= FAINT_GRAB_MS;
+        if (!lookNow && !grabNow) return;
         try {
           const cw = test.key === "broad_jump" ? 960 : 540, ch = Math.round(cw * frameH / frameW), k = frameW / cw;      // the broad jump sheet stands 3 to 4 m away and is only 60 to 80 px long: looked at in a larger picture
           if (!liveCv || liveCv.width !== cw) { liveCv = document.createElement("canvas"); liveCv.width = cw; liveCv.height = ch; liveCv.ctx = liveCv.getContext("2d", { willReadFrequently: true }); }
           liveCv.ctx.drawImage(camSrcOf(videoEl), 0, 0, cw, ch);
           const g = sheetPlane(liveCv.ctx.getImageData(0, 0, cw, ch).data, cw * ch);      // brightness and whiteness together: a white sheet stands out on a coloured wall too
+          if (grabNow) { faintAt = nowMs; if (faintRing.length && faintRing[0].length !== g.length) faintRing = []; faintRing.push(g); if (faintRing.length > FAINT_N) faintRing.shift(); }
+          if (!lookNow) return;
+          liveAt = nowMs;
           // once a sheet is locked, four looks in five search only a box around it (three sheet lengths wide); every fifth searches the whole picture, so a moved sheet is found again
           const lk0 = liveSt.lock, roi = lk0 && (++_liveN % 5) ? { x0: (lk0.mid.x - 1.5 * lk0.px) / k, y0: (lk0.mid.y - 1.5 * lk0.px) / k, x1: (lk0.mid.x + 1.5 * lk0.px) / k, y1: (lk0.mid.y + 1.5 * lk0.px) / k } : null;
-          const t0 = performance.now(), dbg = {}, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }), lm = _liveLm;
-          window.__a4dbg = { at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
+          const t0 = performance.now(), dbg = {}; let faint = false, found = roi ? findA4In(g, cw, ch, roi, { dbg }) : findA4(g, cw, ch, { dbg }); const lm = _liveLm;
+          if (test.key === "height" && faintRing.length === FAINT_N && !found.some(f => f.kind === "upright")) {      // nothing in the plain picture: look in the averaged one
+            const fp = faintPlane(faintRing, cw, ch), f2 = roi ? findA4In(fp, cw, ch, roi) : findA4(fp, cw, ch);
+            if (f2.length) { found = f2; faint = true; }
+          }
+          window.__a4dbg = { faint, at: Date.now(), ms: Math.round(performance.now() - t0), roi: !!roi, segs: dbg.segs, quads: dbg.quads, n: found.length, rej: dbg.rej || {}, near: dbg.near || null, outlineT: dbg.outlineT, locked: !!liveSt.lock, test: test.key, pic: [cw, ch], best: found[0] ? { longPx: Math.round(found[0].longPx * k * 10) / 10, straight: Math.round(found[0].straight * 100) / 100, edge: Math.round(found[0].edge) } : null };      // numbers only, for reading from the phone why a sheet was not found
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
@@ -4808,7 +4819,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             _tlCands = tl.length ? tl : lineCandidates(g, cw, ch, floorBand(foot)).map(c => ({ ...c, slope: 0 }));
           }
           if (r.lock) {
-            a4SeenAt = nowMs;
+            a4SeenAt = nowMs; a4Faint = faint;
             const prev = state.calib?.[test.key];
             if (!state.calib) state.calib = {};
             state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, ...(test.key === "height" ? { pitch0: cameraPitchUp(), pitchV: 2 } : { pitch0: null }),      // Height: the tilt when the sheet was seen, so currentCalib puts the scale back to a level camera (it was left out for sheets the app found itself until 23 Dec 2026)
@@ -6299,7 +6310,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             return { a4, ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
-          onFind: () => { liveSt = liveFresh(); liveAt = 0; logEvent("info", "A4_FIND_AGAIN", {}); },
+          onFind: () => { liveSt = liveFresh(); liveAt = 0; faintRing = []; a4Faint = false; logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
           onDone: () => startCapBtn?.click(),
