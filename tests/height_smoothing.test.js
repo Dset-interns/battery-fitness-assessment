@@ -24,7 +24,7 @@ function readings(dys, smooth) {
   return dys.map((dy, k) => cmOf(smoothLandmarks(st, body(dy), k * 1000 / FPS)[0].y - 0.1));
 }
 /** @param {number[]} cms */
-const result = cms => L.computeAttemptResult(TEST, ATH, cms.map((cm, i) => ({ postureOk: true, t: i * 33, cm, headRoll: 2, estDistM: 2.5, cmPerPx: CM_PER_PX, bodyPx: 680, calibMethod: "tape",
+const result = cms => L.computeAttemptResult(TEST, ATH, cms.map((cm, i) => ({ postureOk: true, t: i * 33, cm, headRoll: 2, estDistM: 2.5, cmPerPx: CM_PER_PX, bodyPx: 680, calibMethod: "a4",
   vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })), FPS, null, {});
 const spreadOf = (/** @type {number[]} */ a) => Math.max(...a) - Math.min(...a);
 

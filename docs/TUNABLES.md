@@ -172,6 +172,27 @@ KHOJ Test 1 says the ruler "touches the vertex of the head". The handbook gives 
 
 Validation requirement for Height (owner decision of 8 Dec 2026): the validation report (`tools/validation`, `docs/VALIDATION.md`) must show, for the attempts the app rates GREEN, whether the height error against the tape or stadiometer is within +-1 cm (the Concept Note target) and by how much it is not, and must report the green rate: the share of height attempts that are green, and the reasons of the rest (`HEIGHT_VERTEX_ESTIMATED`, `HEIGHT_SPREAD`, `HEIGHT_HEAD_ROLL_UNVERIFIED`, `HEIGHT_EYES_NOT_SEEN`, ...), with the number of athletes and attempts. No accuracy claim is made from the spread limit. Ears or eyes not seen cost a green: this stays fail-closed (a check that cannot be done is amber with a reason); if the green rate turns out too low because of it, tune `HEAD_LANDMARK_MIN_SHARE` from the data, do not remove the check. When the mask and the estimate disagree the mask value is kept and the result is amber with `HEIGHT_VERTEX_DISAGREE`.
 
+## Height: one frame and one recording (src/tests/height/, 23 Dec 2026)
+
+Owner decision of 23 Dec 2026: the A4 sheet on the wall is the only scale for Height. The 150 cm sticky note, the wall mark, the 2-point wall
+stadiometer, a typed tape length, the athlete's own height and the guess from a fixed 2.5 m distance are removed. With no sheet set a frame gives
+no reading (`GATE_A4_MARKER`, technical). The checks and limits were moved unchanged from `evalHeight` and the Height part of
+`computeAttemptResultCore` in `index.html`; none of them is measured. All are **invented, tune from validation**.
+
+| Name | File | Value | Why | Status |
+|---|---|---|---|---|
+| `FACE_CAMERA_MIN` | `src/tests/height/heightFrame.js` | shoulders 0.25 of the torso | narrower: the athlete is turned sideways | tune from validation |
+| `UPRIGHT_KNEE_DEG`, `UPRIGHT_HIP_DEG`, `UPRIGHT_LEG_TORSO` | same | 155 deg, 152 deg, 1.2 torsos | standing straight | tune from validation |
+| `HEAD_EDGE`, `FEET_EDGE` | same | 0.008 and 0.992 of the height | head or feet on the picture edge | tune from validation |
+| `STILL_DY`, `STILL_DX` | same | 0.012 of the height, 0.015 of the width | moved between two frames: stand still | tune from validation |
+| `MIN_BODY_SHARE` | same | 0.28 of the height | body too small: phone too far | tune from validation |
+| `LEAN_MAX` | same | 0.14 of the body | leaning sideways | tune from validation |
+| `SOLE_MASK_BELOW`, `FLOOR_ABOVE`, `FLOOR_BELOW` | same | 0.08; 0.04 and 0.10 of the height | how far from the heel landmark the mask end and a floor row are taken as the sole | tune from validation; the ground line is to be replaced (plan of 23 Dec) |
+| `WINDOW_SHARE`, `WINDOW_MIN`, `TRIM` | `src/tests/height/heightResult.js` | 0.55 of the frames, at least 6; 20 % cut from each end | the steadiest stretch and its middle | tune from validation |
+
+Changed on purpose after the freeze tag (owner permission, 15 Dec): `evalHeight` (now a wrapper), the Height part of `computeAttemptResultCore`,
+and `evaluateLiveFrame` (no sticky note passed). Green now also needs every frame on the A4 scale (`HEIGHT_NO_REFERENCE` otherwise, fail closed).
+
 ## Attempts and retakes
 
 | Name | File | Value | Why | What to look at / how to change | Status |

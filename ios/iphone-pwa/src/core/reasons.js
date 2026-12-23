@@ -50,7 +50,7 @@ def("LAPS_UNEVEN", "reason", "The lap times were uneven, so the result is amber"
 def("SHUTTLE_LINES_UNVERIFIED", "reason", "Touching the lines cannot be verified from video, so the result is amber", "रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए नतीजा पीला है");
 def("BALL_BEYOND_MARKER", "reason", "The ball landed beyond the marker, so an extended scale was used", "गेंद मार्कर से आगे गिरी, इसलिए बढ़ाया हुआ स्केल उपयोग हुआ"); // NEW-HI
 def("BALL_SPARSE_TRACKING", "reason", "The ball was tracked on only a few points near the landing", "गिरने की जगह के पास गेंद केवल कुछ बिंदुओं पर ट्रैक हुई"); // NEW-HI
-def("HEIGHT_NO_REFERENCE", "reason", "No scale reference in the frame: the height assumes the camera distance, so the result is amber", "फ़्रेम में स्केल का संदर्भ नहीं: ऊँचाई कैमरे की मानी हुई दूरी पर आधारित है, इसलिए नतीजा पीला है"); // NEW-HI
+def("HEIGHT_NO_REFERENCE", "reason", "Not every reading was measured against the A4 sheet, so the result is amber", "हर माप A4 शीट से नहीं लिया गया, इसलिए नतीजा पीला है"); // NEW-HI
 def("HEIGHT_SPREAD", "reason", "The height readings varied by {spread:2} cm, over the {maxCm:1} cm allowed for a green result", "ऊँचाई की रीडिंग में {spread:2} cm का अंतर रहा, हरे नतीजे के लिए अनुमत {maxCm:1} cm से अधिक"); // NEW-HI
 def("HEIGHT_HEAD_ROLL", "reason", "The head was tilted by {roll:2} degrees, over the {maxDeg} degrees allowed for a green result", "सिर {roll:2} डिग्री झुका था, हरे नतीजे के लिए अनुमत {maxDeg} डिग्री से अधिक"); // NEW-HI
 def("HEIGHT_POSTURE_UNVERIFIED", "reason", "The legs were not in view, so the standing posture could not be checked", "पैर फ़्रेम में नहीं थे, इसलिए सीधे खड़े होने की जाँच नहीं हो सकी"); // NEW-HI

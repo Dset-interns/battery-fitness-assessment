@@ -64,11 +64,11 @@ function explained(r, where) {
 
 describe("height", () => {
   /** @param {{cm?: (i: number) => number, calibMethod?: string, roll?: number, verified?: boolean, n?: number}} o */
-  const frames = ({ cm = () => 170, calibMethod = "tape", roll = 2, verified = true, n = 30 } = {}) => Array.from({ length: n }, (_, i) => ({
+  const frames = ({ cm = () => 170, calibMethod = "a4", roll = 2, verified = true, n = 30 } = {}) => Array.from({ length: n }, (_, i) => ({
     postureOk: true, t: i * 100, cm: cm(i), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod, vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: verified,
   }));
   it("green with a reference, steady", () => { expect(explained(run("height", frames()), "height green")).toEqual([]); });
-  it("amber on an assumed camera distance", () => { expect(explained(run("height", frames({ calibMethod: "distance" })), "height distance")).toEqual(["HEIGHT_NO_REFERENCE"]); });
+  it("amber when a frame was not on the A4 sheet's scale (fail closed)", () => { expect(explained(run("height", frames({ calibMethod: "distance" })), "height distance")).toEqual(["HEIGHT_NO_REFERENCE"]); });
   it("amber when the readings vary by more than 2.0 cm (owner decision of 8 Dec 2026; was 3.5)", () => {
     expect(HEIGHT_GREEN_SPREAD_CM).toBe(2.0);
     expect(HEIGHT_VALID_SPREAD_CM).toBe(5.0);
@@ -369,9 +369,11 @@ describe("the page cannot grow a result path without a code", () => {
     const at = lines.map((l, i) => (/\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l) ? i : -1)).filter(i => i >= 0);
     expect(at.length).toBe(6);      // 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups and sit and reach are scored in src/measure/)
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
-    // Height sets its band in a variable first: the four conditions of that line, and a reason for each, are in the same place.
-    expect(body.match(/const band = \(isRung12/g)).toHaveLength(1);
-    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(body).toContain(`"${code}"`);
+    // Height sets its band in a variable first (src/tests/height/heightResult.js): the conditions of that line, and a reason for each, are in the same place.
+    const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/height/heightResult.js"), "utf8");
+    expect(hsrc.match(/const band = \(allA4/g)).toHaveLength(1);
+    expect(body).toMatch(/heightAttemptResult\(ok, \{ buildId: BUILD_ID \}\)/);
+    for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(hsrc).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
     expect(body).not.toMatch(/\bmethod:\s*[`"]/);
@@ -459,7 +461,7 @@ describe("on the limit is green with no reason; just past it is amber with exact
   });
   it("height: a spread of exactly 2.0 cm and a head roll of exactly 10 degrees are green; a hair over each is amber with that reason alone", () => {
     const h = (/** @type {number} */ half, /** @type {number} */ roll) => ok(Array.from({ length: 30 }, (_, i) => ({
-      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "tape", vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })));
+      t: i * 100, cm: 170 + (i % 2 ? half : -half), headRoll: roll, estDistM: 2.5, cmPerPx: 0.27, bodyPx: 630, calibMethod: "a4", vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true })));
     const go = (/** @type {any[]} */ f) => E.computeAttemptResult(TEST("height"), ATH, f, 30, null, {});
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2, HEIGHT_GREEN_ROLL_DEG)), "height on")).toEqual([]);
     expect(explained(go(h(HEIGHT_GREEN_SPREAD_CM / 2 + 0.005, 2)), "height spread past")).toEqual(["HEIGHT_SPREAD"]);

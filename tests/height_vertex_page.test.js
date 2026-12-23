@@ -21,21 +21,21 @@ beforeAll(async () => {
   const state = { lang: "en", athletes: [], results: {}, calib: {} };
   L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state });
 });
-/** @param {Record<string, unknown>} [o] frame fields; n frames, steady at 170 cm, measured from the mask, agreeing, tape reference */
+/** @param {Record<string, unknown>} [o] frame fields; n frames, steady at 170 cm, measured from the mask, agreeing, A4 sheet scale */
 const frames = (o = {}, n = 30) => Array.from({ length: n }, (_, i) => ({
-  postureOk: true, t: i * 100, cm: 170, headRoll: 2, estDistM: 2.5, cmPerPx: CM_PER_PX, bodyPx: 680, calibMethod: "tape",
+  postureOk: true, t: i * 100, cm: 170, headRoll: 2, estDistM: 2.5, cmPerPx: CM_PER_PX, bodyPx: 680, calibMethod: "a4",
   vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true, ...o,
 }));
 const run = (/** @type {any[]} */ f) => L.computeAttemptResult(TEST, ATH, f, 30, null, {});
 const codes = (/** @type {any} */ r) => r.reasons.map((/** @type {any} */ x) => x.code);
 
 describe('KHOJ Test 1: "the vertex of the head" - the band of a height', () => {
-  it("green: vertex measured from the mask, agreeing with the estimate, tape reference, steady", () => {
+  it("green: vertex measured from the mask, agreeing with the estimate, A4 sheet scale, steady", () => {
     const r = run(frames());
     expect([r.confidence, codes(r)]).toEqual(["GREEN", []]);
     expect(r.audit[0].params.vertex).toBe("segmentation_mask");
   });
-  for (const calibMethod of ["tape", "wall", "sticky150", "a4marker"]) {
+  for (const calibMethod of ["a4"]) {
     it(`a head top estimated from body proportions is never green (${calibMethod} reference): HEIGHT_VERTEX_ESTIMATED`, () => {
       const r = run(frames({ calibMethod, vertexSource: "joint_ratio_regression" }));
       expect([r.valid, r.confidence, codes(r)]).toEqual([true, "AMBER", ["HEIGHT_VERTEX_ESTIMATED"]]);
@@ -43,7 +43,7 @@ describe('KHOJ Test 1: "the vertex of the head" - the band of a height', () => {
       expect(r.audit[0].params.vertex).toBe("joint_ratio_regression");
     });
   }
-  it('"tape measure placed against a wall": no reference means no green, even with the mask (HEIGHT_NO_REFERENCE alone)', () => {
+  it("a frame not on the A4 scale means no green, even with the mask (HEIGHT_NO_REFERENCE alone; fail closed)", () => {
     expect(codes(run(frames({ calibMethod: "distance" })))).toEqual(["HEIGHT_NO_REFERENCE"]);
   });
   it("both missing: both reasons, reference first", () => {
@@ -93,8 +93,8 @@ describe("the new reason codes are in both languages, with their numbers", () =>
   }
 });
 
-describe("the page: no silent clamp, and the frames carry what the verdict needs", () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
+describe("the frame check (src/tests/height/heightFrame.js): no silent clamp, and the frames carry what the verdict needs", () => {
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/height/heightFrame.js"), "utf8");
   it("the +-10 % clamp that dropped the mask is gone", () => {
     expect(src).not.toContain("maxSkullY");
     expect(src).not.toMatch(/1\.08 \* crownOffsetPx/);
@@ -104,26 +104,18 @@ describe("the page: no silent clamp, and the frames carry what the verdict needs
     expect(src).toMatch(/selectVertex\(\{ eyeY, crownOffsetPx, maskTopY \}\)/);
     expect(src).toMatch(/vertexSearchWindow\(eyeY, crownOffsetPx\)/);
   });
-  it("all three frame results (wall mark, wall stadiometer, floor zone) carry vertexEstimateY and eyesSeen", () => {
-    expect((src.match(/vertexEstimateY,/g) || []).length).toBeGreaterThanOrEqual(3);
-    expect((src.match(/eyesSeen,/g) || []).length).toBeGreaterThanOrEqual(3);
+  it("the frame result carries vertexEstimateY and eyesSeen", () => {
+    expect(src).toMatch(/vertexEstimateY, eyesSeen,/);
   });
-  it("the head roll is null, not 1.5, when the ears are not seen", () => { expect(src).not.toMatch(/: 1\.5;\s*\n\s*\n\s*\/\/ -{10,}\s*\n\s*\/\/ MOTION/); expect(src).toMatch(/const headRoll = .*\n.*\n\s*: null;/); });
+  it("the head roll is null, not 1.5, when the ears are not seen", () => { expect(src).not.toMatch(/: 1\.5;/); expect(src).toMatch(/const headRoll = .*\n.*\n\s*: null;/); });
 });
 
-describe('round 2, F-1: "Stadiometer (or steel ruler or tape measure placed against a wall)" - a scale typed from the athlete\'s own height is not a reference', () => {
-  it("calibMethod person with a measured head top is AMBER with HEIGHT_SCALE_FROM_ATHLETE, and keeps its number", () => {
+describe('A4 only (owner decision 23 Dec 2026): "Stadiometer (or steel ruler or tape measure placed against a wall)"', () => {
+  it("only frames on the A4 sheet's scale can be green; every other scale is amber with HEIGHT_NO_REFERENCE and keeps its number", () => {
+    const green = ["a4", "tape", "wall", "sticky150", "a4marker", "person", "distance", undefined].filter(m => run(frames({ calibMethod: m })).confidence === "GREEN");
+    expect(green).toEqual(["a4"]);
     const r = run(frames({ calibMethod: "person" }));
-    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["HEIGHT_SCALE_FROM_ATHLETE"], 170]);
-    expect(r.method).not.toBeNull();
-    expect(renderReason(r.reasons[0], "en")).toMatch(/own (typed )?height/i);
-  });
-  it("person and an estimated head top: both reasons, scale first", () => {
-    expect(codes(run(frames({ calibMethod: "person", vertexSource: "joint_ratio_regression" })))).toEqual(["HEIGHT_SCALE_FROM_ATHLETE", "HEIGHT_VERTEX_ESTIMATED"]);
-  });
-  it("the references that can be green are tape, wall, sticky150 and a4marker, nothing else", () => {
-    const green = ["tape", "wall", "sticky150", "a4marker", "person", "distance", undefined].filter(m => run(frames({ calibMethod: m })).confidence === "GREEN");
-    expect(green).toEqual(["tape", "wall", "sticky150", "a4marker"]);
+    expect([r.valid, r.confidence, codes(r), r.value]).toEqual([true, "AMBER", ["HEIGHT_NO_REFERENCE"], 170]);
   });
 });
 
@@ -197,13 +189,11 @@ describe("round 2, F-2 through the page: a stored GREEN height from an estimated
 
 describe("round 2: wiring checks of the page", () => {
   const src = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
-  it("the scale reference that can be green does not include person", () => {
-    const line = src.split("\n").find(l => /const isRung12 =/.test(l)) || "";
-    expect(line).not.toContain("person");
-    expect(line).toContain("tape");
+  it("the page passes only an A4 sheet scale to the frame check", () => {
+    expect(src).toMatch(/scale: isA4Scale\(c\) \? c : null/);
   });
   it("the mask top is found by the module's maskTopInBand over the search window (the page has no copy of it)", () => {
-    expect(src).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/height/heightFrame.js"), "utf8")).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
     expect(src).not.toMatch(/function maskTopInBand/);
   });
 });

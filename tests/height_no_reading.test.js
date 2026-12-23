@@ -12,7 +12,7 @@ const TEST = { key: "height", number: 1, attempts: 1, unit: "cm", mode: "AI" };
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BUILD_ID: "test-build", Date: { now: () => NOW }, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
 const frames = (/** @type {(i: number) => unknown} */ cm, n = 30) => Array.from({ length: n }, (_, i) => ({
-  postureOk: true, t: i * 100, cm: cm(i), headRoll: 2, estDistM: 2.5, cmPerPx: 0.25, bodyPx: 680, calibMethod: "tape",
+  postureOk: true, t: i * 100, cm: cm(i), headRoll: 2, estDistM: 2.5, cmPerPx: 0.25, bodyPx: 680, calibMethod: "a4",
   vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, eyesSeen: true, scaleSource: "marker", offWallCm: 4, postureVerified: true,
 }));
 const run = (/** @type {any[]} */ f) => L.computeAttemptResult(TEST, ATH, f, 30, null, {});
