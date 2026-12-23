@@ -41,9 +41,11 @@ describe("the phone is on a stand or a fixed surface, never held (owner decision
 
 describe("the test-specific points of the 11 Dec plan are in the steps", () => {
   const all = (/** @type {string} */ k, /** @type {"en"|"hi"} */ l) => guideSteps(k, l).join(" ");
-  it("Height: the A4 sheet is the way to set the scale, with the exact buttons, the list of other ways, and that no measured scale gives AMBER", () => {
-    expect(all("height", "en")).toMatch(/A4 paper/); expect(all("height", "en")).toMatch(/yellow line/); expect(all("height", "en")).toMatch(/AMBER/);
-    expect(all("height", "hi")).toMatch(/पीली रेखा/); expect(all("height", "hi")).toMatch(/AMBER/);
+  it("Height (23 Dec 2026): four short steps, the A4 sheet beside the student, set on the camera screen, then the red button; one line each", () => {
+    expect(guideSteps("height", "en")).toHaveLength(4);
+    expect(all("height", "en")).toMatch(/A4 sheet/); expect(all("height", "en")).toMatch(/set the A4 sheet/); expect(all("height", "en")).toMatch(/red button/);
+    expect(all("height", "hi")).toMatch(/A4 शीट/); expect(all("height", "hi")).toMatch(/लाल बटन/);
+    for (const x of guideSteps("height", "en")) expect(x.length).toBeLessThanOrEqual(100);
   });
   it("Sit and Reach: the two heel marks 15 cm each side of the tape", () => {
     expect(all("sit_and_reach", "en")).toMatch(/15 cm to each side/); expect(all("sit_and_reach", "hi")).toMatch(/15 cm/);
@@ -80,8 +82,9 @@ describe("the page shows them", () => {
     expect(page).toMatch(/<ol class="guide-steps"/);
     expect(page).toMatch(/\$\{testGuideHtml\(bt\)\}/);
   });
-  it("every camera test's guide names the buttons of the full-screen flow: Start capture and then the red button (the jump says it as its own steps)", () => {
-    for (const k of ["height", "sit_and_reach", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]) {
+  it("every camera test's guide names the buttons of the full-screen flow: Start capture and then the red button (the jump says it as its own steps; Height's button is Start)", () => {
+    expect(guideSteps("height", "en").join(" ")).toMatch(/Press Start/); expect(guideSteps("height", "hi").join(" ")).toMatch(/Start दबाएँ/);
+    for (const k of ["sit_and_reach", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]) {
       expect(guideSteps(k, "en").join(" ")).toMatch(/Start capture/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start capture/);
       expect(guideSteps(k, "en").join(" ")).toMatch(/red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/लाल बटन/);
       expect(guideSteps(k, "en").join(" ")).not.toMatch(/[\u2013\u2014]/);

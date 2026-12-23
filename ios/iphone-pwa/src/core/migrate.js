@@ -251,6 +251,20 @@ function parseRejection(head, detail) {
   return null;
 }
 
+/** The gate sentences as older versions wrote them (before the plain wording of 23 Dec 2026), so old records are still read. */
+const OLD_GATE_TEXT = /** @type {Record<string, [string, string]>} */ ({
+  GATE_A4_MARKER: ["Stick the printed A4 marker flat on the wall beside the athlete and keep its whole black frame in view.", "छपा A4 मार्कर एथलीट के बगल में दीवार पर सपाट लगाएँ और उसका पूरा काला फ्रेम दिखाएँ।"],
+  GATE_STEP_INTO_VIEW_BODY: ["Whole body (top of head to heels) must be inside the frame (or upload/mark a wall height reference).", "सिर से एड़ी तक पूरा शरीर फ्रेम में रखें (या दीवार के निशान की फोटो अपलोड करें)।"],
+  GATE_FACE_CAMERA: ["Stand facing the camera with shoulders square.", "कैमरे की ओर सीधा मुँह करके खड़े हों।"],
+  GATE_NOT_UPRIGHT: ["Stand tall: heels against the wall, knees straight (≥155°).", "दीवार से एड़ी सटाकर, घुटने सीधे रखकर खड़े हों।"],
+  GATE_HEAD_CUT_OFF: ["🚫 Top of head touches the frame edge (tilt camera up slightly or step back.", "🚫 सिर फ्रेम के किनारे पर है) कैमरा थोड़ा ऊपर करें या पीछे हटें।"],
+  GATE_HOLD_STILL: ["⏸ Timer paused while you walk (stand completely still against the wall.", "⏸ चलते समय टाइमर रुका है) दीवार से सटकर बिल्कुल स्थिर खड़े हों।"],
+  GATE_FEET_BLOCKED: ["🚫 A table/object is hiding your feet! Either keep a 150 cm sticky note on the wall, or place the phone where your heels are visible.", "🚫 मेज़ आपके पैरों को ढक रही है! या तो दीवार पर 150 सेमी का स्टिकी नोट लगाएँ, या फ़ोन ऐसी जगह रखें जहाँ एड़ी साफ़ दिखे।"],
+  GATE_FEET_CUT_OFF: ["🚫 Feet touch the bottom edge (step back until heels are inside the Green Zone.", "🚫 पैर नीचे किनारे पर हैं) पीछे हटें जब तक एड़ी हरे ज़ोन में न आ जाए।"],
+  GATE_LEANING: ["🚫 Stand straight and vertical with weight evenly on both feet.", "🚫 बिल्कुल सीधे खड़े हों।"],
+  GATE_NO_PERSON: ["Step into the frame (or point at your 150 cm yellow sticky note).", "फ्रेम में आएँ (या 150 सेमी पीले स्टिकी नोट की ओर कैमरा करें)।"],
+});
+
 /**
  * A posture-gate guidance sentence of an older version, matched against the catalogue's GATE_ entries as written (English or Hindi).
  * @param {string} detail
@@ -261,6 +275,7 @@ function gateFromText(detail) {
     if (!code.startsWith("GATE_") || /\{\w+/.test(e.en)) continue;
     if (detail === e.en || detail === e.hi) return reason(code);
   }
+  for (const [code, [en, hi]] of Object.entries(OLD_GATE_TEXT)) if (detail === en || detail === hi) return reason(code);
   return null;
 }
 

@@ -9,20 +9,18 @@ export const GUIDE_MAX_STEPS = 5;
 /** @typedef {{en: string[], hi: string[]}} Steps */
 /** @type {Readonly<Record<string, Steps>>} */
 export const TEST_GUIDES = Object.freeze({
-  height: {
+  height: {      // 23 Dec 2026 (owner): four short steps, one line each; the A4 sheet is the only scale and is set on the camera screen
     en: [
-      "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist, about 2.5 m away. Do not hold it in your hand. The whole student, from head to heels, must be in the picture.",
-      "Stick a plain A4 paper straight on the wall beside the place where the student will stand, with its middle at the height of the student's waist, half way up the body. It must be bright against the wall and clear of the student. The camera finds the paper by itself in a few seconds and a small yellow line appears on it; the app checks it again every few seconds. After this, do not move the phone. With no paper found the result is only AMBER.",
-      "The student stands barefoot against the wall, heels, buttocks and upper back touching it, feet together, arms by the sides, looking straight ahead, and stretches tall without lifting the heels.",
-      "Head clear (no cap or bun, hair off the ears), nobody else in the picture, no strong light behind the student.",
-      "Press Start capture, tick the two declarations, then press the red button and stand still until the reading is taken. A second reading is allowed; the latest one counts.",
+      "Put the phone on a stand or a fixed surface at waist height, 2.5 m from the wall.",
+      "Stick an A4 sheet on the wall beside the student, at waist height.",
+      "The student stands barefoot with heels, hips and back against the wall, looking straight ahead.",
+      "Press Start, set the A4 sheet, then press the red button. Stand still until the reading is taken.",
     ],
     hi: [
-      "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर, लगभग 2.5 मीटर दूर। फ़ोन को हाथ में न पकड़ें। सिर से एड़ी तक पूरा विद्यार्थी स्क्रीन में दिखना चाहिए।",
-      "दीवार पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में, उसका बीच विद्यार्थी की कमर की ऊँचाई पर, यानी आधे शरीर पर, एक सादा A4 काग़ज़ सीधा चिपकाएँ। वह दीवार से साफ़ अलग दिखे और विद्यार्थी से दूर रहे। कैमरा काग़ज़ को कुछ सेकंड में अपने आप ढूँढ लेता है और उस पर छोटी पीली रेखा दिखती है; ऐप उसे हर कुछ सेकंड में फिर जाँचता है। इसके बाद फ़ोन न हिलाएँ। काग़ज़ न मिले तो नतीजा सिर्फ़ AMBER रहता है।",
-      "विद्यार्थी नंगे पैर दीवार से सटकर खड़ा हो: एड़ियाँ, कूल्हे और ऊपरी पीठ दीवार को छुएँ, पैर जुड़े, हाथ बगल में, सामने देखे, और एड़ियाँ उठाए बिना ऊपर तनकर खड़ा हो।",
-      "सिर खुला हो (टोपी या जूड़ा नहीं, बाल कानों से हटे), तस्वीर में कोई और न हो, पीछे तेज़ रोशनी न हो।",
-      "Start capture दबाएँ, दोनों घोषणाओं पर टिक करें, फिर लाल बटन दबाएँ और रीडिंग लिए जाने तक स्थिर खड़े रहें। दूसरी रीडिंग की अनुमति है; आख़िरी गिनी जाती है।",
+      "फ़ोन को स्टैंड या स्थिर सतह पर कमर की ऊँचाई पर, दीवार से 2.5 मीटर दूर रखें।",
+      "दीवार पर विद्यार्थी के बगल में, कमर की ऊँचाई पर, एक A4 शीट चिपकाएँ।",
+      "विद्यार्थी नंगे पैर खड़ा हो: एड़ियाँ, कूल्हे और पीठ दीवार से सटी हों, सामने देखे।",
+      "Start दबाएँ, A4 शीट सेट करें, फिर लाल बटन दबाएँ। रीडिंग पूरी होने तक स्थिर खड़े रहें।",
     ],
   },
   weight: {
