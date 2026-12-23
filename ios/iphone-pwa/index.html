@@ -686,8 +686,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
+    import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
+    import { attachSheet } from "./src/ui/bottomSheet.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -3948,21 +3950,46 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const nx = pendingList()[0], savedView = attemptsView(hist, nPerm);
       // The sheet describes the attempt JUST recorded (field test 23 Dec 2026: a rejected attempt showed the earlier counted reading as "Saved · Green")
       const lr = lastRecorded(te.key, hist, nPerm);
-      const countsLine = lr && lr.stillCounts ? `<div class="sub">${t("Result that counts", "गिना जाने वाला नतीजा")}: <b>${fmtS(te, lr.stillCounts.value)}</b> (${t("attempt", "प्रयास")} ${lr.stillCountsNo})</div>` : "";
-      const head = lr && !lr.saved
-        ? `<div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Attempt", "प्रयास")} ${lr.no} · ${tN(te)}</span>${chipH("R", t("Not saved", "सहेजा नहीं"))}</div>
-  <div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Not saved", "सहेजा नहीं")}</span></div>
-  <div class="sub">${esc(shortWhy(lr.attempt))}</div>${lr.status === "technical" ? `<div class="sub">${t("This did not use an attempt. Fix it and record again.", "इससे कोई प्रयास खर्च नहीं हुआ। ठीक करके फिर रिकॉर्ड करें।")}</div>` : ""}${countsLine}`
-        : lr && lr.stillCounts
-        ? `<div class="row" style="justify-content:space-between"><span class="eyebrow">${t("Saved", "सहेजा")} · ${t("attempt", "प्रयास")} ${lr.no} · ${tN(te)}</span></div>
-  <div class="val big" style="justify-content:flex-start"><span class="v">${fmtV(te, lr.attempt.value).v}</span><span class="u">${fmtV(te, lr.attempt.value).u}</span></div>${countsLine}`
-        : null;
-      return `<div class="saved-wrap"><div class="scrim" style="background:rgba(0,0,0,.35)"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("Saved", "सहेजा")}"><div class="grab"></div><div class="sbody" style="padding-top:14px;gap:10px">
-  ${head !== null ? head : `<div class="row" style="justify-content:space-between"><span class="eyebrow">${b === "R" ? t("Attempt rejected", "प्रयास अस्वीकृत") : t("Saved", "सहेजा")} · ${tN(te)}</span>${chipH(b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div>
-  ${b === "R" ? `<div class="val rej big" style="justify-content:flex-start"><span class="w">${t("Rejected", "अस्वीकृत")}</span></div>` : valH(a, te, "big").replace('class="val', 'style="justify-content:flex-start" class="val')}
-  <div class="sub">${esc(r.reason)}</div>${r.whys && r.whys.length ? `<div class="note am" id="savedWhy"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}${r.limit ? `<div class="note am"><span>${shape("A", 18)}</span><span>${esc(r.limit)}</span></div>` : ""}`}</div>
-  <div class="bb" style="flex-direction:column;gap:4px">${nx ? `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}" style="justify-content:space-between;padding:8px 16px 8px 20px"><span style="text-align:left"><span style="display:block;font-size:.75rem;font-weight:600;opacity:.8;letter-spacing:.06em;text-transform:uppercase">${t("Next up", "अगला")}</span>${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}</span>${IC.chev}</button>` : `<button class="btn p" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.canRecord ? `<button class="btn q" data-act="go" data-s="capture">${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}</button>` : `<button class="btn q" data-act="go" data-s="session">${t("Back to session", "सत्र पर वापस")}</button>`}${savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest ? `<button class="btn q" data-act="retakelast" data-n="${savedView.entries.length}" id="btnRetakeLast">${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</button>` : ""}</div></div></div>`;
+      const countsLine = lr && lr.stillCounts ? `<p class="ks-line">${t("Result that counts", "गिना जाने वाला नतीजा")}: <b>${fmtS(te, lr.stillCounts.value)}</b> (${t("attempt", "प्रयास")} ${lr.stillCountsNo})</p>` : "";
+      const big = (v) => { const f = fmtV(te, v); return `<span class="ks-v">${f.v}</span><span class="ks-u">${f.u}</span>`; };
+      const bandPill = (g) => g ? kPill(t("Measured", "मापा गया"), "g") : kPill(t("Estimate", "अनुमान"), "a");
+      let main, pill, lines;      // one layout for every case, built from the shared pieces (src/ui/kit.js)
+      if (lr && !lr.saved) {
+        main = `<span class="ks-no">${t("Not saved", "सहेजा नहीं")}</span>`; pill = "";      // the words say it once
+        lines = `<p class="ks-line">${esc(shortWhy(lr.attempt))}</p>${lr.status === "technical" ? `<p class="ks-line">${t("This did not use an attempt. Fix it and record again.", "इससे कोई प्रयास खर्च नहीं हुआ। ठीक करके फिर रिकॉर्ड करें।")}</p>` : ""}${countsLine}`;
+      } else if (lr && lr.stillCounts) {
+        main = big(lr.attempt.value); pill = bandPill(lr.attempt.confidence === "GREEN"); lines = countsLine;
+      } else if (b === "R") {
+        main = `<span class="ks-no">${t("Rejected", "अस्वीकृत")}</span>`; pill = ""; lines = `<p class="ks-line">${esc(r.reason)}</p>`;
+      } else {
+        main = big(r.best); pill = bandPill(b === "G");
+        lines = `<p class="ks-line">${esc(r.reason)}</p>${r.whys && r.whys.length ? `<ul class="ks-why" id="savedWhy">${r.whys.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}${r.limit ? `<p class="ks-line ks-limit">${esc(r.limit)}</p>` : ""}`;
+      }
+      const no = lr ? lr.no : savedView.entries.length;
+      const next = nx
+        ? kBtn(`${t("Next", "अगला")}: ${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}${ICON.chevRight}`, "main", { "data-act": "open", "data-a": String(nx.a.id), "data-t": nx.te.key })
+        : kBtn(t("Back to session", "सत्र पर वापस"), "main", { "data-act": "go", "data-s": "session" });
+      const again = savedView.canRecord ? kBtn(`<b>${lr && !lr.saved ? t("Record again", "फिर रिकॉर्ड करें") : `${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}`}</b>`, "link", { "data-act": "go", "data-s": "capture" }) : "";
+      const retake = savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest
+        ? kBtn(`<b>${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</b>`, "link", { "data-act": "retakelast", "data-n": String(savedView.entries.length), id: "btnRetakeLast" }) : "";
+      return `<div class="ks-wrap"><div class="ks-scrim"></div>
+<section class="k-sheet ks-sheet" id="savedSheet" role="dialog" aria-modal="true" aria-label="${t("Result", "नतीजा")}">
+ ${kGrab(t("Show or hide the result", "नतीजा दिखाएँ या छिपाएँ"), { id: "savedGrab" })}
+ <div class="ks-body" id="savedBody">
+  <p class="k-sub">${tN(te)} · ${t("Attempt", "प्रयास")} ${no}</p>
+  <div class="ks-head" id="savedHead"><div class="ks-val">${main}</div>${pill}</div>
+  ${lines}
+ </div>
+</section>
+<div class="k-bar ks-bar">${next}${again}${retake}</div></div>`;
     };
+    // The result sheet moves like the others (src/ui/bottomSheet.js): drag it down to see only the result.
+    function bindSaved() {
+      const sh = document.getElementById("savedSheet"), body = document.getElementById("savedBody"), head = document.getElementById("savedHead");
+      if (!sh || !body || !head) return;
+      const bar = document.querySelector(".ks-bar"); if (bar) sh.style.bottom = `${/** @type {HTMLElement} */ (bar).offsetHeight}px`;      // the sheet sits on the bar, whatever its height
+      attachSheet({ sheet: sh, scroller: body, handle: document.getElementById("savedGrab"), closed: () => Math.max(0, sh.offsetHeight - (head.offsetTop + head.offsetHeight + 14)) });
+    }
 
 SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
 <main class="main" style="gap:16px">
@@ -4472,11 +4499,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricVal"></span>
           </div>
           <div class="jr" id="jrOv"><div class="jrtop"><b>${t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${test.key === "vertical_jump" ? t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में") : isBroad ? t("Stand side-on behind the take-off line, then press the red button", "टेक-ऑफ़ रेखा के पीछे बगल से खड़े हों, फिर लाल बटन दबाएँ") : t("Get in position, then press the red button", "अपनी जगह पर आएँ, फिर लाल बटन दबाएँ")}</span></div>
-            <div class="jrbot"><button id="jrCancel" type="button">${t("Back", "वापस")}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
+            <div class="jrbot"><button id="jrCancel" type="button"${test.key === "height" ? ` class="k-round" aria-label="${t("Back", "वापस")}">${ICON.back}` : `>${t("Back", "वापस")}`}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
           <div class="jg" id="jgOverlay" role="status" aria-live="polite">
             <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : isBroad ? `<div class="jgdots" id="jgDots">${BROAD_PHASES.map(() => "<i></i>").join("")}</div>` : ""}</div>
             <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
-            <div class="jgbot"><button id="jgCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
+            <div class="jgbot"><button id="jgCancel" type="button"${test.key === "height" ? ` class="k-round" aria-label="${t("Cancel the recording", "रिकॉर्डिंग रद्द करें")}">${ICON.close}` : `>${t("Cancel", "रद्द करें")}`}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
           </div>
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
@@ -6791,6 +6818,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn on the screen rotation lock, or hold the phone upright", "स्क्रीन घुमाव लॉक चालू करें, या फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
+      if (state.route === "saved") bindSaved();
       if (state.route === "consent") bindConsent();
       if (state.route === "about") bindAbout();
     }

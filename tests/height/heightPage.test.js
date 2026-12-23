@@ -18,7 +18,7 @@ describe("Height test page", () => {
   });
   it("Start (btnOpenCamera) and Enter height are in the fixed bar, after the panel", () => {
     const h = heightPageHtml(base);
-    expect(h.indexOf('class="hp2-bar"')).toBeGreaterThan(h.indexOf('id="hp2Panel"'));
+    expect(h.indexOf('class="k-bar hp2-bar"')).toBeGreaterThan(h.indexOf('id="hp2Panel"'));
     expect(h).toMatch(/id="btnOpenCamera"[^>]*>Start</);
     expect(h).toMatch(/data-act="manualfromcell"[^>]*>Measured by hand\? <b>Enter height<\/b>/);
   });

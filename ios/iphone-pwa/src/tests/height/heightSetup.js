@@ -4,37 +4,36 @@
 // Page wiring only: the page tells this module what is found and what each button does; nothing here measures or saves anything.
 
 import { attachSheet } from "../../ui/bottomSheet.js";
+import { kBack, kBtn, kGrab, kRow, ICON } from "../../ui/kit.js";
 
 /** @param {string} s */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
 /** @param {string} lang @param {string} en @param {string} hi */
 const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 
-const TICK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`;
+const TICK = ICON.tick;
 
 /**
- * The overlay's HTML, put inside the camera box.
+ * The overlay's HTML, put inside the camera box. Built from the shared pieces (src/ui/kit.js).
  * @param {string} lang
  * @returns {string}
  */
 export function heightSetupHtml(lang) {
-  const sheet = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4"/></svg>`;
-  const ground = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M8 17v-3M16 17v-3"/></svg>`;
-  return `<div class="hs-top"><button class="hs-back" id="hsBack" type="button" aria-label="${L(lang, "Close camera", "कैमरा बंद करें")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  return `<div class="hs-top">${kBack(L(lang, "Close camera", "कैमरा बंद करें"), { id: "hsBack" })}
 <span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span>
-<button class="hs-back hs-gear" id="hsGear" type="button" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsGear" }, { icon: ICON.gear, right: true })}</div>
 <div class="hs-dbg" id="hsDbg" role="dialog" aria-modal="true" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}" hidden></div>
-<section class="hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
- <button class="hs-grab" id="hsGrab" type="button" aria-label="${L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ")}"><span></span></button>
+<section class="k-sheet hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
+ ${kGrab(L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ"), { id: "hsGrab" })}
  <div class="hs-head"><h2>${L(lang, "Camera set-up", "कैमरा सेट-अप")}</h2>
   <label class="hs-sel"><span class="hs-sr">${L(lang, "Reference", "संदर्भ")}</span><select id="hsRef"><option value="a4" selected>${L(lang, "A4 sheet", "A4 शीट")}</option></select></label>
-  <button class="hs-find" id="hsFind" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>${L(lang, "Find", "खोजें")}</button></div>
- <button class="hs-row" id="hsA4Row" type="button"><span class="hs-ico">${sheet}</span><span class="hs-tx"><b>${L(lang, "A4 sheet", "A4 शीट")}</b><small id="hsA4Txt"></small></span><span class="hs-ok" id="hsA4Ok">${TICK}</span></button>
- <div class="hs-row"><span class="hs-ico">${ground}</span><span class="hs-tx"><b>${L(lang, "Ground line", "ज़मीन की रेखा")}</b><small id="hsGrTxt"></small></span><span class="hs-ok" id="hsGrOk">${TICK}</span></div>
+  ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}</div>
+ ${kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" })}
+ ${kRow({ icon: ICON.ground, title: L(lang, "Ground line", "ज़मीन की रेखा"), sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
  <div class="hs-decl" id="hsDecl"></div>
  <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>
-<div class="hs-bar"><button class="hs-done" id="hsDone" type="button">${L(lang, "Done", "हो गया")}</button></div>`;
+<div class="k-bar hs-bar">${kBtn(L(lang, "Done", "हो गया"), "main", { id: "hsDone" })}</div>`;
 }
 
 /**
@@ -134,22 +133,19 @@ export function bindHeightSetup(doc, o) {
 
 /** The overlay's styles. Black and grey; the only colour is the Done button (the page's accent). The camera box fills the screen while setting up. */
 export const HEIGHT_SETUP_CSS = `
-.gcam.ht{--hp-accent:#5265A0}
 .gcam.ht .cam-wrap{background:#111318}
 .gcam.ht .cam-wrap video:not([data-live]){opacity:0}
 .hs-starting{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;color:#C9CCD2;font-size:14px;z-index:1;pointer-events:none}
 .cam-wrap.live .hs-starting{display:none}
 .hs-starting .hs-spin{border-color:#3A3F48;border-top-color:#C9CCD2}
-:root[data-theme=dark] .gcam.ht{--hp-accent:#8D9DD6}
 .gcam.ht .cam-wrap.hs:not(.fs):not(.rd):not(.spm){position:fixed;inset:0;z-index:60;width:100%;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none}
 .gcam.ht .cam-wrap .capzone,.gcam.ht .cam-wrap .cam-hud-top,.gcam.ht .cam-wrap .cam-hud-bottom,.gcam.ht .cam-wrap .hud-live-metric{display:none!important}
 .cam-wrap .hs-top,.cam-wrap .hs-sheet{display:none}
 .cam-wrap .hs-bar{display:none}
 .cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-top,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-sheet,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-bar{display:flex}
-.hs-top{position:absolute;left:0;right:0;top:calc(14px + var(--st,0px));z-index:72;justify-content:center;pointer-events:none}
-.hs-back{position:absolute;left:16px;top:0;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-.hs-gear{left:auto;right:16px}
-.hs-gear[hidden]{display:none}
+.hs-top{position:absolute;left:16px;right:16px;top:calc(14px + var(--st,0px));z-index:72;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hs-top .k-round{pointer-events:auto}
+.hs-top .k-round[hidden]{visibility:hidden}
 .hs-dbg{position:absolute;inset:0;z-index:80;background:rgba(17,19,24,.55);display:flex;align-items:flex-end}
 .hs-dbg[hidden]{display:none}
 .hs-dbox{width:100%;max-height:85dvh;overflow-y:auto;background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:20px 20px calc(16px + var(--sb,0px));display:flex;flex-direction:column;gap:12px}
@@ -157,35 +153,25 @@ export const HEIGHT_SETUP_CSS = `
 .hs-dr{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600}.hs-dr>span:first-child{flex:1;display:flex;flex-direction:column}.hs-dr small{font-weight:400;color:#6B7079;font-size:12px}
 .hs-dv{display:flex;align-items:center;gap:4px}.hs-dv input{width:76px;height:40px;border:0;border-radius:12px;background:#F2F3F5;text-align:right;padding:0 10px;font:600 15px inherit;color:#111318}
 .hs-dr input[type=checkbox]{width:24px;height:24px}
-.hs-da{display:flex;gap:8px;margin-top:6px}.hs-da button{flex:1;height:48px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 15px inherit}.hs-da button.p{background:var(--hp-accent,#5265A0);color:#fff}
+.hs-da{display:flex;gap:8px;margin-top:6px}.hs-da button{flex:1;height:48px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 15px inherit}.hs-da button.p{background:var(--k-accent);color:#fff}
 .hs-pill{margin-top:4px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:#fff;color:#111318;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .hs-spin{width:12px;height:12px;border-radius:50%;border:2px solid #C9CCD2;border-top-color:#111318;animation:hsspin .9s linear infinite}
 @keyframes hsspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hs-spin{animation:none}}
-.hs-sheet{position:absolute;left:0;right:0;bottom:calc(80px + var(--sb,0px));z-index:72;flex-direction:column;gap:6px;background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:0 20px 12px;max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;will-change:transform;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
-.hs-grab{flex:none;height:24px;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:grab}
-.hs-grab span{width:40px;height:5px;border-radius:3px;background:#D3D5DA}
-.hs-bar{position:absolute;left:0;right:0;bottom:0;z-index:73;background:#fff;padding:12px 16px calc(12px + var(--sb,0px));flex-direction:column}
+.hs-sheet{position:absolute;left:0;right:0;bottom:calc(78px + var(--sb,0px));z-index:72;flex-direction:column;gap:0;padding:0 20px 12px;max-height:62dvh;overflow-y:auto}
+.hs-bar{position:absolute;left:0;right:0;bottom:0;z-index:73}
 .hs-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .hs-head h2{flex:1;margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.hs-head .k-plain{height:40px;font-size:13px}
 .hs-sel select{height:40px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 13px inherit;padding:0 30px 0 14px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23111318' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
 .hs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.hs-find{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 13px inherit}
-.hs-row{display:flex;align-items:center;gap:12px;padding:10px 0;border:0;border-top:1px solid #EEF0F2;background:none;text-align:left;font:inherit;color:inherit;width:100%}
-.hs-row:first-of-type{border-top:0}
-.hs-ico{flex:none;width:36px;height:36px;border-radius:50%;background:#F2F3F5;display:flex;align-items:center;justify-content:center}
-.hs-tx{flex:1;display:flex;flex-direction:column}.hs-tx b{font-size:15px;font-weight:600}.hs-tx small{font-size:12px;color:#6B7079}
-.hs-ok{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #D3D5DA;color:transparent;display:flex;align-items:center;justify-content:center}
-.hs-ok.on{background:#111318;border-color:#111318;color:#fff}
 .hs-decl{display:flex;flex-direction:column;gap:8px;padding:10px 0 4px;border-top:1px solid #EEF0F2;font-size:13px;color:#4A4F57}
 .hs-decl[hidden]{display:none}
 .hs-note{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:#FBEED8;color:#6B3D00;font-size:13px;line-height:1.4}
 .hs-note[hidden]{display:none}
-.hs-done{height:56px;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--hp-accent,#5265A0);color:#fff;font:600 17px inherit}
-.hs-done:disabled{opacity:.4}
 .gcam.ht .sp .spseg,.gcam.ht .sp .spother{display:none!important}
 .gcam.ht .sp .sptop{background:none;padding:calc(14px + var(--st,0px)) 16px 0;align-items:center;gap:12px}
-.gcam.ht .sp .sptop button{width:44px;height:44px;margin:0;border-radius:50%;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.gcam.ht .sp .sptop button{width:44px;height:44px;margin:0;border-radius:50%;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}      /* the same round back button as src/ui/kit.js .k-round */
 .gcam.ht .sp .sptop>div{background:#fff;color:#111318;border-radius:18px;padding:8px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .gcam.ht .sp .sptop b{font-size:15px;font-weight:700}.gcam.ht .sp .sptop span{font-size:12px;color:#6B7079;opacity:1}.gcam.ht .sp .sptop span.bad{color:#8C4F00}
 .gcam.ht .sp .sph{border-color:#fff;background:rgba(255,255,255,.15)}.gcam.ht .sp .sph::after{background:#fff;box-shadow:0 0 0 1.5px #111318}.gcam.ht .sp .sph.on{border-color:#fff;border-width:3px}
@@ -194,7 +180,7 @@ export const HEIGHT_SETUP_CSS = `
 .gcam.ht .sp .spbot{background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:18px 16px calc(14px + var(--sb,0px));gap:10px}
 .gcam.ht .sp .spfind{height:48px;min-height:0;margin:0;border-radius:999px;box-shadow:none;background:#F2F3F5;color:#111318;font-size:15px;font-weight:600}
 .gcam.ht .sp .spact button{height:56px;border-radius:999px;font-size:17px}
-.gcam.ht .sp #spCancel{background:#F2F3F5;color:#111318;box-shadow:none}.gcam.ht .sp #spSave{background:var(--hp-accent,#5265A0);color:#fff}
+.gcam.ht .sp #spCancel{background:var(--k-chip);color:var(--k-ink);box-shadow:none}.gcam.ht .sp #spSave{background:var(--k-accent);color:#fff}
 .gcam.ht .sp .spinfo{color:#6B7079;font-size:13px}
 .gcam.ht .jr .jrtop,.gcam.ht .jg .jgtop{margin:calc(12px + var(--st,0px)) 16px 0;padding:12px 16px;border-radius:18px;background:#fff;color:#111318;box-shadow:0 2px 12px rgba(0,0,0,.18)}
 .gcam.ht .jr .jrtop b,.gcam.ht .jg .jgtitle{font-size:17px;font-weight:700}
@@ -203,7 +189,7 @@ export const HEIGHT_SETUP_CSS = `
 .gcam.ht .jg .jgstep{color:#6B7079}.gcam.ht .jg .jghint{color:#8C4F00}
 .gcam.ht .jg .jgtimer{font-size:44px;font-weight:700;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .gcam.ht .jr .jrbot,.gcam.ht .jg .jgbot{background:none}
-.gcam.ht .jr .jrbot #jrCancel,.gcam.ht .jg .jgbot #jgCancel{min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:#111318;font-weight:600}
+.gcam.ht .jr .jrbot #jrCancel,.gcam.ht .jg .jgbot #jgCancel{justify-self:start;min-height:0;padding:0}      /* the shared round button (.k-round) */
 .gcam.ht .glh span{left:50%;top:34px;transform:translateX(-50%);background:#fff;color:#111318;font-size:12px}
 .gcam.ht .glh::before{background:#fff}.gcam.ht .glh::after{background:#111318;box-shadow:0 5px 0 #111318}
 `;
