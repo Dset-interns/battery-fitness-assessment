@@ -245,6 +245,7 @@ Sit-up thresholds have their own section above ("Sit-ups"); each constant cites 
 | Name | File | Value | Why | What to look at / how to change it | Status |
 |---|---|---|---|---|---|
 | `ALIGN_EVERY_N_FRAMES` | `ios/iphone-pwa/index.html` (capture) | 3 | Reading the camera frame into a canvas to find its shift against the first frame took 32 ms of a 75 ms frame on a test phone (13 Dec; `segMs.gray` in the attempt record), as much as the pose model. The vertical and broad jump now do it on every third recorded frame and reuse the last shift between (the phone is on a stand). | `meta.loopMs`, `meta.segMs.gray` and the live fps of an attempt. Set to 1 to restore the old behaviour. | Provisional: measured on one phone, not validated against a tape measure. |
+| `TURN_SWITCH_DEG`, `TURN_FLAT_MIN` | `ios/iphone-pwa/src/core/camTurn.js` | 30 deg, 0.5 | (23 Dec) The screen never turns: the app is locked upright and the camera picture is turned upright from the gravity sensor in quarter turns. The turn changes only when the phone is 30 deg past the half-way angle (so it does not flicker near 45 deg), and not at all while the phone lies nearly flat (the share of gravity across the screen below 0.5). | `meta.turn` in the attempt record and the `CAMERA_TURN` log line. Raise the 30 deg if the picture flips back and forth on a stand. | Provisional: own design, not tuned on the field. |
 
 ## Vertical jump read from the saved clip (side-on)
 

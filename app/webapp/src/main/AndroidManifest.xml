@@ -20,10 +20,11 @@
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- Rotating must not reload the page: the timing tests are filmed in landscape. -->
+        <!-- The screen never turns: a phone on its side still shows the picture the right way up, and the page turns the frames itself (src/core/camTurn.js). -->
         <activity
             android:name=".WebAppActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

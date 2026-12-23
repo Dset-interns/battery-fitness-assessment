@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v44"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v45"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -189,7 +189,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/localStorage\.setItem\("bfa\.checkLog"/); expect(page).toMatch(/corrected: lv === null \? null/);
   });
   it("the height scale uses the camera pitch with the sign checked on a rod, keeps an old reading, and only trusts scales saved with that sign", () => {
-    expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/-\(deviceTilt\.beta - 90\)/);
+    expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/tiltIn\(deviceTilt\.beta, deviceTilt\.gamma \|\| 0, camTurnNow\(\)\)\.pitchUp/);
     expect(page).toMatch(/c\.pitchV !== 2/); expect(page).toMatch(/pitchV: 2,/);
   });
   it("height: the floor line is found as the edge nearest the feet, can be dragged (snapping only while dragged), and is kept for the session", () => {
@@ -239,8 +239,8 @@ describe("the capture screen opens (a const used in the markup is declared befor
 describe("landscape and the scale picker", () => {
   it("warns in portrait for the landscape tests, uses the full height in landscape, and keeps the picker box small", () => {
     expect(page).toMatch(/class="cam-wrap\$\{isBroad \|\| isSprint \? " needls" : ""\}"/);
-    expect(page).toMatch(/@media \(orientation:portrait\)\{\.cam-wrap\.needls \.lswarn\{display:block/);
-    expect(page).toMatch(/\.lsok \.gcam \.cam-wrap\{position:fixed;left:0;top:0;width:100vw;height:100dvh/); expect(page).toMatch(/\.lsok\.lsdrawer \.gcam \.main\{right:0\}/); expect(page).toContain('id="lsSetup"'); expect(page).toMatch(/:is\(header\.bar,\.lsbar,\.lschips,#btnStartCapture\)\{display:none\}/); expect(page).toMatch(/for \(const id of \["btnSetStart", "btnSetFinish", "btnCalTap", "btnCalCheck"\]\) document\.getElementById\(id\)\?\.addEventListener\("click", \(\) => lsDrawer\(false\)\)/); expect(page).toMatch(/window\.addEventListener\(\"resize\", onResize\)/); expect(page).toMatch(/fit = containFit\(wrap\.clientWidth, wrap\.clientHeight, W, H\); draw\(\);/);
+    expect(page).toMatch(/\.cam-wrap\.needls\.q0 \.lswarn\{display:block/);      // the warning comes from the tilt sensor (the phone upright), not the screen shape
+    expect(page).not.toMatch(/lsok|lsdrawer|lsSetup|lschips/);      // no landscape layout: the screen never turns
     expect(page).not.toMatch(/\.sp\.shm #spFind/);
     expect(page).toMatch(/\.sp\.shm \.spbot\{background:rgba\(8,11,15,\.72\)/);
     expect(page).toContain("Turn the phone sideways (landscape) and keep it on a stand");
@@ -248,11 +248,13 @@ describe("landscape and the scale picker", () => {
 });
 
 describe("landscape only for the sideways tests", () => {
-  it("lets only broad jump and the track tests turn sideways; height and vertical jump ask for the phone upright", () => {
-    expect(page).toContain('const LANDSCAPE_TESTS = ["broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw"];');
-    expect(page).toContain('document.body.classList.toggle("lsok", cam && LANDSCAPE_TESTS.includes(state.selectedTestKey))');
-    expect(page).toContain("body:not(.lsok) .rotate{display:flex");
-    expect(page).not.toMatch(/\n  \.gcam \.cam-wrap\{position:fixed/);
+  it("the screen never turns: the frames are turned upright from the tilt sensor, and a turned iPhone screen is asked to lock", () => {
+    expect(page).toContain("const LANDSCAPE_TESTS = [\"broad_jump\", \"sprint_30m\", \"shuttle_run\", \"endurance_run\", \"medicine_ball_throw\"];");
+    expect(page).toContain(".rotate{display:flex"); expect(page).toContain("Turn on the screen rotation lock");
+    expect(page).toMatch(/function syncTurn\(\)/); expect(page).toMatch(/if \(!isRecording && !analysing\) syncTurn\(\)/);
+    expect(page).toMatch(/detectForVideo\(camSrcOf\(videoEl\), tsMs\)/); expect(page).not.toMatch(/drawImage\(videoEl/); expect(page).not.toMatch(/sprGray\(videoEl/);
+    expect(page).toContain("attemptOut.meta.turn = camTurnNow()");
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/src/main/AndroidManifest.xml"), "utf8")).toContain(`android:screenOrientation="portrait"`);
   });
 });
 
