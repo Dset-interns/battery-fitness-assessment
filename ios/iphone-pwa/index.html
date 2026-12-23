@@ -684,7 +684,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: HEIGHT_PAGE_CSS }));
+    import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -4441,7 +4442,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <div class="camworld">
           <canvas id="camCanvas"></canvas>
           ${isBroad ? `<div class="glv unset" id="glT" role="slider" aria-label="${t("Take-off line", "टेक-ऑफ़ रेखा")}"><span id="glTLbl">${t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें")}</span></div>` : ""}
-          ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Floor line", "फ़र्श की रेखा")}"><span>${t("Floor line: drag to the bottom of the wall", "फ़र्श की रेखा: दीवार के नीचे तक खींचें")}</span></div>` : ""}
+          ${test.key === "height" ? `<div class="glh" id="glH" role="slider" aria-label="${t("Ground line", "ज़मीन की रेखा")}"><span>${t("Ground line · drag to the heels", "ज़मीन की रेखा · एड़ियों तक खींचें")}</span></div>` : ""}
           ${isBroad ? `<div class="glh" id="glH" role="slider" aria-label="${t("Ground line", "ज़मीन की रेखा")}"><span id="glHLbl">${t("Ground line: drag to the heels", "ज़मीन की रेखा: एड़ियों तक खींचें")}</span></div>` : ""}
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
@@ -4509,8 +4510,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const calPanel = document.getElementById("calPanel");
 
       // Authenticity declaration (ruling C43): athlete (or guardian) and coach both confirm before recording, and the
-      // declaration is stored with every clip. Ticks are kept for this athlete and test, so repeat attempts need no re-ticking.
-      const dk = `${athlete.id}:${test.key}`;
+      // declaration is stored with every clip. Owner decision 23 Dec 2026: ticked once per athlete per session, for all the tests of that session.
+      const dk = `${athlete.id}:${sessionStamp()}`;
       const dst = (VW.decl = VW.decl || {})[dk] || (VW.decl[dk] = { ath: false, coach: false });
       const declAth = document.getElementById("declAth"), declCoach = document.getElementById("declCoach");
       declAth.checked = dst.ath; declCoach.checked = dst.coach;
@@ -4669,6 +4670,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // at about every 5 s and the scale follows what is seen there. The sheet being seen where it was is also the proof that the camera has not moved. No sheet, no scale: the result is then amber.
       // Everything set earlier by another way (a sticky note, a photo, a known height, the distance, a hand-set scale) is dropped when the height, vertical jump or broad jump camera opens.
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; if (test.key === "height") _autoStickyCalib = null; persist(); }
+      let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let liveSt = liveFresh(), liveAt = 0, liveCv = null, _liveLm = null, _liveN = 0, _tlCands = /** @type {Array<{x: number, score: number, slope?: number}>} */ ([]), _tlFoot = 0.85;
       // The broad jump's ground line (src/core/groundRow.js): the feet's row while the athlete stands still, the sheet's bottom edge, or a line the assessor dragged.
       // _bjStand: the recent standing frames for the body scale shown on the Scale button (bodyScale.js standingStaturePx).
@@ -5424,6 +5426,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
         const x0 = mx - ux * half, y0 = my - uy * half, x1 = mx + ux * half, y1 = my + uy * half;
+        if (test.key === "height") {      // owner design E: the sheet's outline in white with a dot at each corner, no words on the picture
+          ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
+          const cs = Array.isArray(c0.corners) && c0.corners.length === 4 ? c0.corners.map(q => ({ x: q.x * sx, y: q.y * sy })) : null;
+          if (cs) { ctx.beginPath(); cs.forEach((q, z) => (z ? ctx.lineTo : ctx.moveTo).call(ctx, q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = "#FFFFFF"; for (const q of cs) { ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, Math.PI * 2); ctx.fill(); } }
+          else { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+          ctx.restore(); return;
+        }
         ctx.save(); ctx.strokeStyle = "#FFD166"; ctx.fillStyle = "#FFD166"; ctx.lineWidth = 3; ctx.lineCap = "round"; if (calibMoved[test.key]) ctx.setLineDash([8, 6]);
         if (Array.isArray(c0.corners) && c0.corners.length === 4) { ctx.save(); ctx.lineWidth = 2; ctx.beginPath(); c0.corners.forEach((q, z) => (z ? ctx.lineTo : ctx.moveTo).call(ctx, q.x * sx, q.y * sy)); ctx.closePath(); ctx.stroke(); ctx.restore(); }      // the sheet's outline, so the fit can be seen
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x0 - uy * 10, y0 + ux * 10); ctx.lineTo(x0 + uy * 10, y0 - ux * 10); ctx.moveTo(x1 - uy * 10, y1 + ux * 10); ctx.lineTo(x1 + uy * 10, y1 - ux * 10); ctx.stroke();
@@ -5439,7 +5448,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return;
         }
         if (test.key !== "height" || cal.mode || !_floorLine) return;
-        ctx.save(); ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 2; ctx.setLineDash(_floorLine.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _floorLine.y); ctx.lineTo(frameW, _floorLine.y); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.strokeStyle = "#FFFFFF"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; ctx.lineWidth = 3; ctx.setLineDash(_floorLine.manual ? [] : [12, 8]); ctx.beginPath(); ctx.moveTo(0, _floorLine.y); ctx.lineTo(frameW, _floorLine.y); ctx.stroke(); ctx.restore();
       }
       const glH = document.getElementById("glH");
       function placeGroundHandle() {
@@ -5758,6 +5767,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
         liveA4Look(now);
+        if (hsUi) hsUi.refresh();
         const dt = (now - lastFrameTime) / 1000;
         lastFrameTime = now;
         if (dt > 0 && dt < 1) fps = 0.9 * fps + 0.1 * (1 / dt);
@@ -6188,6 +6198,22 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!readyOk()) { syncDecl(); const c = document.getElementById("declCard"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
         window.scrollTo(0, 0); wrapEl.classList.add("rd"); document.body.style.overflow = "hidden";
       };
+      if (test.key === "height" && wrapEl) {      // the camera set-up screen (owner design E): the camera fills the screen, the sheet and the ground line are found by the app
+        wrapEl.classList.add("hs");
+        wrapEl.insertAdjacentHTML("beforeend", heightSetupHtml(state.lang));
+        hsUi = bindHeightSetup(document, {
+          lang: state.lang,
+          state: () => {
+            const a4 = calibMoved.height ? "moved" : (frameW && isA4Scale(getCalib("height", frameW, frameH)) ? "found" : "finding");
+            return { a4, ground: _floorLine ? (_floorLine.manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && readyOk() };
+          },
+          onBack: () => document.getElementById("btnCancelCam")?.click(),
+          onFind: () => { liveSt = liveFresh(); liveAt = 0; logEvent("info", "A4_FIND_AGAIN", {}); },
+          onAdjust: () => openScalePicker(),
+          onDone: () => startCapBtn?.click(),
+          declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
+        });
+      }
       const jrCancelBtn = document.getElementById("jrCancel"), jrGoBtn = document.getElementById("jrGo");
       if (jrCancelBtn) jrCancelBtn.onclick = exitReady;
       if (jrGoBtn) jrGoBtn.onclick = () => { if (btnRec.disabled) { exitReady(); syncDecl(); return; } btnRec.click(); };
