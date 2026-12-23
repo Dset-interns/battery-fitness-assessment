@@ -57,7 +57,7 @@ describe("scale references expire on a new session and when the phone moves (pag
   });
   it("looks for a moved camera before recording, from the picture saved with the reference", () => {
     expect(page).toMatch(/supportsCalib && !isRecording && now - moveCheckAt > 1000[\s\S]{0,80}checkCameraMoved\(\)/);
-    expect(page).toMatch(/cameraMoved\(sprShift\(ref, cur\), cur\.w, cur\.h\)/);
+    expect(page).toMatch(/cameraMoved\(sprShift\(ref, cur\), cur\.w, cur\.h, TUNE\.moveFraction\)/);      // 23 Dec: the allowed shift can be tuned in the debug settings
   });
   it("tells the assessor in both languages", () => {
     expect(page).toMatch(/The saved reference is from an earlier session/);

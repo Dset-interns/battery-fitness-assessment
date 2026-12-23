@@ -193,6 +193,20 @@ no reading (`GATE_A4_MARKER`, technical). The checks and limits were moved uncha
 Changed on purpose after the freeze tag (owner permission, 15 Dec): `evalHeight` (now a wrapper), the Height part of `computeAttemptResultCore`,
 and `evaluateLiveFrame` (no sticky note passed). Green now also needs every frame on the A4 scale (`HEIGHT_NO_REFERENCE` otherwise, fail closed).
 
+## Field tuning on the phone (src/core/tuning.js, 23 Dec 2026)
+
+For testing, the debug settings of the Height camera set-up (gear button) can change, on that phone only: the picture shift that counts as
+"the phone moved" (`CAMERA_MOVE_MAX_FRACTION`, default 2 %), the frames in a row that lock the A4 sheet (`LOCK_SAMPLES`, default 5), the
+stand-still limits of the Height frame (`STILL_DY` 1.2 %, `STILL_DX` 1.5 %) and the exposure guard. A value outside its range is not used. A recording
+made with changed values writes them to the log (`TUNING_IN_FORCE`). The defaults in the code are unchanged.
+
+## Camera exposure in dim light (src/core/camExposure.js, 23 Dec 2026)
+
+Measured on the A001: the web view offers at most 30 fps at 720p; in a lit room automatic exposure is 10 ms and the camera gives 30.1 fps with none
+dropped. In a dim room the exposure grows past 1/30 s and the rate falls (25 to 26 fps seen). The camera is now asked for exactly 30 fps, and when the
+exposure is past `EXPOSURE_TRIGGER` (34 ms) it is set to `MAX_EXPOSURE_30FPS` (32 ms) with the ISO raised by the same factor. Own design; whether the
+A001 takes a hand-set exposure in a dim room is to be checked (in a lit room it took the ISO but not the exposure time).
+
 ## Attempts and retakes
 
 | Name | File | Value | Why | What to look at / how to change | Status |

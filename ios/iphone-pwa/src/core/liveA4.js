@@ -44,7 +44,7 @@ export function pickByOrder(list) {
  * One look.
  * @param {LiveState} st
  * @param {Seen|Seen[]|null} seen  the sheet(s) found in this picture (a list: the reflections and the real sheet come together), or null
- * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean}} ctx
+ * @param {{w: number, opticsPx: number, exclude?: {x0: number, y0: number, x1: number, y1: number}|null, locking?: boolean, lockSamples?: number}} ctx
  *        opticsPx: the sheet's length in picture px that the optics expect at the set distance; exclude: the athlete's box, a sheet whose middle lies in it is the shirt; locking false: no new lock is made (during a recording)
  * @returns {{st: LiveState, event: "lock"|"update"|"relock"|"none", lock: Lock|null}}
  */
@@ -59,8 +59,9 @@ export function liveStep(st, seen, ctx) {
   if (!st.lock) {
     if (ctx.locking === false) return { st, event: "none", lock: null };
     const d = pickByOrder(list);
-    const cands = d ? [...st.cands, d].slice(-LOCK_SAMPLES) : [];
-    if (cands.length >= LOCK_SAMPLES) {
+    const need = ctx.lockSamples ?? LOCK_SAMPLES;      // field tuning (src/core/tuning.js) may change it
+    const cands = d ? [...st.cands, d].slice(-need) : [];
+    if (cands.length >= need) {
       const m = median(cands.map(c => c.longPx));
       if (cands.every(c => Math.abs(c.longPx - m) / m <= LOCK_SPREAD && Math.hypot(c.mid.x - cands[0].mid.x, c.mid.y - cands[0].mid.y) <= LOCK_PLACE * ctx.w)) {
         const lock = mk(m, cands[cands.length - 1], false);

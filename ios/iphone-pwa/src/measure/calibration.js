@@ -81,8 +81,9 @@ export function usableCalibration(c, nowMs, W, H, ctx = {}) {
  * @param {{x:number, y:number, okx?:boolean, oky?:boolean}|null|undefined} shift
  * @param {number} w  width of the analysis picture
  * @param {number} h  height of the analysis picture
+ * @param {number} [maxFraction]  the shift allowed; field tuning (src/core/tuning.js) may change it, the default is CAMERA_MOVE_MAX_FRACTION
  */
-export function cameraMoved(shift, w, h) {
+export function cameraMoved(shift, w, h, maxFraction = CAMERA_MOVE_MAX_FRACTION) {
   if (!shift) return false;
-  return !!((shift.okx && Math.abs(shift.x) / w > CAMERA_MOVE_MAX_FRACTION) || (shift.oky && Math.abs(shift.y) / h > CAMERA_MOVE_MAX_FRACTION));
+  return !!((shift.okx && Math.abs(shift.x) / w > maxFraction) || (shift.oky && Math.abs(shift.y) / h > maxFraction));
 }

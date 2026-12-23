@@ -680,6 +680,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { checkVideo, videoAction, applyVideoQuality, BLOCK_BELOW_FPS } from "./src/protocol/videoQuality.js";
     import { attemptsView, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "./src/measure/attempts.js";
     import { lastRecorded } from "./src/core/lastRecorded.js";
+    import { exposurePlan, EXPOSURE_TRIGGER } from "./src/core/camExposure.js";
+    import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
     import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
@@ -1304,6 +1306,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     // =========================================================================
     let _stickyCanvas = null, _stickyCtx = null;
     let _prevHeightVertexY = null, _prevHeightShX = null;
+    // Field tuning from the debug settings of the camera set-up (src/core/tuning.js): read once here, changed when saved there.
+    let TUNE = (() => { try { return readTuning(localStorage.getItem(TUNE_KEY)); } catch (e) { logOnce("warn", "TUNING_READ_FAILED", { message: errText(e) }); return readTuning(null); } })();
     // The wall-floor line of the live picture (src/core/floorLine.js): { y (picture px), at (ms) } once three pictures agreed, else null. Read by the height's sole line.
     let _floorLine = null;
     if (state.calib && state.calib.height && state.calib.height.method === "sticky150" && !state.calib.height.lockedFromLiveTap) {
@@ -1959,7 +1963,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const c = calib || getCalib("height", W, H);
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
       const floorY = _floorLine && performance.now() - _floorLine.at < 3000 ? _floorLine.y : null;
-      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang });
+      const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx } });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
       return out.ev;
@@ -4447,15 +4451,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
-            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">✕</button><div><b>${t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
+            <div class="sptop"><button id="spClose" aria-label="${t("Close", "बंद करें")}">${test.key === "height" ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>` : "✕"}</button><div><b>${test.key === "height" ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${test.key === "height" ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
             <div class="camworld"><svg id="spSvg" aria-hidden="true"><g id="spCands"></g><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
             <div class="spbot">
-              <button id="spFind" type="button" class="spfind">${t("Find the A4 sheet automatically", "A4 शीट अपने आप खोजें")}</button>
+              <button id="spFind" type="button" class="spfind">${test.key === "height" ? t("Find it for me", "मेरे लिए खोजें") : t("Find the A4 sheet automatically", "A4 शीट अपने आप खोजें")}</button>
               <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape, ruler", "टेप, रूलर")}</button></div>
               <label class="spother" id="spOther"><span>${t("Length in cm", "लंबाई cm में")}</span><input id="spLen" type="text" inputmode="decimal" value="${state.lastRefCm && !SCALE_PRESETS.some(q => q.cm === state.lastRefCm) ? state.lastRefCm : ""}"></label>
-              <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${t("Save scale", "स्केल सहेजें")}</button></div>
+              <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${test.key === "height" ? t("Save", "सहेजें") : t("Save scale", "स्केल सहेजें")}</button></div>
             </div>
           </div>
           <div class="cam-hud-top">
@@ -4752,7 +4756,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           const xs = lm ? [11, 12, 23, 24, 27, 28].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.3).map(i => lm[i].x * frameW) : [];
           const exclude = xs.length ? { x0: Math.min(...xs) - 0.04 * frameW, x1: Math.max(...xs) + 0.04 * frameW, y0: 0, y1: frameH } : null;
           const seen = found.map(f => ({ longPx: f.longPx * k, mid: { x: (f.ends[0].x + f.ends[1].x) / 2 * k, y: (f.ends[0].y + f.ends[1].y) / 2 * k }, ends: f.ends.map(e => ({ x: e.x * k, y: e.y * k })), corners: f.corners.map(e => ({ x: e.x * k, y: e.y * k })), kind: f.kind, score: f.score }));
-          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude });
+          const r = liveStep(liveSt, seen, { w: frameW, opticsPx: a4OpticsPx(test.key === "broad_jump" ? 3.5 : (state.cameraDistanceM || 2.5), frameW, frameH), exclude, lockSamples: TUNE.lockSamples });
           liveSt = r.st;
           if (isBroad) {      // the take-off tape: a slanted edge on the floor, read where it crosses the row of the feet (the sheet's bottom edge); upright stripes if no slanted edge is seen
             const lk = liveSt.lock, foot = lk ? Math.max(...(state.calib?.[test.key]?.corners || lk.ends).map(e => e.y)) / frameH : null;
@@ -5223,17 +5227,49 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let lastVideoTime = -1;
       const useRVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
 
+      // In a dim room the camera's automatic exposure grows past 1/30 s and the frame rate falls under 30 (src/core/camExposure.js). Once a second: if it has,
+      // the exposure is set by hand just under 1/30 s with the gain raised to keep the brightness; a phone that does not take a hand-set exposure is put back
+      // to automatic and left alone (it is never made worse).
+      let expoTimer = null;
+      function startExposureGuard(stream) {
+        if (expoTimer) clearInterval(expoTimer);
+        const tr = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        if (!tr || !tr.getSettings || !tr.applyConstraints) return;
+        const cp = tr.getCapabilities ? tr.getCapabilities() : {};
+        if (!TUNE.exposureGuard || !cp.exposureTime || !cp.iso || !(cp.exposureMode || []).includes("manual")) return;
+        let busy = false;
+        expoTimer = setInterval(async () => {
+          if (busy || tr.readyState !== "live") { if (tr.readyState !== "live") clearInterval(expoTimer); return; }
+          const st = tr.getSettings(), plan = exposurePlan({ exposureTime: st.exposureTime, iso: st.iso, isoMin: cp.iso.min, isoMax: cp.iso.max });
+          if (!plan) return;
+          busy = true;
+          try {
+            await tr.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: plan.exposureTime, iso: plan.iso }] });
+            await new Promise(r => setTimeout(r, 700));
+            const after = tr.getSettings();
+            if (!(after.exposureTime <= EXPOSURE_TRIGGER)) {      // not taken: back to automatic, and stop trying on this camera
+              await tr.applyConstraints({ advanced: [{ exposureMode: "continuous" }] });
+              clearInterval(expoTimer);
+              logEvent("warn", "CAMERA_EXPOSURE_NOT_TAKEN", { asked: plan.exposureTime, got: after.exposureTime });
+            } else logEvent("info", "CAMERA_EXPOSURE_CAPPED", { from: Math.round(st.exposureTime), iso: plan.iso });
+          } catch (e) { clearInterval(expoTimer); logEvent("warn", "CAMERA_EXPOSURE_FAILED", { message: errText(e) }); }
+          busy = false;
+        }, 1000);
+      }
+
       async function startStream() {
         stopCamera();
         token = captureToken;
         try {
           const wantFps = (isSprint && !isEndurance) ? 60 : 30;
           // 30 fps is asked for as a floor first (min), so a phone that can do it does not settle for a lower rate it also offers; if the camera refuses that, the old plain request is used.
-          try { mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { min: Math.min(wantFps, 30), ideal: wantFps } } }); }
+          // 30 fps exactly (min and max) where 30 is wanted: on Android this keeps the camera from slowing its frames in a dim room (23 Dec 2026, the A001 fell to 25 fps)
+          try { mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: wantFps === 30 ? { min: 30, max: 30 } : { min: Math.min(wantFps, 30), ideal: wantFps } } }); }
           catch (err0) { logOnce("info", "CAMERA_FPS_FLOOR_REFUSED", { name: err0 && err0.name }); mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: wantFps } } }); }
           // Numbers only, so the frame rates the camera offers and the one it gives can be read from the phone afterwards.
           try { const tr = mediaStream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}, st0 = tr.getSettings(); localStorage.setItem("bfa.camLog", JSON.stringify({ at: Date.now(), fpsRange: cp.frameRate || null, set: { w: st0.width, h: st0.height, fps: st0.frameRate }, exposureModes: cp.exposureMode || null, expTime: cp.exposureTime || null, expComp: cp.exposureCompensation || null })); } catch (err1) { logOnce("warn", "CAMERA_LOG_FAILED", { message: errText(err1) }); }
           videoEl.srcObject = mediaStream;
+          startExposureGuard(mediaStream);
           videoEl.addEventListener("playing", () => { videoEl.dataset.live = "1"; videoEl.closest(".cam-wrap")?.classList.add("live"); }, { once: true });      // the camera picture shows only once it really plays (no placeholder)
           await videoEl.play();
           readVideoQuality();
@@ -5723,7 +5759,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!c || c.method === "distance" || calibMoved[test.key] || !videoEl.videoWidth) return;
         const cur = sprGray(camSrcOf(videoEl)), ref = trackRefLoad("cal_" + test.key, cur.w, cur.h);
         if (!ref) return;
-        if (cameraMoved(sprShift(ref, cur), cur.w, cur.h)) { calibMoved[test.key] = true; logEvent("info", "CALIB_CAMERA_MOVED", { test: test.key }); refreshCalStatus(); }
+        if (cameraMoved(sprShift(ref, cur), cur.w, cur.h, TUNE.moveFraction)) { calibMoved[test.key] = true; logEvent("info", "CALIB_CAMERA_MOVED", { test: test.key }); refreshCalStatus(); }
       }
 
       // Broad jump, before recording, once a second: is the picture still the one the take-off line was tapped on? The shift found also moves the
@@ -5733,7 +5769,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const L = trackL();
         if (!isBroad || !L || L.startX == null || !videoEl.videoWidth) return;
         const cur = sprGray(camSrcOf(videoEl)), ref = trackRefLoad(test.key, cur.w, cur.h), sh = ref ? sprShift(ref, cur) : null;
-        const moved = !sh || !sh.okx || cameraMoved(sh, cur.w, cur.h);
+        const moved = !sh || !sh.okx || cameraMoved(sh, cur.w, cur.h, TUNE.moveFraction);
         sprLast = { w: cur.w, h: cur.h, G: { x: sh && sh.okx ? sh.x : 0, y: 0 } };
         if (moved !== lineMoved) { lineMoved = moved; if (moved) logEvent("info", "TAKEOFF_LINE_MOVED", { hasRef: !!ref }); refreshSprintStatus(); }
       }
@@ -6216,6 +6252,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           onAdjust: () => openScalePicker(),
           onDone: () => startCapBtn?.click(),
           declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
+          tune: {      // the debug settings (src/core/tuning.js): saved on this phone, used from the next frame
+            fields: TUNE_FIELDS, defaults: TUNE_DEFAULTS, values: () => TUNE,
+            onSave: v => {
+              try { if (v) localStorage.setItem(TUNE_KEY, JSON.stringify(v)); else localStorage.removeItem(TUNE_KEY); } catch (e) { logEvent("warn", "TUNING_SAVE_FAILED", { message: errText(e) }); }
+              TUNE = readTuning(v ? JSON.stringify(v) : null);
+              logEvent("info", "TUNING_SAVED", tuningChanges(TUNE));
+              if (mediaStream) startExposureGuard(mediaStream);
+            },
+          },
         });
       }
       const jrCancelBtn = document.getElementById("jrCancel"), jrGoBtn = document.getElementById("jrGo");
@@ -6242,6 +6287,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             jgAckNoScale = true;
             return capHint(t("No scale is set. Open Setup and calibration and tap the two ends of the A4 sheet. Press Start again only to continue without it: the result will be amber at best.", "स्केल तय नहीं है। सेटअप और कैलिब्रेशन खोलकर A4 शीट के दोनों सिरों पर टैप करें। बिना स्केल के आगे बढ़ने के लिए फिर शुरू दबाएँ: नतीजा अधिकतम एम्बर होगा।"));
           }
+          { const ch = tuningChanges(TUNE); if (Object.keys(ch).length) logEvent("info", "TUNING_IN_FORCE", { test: test.key, ...ch }); }      // a recording made with changed limits says so in the log
           curDecl = { v: 1, athlete: athlete.name, minor: athlete.age < 18, assessor: state.assessor.trim(), at: Date.now() };
           // No recorder, no recording: a result without its video is never counted (the video is stored before the result).
           if (!window.MediaRecorder || !mediaStream) { logEvent("error", "NO_RECORDER", {}); return capHint(t("This phone cannot record video here, so the test cannot be recorded.", "यह फ़ोन यहाँ वीडियो रिकॉर्ड नहीं कर सकता, इसलिए टेस्ट रिकॉर्ड नहीं हो सकता।")); }
@@ -6295,9 +6341,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               // The hold the measurement needs (a few seconds standing correctly) is separate from the recording minimum (10 s): the athlete is
               // not asked to stand still for the whole minimum, the recording just runs on to it (docs/TUNABLES.md, HOLD_REQUIRED).
               const hp = holdProgress(test.key, { elapsedSec: captureElapsed, validSec, validFrames: validCount });
-              hudTimer.textContent = isCurrentlyValid
-                ? `✅ ${validSec}s / ${HOLD_REQUIRED[test.key].sec}s (${validCount} ${t("valid frames", "मान्य फ्रेम")})`
-                : `⏸ ${t("PAUSED (Adjust Distance", "रुका है) दूरी सुधारें")} (${validCount} ${t("valid", "मान्य")})`;
+              // plain: the seconds stood out of the hold while standing right, nothing while not (the reason is the line at the top) (owner, 23 Dec 2026)
+              hudTimer.textContent = isCurrentlyValid ? `${Math.min(validSec, HOLD_REQUIRED[test.key].sec)} / ${HOLD_REQUIRED[test.key].sec} s` : "";
               if (captureElapsed >= 2) {
                 btnRec.disabled = false;
               }
@@ -6305,11 +6350,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 finishRecording();
                 return;
               } else if (!isCurrentlyValid) {
-                btnRec.textContent = `🚫 ${noDash(latestLiveEv?.liveMetric) || t("Adjust position into Green Zone", "हरे ज़ोन में आएँ")} (■ ${t("Stop", "रोकें")})`;
+                btnRec.textContent = `${noDash(latestLiveEv?.liveMetric) || t("Stand against the wall", "दीवार से सटकर खड़े हों")} · ${t("Stop", "रोकें")}`;
               } else if (hp.holdMet) {
-                btnRec.textContent = `✅ ${t("Done standing. Recording ends in", "खड़े रहना पूरा। रिकॉर्डिंग रुकेगी")} ${hp.minSecLeft}s`;
+                btnRec.textContent = `${t("Done standing. Recording ends in", "खड़े रहना पूरा। रिकॉर्डिंग रुकेगी")} ${hp.minSecLeft} s`;
               } else {
-                btnRec.textContent = `✅ ${t("Hold still...", "स्थिर रहें...")} (${Math.max(1, Math.ceil(hp.holdSecLeft))}s)`;
+                btnRec.textContent = `${t("Hold still", "स्थिर रहें")} · ${Math.max(1, Math.ceil(hp.holdSecLeft))} s`;
               }
               limitWarning();
               return;

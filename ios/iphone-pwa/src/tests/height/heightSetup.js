@@ -21,7 +21,9 @@ export function heightSetupHtml(lang) {
   const sheet = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4"/></svg>`;
   const ground = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M8 17v-3M16 17v-3"/></svg>`;
   return `<div class="hs-top"><button class="hs-back" id="hsBack" type="button" aria-label="${L(lang, "Close camera", "कैमरा बंद करें")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-<span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span></div>
+<span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span>
+<button class="hs-back hs-gear" id="hsGear" type="button" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+<div class="hs-dbg" id="hsDbg" role="dialog" aria-modal="true" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}" hidden></div>
 <section class="hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
  <button class="hs-grab" id="hsGrab" type="button" aria-label="${L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ")}"><span></span></button>
  <div class="hs-head"><h2>${L(lang, "Camera set-up", "कैमरा सेट-अप")}</h2>
@@ -33,6 +35,22 @@ export function heightSetupHtml(lang) {
  <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>
 <div class="hs-bar"><button class="hs-done" id="hsDone" type="button">${L(lang, "Done", "हो गया")}</button></div>`;
+}
+
+/**
+ * The debug settings sheet (field tuning, src/core/tuning.js).
+ * @param {string} lang
+ * @param {ReadonlyArray<{key: string, pct: boolean, min: number, max: number, step: number, en: string, hi: string}>} fields
+ * @param {Record<string, number|boolean>} values  in force now
+ * @param {Record<string, number|boolean>} defaults
+ * @returns {string}
+ */
+export function tuningSheetHtml(lang, fields, values, defaults) {
+  const show = (/** @type {{pct: boolean}} */ f, /** @type {number} */ v) => f.pct ? String(Math.round(v * 1000) / 10) : String(v);
+  const rows = fields.map(f => `<label class="hs-dr"><span>${esc(lang === "hi" ? f.hi : f.en)}<small>${L(lang, "default", "डिफ़ॉल्ट")} ${show(f, /** @type {number} */ (defaults[f.key]))}${f.pct ? " %" : ""}</small></span><span class="hs-dv"><input type="number" inputmode="decimal" data-tk="${f.key}" data-pct="${f.pct ? 1 : 0}" min="${show(f, f.min)}" max="${show(f, f.max)}" step="${show(f, f.step)}" value="${show(f, /** @type {number} */ (values[f.key]))}">${f.pct ? "%" : ""}</span></label>`).join("");
+  return `<div class="hs-dbox"><h2>${L(lang, "Debug settings", "डीबग सेटिंग")}</h2><p>${L(lang, "For testing only. Saved on this phone; changed values are written to the log with each recording.", "केवल जाँच के लिए। इसी फ़ोन पर सहेजा जाता है; बदले मान हर रिकॉर्डिंग के साथ लॉग में लिखे जाते हैं।")}</p>
+${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure guard)", "कम रोशनी में 30 fps रखें (एक्सपोज़र गार्ड)")}</span><input type="checkbox" data-tk="exposureGuard" ${values.exposureGuard ? "checked" : ""}></label>
+<div class="hs-da"><button type="button" id="hsDbgReset">${L(lang, "Reset", "रीसेट")}</button><button type="button" id="hsDbgClose">${L(lang, "Cancel", "रद्द")}</button><button type="button" id="hsDbgSave" class="p">${L(lang, "Save", "सहेजें")}</button></div></div>`;
 }
 
 /** @typedef {{a4: "found"|"finding"|"moved", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string}} SetupState
@@ -58,7 +76,9 @@ export function setupWords(s, lang) {
 /**
  * Wires the overlay. The page passes what is found now (state()), and what each button does.
  * @param {Document} doc
- * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onDone: () => void, declNodes: Element[]}} o
+ * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onDone: () => void, declNodes: Element[],
+ *   tune?: {fields: ReadonlyArray<any>, values: () => Record<string, number|boolean>, defaults: Record<string, number|boolean>, onSave: (v: Record<string, number|boolean>|null) => void}}} o
+ *   tune: the debug settings; onSave(null) resets to the defaults
  * @returns {{refresh: () => void, sheet: ReturnType<typeof attachSheet>|null}}
  */
 export function bindHeightSetup(doc, o) {
@@ -69,6 +89,23 @@ export function bindHeightSetup(doc, o) {
   if (back) back.onclick = () => o.onBack();
   if (find) find.onclick = () => o.onFind();
   if (row) row.onclick = () => o.onAdjust();
+  const gear = $("hsGear"), dbg = $("hsDbg"), tn = o.tune;
+  if (gear && !tn) gear.hidden = true;
+  if (gear && dbg && tn) {
+    const close = () => { dbg.hidden = true; };
+    gear.onclick = () => {
+      dbg.innerHTML = tuningSheetHtml(o.lang, tn.fields, tn.values(), tn.defaults); dbg.hidden = false;
+      const q = (/** @type {string} */ id) => doc.getElementById(id);
+      const c = q("hsDbgClose"), r = q("hsDbgReset"), sv = q("hsDbgSave");
+      if (c) c.onclick = close;
+      if (r) r.onclick = () => { tn.onSave(null); close(); };
+      if (sv) sv.onclick = () => {
+        /** @type {Record<string, number|boolean>} */ const v = {};
+        dbg.querySelectorAll("[data-tk]").forEach(el => { const i = /** @type {HTMLInputElement} */ (el), k = i.dataset.tk || ""; if (i.type === "checkbox") v[k] = i.checked; else { const n = parseFloat(i.value); if (Number.isFinite(n)) v[k] = i.dataset.pct === "1" ? n / 100 : n; } });
+        tn.onSave(v); close();
+      };
+    };
+  }
   if (done) done.onclick = () => { if (!(/** @type {HTMLButtonElement} */ (done)).disabled) o.onDone(); };
   let last = "";
   const refresh = () => {
@@ -111,6 +148,16 @@ export const HEIGHT_SETUP_CSS = `
 .cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-top,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-sheet,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-bar{display:flex}
 .hs-top{position:absolute;left:0;right:0;top:calc(14px + var(--st,0px));z-index:72;justify-content:center;pointer-events:none}
 .hs-back{position:absolute;left:16px;top:0;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hs-gear{left:auto;right:16px}
+.hs-gear[hidden]{display:none}
+.hs-dbg{position:absolute;inset:0;z-index:80;background:rgba(17,19,24,.55);display:flex;align-items:flex-end}
+.hs-dbg[hidden]{display:none}
+.hs-dbox{width:100%;max-height:85dvh;overflow-y:auto;background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:20px 20px calc(16px + var(--sb,0px));display:flex;flex-direction:column;gap:12px}
+.hs-dbox h2{margin:0;font-size:20px;font-weight:800}.hs-dbox p{margin:0;font-size:13px;color:#6B7079}
+.hs-dr{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600}.hs-dr>span:first-child{flex:1;display:flex;flex-direction:column}.hs-dr small{font-weight:400;color:#6B7079;font-size:12px}
+.hs-dv{display:flex;align-items:center;gap:4px}.hs-dv input{width:76px;height:40px;border:0;border-radius:12px;background:#F2F3F5;text-align:right;padding:0 10px;font:600 15px inherit;color:#111318}
+.hs-dr input[type=checkbox]{width:24px;height:24px}
+.hs-da{display:flex;gap:8px;margin-top:6px}.hs-da button{flex:1;height:48px;border:0;border-radius:999px;background:#F2F3F5;color:#111318;font:600 15px inherit}.hs-da button.p{background:var(--hp-accent,#5265A0);color:#fff}
 .hs-pill{margin-top:4px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:#fff;color:#111318;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .hs-spin{width:12px;height:12px;border-radius:50%;border:2px solid #C9CCD2;border-top-color:#111318;animation:hsspin .9s linear infinite}
 @keyframes hsspin{to{transform:rotate(360deg)}}
@@ -136,6 +183,27 @@ export const HEIGHT_SETUP_CSS = `
 .hs-note[hidden]{display:none}
 .hs-done{height:56px;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--hp-accent,#5265A0);color:#fff;font:600 17px inherit}
 .hs-done:disabled{opacity:.4}
+.gcam.ht .sp .spseg,.gcam.ht .sp .spother{display:none!important}
+.gcam.ht .sp .sptop{background:none;padding:calc(14px + var(--st,0px)) 16px 0;align-items:center;gap:12px}
+.gcam.ht .sp .sptop button{width:44px;height:44px;margin:0;border-radius:50%;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.gcam.ht .sp .sptop>div{background:#fff;color:#111318;border-radius:18px;padding:8px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.gcam.ht .sp .sptop b{font-size:15px;font-weight:700}.gcam.ht .sp .sptop span{font-size:12px;color:#6B7079;opacity:1}.gcam.ht .sp .sptop span.bad{color:#8C4F00}
+.gcam.ht .sp .sph{border-color:#fff;background:rgba(255,255,255,.15)}.gcam.ht .sp .sph::after{background:#fff;box-shadow:0 0 0 1.5px #111318}.gcam.ht .sp .sph.on{border-color:#fff;border-width:3px}
+.gcam.ht .sp #spLine{stroke:#fff}.gcam.ht .sp #spCands circle{fill:rgba(255,255,255,.18);stroke:#fff}
+.gcam.ht .sp #spLoupe{border-color:#fff}
+.gcam.ht .sp .spbot{background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:18px 16px calc(14px + var(--sb,0px));gap:10px}
+.gcam.ht .sp .spfind{height:48px;min-height:0;margin:0;border-radius:999px;box-shadow:none;background:#F2F3F5;color:#111318;font-size:15px;font-weight:600}
+.gcam.ht .sp .spact button{height:56px;border-radius:999px;font-size:17px}
+.gcam.ht .sp #spCancel{background:#F2F3F5;color:#111318;box-shadow:none}.gcam.ht .sp #spSave{background:var(--hp-accent,#5265A0);color:#fff}
+.gcam.ht .sp .spinfo{color:#6B7079;font-size:13px}
+.gcam.ht .jr .jrtop,.gcam.ht .jg .jgtop{margin:calc(12px + var(--st,0px)) 16px 0;padding:12px 16px;border-radius:18px;background:#fff;color:#111318;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.gcam.ht .jr .jrtop b,.gcam.ht .jg .jgtitle{font-size:17px;font-weight:700}
+.gcam.ht .jr .jrtop span,.gcam.ht .jg .jgsub{font-size:14px;color:#4A4F57;opacity:1;font-weight:500}
+.gcam.ht .jg.t-fix .jgsub{color:#8C4F00;font-weight:600}
+.gcam.ht .jg .jgstep{color:#6B7079}.gcam.ht .jg .jghint{color:#8C4F00}
+.gcam.ht .jg .jgtimer{font-size:44px;font-weight:700;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.gcam.ht .jr .jrbot,.gcam.ht .jg .jgbot{background:none}
+.gcam.ht .jr .jrbot #jrCancel,.gcam.ht .jg .jgbot #jgCancel{min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:#111318;font-weight:600}
 .gcam.ht .glh span{left:50%;top:34px;transform:translateX(-50%);background:#fff;color:#111318;font-size:12px}
 .gcam.ht .glh::before{background:#fff}.gcam.ht .glh::after{background:#111318;box-shadow:0 5px 0 #111318}
 `;

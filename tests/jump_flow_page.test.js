@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v53"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v54"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -204,7 +204,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/scaleAmber: \["The scale was measured from the A4 sheet/); expect(page).toMatch(/te\.id === "height" && band === "A" && r\.method && \["METHOD_HEIGHT_TAPE"/);
   });
   it("the camera is asked for 30 fps as a floor first, falls back to the plain request, and the offered frame rates are logged as numbers", () => {
-    expect(page).toMatch(/frameRate: \{ min: Math\.min\(wantFps, 30\), ideal: wantFps \}/); expect(page).toMatch(/"CAMERA_FPS_FLOOR_REFUSED"/); expect(page).toMatch(/localStorage\.setItem\("bfa\.camLog"/);
+    expect(page).toMatch(/frameRate: wantFps === 30 \? \{ min: 30, max: 30 \} : \{ min: Math\.min\(wantFps, 30\), ideal: wantFps \}/);      // 23 Dec: exactly 30 where 30 is wanted expect(page).toMatch(/"CAMERA_FPS_FLOOR_REFUSED"/); expect(page).toMatch(/localStorage\.setItem\("bfa\.camLog"/);
   });
   it("in the attempts list each attempt opens to show its own rating, its reasons and how it was measured", () => {
     expect(page).toMatch(/function attDetailHtml\(x\)/); expect(page).toMatch(/<details class="attd"><summary class="att">/); expect(page).toMatch(/\$\{attDetailHtml\(x\)\}<\/details>/);
