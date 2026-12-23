@@ -2,6 +2,7 @@
 // Not every attempt's video: the video of the attempt that counted. There is no override option, so a typed value never replaces a video.
 // Pure: it reads the results and says what to send; it opens nothing.
 import { bestOfPermitted } from "../measure/attempts.js";
+import { historyForServer } from "../core/newSession.js";
 
 /** The nine tests that are recorded on camera (weight is a typed value with an optional photo). */
 export const CAMERA_TESTS = Object.freeze(["height", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]);
@@ -43,7 +44,7 @@ export function planUpload(results, extra) {
   for (const testKey of CAMERA_TESTS) {
     const r = results[testKey];
     if (!r) continue;
-    const hist = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
+    const hist = historyForServer(r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r], permittedOf(testKey));
     const best = bestOfPermitted(testKey, hist, permittedOf(testKey));
     if (!best) { missing.push({ testKey, reason: "no_valid_attempt" }); continue; }
     if (!best.video || !best.video.key) { missing.push({ testKey, reason: "no_stored_video" }); continue; }

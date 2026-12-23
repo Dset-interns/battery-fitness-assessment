@@ -124,6 +124,7 @@ def("AUDIT_REPLACES", "audit", "Attempt {n} replaces attempt {replaces} (retake:
 def("ATTEMPT_RETAKEN", "reason", "Set aside: retake, not a fair opportunity ({why:code})", "अलग रखा गया: दोबारा लें, निष्पक्ष अवसर नहीं मिला ({why:code})"); // NEW-HI
 def("AUDIT_SUPERSEDED", "audit", "Reading {n} ({value} {unit}, {at}) was replaced by the later reading {by}", "रीडिंग {n} ({value} {unit}, {at}) की जगह बाद की रीडिंग {by} ने ली"); // NEW-HI
 def("ATTEMPT_SUPERSEDED", "reason", "Replaced by a later reading: the latest valid reading stands", "बाद की रीडिंग ने जगह ली: नवीनतम मान्य रीडिंग ही मान्य है"); // NEW-HI
+def("ATTEMPT_EARLIER", "reason", "From an earlier assessment: kept, not counted in this one", "पहले के मूल्यांकन से: रखा गया, इसमें गिना नहीं गया"); // NEW-HI
 def("ATTEMPT_NOT_COUNTED", "reason", "Not counted: only the first {permitted} attempts count", "गिना नहीं गया: केवल पहले {permitted} प्रयास गिने जाते हैं"); // NEW-HI
 def("RETAKE_PENDING", "reject", "Attempt {n} was set aside as a retake and no new attempt has been recorded yet", "प्रयास {n} दोबारा लेने के लिए अलग रखा गया और नया प्रयास अभी दर्ज नहीं हुआ"); // NEW-HI
 def("ATTEMPTS_LEGACY_RECOUNT", "reason", "Recounted from the first {permitted} of {recorded} recorded attempts (best was {was}, now {now}); an older version let more attempts count", "दर्ज {recorded} प्रयासों में से पहले {permitted} से दोबारा गिना गया (पहले {was}, अब {now}); पुराने संस्करण में अधिक प्रयास गिने जाते थे"); // NEW-HI

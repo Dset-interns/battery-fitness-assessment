@@ -6,7 +6,7 @@
 /** @typedef {"en"|"hi"} Lang */
 /**
  * One earlier reading, as the list shows it.
- * @typedef {{no: number, kind: "replaced"|"not_saved"|"set_aside", value: string|null, why: string, when: string}} Earlier
+ * @typedef {{no: number, kind: "replaced"|"not_saved"|"set_aside"|"earlier", value: string|null, why: string, when: string}} Earlier
  */
 
 import { attachSheet } from "../../ui/bottomSheet.js";
@@ -44,10 +44,10 @@ export function heightPageHtml(d) {
   const { lang } = d;
   const steps = d.steps.map(st => `<li class="hp2-step${st.tips ? " tips" : ""}"><details><summary><span class="hp2-dot" aria-hidden="true"></span><span class="hp2-t">${escHtml(st.title)}</span>${CHEV}</summary>${
     st.tips ? `<ul class="hp2-tips">${st.detail.split("\n").map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<p class="hp2-d">${escHtml(st.detail)}</p>`}</details></li>`).join("");
-  const kindText = (/** @type {Earlier["kind"]} */ k) => k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
+  const kindText = (/** @type {Earlier["kind"]} */ k) => k === "earlier" ? L(lang, "Earlier assessment", "पहले का मूल्यांकन") : k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
     : k === "set_aside" ? L(lang, "Set aside", "अलग रखी गई") : L(lang, "Not saved", "सहेजी नहीं गई");
   const earlier = d.earlier.length ? `<ul class="hp2-earlier">${[...d.earlier].reverse().map(e =>
-    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${L(lang, "Attempt", "प्रयास")} ${e.no} · ${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
+    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${e.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${e.no} · `}${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
   const ruler = `<span class="k-ico" aria-hidden="true">${ICON.ruler}</span>`;
   const latest = d.latest
     ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${escHtml(d.latest.value)}</b><small>${L(lang, "Latest reading", "नवीनतम रीडिंग")} · ${escHtml(d.latest.when)}</small></span>${kPill(d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"), d.latest.band === "G" ? "g" : "a")}${d.earlier.length ? CHEV : ""}</summary>${earlier ? `<p class="hp2-foot">${L(lang, "Earlier readings. The latest one counts.", "पहले की रीडिंग। नवीनतम गिनी जाती है।")}</p>${earlier}` : ""}</details>`

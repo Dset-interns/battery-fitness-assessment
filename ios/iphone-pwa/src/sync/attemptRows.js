@@ -5,6 +5,7 @@
 // attempts), is sent as not valid, with no value and the reason, so the server cannot pick it. Its audit lines and its video stay with it:
 // the value it had is in the AUDIT_RETAKE line.
 import { attemptsView } from "../measure/attempts.js";
+import { historyForServer } from "../core/newSession.js";
 import { syncAttemptText } from "../export/syncText.js";
 import { renderAudit } from "../core/reasons.js";
 
@@ -39,7 +40,7 @@ export function declarationOut(d) {
  *   others alone are too many, the counted ones and then the newest others. Technical rejections are never valid, so dropping the oldest is safe.
  */
 export function syncAttempts(athleteId, testKey, history, permitted, log) {
-  const view = attemptsView(history, permitted);
+  const view = attemptsView(historyForServer(history, permitted), permitted);
   const rows = view.entries.map(e => {
     const h = e.attempt, text = syncAttemptText(h), counts = e.status === "counted";
     const valid = counts && !!(h.valid && h.value != null);
@@ -49,6 +50,7 @@ export function syncAttempts(athleteId, testKey, history, permitted, log) {
     let reasons = text.reasons;
     if (e.status === "retaken") reasons = [{ code: "ATTEMPT_RETAKEN", params: { why: h.retake ? h.retake.code : null, by: e.replacedBy } }];
     else if (e.status === "not_counted") reasons = [{ code: "ATTEMPT_NOT_COUNTED", params: { permitted: view.permitted } }];
+    else if (e.status === "earlier") reasons = [{ code: "ATTEMPT_EARLIER", params: {} }];
     else if (e.status === "superseded") reasons = [{ code: "ATTEMPT_SUPERSEDED", params: { by: e.replacedBy } }];
     // an earlier Height or Weight reading keeps its value and its time in an audit line: the sent attempt itself is not valid, so the server sees only the latest
     const audit = e.status === "superseded"

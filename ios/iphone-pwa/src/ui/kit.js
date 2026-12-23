@@ -99,6 +99,9 @@ export const KIT_CSS = `
 .ks-line{margin:0;font-size:15px;line-height:1.45;color:var(--k-ink)}.ks-line b{font-weight:700}.ks-limit{color:var(--k-grey);font-size:14px}
 .ks-why{margin:0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--k-grey);display:flex;flex-direction:column;gap:4px}
 .ks-bar{position:absolute;left:0;right:0;bottom:0;z-index:2}
+.k-over{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end}
+.k-ask{position:relative;width:100%;padding:24px 20px calc(16px + var(--sb,0px));display:flex;flex-direction:column;gap:12px}
+.k-ask h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}.k-ask p{margin:0 0 4px;font-size:15px;line-height:1.45;color:var(--k-grey)}
 .k-h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--k-ink)}
 .k-sub{margin:0;font-size:14px;color:var(--k-grey)}
 `;

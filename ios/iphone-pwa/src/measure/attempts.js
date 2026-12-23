@@ -17,9 +17,10 @@ import { attemptUsesSlot } from "../protocol/rejections.js";
 import { reason, withReasons } from "../core/reasons.js";
 
 /** @typedef {{valid?: boolean, value?: number|null, unit?: string, confidence?: string, reasons?: any[], audit?: any[], retake?: {code: string, atMs: number, by: string}, replaces?: number, [k: string]: any}} Attempt */
-/** @typedef {"counted"|"retaken"|"not_counted"|"technical"|"superseded"} AttemptStatus
+/** @typedef {"counted"|"retaken"|"not_counted"|"technical"|"superseded"|"earlier"} AttemptStatus
  * counted: uses an attempt and counts; retaken: set aside by the assessor; not_counted: beyond the permitted number (old results); technical: a technical
- * rejection, uses no attempt; superseded: an earlier Height or Weight reading, replaced by a later one. */
+ * rejection, uses no attempt; superseded: an earlier Height or Weight reading, replaced by a later one;
+ * earlier: from an assessment before this one (src/core/newSession.js), kept but not counted. */
 /**
  * @typedef {Object} View
  * @property {Array<{no: number, attempt: Attempt, status: AttemptStatus, replaces: number|null, replacedBy: number|null}>} entries  every attempt, numbered from 1
@@ -52,7 +53,8 @@ export function attemptsView(history, permitted) {
   let slot = 0;
   const entries = /** @type {View["entries"]} */ (list.map((attempt, i) => {
     /** @type {AttemptStatus} */ let status;
-    if (attempt && attempt.retake) status = "retaken";
+    if (attempt && attempt.earlier) status = "earlier";      // an earlier assessment's attempt uses no attempt of this one
+    else if (attempt && attempt.retake) status = "retaken";
     else if (!attemptUsesSlot(attempt)) status = "technical";
     else { slot++; status = slot <= N ? "counted" : "not_counted"; }
     return { no: i + 1, attempt, status, replaces: typeof attempt?.replaces === "number" ? attempt.replaces : null, replacedBy: /** @type {number|null} */ (null) };
@@ -145,6 +147,9 @@ export function cellResult(testKey, history, permitted) {
   const tech = view.entries.filter(e => e.status === "technical");
   if (tech.length) return { ...tech[tech.length - 1].attempt, attemptsHistory: list };      // a technical rejection used no attempt: show why nothing counts yet
   const last = view.entries[view.entries.length - 1];
+  if (view.entries.every(e => e.status === "earlier")) {      // a new assessment has begun and this test is not recorded in it yet
+    return { valid: false, value: null, unit: last.attempt.unit || "", confidence: "RED", reasons: [], method: null, audit: [], earlierOnly: true, ...(last.attempt.photo ? { photo: last.attempt.photo } : {}), attemptsHistory: list };
+  }
   const why = reason("RETAKE_PENDING", { n: view.awaiting ?? last.no });
   return {
     valid: false, value: null, unit: last.attempt.unit || "", confidence: "RED", rejectKind: "nothing", reasons: [why], method: null,
