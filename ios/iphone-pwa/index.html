@@ -678,7 +678,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem } from "./src/tests/height/heightCamera.js";
     import { evalHeightFrame, heelPoint, groundSlope } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
-    import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
+    import { heightPageHtml, heightManualHtml, bindHeightPage } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
     import { FAINT_GRAB_MS, FAINT_GRAB_RECORDING_MS } from "./src/core/a4Faint.js";
     import { createFaintSearch } from "./src/ui/a4FaintSearch.js";
@@ -693,8 +693,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { newReady, nextReady, readyLeft } from "./src/tests/height/heightReady.js";
     import { createWallFoot, FOOT_NEAR_CM } from "./src/tests/height/wallFoot.js";
     import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
-    import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
+    import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
+    import { TEST_PAGE_CSS } from "./src/tests/shared/testPage.js";
+    import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -3427,6 +3429,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       let storageSt = { state: "unknown", freeBytes: null, needBytes: null };   // room for one attempt (src/protocol/storage.js)
       const supportsCalib = test.key === "height" || test.key === "sit_and_reach" || test.key === "vertical_jump" || test.key === "broad_jump";      // the broad jump needs a measured scale (a tape along the jump) to be rated green
       const isSprint = LANDSCAPE_TESTS.includes(test.key) && test.key !== "broad_jump", isShuttle = test.key === "shuttle_run", isEndurance = test.key === "endurance_run", isBall = test.key === "medicine_ball_throw";
+      const newCam = hasNewCameraScreens(test.key);      // the set-up, sheet-marking and recording screens in the shared new look (src/tests/shared/setupSheet.js)
       const isBroad = test.key === "broad_jump";      // the broad jump takes the take-off line from the same tap code as the sprint lines (KHOJ Test 5)
       const liveRef = ["height", "vertical_jump", "broad_jump"].includes(test.key);      // these three take their scale from the sheet only
       const trackL = () => (state.trackLines || {})[test.key];
@@ -3630,7 +3633,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </label>` : ""}
         <div class="cam-wrap${isBroad || isSprint ? " needls" : ""}">
           <div class="lswarn" role="alert">${t("Turn the phone sideways (landscape) and keep it on a stand", "फ़ोन को आड़ा (लैंडस्केप) करें और स्टैंड पर रखें")}</div>
-          <video id="camVideo" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>${test.key === "height" ? `<div class="hs-starting" aria-hidden="true"><span class="hs-spin"></span>${t("Starting the camera", "कैमरा चालू हो रहा है")}</div>` : ""}
+          <video id="camVideo" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>${newCam ? `<div class="hs-starting" aria-hidden="true"><span class="hs-spin"></span>${t("Starting the camera", "कैमरा चालू हो रहा है")}</div>` : ""}
           <div class="camworld">
           <canvas id="camCanvas"></canvas>
           ${isBroad ? `<div class="glv unset" id="glT" role="slider" aria-label="${t("Take-off line", "टेक-ऑफ़ रेखा")}"><span id="glTLbl">${t("Take-off line: drag onto the tape", "टेक-ऑफ़ रेखा: टेप पर खींचें")}</span></div>` : ""}
@@ -3639,15 +3642,15 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
-            <div class="sptop"><button id="spClose" type="button"${test.key === "height" ? ' class="k-round"' : ""} aria-label="${t("Close", "बंद करें")}">${test.key === "height" ? ICON.back : "✕"}</button><div><b>${test.key === "height" ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${test.key === "height" ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
+            <div class="sptop"><button id="spClose" type="button"${newCam ? ' class="k-round"' : ""} aria-label="${t("Close", "बंद करें")}">${newCam ? ICON.back : "✕"}</button><div><b>${newCam ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${newCam ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
             <div class="camworld"><svg id="spSvg" aria-hidden="true"><g id="spCands"></g><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
             <div class="spbot">
-              <button id="spFind" type="button" class="spfind">${test.key === "height" ? t("Find it for me", "मेरे लिए खोजें") : t("Find the A4 sheet automatically", "A4 शीट अपने आप खोजें")}</button>
+              <button id="spFind" type="button" class="spfind">${newCam ? t("Find it for me", "मेरे लिए खोजें") : t("Find the A4 sheet automatically", "A4 शीट अपने आप खोजें")}</button>
               <div class="spseg" role="radiogroup" aria-label="${t("Known length", "ज्ञात लंबाई")}">${SCALE_PRESETS.map((q, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-len="${q.cm}"><b>${q.cm} cm</b>${state.lang === "hi" ? q.hi : q.en}</button>`).join("")}<button type="button" role="radio" aria-checked="false" data-len="other"><b>${t("Other", "अन्य")}</b>${t("tape, ruler", "टेप, रूलर")}</button></div>
               <label class="spother" id="spOther"><span>${t("Length in cm", "लंबाई cm में")}</span><input id="spLen" type="text" inputmode="decimal" value="${state.lastRefCm && !SCALE_PRESETS.some(q => q.cm === state.lastRefCm) ? state.lastRefCm : ""}"></label>
-              <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${test.key === "height" ? t("Save", "सहेजें") : t("Save scale", "स्केल सहेजें")}</button></div>
+              <div class="spact"><button id="spCancel" type="button">${t("Cancel", "रद्द करें")}</button><button id="spSave" type="button">${newCam ? t("Save", "सहेजें") : t("Save scale", "स्केल सहेजें")}</button></div>
             </div>
           </div>
           <div class="cam-hud-top">
@@ -3660,11 +3663,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <span id="hudMetricVal"></span>
           </div>
           <div class="jr" id="jrOv"><div class="jrtop"><b>${test.key === "height" ? t("Heels and back touching the A4 wall", "एड़ियाँ और पीठ A4 वाली दीवार से सटी हों") : t("Ready to record", "रिकॉर्ड के लिए तैयार")}</b><span id="jrStatus">${test.key === "vertical_jump" ? t("Stand in the picture, side-on to the wall", "फ़्रेम में आएँ, दीवार के बगल में") : isBroad ? t("Stand side-on behind the take-off line, then press the red button", "टेक-ऑफ़ रेखा के पीछे बगल से खड़े हों, फिर लाल बटन दबाएँ") : t("Get in position, then press the red button", "अपनी जगह पर आएँ, फिर लाल बटन दबाएँ")}</span></div>
-            <div class="jrbot"><button id="jrCancel" type="button"${test.key === "height" ? ` class="k-round" aria-label="${t("Back", "वापस")}">${ICON.back}` : `>${t("Back", "वापस")}`}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
+            <div class="jrbot"><button id="jrCancel" type="button"${newCam ? ` class="k-round" aria-label="${t("Back", "वापस")}">${ICON.back}` : `>${t("Back", "वापस")}`}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
           <div class="jg" id="jgOverlay" role="status" aria-live="polite">
             <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : isBroad ? `<div class="jgdots" id="jgDots">${BROAD_PHASES.map(() => "<i></i>").join("")}</div>` : ""}</div>
             <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
-            <div class="jgbot"><button id="jgCancel" type="button"${test.key === "height" ? ` class="k-round" aria-label="${t("Cancel the recording", "रिकॉर्डिंग रद्द करें")}">${ICON.close}` : `>${t("Cancel", "रद्द करें")}`}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
+            <div class="jgbot"><button id="jgCancel" type="button"${newCam ? ` class="k-round" aria-label="${t("Cancel the recording", "रिकॉर्डिंग रद्द करें")}">${ICON.close}` : `>${t("Cancel", "रद्द करें")}`}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
           </div>
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
