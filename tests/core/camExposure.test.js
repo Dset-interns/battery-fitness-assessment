@@ -1,18 +1,13 @@
 // The camera keeps 30 fps in a dim room (src/core/camExposure.js): synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { exposurePlan, MAX_EXPOSURE_30FPS } from "@src/core/camExposure.js";
+import { gainStep, HAND_EXPOSURE, ISO_STEP_MAX } from "@src/core/camExposure.js";
 
-describe("exposurePlan", () => {
-  it("a lit room (10 ms) is left alone", () => { expect(exposurePlan({ exposureTime: 100, iso: 100, isoMax: 16000 })).toBeNull(); });
-  it("just at 1/30 s is left alone", () => { expect(exposurePlan({ exposureTime: 333, iso: 400, isoMax: 16000 })).toBeNull(); });
-  it("a dim room (50 ms at ISO 800): 32 ms and the gain raised by the same factor, so the brightness is kept", () => {
-    const p = exposurePlan({ exposureTime: 500, iso: 800, isoMin: 100, isoMax: 16000 });
-    expect(p).toEqual({ exposureTime: MAX_EXPOSURE_30FPS, iso: 1250 });
-    expect((p?.exposureTime ?? 0) * (p?.iso ?? 0)).toBeCloseTo(500 * 800, -2);
-  });
-  it("the gain never goes past the camera's limit", () => { expect(exposurePlan({ exposureTime: 3000, iso: 6400, isoMax: 16000 })?.iso).toBe(16000); });
-  it("an unknown gain or exposure: nothing is changed (a manual exposure could only darken the picture)", () => {
-    expect(exposurePlan({ exposureTime: 500, iso: null })).toBeNull();
-    expect(exposurePlan({ exposureTime: null, iso: 800 })).toBeNull();
+describe("gainStep", () => {
+  const s = { iso: 800, bright: 100, want: 100, isoMin: 100, isoMax: 16000, tol: 0.12 };
+  it("the exposure set by hand allows 30 frames a second and is whole flickers of 50 Hz lamps", () => { expect(HAND_EXPOSURE).toBeLessThan(1e4 / 30); expect(HAND_EXPOSURE % 100).toBe(0); });
+  it("bright enough: kept", () => { expect(gainStep(s)).toEqual({ do: "keep", iso: 800 }); expect(gainStep({ ...s, bright: 90 }).do).toBe("keep"); });
+  it("half as bright: twice the gain; a very dark picture goes up by one step at most", () => { expect(gainStep({ ...s, bright: 50 })).toEqual({ do: "set", iso: 1600 }); expect(gainStep({ ...s, bright: 0 })).toEqual({ do: "set", iso: 800 * ISO_STEP_MAX }); });
+  it("at the camera's limits: automatic when too bright, dark when under half, kept in between", () => {
+    expect(gainStep({ ...s, iso: 100, bright: 200 }).do).toBe("auto"); expect(gainStep({ ...s, iso: 16000, bright: 30 }).do).toBe("dark"); expect(gainStep({ ...s, iso: 16000, bright: 70 }).do).toBe("keep");
   });
 });

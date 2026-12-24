@@ -193,7 +193,6 @@ no reading (`GATE_A4_MARKER`, technical). The checks and limits were moved uncha
 | `HEAD_AHEAD_CM` | `src/tests/height/heightLines.js` | 22 cm (was 10) | the wall distance correction: how far in front of the wall the top of the head is taken to be; about −5.4 cm for a 164 cm student and a phone at about 1 m. With the tilt it is the only correction (owner decision 24 Dec 2026) | fitted to 2 recordings of 2 people against tapes at their own heights (24 Dec 2026: 23 and 20 cm needed); probably includes hair; check on more people |
 | `FOOT_NEAR_CM`, `FOOT_SLOPE_MAX`, `FOOT_SLOPE_STEP`, `FOOT_BLOCK_PX`, `FOOT_BLOCKS_MIN`, `FOOT_SHARE_MIN`, `FOOT_STEP_MIN`, `FOOT_OVER_USUAL`, `FOOT_PAD` | `src/tests/height/wallFoot.js` | 4 cm, 0.035, 0.0025, 16 px, 10, 0.45, 3 levels, 3 times, 6 rows | the ground line is where the wall meets the floor when that line is seen beside the feet; else the heel points. On 6 recordings of one student at one wall (24 Dec 2026) it was found in all, share 0.52 to 0.65; on made-up walls with no line it was found in 1 of 240 or fewer | tune from the field: one wall only |
 | `FOOT_N`, `FOOT_EVERY_MS`, `FOOT_HELD_MS`, `FOOT_KEEP_MS` | same | 6 pictures, 400 ms, 1000 ms, 30 s | pictures averaged, how often one is read before and after the line is found, how long it is kept when not seen | own design |
-| `YAW_WARN_DEG`, `YAW_LOOKS` | `src/tests/height/sheetShape.js` | 4 deg, 5 looks | the set-up warns that the phone is turned to one side (from the sheet's left and right sides); it does not stop Done and does not change the height | on 6 recordings (24 Dec 2026) the turned one read about 6 deg, the others under 2; tune from the field |
 | `READY_MS`, `READY_SLIP_MS`, `READY_LOST_MS` | `src/tests/height/heightReady.js` | 3000, 400, 1500 ms | Height: the countdown once the student stands right, before anything is measured; a shorter slip does not start it again; out of position longer than the last one asks for it again | own design, asked for by the owner on 24 Dec 2026 (a student still walking in was measured) |
 | `SHOT_EVERY_MS`, `SHOT_MAX`, `SHOT_QUALITY` | `src/tests/height/heightShot.js` | 1000 ms, 30, 0.92 | how often a picture with the measured lines is kept while recording; one is stored on the phone beside the video | own design |
 | `ALIGN_MAX_PX`, `ALIGN_TEXTURE_MIN`, `PAPER_DARK_MIN`, `PAPER_TINT_MAX` | `src/core/a4Faint.js` | 28 px, 3 levels, 0.7, 6 levels | the pictures are lined up before averaging (a phone in the hand moves), and what is found must look like paper beside the wall: not much darker, not more coloured (Height only) | own design, tune from the field |
@@ -219,9 +218,12 @@ made with changed values writes them to the log (`TUNING_IN_FORCE`). The default
 ## Camera exposure in dim light (src/core/camExposure.js, 23 Dec 2026)
 
 Measured on the A001: the web view offers at most 30 fps at 720p; in a lit room automatic exposure is 10 ms and the camera gives 30.1 fps with none
-dropped. In a dim room the exposure grows past 1/30 s and the rate falls (25 to 26 fps seen). The camera is now asked for exactly 30 fps, and when the
-exposure is past `EXPOSURE_TRIGGER` (34 ms) it is set to `MAX_EXPOSURE_30FPS` (32 ms) with the ISO raised by the same factor. Own design; whether the
-A001 takes a hand-set exposure in a dim room is to be checked (in a lit room it took the ISO but not the exposure time).
+dropped. In a dim room automatic exposure slows the camera (25 to 26 fps seen). The exposure and ISO the web view reports while the exposure is automatic are
+old values, so they are not used (24 Dec 2026). When the camera delivers under `SLOW_FPS` (28.5) in `SLOW_LOOKS` (2) looks, the exposure is set to `HAND_EXPOSURE`
+(30 ms: under 1/30 s and three whole flickers of 50 Hz lamps) and the ISO is stepped from `ISO_START` (800), at most `ISO_STEP_MAX` (4) times a step, until the
+picture is within `BRIGHT_TOL` (12 %) of its automatic brightness; it is set again after a drift of `BRIGHT_DRIFT` (35 %). Back to automatic when there is light
+enough, when it does not help, or when the picture stays under `TOO_DARK` (50 %) of the brightness. Own design, provisional. One try on the A001 (front camera,
+one dim room, 24 Dec 2026): 24.9 fps before, 29.7 to 30.4 fps after, ISO 2322, brightness 110 to 115 before and 106 to 113 after.
 
 ## Attempts and retakes
 

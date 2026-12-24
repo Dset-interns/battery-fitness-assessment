@@ -53,8 +53,8 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 <div class="hs-da"><button type="button" id="hsDbgReset">${L(lang, "Reset", "रीसेट")}</button><button type="button" id="hsDbgClose">${L(lang, "Cancel", "रद्द")}</button><button type="button" id="hsDbgSave" class="p">${L(lang, "Save", "सहेजें")}</button></div></div>`;
 }
 
-/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null, tilt?: string, turned?: number|null}} SetupState
- * tilt: the phone's tilt in words, under the pill's message; turned: degrees the phone is turned from square to the wall, + when it must turn right (a warning: it does not stop Done)
+/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null, tilt?: string}} SetupState
+ * tilt: the phone's tilt in words, under the pill's message
  * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
 
 /**
@@ -74,8 +74,6 @@ export function setupWords(s, lang) {
       : s.problem === "sheet" ? L(lang, "Stick the sheet flat and upright on the wall, right beside the student, and point the phone straight at the wall.", "शीट को दीवार पर, विद्यार्थी के ठीक बगल में, सपाट और सीधा चिपकाएँ, और फ़ोन को दीवार के ठीक सामने रखें।") : "",
     need: s.ready || s.problem ? "" : s.a4 !== "found" && s.declNeeded ? L(lang, "Before Done: the A4 sheet must be found, and both statements ticked.", "हो गया से पहले: A4 शीट मिलनी चाहिए और दोनों कथनों पर टिक होना चाहिए।")
       : s.a4 !== "found" ? L(lang, "Before Done: the A4 sheet must be found.", "हो गया से पहले: A4 शीट मिलनी चाहिए।") : s.declNeeded ? L(lang, "Before Done: tick both statements.", "हो गया से पहले: दोनों कथनों पर टिक करें।") : "",
-    turned: !s.turned || s.a4 !== "found" ? "" : s.turned > 0 ? L(lang, "The phone is turned to one side, which changes the height. Turn it a little to the right, until it faces the wall straight on.", "फ़ोन एक ओर घूमा है, इससे ऊँचाई बदल जाती है। इसे थोड़ा दाईं ओर घुमाएँ, ताकि यह दीवार के ठीक सामने हो।")
-      : L(lang, "The phone is turned to one side, which changes the height. Turn it a little to the left, until it faces the wall straight on.", "फ़ोन एक ओर घूमा है, इससे ऊँचाई बदल जाती है। इसे थोड़ा बाईं ओर घुमाएँ, ताकि यह दीवार के ठीक सामने हो।"),
     done: s.ready,
   };
 }
@@ -121,7 +119,7 @@ export function bindHeightSetup(doc, o) {
     const s = o.state(), w = setupWords(s, o.lang), key = JSON.stringify([s, w.pill]);
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
-    const good = s.a4 === "found" && !s.problem, words = [w.problem, w.turned, s.note, w.need].filter(Boolean).join(" ");
+    const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note, w.need].filter(Boolean).join(" ");
     const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
