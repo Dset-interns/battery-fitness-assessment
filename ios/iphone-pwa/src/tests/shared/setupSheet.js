@@ -12,7 +12,7 @@ const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const TICK = ICON.tick;
 
 /** The tests whose camera screens (set-up, marking the sheet by hand, recording) have the new look. The page gives their camera box the class "ht". A test is added here when its screens are built. */
-const NEW_CAMERA_SCREENS = Object.freeze(["height"]);
+const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump"]);
 /** @param {string} testKey @returns {boolean} */
 export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKey);
 
@@ -24,7 +24,7 @@ export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKe
 /**
  * The overlay's HTML, put inside the camera box. Built from the shared pieces (src/ui/kit.js).
  * @param {string} lang
- * @param {{icon: string, title: string}} row  the test's own second row, under the A4 sheet (Height: the ground line)
+ * @param {{icon: string, title: string, fixed?: boolean}} row  the test's own second row, under the A4 sheet (Height: the ground line); fixed: a reminder only, nothing to tap
  * @returns {string}
  */
 export function setupSheetHtml(lang, row) {
@@ -39,7 +39,7 @@ ${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsG
   <label class="hs-sel"><span class="hs-sr">${L(lang, "Reference", "संदर्भ")}</span><select id="hsRef"><option value="a4" selected>${L(lang, "A4 sheet", "A4 शीट")}</option></select></label>
   ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}</div>
  ${kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" })}
- ${kRow({ tag: "button", id: "hsGrRow", icon: row.icon, title: row.title, sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
+ ${kRow({ tag: row.fixed ? "div" : "button", id: "hsGrRow", icon: row.icon, title: row.title, sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
  <div class="hs-decl" id="hsDecl"></div>
  <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>

@@ -27,6 +27,10 @@ const situps = { valid: true, value: 20, unit: "reps", confidence: "GREEN", meth
 const rejected = { valid: false, value: null, unit: "cm", confidence: "RED", rejectKind: "nothing", method: null, reasons: [{ code: "VJ_NO_JUMP" }], audit: [{ code: "VJ_NO_JUMP", valid: false }] };
 
 describe("a stored result is shown in the language of the screen", () => {
+  it("an amber jump says the scale was missing only when it was; with the A4 sheet found it says the sheet was used", () => {
+    expect(adapt("en", "vertical_jump", amberJump, "vjump").reason).toBe("<estimate>");
+    expect(adapt("en", "vertical_jump", { ...amberJump, reasons: [{ code: "FRAME_RATE_LOW", params: { fps: 26, min: 30 } }] }, "vjump").reason).toBe("<scaleAmber>");
+  });
   it("amber reasons and the method: English, then Hindi, then English again, from the same record", () => {
     const en = adapt("en", "vertical_jump", amberJump, "vjump"), hi = adapt("hi", "vertical_jump", amberJump, "vjump"), en2 = adapt("en", "vertical_jump", amberJump, "vjump");
     expect(en.whys).toHaveLength(2);

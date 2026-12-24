@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { overlayText, reportHtml, PHASE_ORDER } from "@src/ui/jumpOverlay.js";
+import { overlayText, checksHtml, PHASE_ORDER } from "@src/ui/jumpOverlay.js";
 
 describe("overlayText", () => {
   it("has text in English and Hindi for every phase the guide can be in", () => {
@@ -26,27 +26,24 @@ describe("overlayText", () => {
   });
 });
 
-describe("reportHtml", () => {
+describe("checksHtml: what was checked, on the result sheet", () => {
   const rules = [
     { id: "side", en: "Side-on", hi: "बगल में", ok: true, value: "90 %", need: "70 %", hint: "turn", hintHi: "मुड़ें" },
     { id: "arm", en: "Arm held", hi: "हाथ रुका", ok: false, value: "0 s", need: "1 s", hint: "Hold still for a second", hintHi: "एक सेकंड रुकें" },
     { id: "heels", en: "Heels", hi: "एड़ियाँ", ok: null, value: "not seen", need: "4 cm", hint: "h", hintHi: "ह" },
   ];
-  it("lists every rule, counts the failed ones, and gives the hint only for a failed rule", () => {
-    const h = reportHtml(rules, { headline: "No jump counted", codes: ["VJ_NO_JUMP"] }, "en");
-    expect(h).toContain("1 rule not met"); expect(h).toContain("Hold still for a second"); expect(h).not.toContain("turn");
-    expect(h).toContain("VJ_NO_JUMP"); expect((h.match(/<li /g) || []).length).toBe(3);
+  it("lists every rule, counts the failed ones, and gives the hint only for a failed rule; it opens by itself when something was not met", () => {
+    const h = checksHtml(rules, { codes: ["VJ_NO_JUMP"] }, "en");
+    expect(h).toContain("1 not met"); expect(h).toContain("Hold still for a second"); expect(h).not.toContain("turn");
+    expect(h).toContain("VJ_NO_JUMP"); expect((h.match(/<li /g) || []).length).toBe(3); expect(h).toMatch(/<details[^>]* open>/);
   });
   it("is in Hindi when asked, and escapes what it prints", () => {
-    const h = reportHtml([{ ...rules[1], en: "<b>x</b>", value: "<img>" }], { headline: "<script>", codes: [] }, "hi");
-    expect(h).toContain("1 नियम पूरे नहीं हुए"); expect(h).not.toContain("<script>"); expect(h).not.toContain("<img>");
+    const h = checksHtml([{ ...rules[1], hi: "<b>x</b>", value: "<img>" }], { codes: ["<script>"], notes: ["<i>"] }, "hi");
+    expect(h).toContain("1 पूरे नहीं हुए"); expect(h).not.toContain("<script>"); expect(h).not.toContain("<img>"); expect(h).not.toContain("<b>x"); expect(h).not.toContain("<i>");
   });
-  it("says everything passed when nothing failed", () => {
-    expect(reportHtml([rules[0]], { headline: "OK", codes: [] }, "en")).toContain("All checks passed");
-  });
-  it("the report says in words why a result is not green, and says nothing when there is no reason", () => {
-    const html = reportHtml([], { headline: "31.5 cm · AMBER", codes: ["FRAME_RATE_LOW"], notes: ["Reduced accuracy: the frame rate of 6 fps is under the 30 fps this test needs for a green result"] }, "en");
-    expect(html).toMatch(/Why it is not green[\s\S]*frame rate of 6 fps/);
-    expect(reportHtml([], { headline: "x", codes: [] }, "en")).not.toMatch(/Why it is not green/);
+  it("says everything was met when nothing failed, and stays folded", () => { const h = checksHtml([rules[0]], { codes: [] }, "en"); expect(h).toContain("all met"); expect(h).not.toMatch(/<details[^>]* open>/); });
+  it("says in words why the attempt is not green, and nothing when there is no reason", () => {
+    expect(checksHtml([], { codes: ["FRAME_RATE_LOW"], notes: ["Reduced accuracy: the frame rate of 6 fps is under the 30 fps this test needs for a green result"] }, "en")).toMatch(/ks-why[\s\S]*frame rate of 6 fps/);
+    expect(checksHtml([], { codes: [] }, "en")).not.toContain("ks-why");
   });
 });

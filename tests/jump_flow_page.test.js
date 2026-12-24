@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { hasNewCameraScreens } from "@src/tests/shared/setupSheet.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
 const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/sw.js"), "utf8");
@@ -24,9 +25,10 @@ describe("the vertical jump flow on the capture page", () => {
   it("warns before recording without a scale, and goes on only when Start is pressed again", () => {
     expect(page).toMatch(/test\.key === "vertical_jump" && !jgScaleOk\(\) && !jgAckNoScale/);
   });
-  it("stops by itself after the landing and shows the rule-by-rule report before the saved screen", () => {
+  it("stops by itself after the landing and keeps the rule-by-rule checks for the result sheet, which opens at once", () => {
     expect(page).toMatch(/r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(finishRecording, 0\)/);
-    expect(page).toMatch(/jgShowReport\(attemptOut[^\n]*\n\s*showCounted\(notSaved, shortClip, test\.key\);/);
+    expect(page).toMatch(/jgKeepChecks\(attemptOut[^\n]*key, ap\.history\.length\);[^\n]*\n\s*showCounted\(notSaved, shortClip, test\.key\);/);
+    expect(page).toMatch(/VW\.checks\.key === cellKey\(a\.id, te\.key\) && VW\.checks\.n === hist\.length/);      // only on the sheet of the attempt they belong to
   });
   it("reads the saved clip after the recording and lets that result replace the live one, keeping the live one when the read fails", () => {
     expect(page).toMatch(/const A = await analyseVerticalJump\(await wholeVideo\); scored = A\.scored; analysisNote = A\.note;/);
@@ -52,7 +54,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v83"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v84"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -88,7 +90,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
     expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
-    expect(page).toMatch(/notes: \(\(att && att\.reasons\) \|\| \[\]\)\.map\(x => noDash\(renderReason/);
+    expect(page).toMatch(/why = \(att && att\.reasons\) \|\| \[\][^\n]*notes = why\.map\(x => noDash\(renderReason/);
   });
   it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
     expect(page).toMatch(/\(function watchShift\(\)/);
@@ -106,7 +108,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.wait\{width:22px;height:22px/);      // the global rule that made the clash: it still exists, so the overlay must never carry a bare "wait"
   });
   it("every camera test, not only the jump, uses the same flow: Start capture, a full-screen ready view, a recording view with Cancel and a round Stop, and the calm status line", () => {
-    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}\$\{test\.key === "height" \? " ht" : ""\}\$\{test\.key === "broad_jump" \? " bj" : ""\}">/);
+    expect(page).toMatch(/<div class="scr gcam\$\{test\.key === "vertical_jump" \? " vj" : ""\}\$\{newCam \? " ht" : ""\}\$\{test\.key === "broad_jump" \? " bj" : ""\}">/);
     expect(page).toMatch(/<div class="jr" id="jrOv">/); expect(page).toMatch(/<div class="jg" id="jgOverlay"/);
     expect(page).toMatch(/<button class="btn primary" id="btnStartCapture" type="button">/);
     expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgStart\(\); else if \(isBroad\) bgStart\(\); else ovStart\(\);/);
@@ -125,13 +127,13 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
     for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);
-    expect(page).toMatch(/\$\{supportsCalib && test\.key !== "height" \?/);      // no hidden old Scale panel behind the set-up screen
+    expect(page).toMatch(/\$\{supportsCalib && !newCam \?/);      // no hidden old Scale panel behind the set-up screen
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\n          if \(sheetMode\)/);
   });
   it("height: the picture is drawn by its own module: the sheet's outline (only while seen) and the ground line", () => {
     expect(page).toMatch(/if \(isRecording \|\| a4InView\(\)\) drawSheet\(ctx, c0, frameW, frameH, !!calibMoved\.height\); return;/);
     expect(page).toMatch(/if \(test\.key === "height" && gl\) drawGround\(ctx, gl, frameW\);/);
-    expect(page).toMatch(/\$\{test\.key === "height" \? " ht" : ""\}/);
+    expect(page).toMatch(/const newCam = hasNewCameraScreens\(test\.key\);/); expect(hasNewCameraScreens("height")).toBe(true);
   });
   it("height: when the feet-blocked gate fires, the landmark numbers (no picture) are kept for reading from the phone", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);

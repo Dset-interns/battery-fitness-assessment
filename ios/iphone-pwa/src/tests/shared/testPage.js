@@ -35,6 +35,23 @@ export function readingsHtml(d) {
     : (earlier ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${L(lang, "No reading yet", "अभी कोई रीडिंग नहीं")}</b><small>${L(lang, "Earlier attempts", "पहले के प्रयास")} (${d.earlier.length})</small></span>${CHEV}</summary>${earlier}</details>` : "");
 }
 
+/** @typedef {{no: number, value: string|null, band: "G"|"A"|null, kind: "counted"|"not_saved"|"set_aside"|"not_counted"|"earlier", why: string, when: string, retake: number|null}} AttemptRow  retake: its number for the page's retake button, null when it cannot be set aside */
+
+/**
+ * For a test with a fixed number of attempts: one box for each, the best one marked; under them the list of what was recorded, with Retake.
+ * @param {{lang: Lang|string, permitted: number, used: number, canRecord: boolean, slots: Array<{value: string|null, best: boolean}>, rows: AttemptRow[], awaiting: number|null}} d
+ *   slots: the attempts used, in order (value null: not saved)
+ * @returns {string}
+ */
+export function attemptsHtml(d) {
+  const { lang } = d, kind = { counted: "", not_saved: L(lang, "Not saved", "सहेजी नहीं गई"), set_aside: L(lang, "Set aside", "अलग रखी गई"), not_counted: L(lang, "Not counted", "गिनी नहीं गई"), earlier: L(lang, "Earlier assessment", "पहले का मूल्यांकन") };
+  const box = Array.from({ length: d.permitted }, (_, i) => { const s = d.slots[i]; return `<li class="${s && s.best ? "best" : ""}"><b>${s ? (s.value ? escHtml(s.value) : L(lang, "Not saved", "सहेजी नहीं")) : "–"}</b><small>${s && s.best ? L(lang, "Best", "सर्वश्रेष्ठ") : `${L(lang, "Attempt", "प्रयास")} ${i + 1}`}</small></li>`; }).join("");
+  const row = (/** @type {AttemptRow} */ r) => `<li><span class="hp2-ev">${r.value ? escHtml(r.value) : "–"}</span><span class="hp2-et">${[r.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${r.no}`, r.kind === "counted" ? (r.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान")) : kind[r.kind]].filter(Boolean).join(" · ")}${r.why ? ": " + escHtml(r.why) : ""}<br><span class="hp2-when">${escHtml(r.when)}</span></span>${r.retake !== null ? `<button type="button" class="hp2-rt" data-act="retake" data-n="${r.retake}">${L(lang, "Retake", "दोबारा लें")}</button>` : ""}</li>`;
+  const note = !d.canRecord ? `<p class="hp2-foot" id="attemptsFull">${L(lang, `All ${d.permitted} attempts are used. If one was not fair to the student, open the attempts and tap Retake.`, `सभी ${d.permitted} प्रयास हो चुके हैं। यदि कोई विद्यार्थी के लिए निष्पक्ष नहीं था, तो प्रयास खोलें और दोबारा लें दबाएँ।`)}</p>`
+    : d.awaiting !== null ? `<p class="hp2-foot" id="attemptsAwaiting">${L(lang, `Attempt ${d.awaiting} was set aside. Record a new one to replace it.`, `प्रयास ${d.awaiting} अलग रखा गया। उसकी जगह नया रिकॉर्ड करें।`)}</p>` : "";
+  return `<ol class="hp2-tries" style="--n:${d.permitted}">${box}</ol>${note}${d.rows.length ? `<details class="hp2-card" id="attemptsOther"><summary><span class="hp2-lv"><b class="hp2-ct">${L(lang, "Attempts recorded", "रिकॉर्ड किए प्रयास")} (${d.rows.length})</b></span>${CHEV}</summary><ul class="hp2-earlier hp2-rows">${d.rows.map(row).join("")}</ul></details>` : ""}`;
+}
+
 /**
  * The latest reading that counts and the others, from a test's attempts (src/measure/attempts.js attemptsView).
  * @template {{status: string, no: number, attempt: any}} E
@@ -55,7 +72,8 @@ export function readingsOf(entries, before, words) {
  * The test page: the drawing, a panel that slides down to show the whole drawing, the steps (each opens with its arrow),
  * the latest reading (it opens the earlier ones), and Start fixed at the bottom.
  * @param {{lang: Lang|string, title: string, who: string, hero: string, steps: Step[],
- *   latest: {value: string, no: number, band: "G"|"A", when: string, lines?: string|null}|null, earlier: Earlier[], canRecord: boolean, manual: string|null}} d
+ *   latest: {value: string, no: number, band: "G"|"A", when: string, lines?: string|null}|null, earlier: Earlier[], canRecord: boolean, manual: string|null, extra?: string, start?: string}} d
+ *   extra: more under the steps, such as the attempts (safe HTML); start: the words of the button, when not just Start
  *   hero: the drawing (SVG, class hp2-svg, already safe HTML); manual: the words of the "enter by hand" link, null when this test has none
  * @returns {string}
  */
@@ -72,12 +90,12 @@ export function testPageHtml(d) {
   <div class="hp2-body">
    <h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
    <ol class="hp2-steps">${steps}</ol>
-   ${latest}
+   ${d.extra || ""}${latest}
    ${d.latest && d.latest.lines ? kBtn(L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.latest.lines }) : ""}
   </div>
  </section>
  <div class="k-bar hp2-bar">
-  ${kBtn(L(lang, "Start", "शुरू करें"), "main", { id: "btnOpenCamera", disabled: !d.canRecord })}
+  ${kBtn(d.start || L(lang, "Start", "शुरू करें"), "main", { id: "btnOpenCamera", disabled: !d.canRecord })}
   ${d.manual ? kBtn(`${L(lang, "Measured by hand?", "हाथ से मापा?")} <b>${escHtml(d.manual)}</b>`, "link", { "data-act": "manualfromcell", disabled: !d.canRecord }) : ""}
  </div>
 </div>`;
@@ -165,6 +183,12 @@ details[open]>summary .hp2-chev{transform:rotate(180deg)}
 .hp2-earlier{list-style:none;margin:0;padding:0 0 8px}
 .hp2-earlier li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--hp-line);font-size:14px}
 .hp2-ev{font-weight:600;color:var(--ink)}.hp2-et{color:var(--hp-grey)}.hp2-when{font-size:12px}
+.hp2-tries{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.hp2-tries li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:var(--hp-chip);text-align:center}
+.hp2-tries b{font-size:17px;color:var(--ink)}.hp2-tries small{font-size:12px;color:var(--hp-grey)}
+.hp2-tries .best{box-shadow:inset 0 0 0 2px var(--k-accent)}.hp2-tries .best small{color:var(--k-accent);font-weight:600}
+.hp2-lv .hp2-ct{font-size:16px;font-weight:600}.hp2-rows li{grid-template-columns:5.2em 1fr auto}
+.hp2-rt{align-self:center;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--hp-chip);color:var(--ink);font:600 14px inherit;cursor:pointer}
 .hpm{background:var(--surface)}
 .hpm-body{padding:calc(76px + var(--st,0px)) 20px 160px;display:flex;flex-direction:column;gap:14px}
 .hpm-field{display:flex;flex-direction:column;gap:8px;margin-top:10px}

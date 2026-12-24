@@ -34,29 +34,64 @@ async function drawnCamera(page, { jumps = true, sheet = true } = {}) {
       const d = sx.getImageData(0, 0, BITS, 1).data; let c = 0; for (let i = 0; i < BITS; i++) if (d[i * 4] > 127) c |= 1 << i;
       w.__e2e.calls++; return { landmarks: [w.e2eJumpLandmarks(w.__e2e.scenario, c / 100, vw, vh, n++)], segmentationMasks: [] };
     };
+    // The camera check before a recording (27 fps or more) is not what is tested here, and a busy test PC draws fewer: it is told 30. The jump is still read from the frames that were really recorded.
+    HTMLVideoElement.prototype.getVideoPlaybackQuality = () => /** @type {any} */ ({ totalVideoFrames: Math.round(performance.now() * 0.03), droppedVideoFrames: 0 });
     setInterval(() => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: 90, gamma: 0 })), 100);
   }, { hasSheet: sheet, k: PX_PER_CM });
 }
 
-/** Opens the camera, ticks the statements, and starts the recording. @param {import("@playwright/test").Page} page */
-async function record(page) {
-  await loadState(page, seedState({ lang: "en", testKey: "vertical_jump", results: heightResult(STATURE_CM) }));
-  await page.getByRole("button", { name: /^Start/ }).first().click();
+/** Opens the test page, then its camera. @param {import("@playwright/test").Page} page @param {"en"|"hi"} [lang] */
+async function openCamera(page, lang = "en") {
+  await loadState(page, seedState({ lang, testKey: "vertical_jump", results: heightResult(STATURE_CM) }));
+  await page.locator("#btnOpenCamera").click();
   await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
 }
 /** @param {import("@playwright/test").Page} page */
+const tick = async page => { for (const id of ["declAth", "declCoach"]) await page.locator(`#hsDecl #${id}`).check(); };
+/** @param {import("@playwright/test").Page} page */
 const stored = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "{}").results["1:vertical_jump"], STATE_KEY);
+/** @param {import("@playwright/test").Page} page @param {string} name */
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 
-test("a scripted 35 cm jump, scale from the A4 sheet the app finds: read within 1.5 cm, video kept", async ({ page, watch }) => {
-  await drawnCamera(page); await record(page);
-  await expect.poll(() => page.evaluate(k => { const c = (JSON.parse(localStorage.getItem(k) || "{}").calib || {}).vertical_jump; return c && c.cmPerPx ? c.cmPerPx * 4 : 0; }, STATE_KEY), { timeout: 20_000 }).toBeCloseTo(1, 1);
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-  await page.evaluate(() => { document.getElementById("btnStartCapture")?.click(); });
-  await expect(page.locator("#jrGo")).toBeVisible();
+test("a scripted 35 cm jump, from the test page to the result sheet: the app finds the A4 sheet, reads the jump within 1.5 cm, keeps the video, and lists what was checked", async ({ page, watch }) => {
+  await drawnCamera(page); await openCamera(page);
+  await expect(page.locator("#hsPill")).toContainText("A4 sheet found", { timeout: 20_000 });
+  await expect(page.locator("#hsDone")).toBeDisabled(); await shot(page, "setup"); await tick(page); await expect(page.locator("#hsDone")).toBeEnabled();
+  await page.locator("#hsDone").click(); await expect(page.locator("#jrGo")).toBeVisible(); await shot(page, "ready");
   await page.evaluate(() => { /** @type {any} */ (window).__jumpStart = performance.now(); document.getElementById("jrGo")?.click(); });
-  await expect(page.locator("#jgTitle")).toContainText("Now jump", { timeout: 15_000 });
-  await expect.poll(() => stored(page), { timeout: 90_000 }).toBeTruthy();
+  await expect(page.locator("#jgTitle")).toContainText("Keep your hand up", { timeout: 15_000 }); await shot(page, "hold");
+  await expect(page.locator("#jgTitle")).toContainText("Now jump", { timeout: 15_000 }); await shot(page, "jump");
+  await expect(page.locator("#savedSheet")).toBeVisible({ timeout: 90_000 });
   const r = await stored(page);
   expect(r.valid).toBe(true); expect(Math.abs(r.value - RISE_CM)).toBeLessThanOrEqual(TOL_CM);
-  expect(r.video.sizeBytes).toBeGreaterThan(10_000); expect(watch.errors).toEqual([]);
+  expect(r.video.sizeBytes).toBeGreaterThan(10_000);
+  await expect(page.locator("#savedSheet")).toContainText(r.value.toFixed(1)); await expect(page.locator(".jgrp")).toHaveCount(0);      // no page between the recording and its result
+  await expect(page.locator("#savedChecks")).toContainText("What was checked"); await shot(page, "saved");
+  await page.locator("#savedChecks > summary").click(); await expect(page.locator("#savedChecks .jgr").first()).toBeVisible(); await shot(page, "saved-open");
+  expect(watch.errors).toEqual([]);
+});
+
+test("without an A4 sheet Done says once what that means, and the second press goes on, as before (Hindi)", async ({ page, watch }) => {
+  await drawnCamera(page, { sheet: false }); await openCamera(page, "hi");
+  await tick(page); await expect(page.locator("#hsDone")).toBeEnabled();
+  await page.locator("#hsDone").click(); await expect(page.locator("#hsNote")).toContainText("अनुमान"); await expect(page.locator("#jrGo")).toBeHidden(); await shot(page, "nosheet-hi");
+  await page.locator("#hsDone").click(); await expect(page.locator("#jrGo")).toBeVisible();
+  expect(watch.errors).toEqual([]);
+});
+
+/** @param {number|null} v @param {string} [code] */
+const att = (v, code = "VJ_NO_STANDING_REACH") => v === null ? { valid: false, value: null, unit: "cm", confidence: "RED", rejectKind: "foul", reasons: [{ code }], method: null, audit: [{ code, valid: false }], atMs: Date.UTC(2026, 11, 25, 5, 0) }
+  : { valid: true, value: v, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_VJUMP" }, audit: [], atMs: Date.UTC(2026, 11, 25, 5, 5) };
+test("the test page: the best of the attempts is marked; when all are used Start is off, and Retake with a reason frees one", async ({ page, watch }) => {
+  const hist = [att(31.5), att(null), att(34.2)];
+  await loadState(page, seedState({ lang: "en", testKey: "vertical_jump", results: { "1:vertical_jump": { ...att(34.2), attemptsHistory: hist } } }));
+  await expect(page.locator(".hp2-tries .best")).toContainText("34.2"); await expect(page.locator("#btnOpenCamera")).toBeDisabled(); await expect(page.locator("#attemptsFull")).toBeVisible(); await shot(page, "page-full");
+  await page.locator("#attemptsOther > summary").click(); await shot(page, "page-list"); await page.locator('[data-act="retake"][data-n="2"]').click();
+  await page.locator('[data-act="retakeReason"][data-c="RETAKE_INTERRUPTED"]').click(); await page.locator('[data-act="retakeConfirm"]').click();
+  await expect(page.locator("#btnOpenCamera")).toBeEnabled(); await expect(page.locator("#btnOpenCamera")).toContainText("Start attempt 3"); await expect(page.locator("#attemptsAwaiting")).toContainText("Attempt 2");
+  expect(watch.errors).toEqual([]);
+});
+for (const lang of /** @type {const} */ (["en", "hi"])) test(`the test page, nothing recorded yet (${lang})`, async ({ page }) => {
+  await loadState(page, seedState({ lang, testKey: "vertical_jump", results: {} }));
+  await expect(page.locator(".hp2-step")).toHaveCount(5); await expect(page.locator(".hp2-tries li")).toHaveCount(3); await expect(page.locator('[data-act="manualfromcell"]')).toHaveCount(0); await shot(page, `page-${lang}`);
 });

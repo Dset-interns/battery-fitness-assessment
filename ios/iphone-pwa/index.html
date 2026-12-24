@@ -631,7 +631,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { jumpTrace } from "./src/core/jumpTrace.js";
     import { jumpSample, newGuide, stepGuide, readWindow, GUIDE_HOLD_MS } from "./src/core/jumpGuide.js";
     import { jumpChecklist } from "./src/core/jumpChecklist.js";
-    import { overlayText, reportHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
+    import { overlayText, checksHtml, PHASE_ORDER } from "./src/ui/jumpOverlay.js";
     import { analyzeJump } from "./src/core/jumpAnalysis.js";
     import { readClip } from "./src/ui/clipReader.js";
     import { fitGyro, gyroShifts } from "./src/core/gyroShift.js";
@@ -693,6 +693,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { newReady, nextReady, readyLeft } from "./src/tests/height/heightReady.js";
     import { createWallFoot, FOOT_NEAR_CM } from "./src/tests/height/wallFoot.js";
     import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
+    import { jumpPageHtml, JUMP_CSS } from "./src/tests/vjump/jumpPage.js";
+    import { jumpSetupHtml, bindJumpSetup } from "./src/tests/vjump/jumpSetup.js";
     import { jumpFrame } from "./src/tests/vjump/jumpFrame.js";
     import { jumpAttemptResult } from "./src/tests/vjump/jumpResult.js";
     import { jumpFromClip, gyroCalStore } from "./src/tests/vjump/jumpClip.js";
@@ -700,9 +702,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { weightKg, weightPhoto } from "./src/tests/weight/weightEntry.js";
     import { weightPageHtml, weightMissing, WEIGHT_CSS } from "./src/tests/weight/weightPage.js";
     import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
-    import { TEST_PAGE_CSS, readingsOf } from "./src/tests/shared/testPage.js";
+    import { TEST_PAGE_CSS, readingsOf, bindTestPage } from "./src/tests/shared/testPage.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -2164,6 +2166,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       else if (te.id === "mball") reason = band === "G" ? X("ballM") : X("ballA");
       else if (te.id === "situps") reason = X("reps");
       else if (te.id === "height" && band === "A" && r.method && ["METHOD_HEIGHT_TAPE", "METHOD_HEIGHT_A4", "METHOD_HEIGHT_WALL"].includes(r.method.code)) reason = X("scaleAmber");      // a scale from the sheet was used: the words must not say there was none
+      else if (te.id === "vjump" && band === "A" && r.valid && r.method && r.method.code === "METHOD_VJUMP" && r.reasons && r.reasons.length && !r.reasons.some(x => /^NO_TAPE_REFERENCE/.test(x.code || ""))) reason = X("scaleAmber");      // the jump the same: no reason says the scale was missing
       else reason = band === "G" ? X("measured") : X("estimate");
       if (te.id === "height" && !manual) limit = X("limHair");
       if (te.id === "vjump" && !manual && band === "A") limit = X("limFps");
@@ -2895,6 +2898,17 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
           earlier, canRecord: view.canRecord, canManual: canManual(te),
         });
       }
+      if (te.key === "vertical_jump") {      // Vertical jump: the same page with its attempts (src/tests/vjump/jumpPage.js)
+        const before = earlierCount(hist), good = e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null, best = Math.max(...view.entries.filter(good).map(e => e.attempt.value));
+        const slots = view.entries.filter(e => e.status === "counted"), bestE = slots.find(e => good(e) && e.attempt.value === best);
+        return jumpPageHtml({ lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10 · ${t(`best of ${nAtt} counts`, `${nAtt} में से सर्वश्रेष्ठ गिना जाता है`)}`,
+          attempts: { lang: state.lang, permitted: nAtt, used, canRecord: view.canRecord, awaiting: view.awaiting === null ? null : view.awaiting - before,
+            slots: slots.map(e => ({ value: good(e) ? fmtS(te, e.attempt.value) : null, best: e === bestE })),
+            rows: view.entries.map(e => ({ no: e.no - before, value: e.attempt.valid && e.attempt.value !== null ? fmtS(te, e.attempt.value) : null, band: e.attempt.confidence === "GREEN" ? "G" : "A",
+              kind: e.status === "earlier" ? "earlier" : e.status === "retaken" ? "set_aside" : e.status === "not_counted" ? "not_counted" : good(e) ? "counted" : "not_saved",
+              why: good(e) ? (e.attempt.confidence === "GREEN" ? "" : (e.attempt.reasons || []).map(q => noDash(renderReason(q, state.lang))).join(" ")) : replacedLine(e, view) || (e.status === "earlier" ? "" : shortWhy(e.attempt)),
+              when: timeText(e.attempt.atMs), retake: e.status === "counted" ? e.no : null })) } });
+      }
       const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
@@ -2909,6 +2923,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const cam = document.getElementById("btnOpenCamera");
       if (cam) cam.onclick = () => nav("capture");
       if (te.key === "height") { bindHeightPage(document); bindShots(); }
+      if (te.key === "vertical_jump") bindTestPage(document);
     }
 
     SCR.manual = () => {
@@ -3074,7 +3089,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
  <div class="ks-body" id="savedBody">
   <p class="k-sub">${tN(te)} · ${t("Attempt", "प्रयास")} ${no}</p>
   <div class="ks-head" id="savedHead"><div class="ks-val">${main}</div>${pill}</div>
-  ${lines}${lr && lr.attempt.meta && lr.attempt.meta.lines ? kBtn(t("Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": lr.attempt.meta.lines }) : ""}
+  ${lines}${VW.checks && lr && VW.checks.key === cellKey(a.id, te.key) && VW.checks.n === hist.length ? VW.checks.html(!!lr.stillCounts) : ""}${lr && lr.attempt.meta && lr.attempt.meta.lines ? kBtn(t("Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": lr.attempt.meta.lines }) : ""}
  </div>
 </section>
 <div class="k-bar ks-bar">${next}${again}${retake}</div></div>`;
@@ -3236,14 +3251,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return { scored: J.reject ? rejected(test, J.reject.code, J.reject.params) : { ...J.result, unit: test.unit }, cmPerPx: J.cmPerPx, note: J.note };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
       }
-      function jgShowReport(att, camShiftMaxPx) {
-        const cal = state.calib?.[test.key], tapped = jgScaleOk(), hi = state.lang === "hi";
+      // What was checked, with its numbers, kept for the result sheet of this attempt (SCR.saved): a folded list there, no page of its own.
+      function jgKeepChecks(att, camShiftMaxPx, key, n) {
+        const cal = state.calib?.[test.key], tapped = jgScaleOk(), lang = state.lang === "hi" ? "hi" : "en";
         const rows = jumpChecklist(run.log, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null, analysis: att && att.meta ? att.meta.analysis : null });
-        const codes = ((att && att.reasons) || []).map(x => x.code).filter(Boolean);
-        const headline = att && att.valid ? `${att.value} ${att.unit}${att.confidence ? " · " + att.confidence : ""}` : t("No jump counted", "कूद नहीं गिनी गई");
-        const box = document.createElement("div"); box.innerHTML = reportHtml(rows, { headline, codes, notes: ((att && att.reasons) || []).map(x => noDash(renderReason(x, hi ? "hi" : "en"))).filter(Boolean) }, hi ? "hi" : "en");
-        document.body.appendChild(box.firstElementChild);
-        document.getElementById("jgClose").onclick = () => document.querySelector(".jgrp")?.remove();
+        const why = (att && att.reasons) || [], codes = why.map(x => x.code).filter(Boolean), notes = why.map(x => noDash(renderReason(x, lang))).filter(Boolean);
+        VW.checks = { key, n, html: (/** @type {boolean} */ withNotes) => checksHtml(rows, { codes, notes: withNotes ? notes : [] }, lang) };      // withNotes: another attempt counts, so the sheet itself does not say why this one is an estimate
       }
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
@@ -3253,7 +3266,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       const histNow = state.results[cellKey(athlete.id, test.key)]?.attemptsHistory || [], attemptNow = histNow.length - earlierCount(histNow) + 1;      // this assessment's own count
       root.innerHTML = `
-        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${test.key === "height" ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
+        <div class="scr gcam${test.key === "vertical_jump" ? " vj" : ""}${newCam ? " ht" : ""}${test.key === "broad_jump" ? " bj" : ""}">
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${attemptNow > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + attemptNow + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
@@ -3271,7 +3284,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. In the picture, drag the blue ground line to the heels and the yellow take-off line onto the tape. The take-off line stays on the ground line.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। तस्वीर में नीली ज़मीन की रेखा को एड़ियों तक और पीली टेक-ऑफ़ रेखा को टेप पर खींचें। टेक-ऑफ़ रेखा ज़मीन की रेखा पर टिकी रहती है।")}</span>
           <div class="row" style="justify-content:space-between;margin:6px 0"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
         ` : ""}
-        ${supportsCalib && test.key !== "height" ? `
+        ${supportsCalib && !newCam ? `
           <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
             <summary><span id="bjScaleSum">${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
             <div class="cfoldb">
@@ -3853,7 +3866,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
 
-      if (supportsCalib && test.key !== "height") {      // Height has its own set-up screen (src/tests/height/heightSetup.js)
+      if (supportsCalib && !newCam) {      // a test with the new camera screens has its own set-up screen (src/tests/shared/setupSheet.js)
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
@@ -4013,6 +4026,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const c0 = state.calib?.[test.key];
         if (!c0 || c0.method !== "tape" || !c0.ends || c0.ends.length !== 2) return;
         if (test.key === "height") { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved.height); return; }      // no outline where no sheet is seen
+        if (newCam) { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved[test.key]); return; }
         const sx = frameW / (c0.frameW || frameW), sy = frameH / (c0.frameH || frameH);
         const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
@@ -4683,7 +4697,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           return toast(t("All permitted attempts were already used, so this attempt was not counted. The video is kept.", "अनुमत सभी प्रयास पहले ही हो चुके थे, इसलिए यह प्रयास गिना नहीं गया। वीडियो रखा गया है।"));
         }
         const notSaved = await countAttempt(recKey, key, cellResult(test.key, ap.history, permittedN));
-        if (test.key === "vertical_jump") jgShowReport(attemptOut, attemptOut && attemptOut.meta && attemptOut.meta.analysis && attemptOut.meta.analysis.alignShare >= 0.3 ? attemptOut.meta.analysis.shakePx : null);      // the shake of the background in the standing reach and the jump; null: the wall had nothing to follow, so it was not measured
+        if (test.key === "vertical_jump") jgKeepChecks(attemptOut, attemptOut && attemptOut.meta && attemptOut.meta.analysis && attemptOut.meta.analysis.alignShare >= 0.3 ? attemptOut.meta.analysis.shakePx : null, key, ap.history.length);      // the shake of the background in the standing reach and the jump; null: the wall had nothing to follow, so it was not measured
         showCounted(notSaved, shortClip, test.key);
         if (!notSaved) tellTakeBreak(firstReportedBreak(takeCheck));
         if (!notSaved) scheduleSync(SYNC_AFTER_RESULT_MS);      // a result is saved: send it a few seconds from now, when the assessor is not recording
@@ -4740,6 +4754,25 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (mediaStream) guardExposure();
             },
           },
+        });
+      }
+      if (test.key === "vertical_jump" && wrapEl) {      // the same set-up screen for the jump (src/tests/vjump/jumpSetup.js)
+        const again = () => { if (state.calib) delete state.calib.vertical_jump; persist(); liveSt = liveFresh(); liveAt = 0; };      // the sheet is looked for again from nothing
+        wrapEl.classList.add("hs");
+        wrapEl.insertAdjacentHTML("beforeend", jumpSetupHtml(state.lang));
+        hsUi = bindJumpSetup(document, {
+          lang: state.lang,
+          state: () => {
+            const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote"), a4 = frameW && jgScaleOk() ? "found" : liveSt.lock ? "lost" : "finding";
+            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
+            return { a4, ground: "none", declNeeded: !declOk(), ready: readyOk(), note, asked: jgAckNoScale };
+          },
+          onBack: () => document.getElementById("btnCancelCam")?.click(),
+          onFlip: () => { again(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
+          onFind: () => { again(); logEvent("info", "A4_FIND_AGAIN", {}); },
+          onAdjust: () => openScalePicker(),
+          onDone: () => { if (!jgScaleOk() && !jgAckNoScale) { jgAckNoScale = true; hsUi?.refresh(); return; } startCapBtn?.click(); },      // without a sheet the result is an estimate at best: said once, the second press goes on
+          declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
         });
       }
       const jrCancelBtn = document.getElementById("jrCancel"), jrGoBtn = document.getElementById("jrGo");

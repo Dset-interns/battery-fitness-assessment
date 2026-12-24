@@ -1,4 +1,6 @@
 // What the vertical jump screen says at each step, and the report after an attempt. Text and markup only: no measuring here (src/core/jumpGuide.js, jumpChecklist.js).
+import { ICON } from "./kit.js";
+
 /** @typedef {"en"|"hi"} Lang */
 
 const PHASE = {
@@ -41,21 +43,19 @@ export function overlayText(phase, why, holdLeftMs, lang, jumpLeftMs = null, hin
 const esc = (/** @type {string} */ s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] || c));
 
 /**
- * The report after an attempt: the result line, then every rule with the number it was judged on. Failed rules say what to do.
+ * What was checked in an attempt, for the result sheet: a folded list, open when something was not met. A failed rule says what to do.
  * @param {Array<import("../core/jumpChecklist.js").Rule>} rules
- * @param {{headline: string, codes: string[], notes?: string[]}} result  headline: the result in words; codes: the scoring's own reason codes (VJ_...); notes: why the result is not green, in words
+ * @param {{codes: string[], notes?: string[]}} result  codes: the scoring's own reason codes (VJ_...); notes: why this attempt is not green, in words
  * @param {Lang} lang
  */
-export function reportHtml(rules, result, lang) {
-  const hi = lang === "hi";
-  const failed = rules.filter(r => r.ok === false);
+export function checksHtml(rules, result, lang) {
+  const hi = lang === "hi", failed = rules.filter(r => r.ok === false);
   const rows = rules.map(r => {
-    const mark = r.ok === true ? "✓" : r.ok === false ? "✗" : "–";
-    const cls = r.ok === true ? "ok" : r.ok === false ? "bad" : "na";
-    return `<li class="jgr ${cls}"><span class="jgm">${mark}</span><span class="jgt"><b>${esc(hi ? r.hi : r.en)}</b><br><span class="jgv">${esc(r.value)} · ${hi ? "चाहिए" : "needed"}: ${esc(r.need)}</span>${r.ok === false ? `<br><span class="jgh">${esc(hi ? r.hintHi : r.hint)}</span>` : ""}</span></li>`;
+    const mark = r.ok === true ? "✓" : r.ok === false ? "✗" : "–", cls = r.ok === true ? "ok" : r.ok === false ? "bad" : "na";
+    return `<li class="jgr ${cls}"><span class="jgm">${mark}</span><span class="jgt">${esc(hi ? r.hi : r.en)}<br><span class="jgv">${esc(r.value)}${r.ok === false ? ` · ${hi ? "चाहिए" : "needed"}: ${esc(r.need)}` : ""}</span>${r.ok === false ? `<br><span class="jgh">${esc(hi ? r.hintHi : r.hint)}</span>` : ""}</span></li>`;
   }).join("");
+  const sum = failed.length ? (hi ? `${failed.length} पूरे नहीं हुए` : `${failed.length} not met`) : (hi ? "सब पूरे" : "all met");
+  const notes = result.notes && result.notes.length ? `<ul class="ks-why">${result.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
   const codes = result.codes.length ? `<div class="jgc">${hi ? "सिस्टम कोड" : "System code"}: ${result.codes.map(esc).join(", ")}</div>` : "";
-  const sum = failed.length ? (hi ? `${failed.length} नियम पूरे नहीं हुए` : `${failed.length} rule${failed.length > 1 ? "s" : ""} not met`) : (hi ? "सभी जाँचे पूरी हुईं" : "All checks passed");
-  const notes = result.notes && result.notes.length ? `<div class="jgw"><b>${hi ? "नतीजा हरा क्यों नहीं" : "Why it is not green"}</b>${result.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : "";
-  return `<div class="jgrp"><h2>${esc(result.headline)}</h2><div class="jgs">${esc(sum)}</div>${notes}<ul>${rows}</ul>${codes}<button class="btn primary" id="jgClose">${hi ? "ठीक है" : "OK"}</button></div>`;
+  return `<details class="ks-checks" id="savedChecks"${failed.length ? " open" : ""}><summary><span>${hi ? "क्या जाँचा गया" : "What was checked"} · ${sum}</span><span class="hp2-chev">${ICON.chevDown}</span></summary>${notes}<ul>${rows}</ul>${codes}</details>`;
 }
