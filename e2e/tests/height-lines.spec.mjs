@@ -34,8 +34,8 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   await open.click();
   const sum = await page.locator(".shot-sum").innerText(); console.log(sum);
   const cm = Number((/Height in this picture: ([\d.]+)/.exec(sum) || [])[1]);
-  expect(sum).toContain("where the wall meets the floor"); expect(sum).toContain("Wall distance correction −4.");
-  expect(Math.abs(cm - ((1034 - 250) * 29.7 / 150 - 10 * (640 - 250) / 939.4))).toBeLessThan(1.5);      // the drawn figure on the drawn sheet, 155.2 cm, less 4.2 for the wall distance; one pixel of the sheet is 1 cm
+  expect(sum).toContain("where the wall meets the floor"); expect(sum).toContain("Wall distance correction −9.");
+  expect(Math.abs(cm - ((1034 - 250) * 29.7 / 150 - 22 * (640 - 250) / 939.4))).toBeLessThan(1.5);      // the drawn figure on the drawn sheet, 155.2 cm, less 9.1 for the wall distance; one pixel of the sheet is 1 cm
   expect(sum).toContain("Tilt correction"); expect(await page.locator("#shotImg").evaluate(i => /** @type {HTMLImageElement} */ (i).decode().then(() => /** @type {HTMLImageElement} */ (i).naturalWidth))).toBe(720);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-lines.png" });
   await page.locator("#shotClose").click(); await expect(page.locator(".shot")).toHaveCount(0);

@@ -35,6 +35,13 @@ describe("the words", () => {
       expect(Math.abs(h.cm - tall)).toBeLessThan(0.3); expect(Math.sign(h.wallCm)).toBe(tall > 100 ? -1 : 1);      // a head below the lens is read too low, so it is added
     }
   });
+  it("two people against tapes at their own heights (24 Dec 2026): the head line comes to within 1 cm of the tape", () => {
+    const at = { refPx: 105.4, refCm: 29.7, ends: [{ x: 385, y: 616 }, { x: 385, y: 721.4 }], groundY: 1074, W, H };
+    for (const [topY, tapeY, pitch] of [[459, 478.5, 2.88], [506, 519.4, 2.78]]) {
+      const head = /** @type {any} */ (linesHeight({ ...at, topY, pitch0: pitch, pitchNow: pitch })), tape = /** @type {any} */ (linesHeight({ ...at, topY: tapeY, pitch0: pitch, pitchNow: pitch }));
+      expect(Math.abs(head.cm - (tape.cm - tape.wallCm))).toBeLessThan(1);      // the tape is flat on the wall: no wall distance
+    }
+  });
   it("wall distance and ground line in words", () => {
     expect(wallCmWords({ wallCm: -2.53 }, "en")).toBe("Wall distance correction −2.5 cm"); expect(wallCmWords({ wallCm: 0.4 }, "hi")).toMatch(/\+0\.4 सेमी/);
     expect(groundWords("floor", "en")).toMatch(/wall meets the floor/); expect(groundWords("heels", "en")).toMatch(/at the heels/); expect(groundWords("hand", "en")).toMatch(/by hand/); for (const k of /** @type {const} */ (["floor", "heels", "hand"])) expect(groundWords(k, "hi")).toMatch(/[ऀ-ॿ]/);

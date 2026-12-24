@@ -6,9 +6,10 @@
 // Pure: numbers in, numbers out.
 import { levelScale, levelRowOf, focalPx } from "../../core/levelScale.js";
 
-/** How far the top of the head is in front of the wall when the back of the head touches it (cm): about half the length of a head. Assumed, not measured on a student; 1 cm more
- * changes the height by about a quarter of a centimetre with the phone at waist height. */
-export const HEAD_AHEAD_CM = 10;
+/** The wall distance (cm): how far in front of the wall the top of the head is taken to be. Fitted, not a head measured with a ruler: on 24 Dec 2026 two people (tapes on the wall at
+ * their own heights, one recording each, the same phone position) were read 5.6 and 3.9 cm above their tapes with no correction, which 23 and 20 cm take away. It was 10 (half the
+ * length of a head), which left 3.5 and 2.3 cm. What is more than a head's half is probably hair, so it has to be checked on more people, short hair too. */
+export const HEAD_AHEAD_CM = 22;
 
 /**
  * @typedef {{plainCm: number, tiltCm: number, wallCm: number, cm: number, tiltKnown: boolean}} LinesHeight
