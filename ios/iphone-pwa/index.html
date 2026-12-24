@@ -690,6 +690,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
     import { linesHeight, tiltWords, tiltCmWords, sumLines } from "./src/tests/height/heightLines.js";
+    import { newReady, nextReady, readyLeft } from "./src/tests/height/heightReady.js";
     import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
@@ -3741,13 +3742,18 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const track = mediaStream && mediaStream.getVideoTracks()[0], st = track && track.getSettings ? track.getSettings() : {};
         vq = checkVideo({ width: st.width || videoEl.videoWidth, height: st.height || videoEl.videoHeight, fps: st.frameRate });
         showVideoQuality();
-        const q0 = videoEl.getVideoPlaybackQuality ? videoEl.getVideoPlaybackQuality() : null, t0 = performance.now();
-        if (!q0) return;
-        setTimeout(() => {
-          if (token !== captureToken) return;
-          const q1 = videoEl.getVideoPlaybackQuality(), dt = (performance.now() - t0) / 1000, n = q1.totalVideoFrames - q0.totalVideoFrames;
-          if (dt > 1 && n > 0) { vq = checkVideo({ width: vq.width, height: vq.height, fps: n / dt }); showVideoQuality(); logEvent("info", "CAMERA_VIDEO", { w: vq.width, h: vq.height, fps: Math.round((vq.fps ?? 0) * 10) / 10, action: videoAction(vq) }); }
-        }, 2500);
+        if (!videoEl.getVideoPlaybackQuality) return;
+        // Measured over 2.5 s, and again as long as it is not good enough: a phone busy just as the camera opened kept Done off until the camera was opened again (24 Dec 2026)
+        const measureFps = () => {
+          const q0 = videoEl.getVideoPlaybackQuality(), t0 = performance.now();
+          setTimeout(() => {
+            if (token !== captureToken || isRecording) return;
+            const q1 = videoEl.getVideoPlaybackQuality(), dt = (performance.now() - t0) / 1000, n = q1.totalVideoFrames - q0.totalVideoFrames, was = videoAction(vq);
+            if (dt > 1 && n > 0) { vq = checkVideo({ width: vq.width, height: vq.height, fps: n / dt }); showVideoQuality(); if (videoAction(vq) !== was) syncDecl(); logEvent("info", "CAMERA_VIDEO", { w: vq.width, h: vq.height, fps: Math.round((vq.fps ?? 0) * 10) / 10, action: videoAction(vq) }); }
+            if (videoAction(vq) !== "allow") measureFps();
+          }, 2500);
+        };
+        measureFps();
       }
 
       // The scale for the live frame, as the sheet gave it; the tilt is taken out in evalHeight
@@ -3817,6 +3823,14 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
       // Height: the floor, the sheet's wall and the student as planes (src/tests/height/heightPlanes.js), from the last good frame; saved with the attempt
       let _planes = /** @type {any} */ (null);
+      let ready = newReady(), readyCtx = /** @type {any} */ (null);      // Height: the countdown before anything is measured (src/tests/height/heightReady.js), and its sound
+      const readyText = () => { const n = readyLeft(ready, performance.now()); return n === null ? "" : String(n); };
+      const heldText = (/** @type {number} */ sec) => `${sec} ${t("s", "से")} / ${HOLD_REQUIRED.height.sec} ${t("s", "से")}`;      // the seconds measured, with their unit, so they do not look like the countdown
+      function readyStep(/** @type {boolean} */ ok) {
+        const was = ready.phase; ready = nextReady(ready, ok, performance.now());
+        if (ready.phase !== was && ready.phase !== "wait") playCue(ready.phase === "count" ? "ready" : "hold", { ctx: readyCtx, lang: state.lang });
+        const el = document.getElementById("hudTimer"), txt = ready.phase !== "go" ? readyText() : was !== "go" ? heldText(0) : null; if (el && txt !== null && el.textContent !== txt && !el.classList.contains("warn")) el.textContent = txt;
+      }
       const shots = createShots(() => document.createElement("canvas"));      // pictures of the measurement with its lines (src/tests/height/heightShot.js)
       const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltFor(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()), frontCam()) : null;
       function readPlanes(ev) {
@@ -4627,7 +4641,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           let res = null;
           try {
             const poseT0 = performance.now();
-            const shotNow = test.key === "height" && isRecording && shots.due(now);
+            const shotNow = test.key === "height" && isRecording && ready.phase === "go" && shots.due(now);
             res = poseLandmarker.detectForVideo(shotNow ? shots.grab(camSrcOf(videoEl), frameW, frameH, now) : camSrcOf(videoEl), tsMs);
             const poseMs = performance.now() - poseT0;
             poseMsAvg = poseMsAvg === null ? poseMs : 0.9 * poseMsAvg + 0.1 * poseMs;
@@ -4690,6 +4704,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 // Vertical jump, side-on: the far shoulder, hip, knee and ankle are hidden behind the body, so the frozen live check says "full body needed" (red). The jump is read from
                 // the near side only (src/core/jumpGuide.js jumpSample), so when that side is seen the screen does not show the red gate. The frame's own reading is kept as it was.
                 if (test.key === "vertical_jump" && ev.gate === "GATE_FULL_BODY" && jumpSample(lm, W, H).present) evView = { ...ev, postureOk: true, kneeOk: undefined, liveMetric: t("Side view: the near side is seen", "बगल से: पास का हिस्सा दिख रहा है"), reason: "" };
+                if (test.key === "height" && isRecording) { readyStep(ev.postureOk); if (ev.postureOk && ready.phase !== "go") evView = { ...ev, liveMetric: t("Get ready: look straight ahead", "तैयार रहें: सीधे सामने देखें") }; }
                 const shown = evView || ev;
                 const skelOk = shown.postureOk && shown.kneeOk !== false;
                 const tD = performance.now();
@@ -4705,7 +4720,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               // The phone's tilt is kept with each frame so a result can be rejected when the phone itself moved
               if (isRecording) {
                 const rec = { ...ev, t: tFrame, ori: currentOrientation() };
-                if (test.key === "height" && ev.postureOk && _planes) { const g = groundNow(); shots.keep({ ..._planes, slope: g ? g.slope : 0, bodyX: g ? g.x : W / 2, heels: ev.heels || [], words: undefined }, { head: t("Head line", "सिर की रेखा"), ground: t("Ground line", "ज़मीन की रेखा") }); }
+                if (test.key === "height" && ready.phase !== "go" && rec.postureOk) { rec.postureOk = false; rec.gate = "GATE_HOLD_STILL"; }      // getting ready: not measured
+                if (test.key === "height" && rec.postureOk && _planes) { const g = groundNow(); shots.keep({ ..._planes, slope: g ? g.slope : 0, bodyX: g ? g.x : W / 2, heels: ev.heels || [], words: undefined }, { head: t("Head line", "सिर की रेखा"), ground: t("Ground line", "ज़मीन की रेखा") }); }
                 if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
                   // Reading the camera frame into a canvas costs about 32 ms on a test phone (13 Dec), as much as the pose model itself, so the shift against the first
                   // frame is found on every ALIGN_EVERY_N_FRAMESth recorded frame and the last one is reused between (the phone is on a stand, so the shift changes slowly).
@@ -5067,6 +5083,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           take = newTake(recStartedAt);
           captureElapsed = 0;
           let validSec = 0;
+          if (test.key === "height") { ready = newReady(); readyCtx = readyCtx || unlockAudio(); }
           shots.reset(); recordedFrames.length = 0; lastAlign = null; alignCount = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
@@ -5103,13 +5120,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             }
             const validCount = recordedFrames.filter(f => f.postureOk).length;
             if (test.key === "height") {
-              const isCurrentlyValid = !!(latestLiveEv && latestLiveEv.postureOk);
+              const isCurrentlyValid = ready.phase === "go" && !!(latestLiveEv && latestLiveEv.postureOk);
               if (isCurrentlyValid) validSec++;
               // The hold the measurement needs (a few seconds standing correctly) is separate from the recording minimum (10 s): the athlete is
               // not asked to stand still for the whole minimum, the recording just runs on to it (docs/TUNABLES.md, HOLD_REQUIRED).
               const hp = holdProgress(test.key, { elapsedSec: captureElapsed, validSec, validFrames: validCount });
               // plain: the seconds stood out of the hold while standing right, nothing while not (the reason is the line at the top) (owner, 23 Dec 2026)
-              hudTimer.textContent = isCurrentlyValid ? `${Math.min(validSec, HOLD_REQUIRED[test.key].sec)} / ${HOLD_REQUIRED[test.key].sec} s` : "";
+              hudTimer.textContent = isCurrentlyValid ? heldText(Math.min(validSec, HOLD_REQUIRED[test.key].sec)) : readyText();
               if (captureElapsed >= 2) {
                 btnRec.disabled = false;
               }

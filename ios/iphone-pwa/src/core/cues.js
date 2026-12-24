@@ -14,6 +14,7 @@ export const GO_AT_MS = 3500;
 export const CUES = {
   ready: { en: "Ready", hi: "तैयार", beeps: [[660, 0, 0.12], [660, 0.22, 0.12]] },
   go: { en: "Go", hi: "शुरू", beeps: [[1046, 0, 0.45]] },
+  hold: { en: "Stand still", hi: "स्थिर खड़े रहें", beeps: [[1046, 0, 0.45]] },      // Height: the countdown is over, the measuring begins
   stop: { en: "Stop", hi: "रुकिए", beeps: [[880, 0, 0.18], [880, 0.28, 0.18], [880, 0.56, 0.4]] },
 };
 
@@ -37,7 +38,7 @@ export function unlockAudio(env = globalThis) {
 
 /**
  * Play one cue.
- * @param {"ready"|"go"|"stop"} kind
+ * @param {"ready"|"go"|"hold"|"stop"} kind
  * @param {{ctx: any|null, lang: "en"|"hi", env?: Record<string, any>}} o
  * @returns {{beeped: boolean, spoken: boolean}}  what actually happened; both false means the assessor heard nothing
  */

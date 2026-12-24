@@ -21,11 +21,16 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   await page.getByRole("button", { name: /^Start/ }).first().click();
   for (const b of await page.locator("#hsDecl input[type=checkbox]").all()) await b.check();
   if (process.env.SHOT) { await page.waitForTimeout(6000); console.log(await page.locator("#hsPill").innerText(), "|", await page.locator("#hsNote").innerText(), "|", await page.evaluate(() => JSON.stringify(/** @type {any} */ (window).__a4dbg)).then(x => String(x).slice(0, 700))); await page.screenshot({ path: process.env.SHOT + "-setup.png" }); }
-  await expect(page.locator("#hsDone")).toBeEnabled({ timeout: 20000 }); await page.locator("#hsDone").click();
+  const why = async () => `${await page.locator("#hsPill").innerText()} | ${await page.locator("#hsNote").innerText()} | ${await page.locator("#hsVideo, #vqNote").allInnerTexts()}`;
+  await expect(page.locator("#hsDone")).toBeEnabled({ timeout: 20000 }).catch(async e => { throw new Error(`Done stayed off: ${await why()}`, { cause: e }); });
+  await page.locator("#hsDone").click();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-ready.png" });
+  await page.evaluate(() => { const w = /** @type {any} */ (window); w.__seen = []; setInterval(() => { const x = (document.getElementById("jgTimer") || {}).textContent; if (x !== undefined && x !== w.__seen[w.__seen.length - 1]) w.__seen.push(x); }, 50); });
   await page.locator("#jrGo").click();
+  if (process.env.SHOT) { await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOT + "-count.png" }); }
   const open = page.getByRole("button", { name: "Check the lines" }); await expect(open).toBeVisible({ timeout: 45000 });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-saved.png" });
+  const seen = (await page.evaluate(() => /** @type {any} */ (window).__seen)).join(" "); console.log(seen); expect(seen).toMatch(/3 2 1 0 s 1 s 2 s 3 s/);      // the countdown, then the seconds measured
   await open.click();
   const sum = await page.locator(".shot-sum").innerText(); console.log(sum);
   const cm = Number((/Height in this picture: ([\d.]+)/.exec(sum) || [])[1]);

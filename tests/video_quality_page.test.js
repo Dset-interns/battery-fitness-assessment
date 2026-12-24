@@ -31,3 +31,9 @@ describe("video quality on the capture screen", () => {
     expect(page).toMatch(/videoAction\(vq\) === "block" \? "" :/);     // the line under the camera says it; the hint under the declaration stays empty
   });
 });
+
+describe("the frame rate is measured again while it is not good enough", () => {
+  it("a slow first look does not keep Done off for good (24 Dec 2026)", () => {
+    expect(page).toMatch(/if \(videoAction\(vq\) !== "allow"\) measureFps\(\);/); expect(page).toMatch(/token !== captureToken \|\| isRecording\) return;/);
+  });
+});
