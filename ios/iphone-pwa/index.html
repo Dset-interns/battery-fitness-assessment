@@ -688,8 +688,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
+    import { heelGapCm, createHeelGap } from "./src/tests/height/heightFloor.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
-    import { heightPlanes, tiltWords, planeWords, lowCameraWords } from "./src/tests/height/heightPlanes.js";
+    import { heightPlanes, tiltWords, planeWords, steepWords } from "./src/tests/height/heightPlanes.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
@@ -1310,6 +1311,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     // TEST 1: STANDING HEIGHT. The checks and the reading are in src/tests/height/heightFrame.js (A4 sheet only, owner decision 23 Dec 2026);
     // this wires the page's state into it: the A4 scale in use, the previous frame (for "stand still") and a recent floor row.
+    const _heelGap = createHeelGap();
+    // The floor worked out from the toes (src/tests/height/heightFloor.js): saved with the attempt to compare, it changes no result
+    function toeFloor(lm, mask, W, H, cmPerPx) {
+      const xs = [27, 28, 29, 30, 31, 32].map(i => lm[i].x * W), y = (lm[29].y + lm[30].y) / 2 * H, toeY = maskFeetBottomY(mask, W, H, Math.min(...xs) - 0.02 * W, Math.max(...xs) + 0.02 * W, y, y + 0.12 * H);
+      return { toeY, heelGapCm: _heelGap.add(heelGapCm({ lm, toeY, pitchUp: cameraPitchUp(), cmPerPx, W, H })), bodyX: (lm[23].x + lm[24].x) / 2 * W };
+    }
     function isA4Scale(c) { return !!(c && c.method === "tape" && c.cmPerPx > 0 && (Math.abs(c.refCm - 29.7) < 0.05 || Math.abs(c.refCm - 21) < 0.05)); }
     function evalHeight(lm, mask, W, H, calib) {
       const c = calib || getCalib("height", W, H);
@@ -1319,6 +1326,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm, nodMax: TUNE.nodDeg, horizonY: horizonRow(cameraPitchUp() || 0, typicalFocalPx(W, H), H) });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
+      if (out.ev.postureOk) Object.assign(out.ev, toeFloor(lm, mask, W, H, out.ev.cmPerPx));
       return out.ev;
     }
 
@@ -3810,7 +3818,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function readPlanes(ev) {
         const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
         const p = heightPlanes({ ends: c.ends || null, refPx: c.refPx, refCm: c.refCm, pitch0: c.pitchV === 3 ? c.pitch0 : null, topY: ev.vertexY, soleY: ev.soleY, pitchUp: tl ? tl.pitchUp : null, lensCm: TUNE.lensCm, W: frameW, H: frameH });
-        _planes = { ...p, at: performance.now(), headNod: ev.headNod ?? null, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
+        _planes = { ...p, at: performance.now(), headNod: ev.headNod ?? null, toeY: ev.toeY ?? null, heelGapCm: ev.heelGapCm ?? null, toeHeightCm: Number.isFinite(ev.heelGapCm) ? ev.cm - TUNE.heelCm + ev.heelGapCm : null, bodyX: ev.bodyX ?? null, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
       }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let _a4LogAt = -Infinity, _badShape = /** @type {{shape: number|null, at: number}|null} */ (null);
@@ -4887,7 +4895,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (test.key === "height" && _planes) {      // numbers only: which plane was off, for comparing recordings later
             const n = (/** @type {any} */ v, d = 1) => typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(d)) : null, q = _planes;
-            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0), lensEstCm: n(q.lensEstCm), headNod: n(q.headNod) };
+            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0), lensEstCm: n(q.lensEstCm), headNod: n(q.headNod), toeY: n(q.toeY, 0), heelGapCm: n(q.heelGapCm), toeHeightCm: n(q.toeHeightCm), bodyX: n(q.bodyX, 0) };
           }
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
@@ -4982,7 +4990,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
-            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).concat(_planes && performance.now() - _planes.at < 5000 ? [lowCameraWords(_planes.lensEstCm, state.lang)] : []).filter(Boolean).join(" ");
+            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).concat(_planes && performance.now() - _planes.at < 5000 ? [steepWords(_planes.lensEstCm, _planes.sheetCm, state.lang)] : []).filter(Boolean).join(" ");
             const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null, shape: a4 !== "found" && _badShape && performance.now() - _badShape.at < 3000 ? _badShape.shape : null });
             return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };

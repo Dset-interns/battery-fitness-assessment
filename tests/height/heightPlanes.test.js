@@ -1,6 +1,6 @@
 // The three planes (src/tests/height/heightPlanes.js): made-up rooms seen by a pinhole camera.
 import { describe, it, expect } from "vitest";
-import { heightPlanes, tiltWords, planeWords, lowCameraWords } from "@src/tests/height/heightPlanes.js";
+import { heightPlanes, tiltWords, planeWords, steepWords } from "@src/tests/height/heightPlanes.js";
 import { focalPx } from "@src/core/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H);
@@ -30,7 +30,9 @@ describe("heightPlanes", () => {
 
 describe("the camera's height, from the sheet and the heels", () => {
   it("is found without a tape when the student touches the wall, tilted or not", () => { for (const o of [{ lens: 65 }, { lens: 110, th: 3 }]) expect(Math.abs(Number(heightPlanes({ ...room(o), lensCm: 0 }).lensEstCm) - o.lens)).toBeLessThan(0.5); expect(heightPlanes({ ...room(), pitchUp: null }).lensEstCm).toBeNull(); });
-  it("asks for a higher camera only when it is low", () => { expect(lowCameraWords(66, "en")).toBe("The camera is about 65 cm above the floor. Raise it to about 110 cm."); expect(lowCameraWords(66, "hi")).toMatch(/65 सेमी/); expect(lowCameraWords(100, "en")).toBe(""); expect(lowCameraWords(null, "en")).toBe(""); });
+  it("asks for the phone to be moved back only when it looks down steeply", () => {
+    expect(steepWords(95, 170, "en")).toBe("The phone is about 1.7 m from the wall. Move it back to about 2.5 m, at waist height."); expect(steepWords(95, 170, "hi")).toMatch(/1\.7 मीटर/);
+    expect(steepWords(67, 204, "en")).toBe(""); expect(steepWords(100, 250, "en")).toBe(""); expect(steepWords(140, 250, "en")).toMatch(/too high/); expect(steepWords(null, 170, "en")).toBe(""); });
 });
 
 describe("the words", () => {

@@ -50,12 +50,13 @@ export function tiltWords(pitchUp, rollDeg, lang) {
 export const planeWords = (p, lang) => p.sheetCm === null || p.studentCm === null ? ""
   : lang === "hi" ? `A4 ${Math.round(p.sheetCm)}, विद्यार्थी ${Math.round(p.studentCm)} सेमी` : `A4 ${Math.round(p.sheetCm)}, student ${Math.round(p.studentCm)} cm`;
 
-/** Below this the set-up screen asks for a higher camera (cm); about 110 is asked for. The nearer the camera is to the head's level, the less a student who does not quite
- * touch the wall changes the height at the head. Own design. */
-export const LENS_LOW_CM = 95;
-/** The line for a camera that stands low, or "". Rounded to 5 cm: the estimate is rough. @param {number|null} lensEstCm @param {string} lang */
-export function lowCameraWords(lensEstCm, lang) {
-  if (lensEstCm === null || lensEstCm >= LENS_LOW_CM) return "";
-  const v = Math.round(lensEstCm / 5) * 5;
-  return lang === "hi" ? `कैमरा फ़र्श से लगभग ${v} सेमी ऊपर है। इसे लगभग 110 सेमी तक उठाएँ।` : `The camera is about ${v} cm above the floor. Raise it to about 110 cm.`;
+/** Looking down at the feet more steeply than this (degrees), the set-up screen asks for the phone to be moved back. In 80 logged frames of four sessions (23 and 24 Dec 2026) the model's
+ * heel point was 2 to 3 cm above the floor at 18 degrees, 0 at 25 and 3.5 cm below it at 29, and the result takes 3 cm above. From 2.5 m a camera at waist height looks down by about 20. */
+export const STEEP_MAX_DEG = 23;
+/** The line for a phone that is too close, or "". Never stops a recording. @param {number|null} lensEstCm @param {number|null} sheetCm @param {string} lang */
+export function steepWords(lensEstCm, sheetCm, lang) {
+  if (lensEstCm === null || sheetCm === null || !(sheetCm > 0) || Math.atan(lensEstCm / sheetCm) * 180 / Math.PI <= STEEP_MAX_DEG) return "";
+  const m = (sheetCm / 100).toFixed(1);
+  if (sheetCm >= 240) return lang === "hi" ? "कैमरा बहुत ऊँचा है। इसे कमर की ऊँचाई पर रखें।" : "The camera is too high. Put it at waist height.";
+  return lang === "hi" ? `फ़ोन दीवार से लगभग ${m} मीटर दूर है। इसे लगभग 2.5 मीटर दूर, कमर की ऊँचाई पर रखें।` : `The phone is about ${m} m from the wall. Move it back to about 2.5 m, at waist height.`;
 }

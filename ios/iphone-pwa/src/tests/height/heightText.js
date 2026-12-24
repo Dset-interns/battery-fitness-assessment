@@ -39,14 +39,14 @@ export function heightCue(code, lang) {
  */
 export const HEIGHT_STEPS = Object.freeze({
   en: [
-    ["Put the phone on a stand", "2.5 m from the wall, the camera about 110 cm above the floor, just over an adult's waist. Do not hold it."],
+    ["Put the phone on a stand", "2.5 m from the wall, at waist height. Do not hold it."],
     ["Stick an A4 sheet on the wall", "At waist height, next to where the student will stand."],
     ["Student touches the wall with the A4", "Barefoot. Heels, hips, back and head touching the same wall the A4 sheet is on. Standing 4 cm in front of it adds about 3 cm to the height."],
     ["Press Start, then the red button", "The camera finds the A4 sheet by itself. The student looks straight ahead, chin level, and stands still for {sec} seconds."],
     ["Tips for a good reading", "No cap or bun. Hair off the ears.\nNobody else in the picture.\nNo bright window or light behind the student.\nThe whole body, head to heels, must be seen.\nDo not move the phone after the A4 sheet is found."],
   ],
   hi: [
-    ["फ़ोन को स्टैंड पर रखें", "दीवार से 2.5 मीटर दूर, कैमरा फ़र्श से लगभग 110 सेमी ऊपर, बड़े व्यक्ति की कमर से थोड़ा ऊपर। हाथ में न पकड़ें।"],
+    ["फ़ोन को स्टैंड पर रखें", "दीवार से 2.5 मीटर दूर, कमर की ऊँचाई पर। हाथ में न पकड़ें।"],
     ["दीवार पर A4 शीट चिपकाएँ", "कमर की ऊँचाई पर, जहाँ विद्यार्थी खड़ा होगा उसके बगल में।"],
     ["विद्यार्थी A4 वाली दीवार से सटकर खड़ा हो", "नंगे पैर। एड़ियाँ, कूल्हे, पीठ और सिर उसी दीवार को छुएँ जिस पर A4 शीट है। 4 सेमी आगे खड़े होने से ऊँचाई लगभग 3 सेमी ज़्यादा आती है।"],
     ["Start दबाएँ, फिर लाल बटन", "कैमरा A4 शीट खुद ढूँढ लेता है। विद्यार्थी सीधे सामने देखे, ठुड्डी सीधी रखे और {sec} सेकंड स्थिर खड़ा रहे।"],
