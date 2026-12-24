@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v72"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v73"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -171,8 +171,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/if \(!isRecording\) calibMoved\[test\.key\] = false;/); expect(page).toMatch(/\["height", "vertical_jump", "broad_jump"\]\.includes\(test\.key\) \|\| \(isRecording && /); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/scaleState: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
-    expect(page).toMatch(/import \{ levelScale, levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/function currentCalib\(lm\)/);
-    expect(page).toMatch(/currentCalib\(lm\), athlete\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
+    expect(page).toMatch(/import \{ levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/linesHeight\(\{ topY: out\.ev\.vertexY, groundY: out\.ev\.soleY, [^\n]*pitchNow: cameraPitchUp\(\)/);
+    expect(page).toMatch(/currentCalib\(\), athlete\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
     expect(sw).toContain("src/core/levelScale.js");
   });
   it("the tilt sensor is switched on when the camera screen opens, and the tilt is shown on the yellow line and in the scale check", () => {

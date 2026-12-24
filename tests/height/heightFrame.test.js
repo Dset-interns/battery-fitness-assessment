@@ -49,7 +49,7 @@ describe("Height frame: feet blocked (carried over)", () => {
     const withMask = run({ mask: { data, w: W, h: H, thr: 0.5 } }).ev;
     const floor = 953.5 + HEEL_ABOVE_FLOOR_CM / scale.cmPerPx;
     expect(withMask.soleY).toBeCloseTo(floor, 1); expect(run({}).ev.soleY).toBeCloseTo(floor, 1);
-    expect(run({}).ev.cm - run({ heelCm: 0 }).ev.cm).toBeCloseTo(HEEL_ABOVE_FLOOR_CM, 5);
+    expect(HEEL_ABOVE_FLOOR_CM).toBe(0); expect(run({ heelCm: 2 }).ev.cm - run({}).ev.cm).toBeCloseTo(2, 5);      // nothing is added to the heel points; the debug settings can
   });
   it("a floor row near the heels is the ground; one far from them is ignored", () => {
     const near = run({ floorY: 990 }).ev, far = run({ floorY: 1200 }).ev;

@@ -642,7 +642,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { findA4, findA4In, sheetPlane } from "./src/core/a4Find.js";
     import { lineCandidates, floorBand, snapX, tapeLines } from "./src/core/takeoffLine.js";
     import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES } from "./src/core/broadGuide.js";
-    import { levelScale, levelLengthCm } from "./src/core/levelScale.js";
+    import { levelLengthCm } from "./src/core/levelScale.js";
     import { P, vis, dist2D, angleDeg, sideChain } from "./src/core/geometry.js";
     import { fail } from "./src/core/result.js";
     import { t, bindLang } from "./src/core/i18n.js";
@@ -676,7 +676,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
     import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem } from "./src/tests/height/heightCamera.js";
-    import { evalHeightFrame, HEAD_FRONT_CM, HEEL_FRONT_CM } from "./src/tests/height/heightFrame.js";
+    import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
@@ -688,9 +688,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
-    import { heelGapCm as heelAboveFloorCm, createHeelGap } from "./src/tests/height/heightFloor.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
-    import { heightPlanes, tiltWords, planeWords, steepWords } from "./src/tests/height/heightPlanes.js";
+    import { linesHeight, tiltWords, tiltCmWords, sumLines } from "./src/tests/height/heightLines.js";
+    import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
@@ -1312,12 +1312,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     // TEST 1: STANDING HEIGHT. The checks and the reading are in src/tests/height/heightFrame.js (A4 sheet only, owner decision 23 Dec 2026);
     // this wires the page's state into it: the A4 scale in use, the previous frame (for "stand still") and a recent floor row.
-    const _heelGap = createHeelGap();
-    // The floor worked out from the toes (src/tests/height/heightFloor.js): saved with the attempt to compare, it changes no result
-    function toeFloor(lm, mask, W, H, cmPerPx) {
-      const xs = [27, 28, 29, 30, 31, 32].map(i => lm[i].x * W), y = (lm[29].y + lm[30].y) / 2 * H, toeY = maskFeetBottomY(mask, W, H, Math.min(...xs) - 0.02 * W, Math.max(...xs) + 0.02 * W, y, y + 0.12 * H);
-      return { toeY, heelGapCm: _heelGap.add(heelAboveFloorCm({ lm, toeY, pitchUp: cameraPitchUp(), cmPerPx, W, H })), bodyX: (lm[23].x + lm[24].x) / 2 * W };
-    }
     function isA4Scale(c) { return !!(c && c.method === "tape" && c.cmPerPx > 0 && (Math.abs(c.refCm - 29.7) < 0.05 || Math.abs(c.refCm - 21) < 0.05)); }
     function evalHeight(lm, mask, W, H, calib) {
       const c = calib || getCalib("height", W, H);
@@ -1327,7 +1321,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm, nodMax: TUNE.nodDeg, horizonY: horizonRow(cameraPitchUp() || 0, typicalFocalPx(W, H), H) });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
-      if (out.ev.postureOk) Object.assign(out.ev, toeFloor(lm, mask, W, H, out.ev.cmPerPx));
+      if (out.ev.postureOk) {      // the height: from the ground line to the head line, on the sheet's scale, with the tilt (src/tests/height/heightLines.js)
+        const known = c.pitchV === 3 && Number.isFinite(c.pitch0), h = linesHeight({ topY: out.ev.vertexY, groundY: out.ev.soleY, refPx: c.refPx, refCm: c.refCm, ends: c.ends || null, pitch0: known ? c.pitch0 : null, pitchNow: cameraPitchUp(), W, H });
+        if (h) Object.assign(out.ev, { ...h, liveMetric: `${h.cm.toFixed(1)} cm`, heels: [29, 30].filter(i => (lm[i].visibility ?? 0) >= 0.35).map(i => ({ x: lm[i].x * W, y: lm[i].y * H })) });
+      }
       return out.ev;
     }
 
@@ -2766,6 +2763,18 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     const printPage = () => { if (NB && NB.print) NB.print(); else window.print(); };
     const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
     const safeName = v => String(v).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    // Height: the picture with the head line, the ground line and the sheet, and the sum behind it, for checking by eye (src/tests/height/heightShot.js)
+    async function openShot(key) {
+      try {
+        const rec = await VDB.get(key);
+        if (!rec || !rec.blob || !rec.sum) return toast(t("This picture is not stored on this phone", "यह तस्वीर इस फ़ोन पर सहेजी नहीं है"));
+        const box = document.createElement("div"), url = URL.createObjectURL(rec.blob); box.className = "shot"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", t("Check the lines", "रेखाएँ जाँचें"));
+        box.innerHTML = `<style>${SHOT_CSS}</style>` + shotHtml({ lang: state.lang, lines: sumLines(rec.sum, state.lang), esc }); document.body.appendChild(box);
+        const q = (/** @type {string} */ id) => /** @type {HTMLElement} */ (box.querySelector(id)), close = () => { box.remove(); URL.revokeObjectURL(url); removeEventListener("popstate", close); };
+        /** @type {HTMLImageElement} */ (q("#shotImg")).src = url; q("#shotPic").onclick = () => q("#shotPic").classList.toggle("big"); q("#shotClose").onclick = close; q("#shotSave").onclick = () => downloadMedia(key, "height_lines"); addEventListener("popstate", close); q("#shotClose").focus();
+      } catch (e) { logEvent("warn", "LINES_PICTURE_READ_FAILED", { message: errText(e) }); toast(t("Could not read the stored file", "सहेजी फ़ाइल पढ़ी नहीं जा सकी")); }
+    }
+    const bindShots = () => document.querySelectorAll("[data-lines]").forEach(b => { /** @type {HTMLElement} */ (b).onclick = () => openShot(b.getAttribute("data-lines")); });
     async function downloadMedia(key, fname) {
       try {
         const rec = await VDB.get(key);
@@ -3160,7 +3169,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
         }));
         return heightPageHtml({
           lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, steps: heightSteps(state.lang, HOLD_REQUIRED.height.sec),
-          latest: last ? { value: fmtS(te, last.attempt.value), no: last.no - earlierCount(hist), band: bandOf(a, te.id) === "G" ? "G" : "A", when: timeText(last.attempt.atMs) } : null,
+          latest: last ? { value: fmtS(te, last.attempt.value), no: last.no - earlierCount(hist), band: bandOf(a, te.id) === "G" ? "G" : "A", when: timeText(last.attempt.atMs), lines: last.attempt.meta ? last.attempt.meta.lines : null } : null,
           earlier, canRecord: view.canRecord, canManual: canManual(te),
         });
       }
@@ -3177,7 +3186,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], key = cellKey(a.id, te.key);
       const cam = document.getElementById("btnOpenCamera");
       if (cam) cam.onclick = () => nav("capture");
-      if (te.key === "height") bindHeightPage(document);
+      if (te.key === "height") { bindHeightPage(document); bindShots(); }
     }
 
     SCR.manual = () => {
@@ -3343,13 +3352,14 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
  <div class="ks-body" id="savedBody">
   <p class="k-sub">${tN(te)} · ${t("Attempt", "प्रयास")} ${no}</p>
   <div class="ks-head" id="savedHead"><div class="ks-val">${main}</div>${pill}</div>
-  ${lines}
+  ${lines}${lr && lr.attempt.meta && lr.attempt.meta.lines ? kBtn(t("Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": lr.attempt.meta.lines }) : ""}
  </div>
 </section>
 <div class="k-bar ks-bar">${next}${again}${retake}</div></div>`;
     };
     // The result sheet moves like the others (src/ui/bottomSheet.js): drag it down to see only the result.
     function bindSaved() {
+      bindShots();
       const sh = document.getElementById("savedSheet"), body = document.getElementById("savedBody"), head = document.getElementById("savedHead");
       if (!sh || !body || !head) return;
       const bar = document.querySelector(".ks-bar"); if (bar) sh.style.bottom = `${/** @type {HTMLElement} */ (bar).offsetHeight}px`;      // the sheet sits on the bar, whatever its height
@@ -3740,16 +3750,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }, 2500);
       }
 
-      // The scale for the live frame. A sheet set with the tilt sensor reading is put back to a level camera, for the rows the body spans now (levelScale.js); with no reading the plain scale stays.
-      function currentCalib(lm) {
-        const c = frameW ? getCalib(test.key, frameW, frameH) : null;
-        if (!c || !lm || test.key !== "height" || c.method !== "tape" || !c.ends || c.frameH !== frameH || !lm[0] || !lm[11] || !lm[12]) return c;
-        const now = cameraPitchUp(), known = now !== null && c.pitchV === 3 && Number.isFinite(c.pitch0), pNow = known ? now : 0;      // no tilt known: taken as level, the body is still in front of the wall
-        const noseY = lm[0].y * frameH, shY = (lm[11].y + lm[12].y) / 2 * frameH, feet = [27, 28, 29, 30].filter(i => lm[i] && (lm[i].visibility ?? 0) > 0.35).map(i => lm[i].y * frameH);
-        if (!feet.length) return c;
-        const sc = levelScale({ refCm: c.refCm, ends: c.ends, rawPx: c.refPx, pitch0: known ? c.pitch0 : 0 }, pNow, noseY - 0.45 * (shY - noseY), Math.max(...feet), frameW, frameH, { headCm: HEAD_FRONT_CM, heelCm: HEEL_FRONT_CM });
-        return sc && sc > 0 ? { ...c, cmPerPx: sc, levelFixed: true } : c;
-      }
+      // The scale for the live frame, as the sheet gave it; the tilt is taken out in evalHeight
+      function currentCalib() { return frameW ? getCalib(test.key, frameW, frameH) : null; }
 
       function refreshCalStatus() {
         const el = document.getElementById("calStatus");
@@ -3815,11 +3817,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
       // Height: the floor, the sheet's wall and the student as planes (src/tests/height/heightPlanes.js), from the last good frame; saved with the attempt
       let _planes = /** @type {any} */ (null);
+      const shots = createShots(() => document.createElement("canvas"));      // pictures of the measurement with its lines (src/tests/height/heightShot.js)
       const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltFor(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()), frontCam()) : null;
       function readPlanes(ev) {
         const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
-        const p = heightPlanes({ ends: c.ends || null, refPx: c.refPx, refCm: c.refCm, pitch0: c.pitchV === 3 ? c.pitch0 : null, topY: ev.vertexY, soleY: ev.soleY, pitchUp: tl ? tl.pitchUp : null, lensCm: TUNE.lensCm, W: frameW, H: frameH });
-        _planes = { ...p, at: performance.now(), headNod: ev.headNod ?? null, toeY: ev.toeY ?? null, heelGapCm: ev.heelGapCm ?? null, toeHeightCm: Number.isFinite(ev.heelGapCm) ? ev.cm - TUNE.heelCm + ev.heelGapCm : null, bodyX: ev.bodyX ?? null, words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), planeWords(p, state.lang)].filter(Boolean), pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, corners: c.corners || null, topY: ev.vertexY, soleY: ev.soleY, noseY: ev.noseY };
+        _planes = { at: performance.now(), words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), tiltCmWords(ev, state.lang)], pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, refCm: c.refCm, corners: c.corners || null,
+          topY: ev.vertexY, groundY: ev.soleY, noseY: ev.noseY, headNod: ev.headNod ?? null, plainCm: ev.plainCm, tiltCm: ev.tiltCm, cm: ev.cm, tiltKnown: ev.tiltKnown };
       }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let _a4LogAt = -Infinity, _badShape = /** @type {{shape: number|null, at: number}|null} */ (null);
@@ -4624,7 +4627,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           let res = null;
           try {
             const poseT0 = performance.now();
-            res = poseLandmarker.detectForVideo(camSrcOf(videoEl), tsMs);
+            const shotNow = test.key === "height" && isRecording && shots.due(now);
+            res = poseLandmarker.detectForVideo(shotNow ? shots.grab(camSrcOf(videoEl), frameW, frameH, now) : camSrcOf(videoEl), tsMs);
             const poseMs = performance.now() - poseT0;
             poseMsAvg = poseMsAvg === null ? poseMs : 0.9 * poseMsAvg + 0.1 * poseMs;
           } catch (err) {
@@ -4663,7 +4667,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 if (!lmSmoother || lmSmoother.testKey !== test.key) lmSmoother = newSmoother(test.key);
                 const lm = smoothLandmarks(lmSmoother, people[0], tFrame);
                 const tE = performance.now();
-                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(lm), athlete);
+                ev = evaluateLiveFrame(test.key, lm, mask, W, H, currentCalib(), athlete);
                 readPlanes(ev);
                 seg("eval", tE);
                 if (isBroad && !isRecording) bjPreviewSample(ev, H, tFrame);
@@ -4701,6 +4705,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               // The phone's tilt is kept with each frame so a result can be rejected when the phone itself moved
               if (isRecording) {
                 const rec = { ...ev, t: tFrame, ori: currentOrientation() };
+                if (test.key === "height" && ev.postureOk && _planes) { const g = groundNow(); shots.keep({ ..._planes, slope: g ? g.slope : 0, bodyX: g ? g.x : W / 2, heels: ev.heels || [], words: undefined }, { head: t("Head line", "सिर की रेखा"), ground: t("Ground line", "ज़मीन की रेखा") }); }
                 if (test.key === "vertical_jump" || test.key === "broad_jump") {      // hand-held: put the frame back on the first frame's grid
                   // Reading the camera frame into a canvas costs about 32 ms on a test phone (13 Dec), as much as the pose model itself, so the shift against the first
                   // frame is found on every ALIGN_EVERY_N_FRAMESth recorded frame and the last one is reused between (the phone is on a stand, so the shift changes slowly).
@@ -4902,7 +4907,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (test.key === "height" && _planes) {      // numbers only: which plane was off, for comparing recordings later
             const n = (/** @type {any} */ v, d = 1) => typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(d)) : null, q = _planes;
-            attemptOut.meta.planes = { lensCm: TUNE.lensCm, sheetCm: n(q.sheetCm), studentCm: n(q.studentCm), floorHeightCm: n(q.floorHeightCm), offPct: n(q.offPct), pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.soleY, 0), noseY: n(q.noseY, 0), lensEstCm: n(q.lensEstCm), headNod: n(q.headNod), toeY: n(q.toeY, 0), heelGapCm: n(q.heelGapCm), toeHeightCm: n(q.toeHeightCm), bodyX: n(q.bodyX, 0) };
+            attemptOut.meta.planes = { pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.groundY, 0), noseY: n(q.noseY, 0), headNod: n(q.headNod), plainCm: n(q.plainCm), tiltCm: n(q.tiltCm), cm: n(q.cm) };
           }
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
@@ -4925,6 +4930,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           await Promise.all(pendingSaves);
           videoMeta = await finalizeRecord(VDB, recKey, { blob: /** @type {Blob} */ (blob), durationSec: captureElapsed, decl: curDecl }, recMeta);
         } catch (e) { saveFailed(e); return; }
+        if (test.key === "height" && attemptOut) {      // the picture with the lines, kept beside the video on this phone; without it the result still counts
+          try {
+            const shot = await shots.nearest(attemptOut.valid ? attemptOut.value : null);
+            if (shot) { await VDB.put(recKey + ":lines", { blob: shot.blob, mime: "image/jpeg", sizeBytes: shot.blob.size, athleteId: athlete.id, testKey: test.key, savedAt: Date.now(), sum: { ...shot.s } }); attemptOut.meta = { ...(attemptOut.meta || {}), lines: recKey + ":lines" }; }
+          } catch (e) { logEvent("warn", "LINES_PICTURE_NOT_SAVED", { message: errText(e) }); }
+          shots.reset();
+        }
         // Was it one continuous take? Judged now that the stored file can say how long it is. Kept with the attempt and logged; the result is not changed.
         const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);
         if (takeCheck && attemptOut) attemptOut = applyTakeBreak(attemptOut, takeCheck);      // a break the phone reported caps a green result at amber
@@ -4997,7 +5009,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
             const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
-            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).concat(_planes && performance.now() - _planes.at < 5000 ? [steepWords(_planes.lensEstCm, _planes.sheetCm, state.lang)] : []).filter(Boolean).join(" ");
+            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
             const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null, shape: a4 !== "found" && _badShape && performance.now() - _badShape.at < 3000 ? _badShape.shape : null });
             return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
@@ -5055,7 +5067,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           take = newTake(recStartedAt);
           captureElapsed = 0;
           let validSec = 0;
-          recordedFrames.length = 0; lastAlign = null; alignCount = 0; shuttleLengths = 0;
+          shots.reset(); recordedFrames.length = 0; lastAlign = null; alignCount = 0; shuttleLengths = 0;
           if (test.key === "sit_ups") startSitUpCues(); else { liveSit = null; sitUi = null; }
           if (!startRecorder()) { isRecording = false; recKey = null; syncDecl(); return capHint(t("The recording could not start on this phone.", "इस फ़ोन पर रिकॉर्डिंग शुरू नहीं हो सकी।")); }
           recMeta.mime = recMime;

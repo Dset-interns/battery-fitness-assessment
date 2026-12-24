@@ -20,19 +20,16 @@ export function levelRowOf(y, pitchDeg, W, H) {
  * The scale (cm per picture pixel) to use for a body that spans yTop to ySole now, from a sheet set at pitch0 and the phone pitched at pitchNow.
  * @param {{refCm: number, ends: Array<{x: number, y: number}>, rawPx: number, pitch0: number}} ref  the sheet: its length, the two ends (picture px), the length in px now stored, the pitch when set
  * @param {number} pitchNow @param {number} yTop @param {number} ySole @param {number} W @param {number} H
- * @param {{headCm: number, heelCm: number}} [front]  how far in front of the sheet's wall the top of the head and the heels are: what is nearer looks bigger, so without this a body reads too tall
  * @returns {number|null}  null when it cannot be worked out (the caller keeps the plain scale)
  */
-export function levelScale(ref, pitchNow, yTop, ySole, W, H, front = { headCm: 0, heelCm: 0 }) {
+export function levelScale(ref, pitchNow, yTop, ySole, W, H) {
   if (!ref || !Array.isArray(ref.ends) || ref.ends.length !== 2 || !Number.isFinite(pitchNow) || !Number.isFinite(ref.pitch0) || !(ySole > yTop)) return null;
   if (Math.abs(pitchNow) > 25 || Math.abs(ref.pitch0) > 25) return null;
   const [a, b] = ref.ends, rawLen = Math.hypot(b.x - a.x, b.y - a.y);
   if (!(rawLen > 0) || !(ref.rawPx > 0)) return null;
   const dyL = levelRowOf(b.y, ref.pitch0, W, H) - levelRowOf(a.y, ref.pitch0, W, H), levelLen = Math.hypot(b.x - a.x, dyL) * (ref.rawPx / rawLen);
   if (!(levelLen > 0)) return null;
-  // each part from the level line through the lens, at its own distance
-  const dist = focalPx(W, H) * ref.refCm / levelLen, top = H / 2 - levelRowOf(yTop, pitchNow, W, H), bottom = levelRowOf(ySole, pitchNow, W, H) - H / 2;
-  const span = top * (1 - front.headCm / dist) + bottom * (1 - front.heelCm / dist);
+  const span = levelRowOf(ySole, pitchNow, W, H) - levelRowOf(yTop, pitchNow, W, H);
   if (!(span > 0)) return null;
   return (ref.refCm / levelLen) * (span / (ySole - yTop));
 }

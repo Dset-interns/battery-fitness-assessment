@@ -37,7 +37,7 @@ const CHEV = `<span class="hp2-chev">${ICON.chevDown}</span>`;
  * The Height test page: the setup drawing, a panel that slides down to show the whole drawing, the steps (each opens with its arrow),
  * the latest reading (it opens the earlier ones), and Start fixed at the bottom.
  * @param {{lang: Lang|string, who: string, steps: Array<{title: string, detail: string, tips: boolean}>,
- *   latest: {value: string, no: number, band: "G"|"A", when: string}|null, earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
+ *   latest: {value: string, no: number, band: "G"|"A", when: string, lines?: string|null}|null, earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
  * @returns {string}
  */
 export function heightPageHtml(d) {
@@ -61,6 +61,7 @@ export function heightPageHtml(d) {
    <h1 class="k-h1">${L(lang, "Height", "ऊँचाई")}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
    <ol class="hp2-steps">${steps}</ol>
    ${latest}
+   ${d.latest && d.latest.lines ? kBtn(L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.latest.lines }) : ""}
   </div>
  </section>
  <div class="k-bar hp2-bar">
