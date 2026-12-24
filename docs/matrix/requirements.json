@@ -524,7 +524,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:607",
-   "ios/iphone-pwa/index.html:3204",
+   "ios/iphone-pwa/index.html:3199",
    "ios/iphone-pwa/index.html"
   ],
   "tests": [
@@ -581,7 +581,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:607",
-   "ios/iphone-pwa/index.html:3204"
+   "ios/iphone-pwa/index.html:3199"
   ],
   "tests": [
    "athlete-wise: one athlete finishes all ten tests before the next starts",
@@ -1077,7 +1077,7 @@
   "secondHand": false,
   "code": [
    "ios/iphone-pwa/index.html:607",
-   "ios/iphone-pwa/index.html:3204",
+   "ios/iphone-pwa/index.html:3199",
    "ios/iphone-pwa/index.html"
   ],
   "tests": [
@@ -3368,8 +3368,6 @@
   "secondHand": false,
   "code": [
    "backend/app/schemas.py:42",
-   "ios/iphone-pwa/index.html:3190",
-   "ios/iphone-pwa/index.html:3191",
    "ios/iphone-pwa/index.html"
   ],
   "tests": [],
@@ -3402,7 +3400,7 @@
   "code": [
    "ios/iphone-pwa/index.html:2526",
    "backend/app/schemas.py:43",
-   "ios/iphone-pwa/index.html:3191"
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [],
   "status": "Partly",
@@ -5099,7 +5097,7 @@
   "secondHand": true,
   "code": [
    "docs/HLD.md",
-   "ios/iphone-pwa/index.html:3216"
+   "ios/iphone-pwa/index.html:3211"
   ],
   "tests": [],
   "status": "Partly",
@@ -5671,7 +5669,7 @@
   "text": "Two test accounts if login is required",
   "secondHand": true,
   "code": [
-   "ios/iphone-pwa/index.html:3189"
+   "ios/iphone-pwa/index.html"
   ],
   "tests": [],
   "status": "Missing",

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
 import { weightKg } from "@src/tests/weight/weightEntry.js";
-import { weightHint } from "@src/tests/weight/weightPage.js";
+import { weightPageHtml } from "@src/tests/weight/weightPage.js";
 import { durationState, maxSeconds, minSeconds } from "@src/protocol/limits.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
@@ -21,7 +21,8 @@ describe("weight is shown to the nearest kg", () => {
     for (const [v, shown] of cases) expect(String(weightKg(String(v)))).toBe(shown);      // the code is in src/tests/weight/weightEntry.js since 24 Dec 2026
     expect(page).toMatch(/val = te\.id === "weight" \? weightKg\(E\.val\)/);
   });
-  it("the typed-entry hint says so, in both languages", () => { expect(weightHint("en")).toBe("Enter weight to the nearest kg."); expect(weightHint("hi")).toMatch(/किग्रा/); expect(page).toMatch(/weightHint\(state\.lang\)/); });
+  it("the typed-entry hint says so, in both languages", () => { const h = (/** @type {string} */ lang) => weightPageHtml({ lang, who: "A", val: "", photoUrl: null, latest: null, earlier: [] });
+    expect(h("en")).toContain("Saved to the nearest kg."); expect(h("hi")).toMatch(/नज़दीकी किग्रा तक/); expect(page).toMatch(/weightPageHtml\(\{/); });
 });
 
 describe("a recording stops by itself at its maximum length (C27, C38)", () => {

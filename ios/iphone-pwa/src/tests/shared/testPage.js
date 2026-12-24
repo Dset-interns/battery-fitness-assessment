@@ -19,6 +19,39 @@ export const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const CHEV = `<span class="hp2-chev">${ICON.chevDown}</span>`;
 
 /**
+ * The latest reading, which opens the earlier ones; nothing when there is none.
+ * @param {{lang: Lang|string, latest: {value: string, no: number, band: "G"|"A", when: string}|null, earlier: Earlier[]}} d
+ * @returns {string}
+ */
+export function readingsHtml(d) {
+  const { lang } = d;
+  const kindText = (/** @type {Earlier["kind"]} */ k) => k === "earlier" ? L(lang, "Earlier assessment", "पहले का मूल्यांकन") : k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
+    : k === "set_aside" ? L(lang, "Set aside", "अलग रखी गई") : L(lang, "Not saved", "सहेजी नहीं गई");
+  const earlier = d.earlier.length ? `<ul class="hp2-earlier">${[...d.earlier].reverse().map(e =>
+    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${e.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${e.no} · `}${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
+  const ruler = `<span class="k-ico" aria-hidden="true">${ICON.ruler}</span>`;
+  return d.latest
+    ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${escHtml(d.latest.value)}</b><small>${L(lang, "Latest reading", "नवीनतम रीडिंग")} · ${escHtml(d.latest.when)}</small></span>${kPill(d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"), d.latest.band === "G" ? "g" : "a")}${d.earlier.length ? CHEV : ""}</summary>${earlier ? `<p class="hp2-foot">${L(lang, "Earlier readings. The latest one counts.", "पहले की रीडिंग। नवीनतम गिनी जाती है।")}</p>${earlier}` : ""}</details>`
+    : (earlier ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${L(lang, "No reading yet", "अभी कोई रीडिंग नहीं")}</b><small>${L(lang, "Earlier attempts", "पहले के प्रयास")} (${d.earlier.length})</small></span>${CHEV}</summary>${earlier}</details>` : "");
+}
+
+/**
+ * The latest reading that counts and the others, from a test's attempts (src/measure/attempts.js attemptsView).
+ * @template {{status: string, no: number, attempt: any}} E
+ * @param {E[]} entries @param {number} before  how many belong to an earlier assessment (they are not numbered)
+ * @param {{value: (v: number) => string, why: (attempt: any) => string, when: (ms: number) => string}} words
+ * @returns {{last: E|null, earlier: Earlier[]}}
+ */
+export function readingsOf(entries, before, words) {
+  const good = entries.filter(e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null), last = good[good.length - 1] || null;
+  return { last, earlier: entries.filter(e => e !== last).map(e => ({
+    no: e.no - before, kind: e.status === "earlier" ? "earlier" : e.status === "superseded" ? "replaced" : e.status === "retaken" ? "set_aside" : "not_saved",
+    value: e.attempt.valid && e.attempt.value !== null ? words.value(e.attempt.value) : null,
+    why: e.status === "superseded" || e.status === "retaken" || e.status === "earlier" ? "" : words.why(e.attempt), when: words.when(e.attempt.atMs),
+  })) };
+}
+
+/**
  * The test page: the drawing, a panel that slides down to show the whole drawing, the steps (each opens with its arrow),
  * the latest reading (it opens the earlier ones), and Start fixed at the bottom.
  * @param {{lang: Lang|string, title: string, who: string, hero: string, steps: Step[],
@@ -30,14 +63,7 @@ export function testPageHtml(d) {
   const { lang } = d;
   const steps = d.steps.map(st => `<li class="hp2-step${st.tips ? " tips" : ""}"><details><summary><span class="hp2-dot" aria-hidden="true"></span><span class="hp2-t">${escHtml(st.title)}</span>${CHEV}</summary>${
     st.tips ? `<ul class="hp2-tips">${st.detail.split("\n").map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<p class="hp2-d">${escHtml(st.detail)}</p>`}</details></li>`).join("");
-  const kindText = (/** @type {Earlier["kind"]} */ k) => k === "earlier" ? L(lang, "Earlier assessment", "पहले का मूल्यांकन") : k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
-    : k === "set_aside" ? L(lang, "Set aside", "अलग रखी गई") : L(lang, "Not saved", "सहेजी नहीं गई");
-  const earlier = d.earlier.length ? `<ul class="hp2-earlier">${[...d.earlier].reverse().map(e =>
-    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${e.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${e.no} · `}${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
-  const ruler = `<span class="k-ico" aria-hidden="true">${ICON.ruler}</span>`;
-  const latest = d.latest
-    ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${escHtml(d.latest.value)}</b><small>${L(lang, "Latest reading", "नवीनतम रीडिंग")} · ${escHtml(d.latest.when)}</small></span>${kPill(d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"), d.latest.band === "G" ? "g" : "a")}${d.earlier.length ? CHEV : ""}</summary>${earlier ? `<p class="hp2-foot">${L(lang, "Earlier readings. The latest one counts.", "पहले की रीडिंग। नवीनतम गिनी जाती है।")}</p>${earlier}` : ""}</details>`
-    : (earlier ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${L(lang, "No reading yet", "अभी कोई रीडिंग नहीं")}</b><small>${L(lang, "Earlier attempts", "पहले के प्रयास")} (${d.earlier.length})</small></span>${CHEV}</summary>${earlier}</details>` : "");
+  const latest = readingsHtml(d);
   return `<div class="scr hp2">
  <div class="hp2-hero" id="hp2Hero">${d.hero}</div>
  <div class="hp2-topl">${kBack(L(lang, "Back", "वापस"), { "data-act": "back" })}</div>
@@ -82,19 +108,22 @@ export function bindTestPage(doc) {
 
 /**
  * The page to type a result measured by hand. Buttons use the page's own hooks (data-f2=val for the field, savemanual, back).
- * @param {{lang: Lang|string, title: string, who: string, field: string, aria: string, unit: string, placeholder: string, val: string, hints: string[]}} d
+ * @param {{lang: Lang|string, title: string, who: string, field: string, aria: string, unit: string, placeholder: string, val: string, hints: string[], hero?: string, extra?: string}} d
+ *   hero: a drawing above the field (safe HTML), as on the test page; extra: more under the hints (safe HTML)
  * @returns {string}
  */
 export function typedPageHtml(d) {
   const { lang } = d;
-  return `<div class="scr hp2 hpm">
+  return `<div class="scr hp2 hpm${d.hero ? " hpm-d" : ""}">${d.hero ? `
+ <div class="hp2-hero">${d.hero}</div>` : ""}
  <div class="hp2-topl">${kBack(L(lang, "Back", "वापस"), { "data-act": "back" })}</div>
- <section class="hpm-body">
+ <section class="${d.hero ? "k-sheet " : ""}hpm-body">
   <h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
   <label class="hpm-field"><span class="hpm-k">${escHtml(d.field)}</span><span class="hpm-in"><input data-f2="val" value="${escHtml(d.val)}" inputmode="decimal" aria-label="${escHtml(d.aria)}" placeholder="${escHtml(d.placeholder)}"><span class="hpm-u">${escHtml(d.unit)}</span></span></label>
   <ul class="hpm-hints">
 ${d.hints.map(x => `   <li>${escHtml(x)}</li>
-`).join("")}  </ul>
+`).join("")}  </ul>${d.extra ? `
+  ${d.extra}` : ""}
  </section>
  <div class="k-bar hp2-bar">${kBtn(L(lang, "Save", "सहेजें"), "main", { "data-act": "savemanual" })}${kBtn(`<b>${L(lang, "Cancel", "रद्द करें")}</b>`, "link", { "data-act": "back" })}</div>
 </div>`;
@@ -145,6 +174,10 @@ details[open]>summary .hp2-chev{transform:rotate(180deg)}
 .hpm-in input{flex:1;min-width:0;border:0;background:none;outline:none;font-family:var(--font-num);font-size:44px;font-weight:600;color:var(--ink);padding:0}
 .hpm-u{font-size:20px;font-weight:600;color:var(--hp-grey)}
 .hpm-hints{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;color:var(--hp-grey)}
+.hpm-d{background:var(--hp-hero,#E9EAED)}
+.hpm-d .hpm-body{position:absolute;left:0;right:0;top:236px;bottom:0;overflow-y:auto;padding:24px 20px 150px}
+/* little room (the keyboard is open): no drawing, the field at the top */
+@media (max-height:560px){.hpm-d .hp2-hero{display:none}.hpm-d .hpm-body{top:0;border-radius:0;box-shadow:none;padding-top:calc(72px + var(--st,0px))}}
 .hp-field{display:flex;flex-direction:column;gap:8px;font-size:1rem;color:var(--ink-2)}
 .hp-in{display:flex;align-items:baseline;gap:8px}
 .hp-in input{font-family:var(--font-num);font-size:2.5rem;width:6ch;padding:6px 10px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--ink)}

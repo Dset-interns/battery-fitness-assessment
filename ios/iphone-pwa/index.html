@@ -694,11 +694,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createWallFoot, FOOT_NEAR_CM } from "./src/tests/height/wallFoot.js";
     import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
     import { weightKg, weightPhoto } from "./src/tests/weight/weightEntry.js";
-    import { weightHint, weightPhotoHtml } from "./src/tests/weight/weightPage.js";
+    import { weightPageHtml, weightMissing, WEIGHT_CSS } from "./src/tests/weight/weightPage.js";
     import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
-    import { TEST_PAGE_CSS } from "./src/tests/shared/testPage.js";
+    import { TEST_PAGE_CSS, readingsOf } from "./src/tests/shared/testPage.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -3185,12 +3185,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const refCard = "";      // the scale of the height is set on the camera screen, from the A4 sheet, like the jump; there is no reference photo to upload here
 
       if (te.key === "height") {      // Height: one short page (src/tests/height/heightPage.js)
-        const good = view.entries.filter(e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null), last = good[good.length - 1] || null;
-        const earlier = view.entries.filter(e => e !== last).map(e => ({
-          no: e.no - earlierCount(hist), kind: e.status === "earlier" ? "earlier" : e.status === "superseded" ? "replaced" : e.status === "retaken" ? "set_aside" : "not_saved",
-          value: e.attempt.valid && e.attempt.value !== null ? fmtS(te, e.attempt.value) : null,
-          why: e.status === "superseded" || e.status === "retaken" || e.status === "earlier" ? "" : shortWhy(e.attempt), when: timeText(e.attempt.atMs),
-        }));
+        const { last, earlier } = readingsOf(view.entries, earlierCount(hist), { value: v => fmtS(te, v), why: shortWhy, when: timeText });
         return heightPageHtml({
           lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, steps: heightSteps(state.lang, HOLD_REQUIRED.height.sec),
           latest: last ? { value: fmtS(te, last.attempt.value), no: last.no - earlierCount(hist), band: bandOf(a, te.id) === "G" ? "G" : "A", when: timeText(last.attempt.atMs), lines: last.attempt.meta ? last.attempt.meta.lines : null } : null,
@@ -3216,14 +3211,19 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
     SCR.manual = () => {
       const a = curA(), te = dT(TKEY[state.selectedTestKey]) || TESTS[0], isRun = te.id === "run", E = VW.entry;
       if (te.id === "height") return heightManualHtml({ lang: state.lang, who: a.name, val: E.val });
+      if (te.id === "weight") {      // Weight: one page, no camera (src/tests/weight/weightPage.js)
+        const hist = state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], view = attemptsView(hist, permittedAttempts(rules(a.raw), te.key).count);
+        const { last, earlier } = readingsOf(view.entries, earlierCount(hist), { value: v => fmtS(te, v), why: shortWhy, when: timeText });
+        return weightPageHtml({ lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, val: E.val, photoUrl: E.photoUrl, earlier,
+          latest: last ? { value: fmtS(te, last.attempt.value), no: last.no - earlierCount(hist), band: bandOf(a, te.id) === "G" ? "G" : "A", when: timeText(last.attempt.atMs) } : null });
+      }
       const field = isRun
         ? `<div class="kv"><div><input data-f2="m" value="${esc(E.m)}" inputmode="numeric" maxlength="2" aria-label="${t("Minutes", "मिनट")}" placeholder="0"><label>${t("min", "मिनट")}</label></div><span>:</span><div><input data-f2="s" value="${esc(E.s)}" inputmode="numeric" maxlength="2" aria-label="${t("Seconds", "सेकंड")}" placeholder="00"><label>${t("sec", "सेकंड")}</label></div></div>`
         : `<div class="kv"><div><input data-f2="val" value="${esc(E.val)}" inputmode="decimal" style="width:5.2ch" aria-label="${te.u}" placeholder="0"><label>${UNIT[te.u] || te.u}</label></div></div>`;
-      const hint = isRun ? t("Enter the time from the stopwatch.", "स्टॉपवॉच का समय दर्ज करें।") : te.id === "weight" ? weightHint(state.lang) : t(`Enter the measured value in ${te.u}.`, `मापा गया मान ${te.u} में दर्ज करें।`);
-      const photoBlock = te.id === "weight" ? weightPhotoHtml({ lang: state.lang, photoUrl: E.photoUrl, icon: IC.cam }) : "";
+      const hint = isRun ? t("Enter the time from the stopwatch.", "स्टॉपवॉच का समय दर्ज करें।") : t(`Enter the measured value in ${te.u}.`, `मापा गया मान ${te.u} में दर्ज करें।`);
       return `<div class="scr">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
 <main class="main" style="gap:18px">
- <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${photoBlock}${attemptsCardHtml(te, attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count))}
+ <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${attemptsCardHtml(te, attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count))}
  <div class="list"><div class="li" style="min-height:56px"><span class="grow small">${t("Method", "तरीका")}</span><span class="tag">${t("Manual", "मैन्युअल")}</span></div><div class="li" style="min-height:56px"><span class="grow small">${t("Shown on the report as", "रिपोर्ट में दिखेगा")}</span>${chipH(te.m === "manual" ? "G" : "A", te.m === "manual" ? null : t("Amber · estimate", "पीला · अनुमान"))}</div></div>
  <div class="note">${IC.info}<span>${t("Manual results are labelled as entered by the assessor. If the test was not done, leave it as Not recorded; nothing is written as zero.", "मैन्युअल परिणाम मूल्यांकनकर्ता द्वारा दर्ज के रूप में दिखते हैं। टेस्ट न हुआ हो तो “दर्ज नहीं” रहने दें; शून्य नहीं लिखा जाता।")}</span></div>
 </main>
@@ -3318,7 +3318,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       }
       let val;
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
-      else { val = te.id === "weight" ? weightKg(E.val) : parseFloat(String(E.val).replace(",", ".")); if (!(val > 0)) return toast(t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
+      else { val = te.id === "weight" ? weightKg(E.val) : parseFloat(String(E.val).replace(",", ".")); if (!(val > 0)) return toast(te.id === "weight" ? weightMissing(state.lang) : t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
       const key = cellKey(a.id, te.key);
       const entry = { atMs: Date.now(), valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
       let photoToStore = null;

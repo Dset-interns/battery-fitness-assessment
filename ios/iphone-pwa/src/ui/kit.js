@@ -21,6 +21,7 @@ export const ICON = Object.freeze({
   sheet: svg('<path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4"/>', 18, 1.7),
   ground: svg('<path d="M3 17h18M8 17v-3M16 17v-3"/>', 18, 1.7),
   ruler: svg('<rect x="8" y="2" width="8" height="20" rx="1.5"/><path d="M8 6h3M8 10h4M8 14h3M8 18h4"/>', 18, 1.7),
+  camera: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 18, 1.7),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 20, 1.7),
 });
 
@@ -55,11 +56,11 @@ export function kGrab(label, a = {}) {
 
 /**
  * A row: an icon in a round chip, a title and a line under it, and on the right a tick, a chevron or nothing.
- * @param {{icon: string, title: string, sub?: string, end?: "tick"|"chev"|"", tickId?: string, subId?: string, tag?: "div"|"button"} & Record<string, any>} r
+ * @param {{icon: string, title: string, sub?: string, end?: "tick"|"chev"|"", on?: boolean, tickId?: string, subId?: string, tag?: "div"|"button"} & Record<string, any>} r
  */
 export function kRow(r) {
   const tag = r.tag || "div";
-  const end = r.end === "tick" ? `<span class="k-tick"${r.tickId ? ` id="${esc(r.tickId)}"` : ""}>${ICON.tick}</span>` : r.end === "chev" ? `<span class="k-chev">${ICON.chevRight}</span>` : "";
+  const end = r.end === "tick" ? `<span class="k-tick${r.on ? " on" : ""}"${r.tickId ? ` id="${esc(r.tickId)}"` : ""}>${ICON.tick}</span>` : r.end === "chev" ? `<span class="k-chev">${ICON.chevRight}</span>` : "";
   const a = /** @type {Record<string, any>} */ ({}); for (const k of Object.keys(r)) if (/^(id|data-|aria-)/.test(k)) a[k] = r[k];
   return `<${tag}${tag === "button" ? ' type="button"' : ""} class="k-row"${attrs(a)}><span class="k-ico">${r.icon}</span><span class="k-tx"><b>${r.title}</b>${r.sub != null ? `<small${r.subId ? ` id="${esc(r.subId)}"` : ""}>${r.sub}</small>` : ""}</span>${end}</${tag}>`;
 }
