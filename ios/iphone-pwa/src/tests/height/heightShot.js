@@ -2,6 +2,8 @@
 // was found in is kept with the head line, the ground line, the heel points and the sheet's outline drawn on it; the one whose height is nearest the result is stored beside the
 // video, on this phone only, under the same athlete (so it is deleted with them). It is never sent anywhere.
 
+import { kBack } from "../../ui/kit.js";
+
 /** A picture is kept this often (ms), and at most this many. Own design: turning a picture into a JPEG takes time the measuring needs. */
 export const SHOT_EVERY_MS = 1000, SHOT_MAX = 30, SHOT_QUALITY = 0.92;
 
@@ -51,12 +53,12 @@ export function createShots(makeCanvas) {
 /** The page that shows it: the picture (a tap makes it bigger), the sum under it, and a button to save it on the phone. @param {{lang: string, lines: string[], esc: (s: string) => string}} d */
 export function shotHtml({ lang, lines, esc }) {
   const L = (/** @type {string} */ en, /** @type {string} */ hi) => (lang === "hi" ? hi : en);
-  return `<div class="shot-bar"><button type="button" class="k-btn k-plain" id="shotSave">${L("Save picture", "तस्वीर सहेजें")}</button><button type="button" class="k-btn k-plain" id="shotClose">${L("Close", "बंद करें")}</button></div>
+  return `<div class="shot-bar">${kBack(L("Close", "बंद करें"), { id: "shotClose" })}<button type="button" class="k-btn k-plain" id="shotSave">${L("Save picture", "तस्वीर सहेजें")}</button></div>
 <div class="shot-pic" id="shotPic"><img id="shotImg" alt="${L("The measured picture with the head line, the ground line and the A4 sheet", "सिर की रेखा, ज़मीन की रेखा और A4 शीट वाली मापी गई तस्वीर")}"></div>
 <div class="shot-sum">${lines.map(x => `<p>${esc(x)}</p>`).join("")}<p class="shot-hint">${L("Tap the picture to make it bigger.", "तस्वीर बड़ी करने के लिए उस पर टैप करें।")}</p></div>`;
 }
 export const SHOT_CSS = `.shot{position:fixed;inset:0;z-index:200;background:#111318;color:#fff;display:flex;flex-direction:column;padding-top:var(--st,0px);padding-bottom:var(--sb,0px)}
-.shot-bar{display:flex;justify-content:space-between;gap:10px;padding:10px 16px}.shot-bar .k-btn{padding:0 18px;height:44px}
+.shot-bar{display:flex;justify-content:space-between;gap:10px;padding:10px 16px}.shot-bar{align-items:center}.shot-bar .k-btn{height:44px}
 .shot-pic{flex:1;min-height:0;overflow:auto;text-align:center}.shot-pic img{height:100%;max-width:100%;object-fit:contain}
 .shot-pic.big{text-align:left}.shot-pic.big img{height:auto;width:300%;max-width:none}
-.shot-sum{padding:12px 16px;font-size:14px;line-height:1.45}.shot-sum p{margin:0}.shot-hint{color:#A5AAB3;margin-top:6px!important;font-size:13px}`;
+.shot-sum{padding:12px 16px;font-size:var(--t-s);line-height:1.45}.shot-sum p{margin:0}.shot-hint{color:#A5AAB3;margin-top:6px!important;font-size:var(--t-s)}`;

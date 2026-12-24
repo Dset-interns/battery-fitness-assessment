@@ -47,7 +47,9 @@ export const JUMP_CSS = `
 .hp2-svg .vj-mark{stroke:var(--k-accent);stroke-width:3;fill:none}
 .gcam.ht .jg .jgdots i{background:#DCDEE2}.gcam.ht .jg .jgdots i.on{background:var(--k-accent)}.gcam.ht .jg .jgdots i.now{background:#111318}
 .ks-checks{border-top:1px solid var(--k-line);margin-top:6px}
-.ks-checks summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:14px;font-weight:600;color:var(--k-ink)}
+.ks-checks summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-size:var(--t-s);font-weight:600;color:var(--k-ink)}
 .ks-checks summary::-webkit-details-marker{display:none}.ks-checks summary span:first-child{flex:1}.ks-checks .hp2-chev{color:var(--k-grey)}
-.ks-checks ul{list-style:none;margin:0;padding:0;text-align:left}.ks-checks .jgr{padding:10px 0;font-size:14px}.ks-checks .jgc{margin:8px 0 0}
+.ks-checks ul{list-style:none;margin:0;padding:0;text-align:left}.ks-checks .jgr{padding:10px 0;font-size:var(--t-s)}.ks-checks .jgc{margin:8px 0 0}.ks-checks .jgv,.ks-checks .jgh,.ks-checks .jgc{font-size:var(--t-xs)}
+.gcam.ht .jg .jgbar i{background:#fff}
+.jgrp h2{font-size:var(--t-l);font-weight:800}.jgrp .jgs{font-size:var(--t-s)}
 `;

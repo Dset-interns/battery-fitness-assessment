@@ -4,6 +4,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { installFakePose, jumpScenario } from "../helpers/fakePose.mjs";
 import { seedState, heightResult, loadState } from "../helpers/seed.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
+import { expectSharedSizes, expectRoundBack } from "../helpers/look.mjs";
 
 test.use({ serviceWorkers: "block" });
 test.setTimeout(150_000);
@@ -56,10 +57,10 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
 test("a scripted 35 cm jump, from the test page to the result sheet: the app finds the A4 sheet, reads the jump within 1.5 cm, keeps the video, and lists what was checked", async ({ page, watch }) => {
   await drawnCamera(page); await openCamera(page);
   await expect(page.locator("#hsPill")).toContainText("A4 sheet found", { timeout: 20_000 });
-  await expect(page.locator("#hsDone")).toBeDisabled(); await shot(page, "setup"); await tick(page); await expect(page.locator("#hsDone")).toBeEnabled();
-  await page.locator("#hsDone").click(); await expect(page.locator("#jrGo")).toBeVisible(); await shot(page, "ready");
+  await expect(page.locator("#hsDone")).toBeDisabled(); await shot(page, "setup"); await expectRoundBack(page, "#hsBack"); await expectSharedSizes(page, ".hs-top, .hs-sheet, .hs-bar"); await tick(page); await expect(page.locator("#hsDone")).toBeEnabled();
+  await page.locator("#hsDone").click(); await expect(page.locator("#jrGo")).toBeVisible(); await shot(page, "ready"); await expectRoundBack(page, "#jrCancel"); await expectSharedSizes(page, ".jr");
   await page.evaluate(() => { /** @type {any} */ (window).__jumpStart = performance.now(); document.getElementById("jrGo")?.click(); });
-  await expect(page.locator("#jgTitle")).toContainText("Keep your hand up", { timeout: 15_000 }); await shot(page, "hold");
+  await expect(page.locator("#jgTitle")).toContainText("Keep your hand up", { timeout: 15_000 }); await shot(page, "hold"); await expectRoundBack(page, "#jgCancel"); await expectSharedSizes(page, ".jg");
   await expect(page.locator("#jgTitle")).toContainText("Now jump", { timeout: 15_000 }); await shot(page, "jump");
   await expect(page.locator("#savedSheet")).toBeVisible({ timeout: 90_000 });
   const r = await stored(page);
@@ -67,7 +68,7 @@ test("a scripted 35 cm jump, from the test page to the result sheet: the app fin
   expect(r.video.sizeBytes).toBeGreaterThan(10_000);
   await expect(page.locator("#savedSheet")).toContainText(r.value.toFixed(1)); await expect(page.locator(".jgrp")).toHaveCount(0);      // no page between the recording and its result
   await expect(page.locator("#savedChecks")).toContainText("What was checked"); await shot(page, "saved");
-  await page.locator("#savedChecks > summary").click(); await expect(page.locator("#savedChecks .jgr").first()).toBeVisible(); await shot(page, "saved-open");
+  await page.locator("#savedChecks > summary").click(); await expect(page.locator("#savedChecks .jgr").first()).toBeVisible(); await shot(page, "saved-open"); await expectSharedSizes(page, ".ks-wrap");
   expect(watch.errors).toEqual([]);
 });
 
@@ -94,4 +95,11 @@ test("the test page: the best of the attempts is marked; when all are used Start
 for (const lang of /** @type {const} */ (["en", "hi"])) test(`the test page, nothing recorded yet (${lang})`, async ({ page }) => {
   await loadState(page, seedState({ lang, testKey: "vertical_jump", results: {} }));
   await expect(page.locator(".hp2-step")).toHaveCount(5); await expect(page.locator(".hp2-tries li")).toHaveCount(3); await expect(page.locator('[data-act="manualfromcell"]')).toHaveCount(0); await shot(page, `page-${lang}`);
+});
+for (const key of ["height", "weight", "vertical_jump"]) test(`${key}: the test page uses only the shared text sizes`, async ({ page }) => {
+  await loadState(page, seedState({ lang: "en", testKey: key, results: key === "vertical_jump" ? { "1:vertical_jump": { ...att(31.5), attemptsHistory: [att(31.5), att(null)] } } : {} }));
+  if (key === "weight") { await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('[data-act="back"]'))?.click()); await page.locator('[data-act="open"][data-t="weight"]').first().click(); }
+  await expect(page.locator(".hp2 h1")).toBeVisible();
+  for (const d of await page.locator(".hp2 details > summary").all()) await d.click();
+  await expectSharedSizes(page, ".hp2");
 });
