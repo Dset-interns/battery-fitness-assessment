@@ -57,3 +57,11 @@ describe("binding", () => {
     expect(calls).toEqual(["back", "find", "adjust"]);
   });
 });
+
+describe("the phone turned to one side", () => {
+  it("a warning with the way to turn it; Done is not stopped, and nothing is said before the sheet is found", () => {
+    const s = { a4: /** @type {const} */ ("found"), ground: /** @type {const} */ ("none"), declNeeded: false, ready: true };
+    expect(setupWords({ ...s, turned: 6 }, "en").turned).toMatch(/to the right/); expect(setupWords({ ...s, turned: -6 }, "en").turned).toMatch(/to the left/); expect(setupWords({ ...s, turned: 6 }, "hi").turned).toMatch(/दाईं/); expect(setupWords({ ...s, turned: -6 }, "hi").turned).toMatch(/बाईं/);
+    expect(setupWords({ ...s, turned: 6 }, "en").done).toBe(true); expect(setupWords({ ...s, turned: null }, "en").turned).toBe(""); expect(setupWords({ ...s, a4: "finding", turned: 6 }, "en").turned).toBe("");
+  });
+});

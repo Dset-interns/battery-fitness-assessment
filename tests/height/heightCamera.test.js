@@ -66,3 +66,11 @@ describe("setupProblem", () => {
     const turned = Math.atan(groundSlope(2.5)) / D; expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(turned) })).toBeNull(); expect(setupProblem({ pitchUp: 0, rollDeg: 2.5, corners: sheet(-turned) })).toBe("sheet");
   });
 });
+
+describe("the ground line where the wall meets the floor", () => {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.8, visibility: 0.9 })), base = { lm, W: 720, H: 1280, cmPerPx: 0.27, heelCm: 0, rollDeg: 0, manualY: null, nowMs: 5 };
+  it("comes before the heels, and a line set by hand before both", () => {
+    expect(nextGround(null, { ...base, foot: { y: 1030, slope: 0.01 } })).toEqual({ x: 360, y: 1030, slope: 0.01, at: 5, manual: false, foot: true });
+    expect(/** @type {any} */ (nextGround(null, { ...base, foot: null })).y).toBeCloseTo(1024, 6); expect(/** @type {any} */ (nextGround(null, { ...base, foot: { y: 1030, slope: 0 }, manualY: 900 })).y).toBe(900);
+  });
+});

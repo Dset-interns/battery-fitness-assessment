@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v76"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v77"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -140,7 +140,7 @@ describe("the vertical jump flow on the capture page", () => {
   it("height (23 Dec 2026): the ground line comes from the heels (src/tests/height/heightCamera.js) and one set by hand stays until its row is tapped", () => {
     expect(page).toMatch(/_floorLine = nextGround\(_floorLine, \{/); expect(page).toMatch(/manualY: manualGroundY\(state\.groundLine,/);
     expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
-    expect(page).toMatch(/const floorY = _floorLine && _floorLine\.manual \? _floorLine\.y : null;/);
+    expect(page).toMatch(/const floorY = _floorLine && \(_floorLine\.manual \|\| _floorLine\.foot\) \? _floorLine\.y : null;/);
     expect(page).toMatch(/onGround: \(\) => \{ if \(state\.groundLine\)/);
     expect(page).toMatch(/pitch0: cameraPitchUp\(\), pitchV: 3 \} : \{ pitch0: null \}/);      // the tilt correction is on for a sheet the app found itself
     expect(page).toMatch(/&& a4InView\(\) \? "found"/);      // found only while it is really seen

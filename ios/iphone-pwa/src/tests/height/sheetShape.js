@@ -23,3 +23,25 @@ export function sheetShape(c, pitchUp, W, H) {
 
 /** @param {number|null} shape @returns {boolean} */
 export const shapeOk = shape => shape !== null && Math.abs(shape / Math.SQRT2 - 1) <= SHAPE_TOL;
+
+/** The phone is said to be turned from this angle on (degrees), read over this many looks. A phone turned to one side makes one side of the wall look nearer, and with it a student who
+ * stands beside the sheet: about 1 cm of height for every 3 degrees. On the six recordings of 24 Dec 2026 the one that was turned read 6 degrees, the others under 2. */
+export const YAW_WARN_DEG = 4, YAW_LOOKS = 5;
+/**
+ * How far the camera is turned from square to the wall (degrees), from the sheet's left and right sides: the nearer one looks longer.
+ * + when the right side is nearer, so the phone has to be turned to the right. Rough: half a pixel on one side is about 3 degrees, so the middle of several looks is used.
+ * @param {Pt[]|null|undefined} c  the corners in order round the sheet @param {number} W @param {number} H @returns {number|null}
+ */
+export function sheetYawDeg(c, W, H) {
+  if (!Array.isArray(c) || c.length !== 4) return null;
+  const s = [0, 1, 2, 3].map(i => { const a = c[i], b = c[(i + 1) % 4]; return { x: (a.x + b.x) / 2, dx: Math.abs(b.x - a.x), dy: Math.abs(b.y - a.y) }; });
+  const up = s.filter(q => q.dy > q.dx).sort((a, b) => a.x - b.x), flat = s.filter(q => q.dy <= q.dx); if (up.length !== 2 || flat.length !== 2) return null;
+  const h = (up[0].dy + up[1].dy) / 2, w = (flat[0].dx + flat[1].dx) / 2, tall = h > w ? Math.SQRT2 : Math.SQRT1_2, sin = (up[1].dy - up[0].dy) * focalPx(W, H) * tall / (h * h);
+  return Math.abs(sin) < 1 ? Math.asin(sin) * 180 / Math.PI : null;
+}
+/** The turn the phone is said to have now: the middle of the last looks, or null while it is small or not known. @param {number[]} looks @returns {number|null} */
+export function yawToSay(looks) {
+  if (looks.length < YAW_LOOKS) return null;
+  const m = [...looks].sort((a, b) => a - b)[looks.length >> 1];
+  return Math.abs(m) >= YAW_WARN_DEG ? m : null;
+}

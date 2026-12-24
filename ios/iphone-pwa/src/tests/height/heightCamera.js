@@ -3,7 +3,7 @@
 import { heelPoint, groundSlope, floorGapCm } from "./heightFrame.js";
 import { shapeOk } from "./sheetShape.js";
 
-/** @typedef {{x: number, y: number, slope: number, at: number, manual: boolean}} GroundLine  passes through (x, y), `slope` rows down per column right */
+/** @typedef {{x: number, y: number, slope: number, at: number, manual: boolean, foot?: boolean}} GroundLine  passes through (x, y), `slope` rows down per column right; foot: where the wall meets the floor */
 /** A line found at the heels is shown while the heels were seen within this long (ms). Own design. */
 export const GROUND_FRESH_MS = 1000;
 /** A line set by hand is kept this long (ms). */
@@ -21,15 +21,16 @@ export function manualGroundY(saved, now) {
 }
 
 /**
- * The ground line after this frame: the one set by hand, else the floor under the model's heel points (the row the measurement uses as the sole), in the
+ * The ground line after this frame: the one set by hand, else the line where the wall meets the floor (wallFoot.js), else the floor under the model's heel points (the row the measurement uses as the sole), in the
  * direction of the floor from the phone's sideways lean. It follows the heels whether or not the posture passes.
  * @param {GroundLine|null} prev
- * @param {{lm: any[], W: number, H: number, cmPerPx: number, heelCm: number, rollDeg: number|null, manualY: number|null, nowMs: number}} f  cmPerPx: 0 with no sheet
+ * @param {{lm: any[], W: number, H: number, cmPerPx: number, heelCm: number, rollDeg: number|null, manualY: number|null, nowMs: number, foot?: {y: number, slope: number}|null}} f  cmPerPx: 0 with no sheet; foot: that line, its row at the heels' column
  * @returns {GroundLine|null}
  */
 export function nextGround(prev, f) {
   const slope = groundSlope(f.rollDeg), h = heelPoint(f.lm, f.W, f.H);
   if (f.manualY !== null) return { x: f.W / 2, y: f.manualY, slope, at: f.nowMs, manual: true };
+  if (h && f.foot) return { x: h.x, y: f.foot.y, slope: f.foot.slope, at: f.nowMs, manual: false, foot: true };
   if (h) return { x: h.x, y: h.y + (f.cmPerPx > 0 ? f.heelCm / f.cmPerPx : 0), slope, at: f.nowMs, manual: false };
   return groundShown(prev && !prev.manual ? prev : null, f.nowMs);
 }

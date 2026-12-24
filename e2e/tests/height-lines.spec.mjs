@@ -1,4 +1,4 @@
-// Height from start to end on a made-up picture: a grey wall, a drawn A4 sheet and a drawn figure (no person). The height must be the lines' distance on the sheet's scale, and the
+// Height from start to end on a made-up picture: a grey wall, a drawn A4 sheet and a drawn figure (no person). The height must be the lines' distance on the sheet's scale less the wall distance, the ground line where the drawn wall meets the drawn floor (not at the heel points), and the
 // picture with the lines must open from the result.
 import { test, expect } from "../helpers/fixtures.mjs";
 import { installFakePose } from "../helpers/fakePose.mjs";
@@ -10,7 +10,7 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   await installFakePose(page, /** @type {any} */ ({ frames: [] }));
   await page.addInitScript(() => {
     const W = 720, H = 1280, TOP = 250, HEEL = 1026, X = 470, w = /** @type {any} */ (window), g = (/** @type {number} */ y) => TOP + (y - 370) * (HEEL - TOP) / (953.5 - 370);
-    const draw = (/** @type {CanvasRenderingContext2D} */ x) => { x.fillStyle = "#8a8f96"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.fillRect(120, 560, 106, 150); x.fillStyle = "#333a44"; x.fillRect(X - 28, TOP, 56, 100); x.fillRect(X - 70, 350, 140, 330); x.fillRect(X - 50, 680, 100, HEEL - 680); };
+    const draw = (/** @type {CanvasRenderingContext2D} */ x) => { x.fillStyle = "#8a8f96"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.fillRect(120, 560, 106, 150); x.fillStyle = "#333a44"; x.fillRect(X - 28, TOP, 56, 100); x.fillRect(X - 70, 350, 140, 330); x.fillRect(X - 50, 680, 100, HEEL - 680); x.fillStyle = "#5f646b"; x.fillRect(0, 1034, W, H - 1034); };
     navigator.mediaDevices.getUserMedia = async () => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); draw(x); setInterval(() => draw(x), 33); return cv.captureStream(30); };
     const m = new Uint8Array(W * H); for (let r = TOP; r < HEEL + 30; r++) m.fill(255, r * W + X - 28, r * W + X + 28);
     const row = /** @type {Record<number, number[]>} */ ({ 0: [460, 0], 1: [450, 8], 2: [450, 10], 3: [452, 14], 4: [452, -8], 5: [452, -10], 6: [452, -14], 7: [455, 26], 8: [455, -26], 11: [527, 55], 12: [527, -55], 23: [697, 33], 24: [697, -33], 25: [831, 33], 26: [831, -33], 27: [945, 33], 28: [945, -33], 29: [953.5, 33], 30: [953.5, -33], 31: [972, 36], 32: [972, -36] });
@@ -34,7 +34,8 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   await open.click();
   const sum = await page.locator(".shot-sum").innerText(); console.log(sum);
   const cm = Number((/Height in this picture: ([\d.]+)/.exec(sum) || [])[1]);
-  expect(Math.abs(cm - (1026 - 250) * 29.7 / 150)).toBeLessThan(1.5);      // the drawn figure, on the drawn sheet: 153.6 cm; one pixel of the sheet is 1 cm
+  expect(sum).toContain("where the wall meets the floor"); expect(sum).toContain("Wall distance correction −4.");
+  expect(Math.abs(cm - ((1034 - 250) * 29.7 / 150 - 10 * (640 - 250) / 939.4))).toBeLessThan(1.5);      // the drawn figure on the drawn sheet, 155.2 cm, less 4.2 for the wall distance; one pixel of the sheet is 1 cm
   expect(sum).toContain("Tilt correction"); expect(await page.locator("#shotImg").evaluate(i => /** @type {HTMLImageElement} */ (i).decode().then(() => /** @type {HTMLImageElement} */ (i).naturalWidth))).toBe(720);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-lines.png" });
   await page.locator("#shotClose").click(); await expect(page.locator(".shot")).toHaveCount(0);

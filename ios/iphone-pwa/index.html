@@ -676,7 +676,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { lastRecorded } from "./src/core/lastRecorded.js";
     import { readTuning, tuningChanges, TUNE_KEY, TUNE_FIELDS, TUNE_DEFAULTS } from "./src/core/tuning.js";
     import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem } from "./src/tests/height/heightCamera.js";
-    import { evalHeightFrame } from "./src/tests/height/heightFrame.js";
+    import { evalHeightFrame, heelPoint, groundSlope } from "./src/tests/height/heightFrame.js";
     import { heightAttemptResult } from "./src/tests/height/heightResult.js";
     import { heightPageHtml, heightManualHtml, bindHeightPage, HEIGHT_PAGE_CSS } from "./src/tests/height/heightPage.js";
     import { heightSteps } from "./src/tests/height/heightText.js";
@@ -688,9 +688,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
-    import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
-    import { linesHeight, tiltWords, tiltCmWords, sumLines } from "./src/tests/height/heightLines.js";
+    import { sheetShape, shapeOk, PLAIN_EDGE_MIN, sheetYawDeg, yawToSay } from "./src/tests/height/sheetShape.js";
+    import { linesHeight, tiltWords, tiltCmWords, wallCmWords, sumLines } from "./src/tests/height/heightLines.js";
     import { newReady, nextReady, readyLeft } from "./src/tests/height/heightReady.js";
+    import { createWallFoot, FOOT_NEAR_CM } from "./src/tests/height/wallFoot.js";
     import { createShots, shotHtml, SHOT_CSS } from "./src/tests/height/heightShot.js";
     import { heightSetupHtml, bindHeightSetup, HEIGHT_SETUP_CSS } from "./src/tests/height/heightSetup.js";
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + HEIGHT_PAGE_CSS + HEIGHT_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
@@ -1287,10 +1288,28 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     // Height's ground line (src/tests/height/heightCamera.js): from the heels of this frame, or the one set by hand (state.groundLine).
     let _floorLine = /** @type {import("./src/tests/height/heightCamera.js").GroundLine|null} */ (null);
     const groundNow = () => groundShown(_floorLine, performance.now());
+    // Where the wall meets the floor (src/tests/height/wallFoot.js): the ground line when it is seen beside the feet. A strip of the picture around the heels is read a few times a second.
+    const _wallFoot = createWallFoot(); let _footCv = null;
+    function wallFootLook(videoEl, lm, W, H, cmPerPx, nowMs) {
+      if (!(cmPerPx > 0) || !videoEl.videoWidth || !_wallFoot.due(nowMs) || ![29, 30].every(i => lm[i] && (lm[i].visibility ?? 0) >= 0.35)) return;
+      try {
+        const heelY = (lm[29].y + lm[30].y) / 2 * H, xRef = (lm[29].x + lm[30].x) / 2 * W, xs = [27, 28, 29, 30, 31, 32].map(i => lm[i].x * W), nearPx = FOOT_NEAR_CM / cmPerPx, b = _wallFoot.band(heelY, nearPx, H);
+        if (!_footCv || _footCv.width !== W || _footCv.height !== b.rows) { _footCv = document.createElement("canvas"); _footCv.width = W; _footCv.height = b.rows; _footCv.ctx = _footCv.getContext("2d", { willReadFrequently: true }); }
+        const src = camSrcOf(videoEl); _footCv.ctx.drawImage(src, 0, -b.y0, W, H);
+        const d = _footCv.ctx.getImageData(0, 0, W, b.rows).data, g = new Float32Array(W * b.rows); for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) / 256;
+        const front = !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user"), roll = deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll : null;
+        _wallFoot.add(g, W, { heelY, xRef, skip: [Math.min(...xs) - 0.08 * W, Math.max(...xs) + 0.08 * W], nearPx, slope0: groundSlope(roll) }, nowMs);
+      } catch (err) { logOnce("warn", "WALL_FOOT_FAILED", { message: errText(err) }); }
+    }
+    // The line, if it is still near this frame's heels.
+    function wallFootFor(lm, W, H, cmPerPx) {
+      const h = cmPerPx > 0 ? heelPoint(lm, W, H) : null, f = h ? _wallFoot.now(performance.now(), h.x) : null;
+      return f && Math.abs(f.y - h.y) <= 1.5 * FOOT_NEAR_CM / cmPerPx ? { y: f.y, slope: f.slope } : null;
+    }
     function heelGroundUpdate(lm, W, H, cmPerPx) {
       const front = !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user");
       _floorLine = nextGround(_floorLine, {
-        lm, W, H, cmPerPx, heelCm: TUNE.heelCm, nowMs: performance.now(),
+        lm, W, H, cmPerPx, heelCm: TUNE.heelCm, nowMs: performance.now(), foot: wallFootFor(lm, W, H, cmPerPx),
         rollDeg: deviceTilt && Number.isFinite(deviceTilt.beta) && !front ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).roll : null,
         manualY: manualGroundY(state.groundLine, { H, session: sessionStamp(), nowMs: Date.now(), moved: !!calibMoved.height }),
       });
@@ -1318,13 +1337,13 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const c = calib || getCalib("height", W, H);
       const prev = _prevHeightVertexY !== null && _prevHeightShX !== null ? { vertexY: _prevHeightVertexY, shX: _prevHeightShX } : null;
       heelGroundUpdate(lm, W, H, isA4Scale(c) ? c.cmPerPx : 0);
-      const floorY = _floorLine && _floorLine.manual ? _floorLine.y : null;      // only a line set by hand overrides the sole; the automatic line is the sole itself (heelGroundUpdate)
+      const floorY = _floorLine && (_floorLine.manual || _floorLine.foot) ? _floorLine.y : null;      // a line set by hand, or where the wall meets the floor; else the sole is the heel points (heelGroundUpdate)
       const out = evalHeightFrame({ lm, mask, W, H, scale: isA4Scale(c) ? c : null, prev, floorY, lang: state.lang, still: { dy: TUNE.stillDy, dx: TUNE.stillDx }, heelCm: TUNE.heelCm, nodMax: TUNE.nodDeg, horizonY: horizonRow(cameraPitchUp() || 0, typicalFocalPx(W, H), H) });
       _prevHeightVertexY = out.prev ? out.prev.vertexY : null;
       _prevHeightShX = out.prev ? out.prev.shX : null;
       if (out.ev.postureOk) {      // the height: from the ground line to the head line, on the sheet's scale, with the tilt (src/tests/height/heightLines.js)
         const known = c.pitchV === 3 && Number.isFinite(c.pitch0), h = linesHeight({ topY: out.ev.vertexY, groundY: out.ev.soleY, refPx: c.refPx, refCm: c.refCm, ends: c.ends || null, pitch0: known ? c.pitch0 : null, pitchNow: cameraPitchUp(), W, H });
-        if (h) Object.assign(out.ev, { ...h, liveMetric: `${h.cm.toFixed(1)} cm`, heels: [29, 30].filter(i => (lm[i].visibility ?? 0) >= 0.35).map(i => ({ x: lm[i].x * W, y: lm[i].y * H })) });
+        if (h) Object.assign(out.ev, { ...h, groundFrom: out.ev.soleFloorY === null ? "heels" : _floorLine.manual ? "hand" : "floor", liveMetric: `${h.cm.toFixed(1)} cm`, heels: [29, 30].filter(i => (lm[i].visibility ?? 0) >= 0.35).map(i => ({ x: lm[i].x * W, y: lm[i].y * H })) });
       }
       return out.ev;
     }
@@ -3833,10 +3852,12 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       }
       const shots = createShots(() => document.createElement("canvas"));      // pictures of the measurement with its lines (src/tests/height/heightShot.js)
       const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltFor(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()), frontCam()) : null;
+      let _yaws = /** @type {number[]} */ ([]);      // the camera's turn from square to the wall, one number for each look at the sheet (src/tests/height/sheetShape.js)
+      const yawNow = () => _yaws.length ? [..._yaws].sort((a, b) => a - b)[_yaws.length >> 1] : null;
       function readPlanes(ev) {
         const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
-        _planes = { at: performance.now(), words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), tiltCmWords(ev, state.lang)], pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, refCm: c.refCm, corners: c.corners || null,
-          topY: ev.vertexY, groundY: ev.soleY, noseY: ev.noseY, headNod: ev.headNod ?? null, plainCm: ev.plainCm, tiltCm: ev.tiltCm, cm: ev.cm, tiltKnown: ev.tiltKnown };
+        _planes = { at: performance.now(), words: [tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), tiltCmWords(ev, state.lang), wallCmWords(ev, state.lang)], pitchUp: tl ? tl.pitchUp : null, roll: tl ? tl.roll : null, refPx: c.refPx, refCm: c.refCm, corners: c.corners || null,
+          topY: ev.vertexY, groundY: ev.soleY, noseY: ev.noseY, headNod: ev.headNod ?? null, plainCm: ev.plainCm, tiltCm: ev.tiltCm, wallCm: ev.wallCm, cm: ev.cm, tiltKnown: ev.tiltKnown, groundFrom: ev.groundFrom, yaw: yawNow() };
       }
       let hsUi = /** @type {{refresh: () => void}|null} */ (null);      // the Height camera set-up overlay (src/tests/height/heightSetup.js)
       let _a4LogAt = -Infinity, _badShape = /** @type {{shape: number|null, at: number}|null} */ (null);
@@ -3957,11 +3978,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             state.calib[test.key] = { cmPerPx: A4_CM / r.lock.px, refCm: A4_CM, refPx: r.lock.px, method: "tape", frameW, frameH, at: Date.now(), session: sessionStamp(), live: true, a4Kind: r.lock.kind, pinned: r.lock.pinned, ...(test.key === "height" ? { pitch0: cameraPitchUp(), pitchV: 3 } : { pitch0: null }),      // Height: the tilt when the sheet was seen, so currentCalib puts the scale back to a level camera (it was left out for sheets the app found itself until 23 Dec 2026)
               ends: r.lock.ends, refined: (prev && prev.live ? prev.refined || 0 : 0) + 1 };
             { const L0 = r.lock, near = seen.slice().sort((a, b) => Math.hypot(a.mid.x - L0.mid.x, a.mid.y - L0.mid.y) - Math.hypot(b.mid.x - L0.mid.x, b.mid.y - L0.mid.y))[0];      // the outline of the sheet seen now
-              if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) state.calib[test.key].corners = near.corners; else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
+              if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) { state.calib[test.key].corners = near.corners; if (test.key === "height") { const y = sheetYawDeg(near.corners, frameW, frameH); if (r.event !== "update") _yaws = []; if (y !== null) _yaws = [..._yaws, y].slice(-HEIGHT_SMOOTH_N); } } else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
             if (!isRecording) calibMoved[test.key] = false;      // a phone that moved during the recording stays noted
             persist(); refreshCalStatus();
             if (r.event !== "update" && !isRecording) {      // a new place: the picture the camera is compared with belongs to it. Only a sheet marked by hand saved one, so one found by the app was compared with a picture from an earlier place and "moved" once a second (24 Dec 2026)
-              stampCalib(test.key, videoEl);
+              stampCalib(test.key, videoEl); if (test.key === "height") _wallFoot.reset();
               if (r.event === "relock" && test.key === "height" && state.groundLine) { delete state.groundLine; _floorLine = null; persist(); }      // the phone or the sheet was moved: a line set by hand is no longer on the floor
             }
             if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
@@ -4290,7 +4311,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const lab = Number.isFinite(ev.cm) ? `${ev.cm.toFixed(1)} cm` : "";
             if (lab) {
               const fs2 = Math.max(18, Math.round(frameH * 0.022)); ctx.font = `700 ${fs2}px -apple-system, sans-serif`;
-              const more = _planes ? _planes.words : [], big = ctx.font, small = `600 ${Math.round(fs2 * 0.68)}px -apple-system, sans-serif`, lh = fs2 * 0.95;      // under the height: the phone's tilt, and how far the sheet and the student are
+              const more = _planes ? _planes.words : [], big = ctx.font, small = `600 ${Math.round(fs2 * 0.68)}px -apple-system, sans-serif`, lh = fs2 * 0.95;      // under the height: the phone's tilt and what the two corrections did
               let tw = ctx.measureText(lab).width; ctx.font = small; for (const m of more) tw = Math.max(tw, ctx.measureText(m).width); ctx.font = big;
               const pw = tw + 28, h1 = fs2 * 1.9, ph = h1 + (more.length ? more.length * lh + 4 : 0), px = frameW - pw - 14, py = Math.max(8, ev.vertexY - ph - 8);
               ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, h1 / 2); else ctx.rect(px, py, pw, ph); ctx.fill();
@@ -4661,7 +4682,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (test.key === "vertical_jump") jgTick(people[0] || null, W, H, tFrame); else if (isBroad) bgTick(people[0] || null, W, H, tFrame);
               let mask = people.length ? maskReader(masks[0]) : null;
               _liveLm = people[0] || null;
-              if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());      // Height no longer looks for the wall-bottom line (heelGroundUpdate)
+              if (isBroad && !isRecording) floorEdgesOnly(videoEl, people[0] || null, W, H, performance.now());      // (Height has its own: wallFootLook)
               // Handbook Test IX: "feet are held by his/her partner", so a second person is expected for Sit-Ups.
               if (people.length > 1) {
                 const ai = pickAthlete(people, W, H, test.key);
@@ -4697,6 +4718,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   const line = soleLogLine({ ev, lm, W, H, cam: bjCameraNow(), toeY: (x0, x1, from, to) => maskFeetBottomY(mask, W, H, x0, x1, from, to), pitchUp: cameraPitchUp(), refPx: hc?.refPx || 0, atMs: Date.now(), scaleState: calibrationState(hc, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: !!calibMoved.height }) });
                   try { localStorage.setItem("bfa.soleLog", JSON.stringify([...JSON.parse(localStorage.getItem("bfa.soleLog") || "[]"), line].slice(-20))); } catch (err) { logOnce("warn", "SOLE_LOG_FAILED", { message: errText(err) }); }
                 }
+                if (test.key === "height") { const c = currentCalib(); wallFootLook(videoEl, lm, W, H, isA4Scale(c) ? c.cmPerPx : 0, performance.now()); }
                 // Numbers only, no picture: why the height gate said "feet blocked" (read from the phone afterwards: localStorage "bfa.gateLog", the last 20, one a second).
                 if (ev.gate === "GATE_FEET_BLOCKED" && performance.now() - (window.__gateLogAt || 0) > 1000) {
                   window.__gateLogAt = performance.now();
@@ -4928,7 +4950,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           attemptOut.meta = { build: BUILD_ID, fps: Math.round(fps), frames: recordedFrames.length, usableFrames: recordedFrames.filter(f => f.postureOk).length, clipSec: Math.round(clipSec * 10) / 10, fpsEffective: fpsSeen === null ? null : Math.round(fpsSeen * 10) / 10, tier, poseMs: poseMsAvg === null ? null : Math.round(poseMsAvg), camW: vq.width, camH: vq.height, camFps: vq.fps === null ? null : Math.round(vq.fps * 10) / 10, maskOn: poseMaskOn, poses: poseCount, loopMs: loopMsAvg === null ? null : Math.round(loopMsAvg), segMs: Object.fromEntries(Object.entries(segMs).map(([k, v]) => [k, v === null ? null : Math.round(v)])), model: poseDevice ? poseDevice.model : null, delegate: poseDevice ? poseDevice.delegate : null };
           if (test.key === "height" && _planes) {      // numbers only: which plane was off, for comparing recordings later
             const n = (/** @type {any} */ v, d = 1) => typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(d)) : null, q = _planes;
-            attemptOut.meta.planes = { pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.groundY, 0), noseY: n(q.noseY, 0), headNod: n(q.headNod), plainCm: n(q.plainCm), tiltCm: n(q.tiltCm), cm: n(q.cm) };
+            attemptOut.meta.planes = { pitchUp: n(q.pitchUp, 2), roll: n(q.roll, 2), refPx: n(q.refPx), corners: q.corners ? q.corners.map(c => [n(c.x), n(c.y)]) : null, topY: n(q.topY, 0), soleY: n(q.groundY, 0), noseY: n(q.noseY, 0), headNod: n(q.headNod), plainCm: n(q.plainCm), tiltCm: n(q.tiltCm), wallCm: n(q.wallCm), groundFrom: q.groundFrom, yaw: n(q.yaw), cm: n(q.cm) };
           }
           if (sitUi && sitUi.goMs !== null) attemptOut.meta.goMs = Math.round(sitUi.goMs);
           // Camera movement of every attempt, accepted ones too, for the calibration tables (export only, no rule reads it): the sway of the motion centre in
@@ -5033,10 +5055,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
             const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null, shape: a4 !== "found" && _badShape && performance.now() - _badShape.at < 3000 ? _badShape.shape : null });
-            return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
+            return { a4, problem, turned: liveSt.lock && liveSt.lock.pinned ? null : yawToSay(_yaws), tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
-          onFlip: () => { calibMoved.height = true; liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },      // the sheet is found again with the other camera
+          onFlip: () => { calibMoved.height = true; liveSt = liveFresh(); _yaws = []; _wallFoot.reset(); liveAt = 0; a4Faint = false; faintSearch.reset(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },      // the sheet is found again with the other camera
           onFind: () => { liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
