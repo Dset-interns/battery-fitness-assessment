@@ -4,6 +4,8 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "./helpers/legacy.js";
+import { weightKg } from "@src/tests/weight/weightEntry.js";
+import { weightHint } from "@src/tests/weight/weightPage.js";
 import { durationState, maxSeconds, minSeconds } from "@src/protocol/limits.js";
 
 const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
@@ -16,9 +18,10 @@ describe("weight is shown to the nearest kg", () => {
   const cases = [[70, "70"], [70.4, "70"], [70.49, "70"], [70.5, "71"], [70.51, "71"], [69.6, "70"], [0.4, "0"], [45.5, "46"], [120, "120"]];
   for (const [v, shown] of cases) it(`${v} kg is shown as ${shown} kg`, () => { expect(L.fmtV({ id: "weight" }, v)).toEqual({ v: shown, u: "kg" }); });
   it("a typed weight is rounded to the nearest kg before it is stored (the save path)", () => {
-    expect(page).toMatch(/if \(te\.id === "weight"\) val = Math\.round\(val\);/);
+    for (const [v, shown] of cases) expect(String(weightKg(String(v)))).toBe(shown);      // the code is in src/tests/weight/weightEntry.js since 24 Dec 2026
+    expect(page).toMatch(/val = te\.id === "weight" \? weightKg\(E\.val\)/);
   });
-  it("the typed-entry hint says so, in both languages", () => { expect(page).toMatch(/Enter weight to the nearest kg\./); });
+  it("the typed-entry hint says so, in both languages", () => { expect(weightHint("en")).toBe("Enter weight to the nearest kg."); expect(weightHint("hi")).toMatch(/किग्रा/); expect(page).toMatch(/weightHint\(state\.lang\)/); });
 });
 
 describe("a recording stops by itself at its maximum length (C27, C38)", () => {

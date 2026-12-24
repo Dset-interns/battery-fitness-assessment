@@ -93,7 +93,9 @@ describe("senior review round 1", () => {
     expect(page).toMatch(/syncAttempts\(a\.id, te\.key, hist, permittedAttempts\(rules\(a\), te\.key\)\.count, e => logEvent\("warn", e\.code, e\)\)/);
   });
   it("a new Weight reading inherits the earlier photo only when the number is the same (MINOR 6)", () => {
-    expect(page).toMatch(/photoForReading\(prevPhoto, prevValue, val\)/);
+    // the choice is made in src/tests/weight/weightEntry.js (run in tests/weight/weightEntry.test.js); the page hands it the earlier photo and the earlier number
+    expect(page).toMatch(/weightPhoto\(\{ [^}]*blob: E\.photoBlob, prevPhoto, prevValue, value: val \}\)/);
+    expect(fs.readFileSync(path.join(WEB, "src/tests/weight/weightEntry.js"), "utf8")).toMatch(/photoForReading\(/);
     expect(page).not.toMatch(/else if \(prevPhoto\) entry\.photo = prevPhoto;/);
   });
   it("the comment above rejected() no longer says a technical rejection uses an attempt, and rejectKind is said to be informational (MINOR 3)", () => {
