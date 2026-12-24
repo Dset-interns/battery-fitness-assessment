@@ -54,6 +54,12 @@ export function tiltIn(beta, gamma, q = 0) {
 }
 
 /**
+ * The same for the camera in use: the front camera looks the other way, so when the back one looks up it looks down, and a lean turns its picture the other way.
+ * @param {{pitchUp: number, roll: number}} tilt  tiltIn(), for the back camera @param {boolean} front
+ */
+export const tiltFor = (tilt, front) => (front ? { pitchUp: -tilt.pitchUp, roll: -tilt.roll } : tilt);
+
+/**
  * The size of the upright frame.
  * @param {number} w @param {number} h the camera frame @param {number} q
  */

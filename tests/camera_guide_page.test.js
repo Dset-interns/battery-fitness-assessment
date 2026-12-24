@@ -10,7 +10,7 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 describe("the camera source on the capture screen", () => {
   it("reads the camera's name once the stream plays, and caps a green result through applyCameraSource only", () => {
     expect(page).toMatch(/import \{ checkCameraSource, applyCameraSource \} from "\.\/src\/integrity\/cameraSource\.js";/);
-    expect(page).toMatch(/await videoEl\.play\(\);\s*readVideoQuality\(\);\s*const vt = mediaStream\.getVideoTracks\(\)\[0\];\s*camSource = checkCameraSource\(\{ label: vt && vt\.label,/);
+    expect(page).toMatch(/await videoEl\.play\(\);\s*if \(mine !== captureToken\) return;\s*readVideoQuality\(\);\s*const vt = mediaStream\.getVideoTracks\(\)\[0\];\s*camSource = checkCameraSource\(\{ label: vt && vt\.label,/);
     expect(page).toMatch(/let attemptOut = applyCameraSource\(applyVideoQuality\(/);
     expect(page).toMatch(/camera: \{ status: camSource\.status, label: camSource\.label \}/);
   });

@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v70"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v71"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -184,7 +184,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/localStorage\.setItem\("bfa\.checkLog"/); expect(page).toMatch(/corrected: lv === null \? null/);
   });
   it("the height scale uses the camera pitch with the sign checked on a rod, keeps an old reading, and only trusts scales saved with that sign", () => {
-    expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/tiltIn\(deviceTilt\.beta, deviceTilt\.gamma \|\| 0, camTurnNow\(\)\)\.pitchUp/);
+    expect(page).toMatch(/function cameraPitchUp\(\)/); expect(page).toMatch(/tiltFor\(tiltIn\(deviceTilt\.beta, deviceTilt\.gamma \|\| 0, camTurnNow\(\)\), frontCam\(\)\)\.pitchUp/);
     expect(page).toMatch(/c\.pitchV === 3/); expect(page).toMatch(/pitchV: 3,/);
   });
   it("height: a ground line dragged by hand is kept for the session and dropped with a new scale; only the broad jump snaps to floor edges", () => {

@@ -727,7 +727,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { fetchVerified, ModelError } from "./src/models/verify.js";
     import { aboutModel } from "./src/about/about.js";
     import { setTurn as camSetTurn, turn as camTurnNow, frameSize as camFrameSize, frameSource as camSrcOf, layerBox, placeLayers, layerPoint, wrapPoint } from "./src/ui/camWorld.js";
-    import { nextQuarter, tiltIn } from "./src/core/camTurn.js";
+    import { nextQuarter, tiltIn, tiltFor } from "./src/core/camTurn.js";
     
     // the camera tests filmed with the phone sideways (a lane or a track across the picture); every other screen is used upright
     const LANDSCAPE_TESTS = ["broad_jump", "sprint_30m", "shuttle_run", "endurance_run", "medicine_ball_throw"];
@@ -1075,8 +1075,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     // The camera's pitch in degrees, up = + (src/core/camTurn.js tiltIn), for the height scale (levelScale.js). An old reading is kept: the sensor sends nothing while the
     // phone is perfectly still, which is what a phone on a stand is. Null only when no reading has come at all.
+    const frontCam = () => !!(mediaStream && mediaStream.getVideoTracks()[0]?.getSettings?.().facingMode === "user");
     function cameraPitchUp() {
-      return deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()).pitchUp : null;
+      return deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltFor(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()), frontCam()).pitchUp : null;
     }
 
     // Pitch, roll and heading (yaw) of the phone, or null when the tilt sensor is unavailable/stale.
@@ -3814,7 +3815,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       if (["height", "vertical_jump", "broad_jump"].includes(test.key) && state.calib?.[test.key] && !state.calib[test.key].live) { delete state.calib[test.key]; persist(); }
       // Height: the floor, the sheet's wall and the student as planes (src/tests/height/heightPlanes.js), from the last good frame; saved with the attempt
       let _planes = /** @type {any} */ (null);
-      const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()) : null;
+      const phoneTilt = () => deviceTilt && Number.isFinite(deviceTilt.beta) ? tiltFor(tiltIn(deviceTilt.beta, deviceTilt.gamma || 0, camTurnNow()), frontCam()) : null;
       function readPlanes(ev) {
         const c = test.key === "height" ? state.calib?.height : null, tl = phoneTilt(); if (!c || !ev.postureOk || !frameW) return;
         const p = heightPlanes({ ends: c.ends || null, refPx: c.refPx, refCm: c.refCm, pitch0: c.pitchV === 3 ? c.pitch0 : null, topY: ev.vertexY, soleY: ev.soleY, pitchUp: tl ? tl.pitchUp : null, lensCm: TUNE.lensCm, W: frameW, H: frameH });
@@ -4163,22 +4164,28 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       async function startStream() {
         stopCamera();
         token = captureToken;
+        const mine = captureToken;      // this start's own number: the camera switched or closed meanwhile makes a newer one, and this one then gives up quietly
+        let got = /** @type {MediaStream|null} */ (null);
         try {
           const wantFps = (isSprint && !isEndurance) ? 60 : 30;
           // 30 fps is asked for as a floor first (min), so a phone that can do it does not settle for a lower rate it also offers; if the camera refuses that, the old plain request is used.
           // 30 fps exactly (min and max) where 30 is wanted: on Android this keeps the camera from slowing its frames in a dim room (23 Dec 2026, the A001 fell to 25 fps)
-          try { mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: wantFps === 30 ? { min: 30, max: 30 } : { min: Math.min(wantFps, 30), ideal: wantFps } } }); }
-          catch (err0) { logOnce("info", "CAMERA_FPS_FLOOR_REFUSED", { name: err0 && err0.name }); mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: wantFps } } }); }
+          try { got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: wantFps === 30 ? { min: 30, max: 30 } : { min: Math.min(wantFps, 30), ideal: wantFps } } }); }
+          catch (err0) { logOnce("info", "CAMERA_FPS_FLOOR_REFUSED", { name: err0 && err0.name }); got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: wantFps } } }); }
+          if (mine !== captureToken) { got.getTracks().forEach(tr => tr.stop()); return; }
+          mediaStream = got;
           // Numbers only, so the frame rates the camera offers and the one it gives can be read from the phone afterwards.
           try { const tr = mediaStream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}, st0 = tr.getSettings(); localStorage.setItem("bfa.camLog", JSON.stringify({ at: Date.now(), fpsRange: cp.frameRate || null, set: { w: st0.width, h: st0.height, fps: st0.frameRate }, exposureModes: cp.exposureMode || null, expTime: cp.exposureTime || null, expComp: cp.exposureCompensation || null })); } catch (err1) { logOnce("warn", "CAMERA_LOG_FAILED", { message: errText(err1) }); }
           videoEl.srcObject = mediaStream;
           guardExposure();
           videoEl.addEventListener("playing", () => { videoEl.dataset.live = "1"; videoEl.closest(".cam-wrap")?.classList.add("live"); }, { once: true });      // the camera picture shows only once it really plays (no placeholder)
           await videoEl.play();
+          if (mine !== captureToken) return;
           readVideoQuality();
           const vt = mediaStream.getVideoTracks()[0];
           camSource = checkCameraSource({ label: vt && vt.label, facingMode: vt && vt.getSettings && vt.getSettings().facingMode });      // a virtual camera shows itself by its name
         } catch (err) {
+          if (mine !== captureToken) { logEvent("info", "CAMERA_START_REPLACED", { name: err && err.name }); return; }
           VW.capFail = (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) ? "nocam" : "denied";
           if (token === captureToken && state.route === "capture") render();
           return;
@@ -4996,6 +5003,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
+          onFlip: () => { calibMoved.height = true; liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },      // the sheet is found again with the other camera
           onFind: () => { liveSt = liveFresh(); liveAt = 0; a4Faint = false; faintSearch.reset(); logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels

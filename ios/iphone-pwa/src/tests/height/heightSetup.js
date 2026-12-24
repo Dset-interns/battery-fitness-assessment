@@ -21,7 +21,8 @@ const TICK = ICON.tick;
 export function heightSetupHtml(lang) {
   return `<div class="hs-top">${kBack(L(lang, "Close camera", "कैमरा बंद करें"), { id: "hsBack" })}
 <span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span>
-${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsGear" }, { icon: ICON.gear, right: true })}</div>
+<span class="hs-right">${kBack(L(lang, "Switch camera", "कैमरा बदलें"), { id: "hsFlip" }, { icon: ICON.flip, right: true })}
+${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsGear" }, { icon: ICON.gear, right: true })}</span></div>
 <div class="hs-dbg" id="hsDbg" role="dialog" aria-modal="true" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}" hidden></div>
 <section class="k-sheet hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
  ${kGrab(L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ"), { id: "hsGrab" })}
@@ -78,7 +79,7 @@ export function setupWords(s, lang) {
 /**
  * Wires the overlay. The page passes what is found now (state()), and what each button does.
  * @param {Document} doc
- * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onGround?: () => void, onDone: () => void, declNodes: Element[],
+ * @param {{lang: string, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onGround?: () => void, onFlip?: () => void, onDone: () => void, declNodes: Element[],
  *   tune?: {fields: ReadonlyArray<any>, values: () => Record<string, number|boolean>, defaults: Record<string, number|boolean>, onSave: (v: Record<string, number|boolean>|null) => void}}} o
  *   tune: the debug settings; onSave(null) resets to the defaults
  * @returns {{refresh: () => void, sheet: ReturnType<typeof attachSheet>|null}}
@@ -91,6 +92,7 @@ export function bindHeightSetup(doc, o) {
   if (back) back.onclick = () => o.onBack();
   if (find) find.onclick = () => o.onFind();
   if (row) row.onclick = () => o.onAdjust();
+  const flip = $("hsFlip"); if (flip) flip.onclick = () => { if (o.onFlip) o.onFlip(); };
   const gr = $("hsGrRow"); if (gr) gr.onclick = () => { if (o.onGround) o.onGround(); };
   const gear = $("hsGear"), dbg = $("hsDbg"), tn = o.tune;
   if (gear && !tn) gear.hidden = true;
@@ -150,6 +152,7 @@ export const HEIGHT_SETUP_CSS = `
 .cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-top,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-sheet,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-bar{display:flex}
 .hs-top{position:absolute;left:16px;right:16px;top:calc(14px + var(--st,0px));z-index:72;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .hs-top .k-round{pointer-events:auto}
+.hs-right{display:flex;flex-direction:column;gap:10px;pointer-events:none}
 .hs-top .k-round[hidden]{visibility:hidden}
 .hs-dbg{position:absolute;inset:0;z-index:80;background:rgba(17,19,24,.55);display:flex;align-items:flex-end}
 .hs-dbg[hidden]{display:none}

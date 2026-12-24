@@ -13,6 +13,7 @@ const svg = (/** @type {string} */ body, /** @type {number} */ size = 20, /** @t
 export const ICON = Object.freeze({
   back: svg('<path d="M15 6l-6 6 6 6"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  flip: svg('<path d="M3.5 8h3.7L9 5.5h6L16.8 8h3.7v11h-17z"/><path d="M9 13a3.2 3.2 0 015.6-1.6M15 14a3.2 3.2 0 01-5.6 1.6M14.8 9.6v1.9h-1.9M9.2 17.4v-1.9h1.9"/>'),
   chevDown: svg('<path d="M6 9l6 6 6-6"/>', 18, 2),
   chevRight: svg('<path d="M9 6l6 6-6 6"/>', 18, 2),
   tick: svg('<path d="M5 12l5 5 9-10"/>', 14, 3),

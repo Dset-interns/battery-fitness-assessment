@@ -7,7 +7,7 @@ const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pw
 
 describe("video quality on the capture screen", () => {
   it("reads what the camera delivers once the video plays, and the frame rate from the decoder, not the rate asked for", () => {
-    expect(page).toMatch(/await videoEl\.play\(\);\s*readVideoQuality\(\);/);
+    expect(page).toMatch(/await videoEl\.play\(\);\s*if \(mine !== captureToken\) return;\s*readVideoQuality\(\);/);
     expect(page).toMatch(/getVideoPlaybackQuality/);
     expect(page).toMatch(/q1\.totalVideoFrames - q0\.totalVideoFrames/);
   });
