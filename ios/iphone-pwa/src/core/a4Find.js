@@ -55,6 +55,9 @@ export const SIDES_TOL = 0.15;
 /** Just inside each corner the picture must be this close to the sheet (0 = like the outside, 1 = like the inside): a rounded shape (a sink, a plate) has empty corners. Provisional. */
 export const CORNER_FILL_MIN = 0.6;
 
+/** One corner may look empty: writing or tape there is as dark as the wall. A rounded shape is empty at all four. Own design, 24 Dec 2026. */
+export const CORNERS_EMPTY_MAX = 1;
+
 /**
  * @typedef {{x: number, y: number}} Pt
  * @typedef {{kind: "upright", ends: [Pt, Pt], corners: Pt[], longPx: number, shortPx: number, ratio: number, fill: number, edge: number, straight: number, score: number, margin: number}} Candidate
@@ -280,12 +283,10 @@ function refineQuad(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
     fill = nPts ? paper / nPts : 0;
     if (fill < SEG_PAPER_MIN) { bump(dbg, "paper"); near(dbg, { why: "paper", fill: r2(fill), longPx: Math.round(longPx), margin, score: 0.6 }); return null; }
   }
-  // the corners are filled (a rounded shape is not), measured just inside each corner against the sheet's inside and outside next to it
-  const dIn = Math.max(2, 0.06 * shortPx);
-  for (const k of K) {
-    const dl = Math.hypot(mx - k.x, my - k.y) || 1, v = bil(g, w, h, k.x + (mx - k.x) / dl * dIn * 1.414, k.y + (my - k.y) / dl * dIn * 1.414);
-    if (v === null || Math.abs(inV - outV) < 1e-6 || (v - outV) / (inV - outV) < CORNER_FILL_MIN) { bump(dbg, "round"); near(dbg, { why: "round", longPx: Math.round(longPx), margin, score: 0.7 }); return null; }
-  }
+  // the corners are filled (a rounded shape is not): just inside each corner against the sheet and the wall beside that same corner, as the light may differ from one corner to the next
+  const dIn = Math.max(2, 0.06 * shortPx); let empty = 0;
+  for (let i = 0; i < 4; i++) if (!cornerFilled(g, w, h, K, i, mx, my, dIn, inV - outV)) empty++;
+  if (empty > CORNERS_EMPTY_MAX) { bump(dbg, "round"); near(dbg, { why: "round", empty, longPx: Math.round(longPx), margin, score: 0.7 }); return null; }
   const e = edgeStep(g, w, h, K);
   if (e < EDGE_MIN) { bump(dbg, "edge"); near(dbg, { why: "edge", edge: r2(e), longPx: Math.round(longPx), margin, score: 0.8 }); return null; }
   const longIs02 = a02 >= a13;
@@ -296,6 +297,23 @@ function refineQuad(/** @type {Float32Array} */ g, /** @type {number} */ w, /** 
   const ratioFit = 1 - Math.abs(ratio - A4_RATIO) / A4_RATIO / RATIO_TOL * 0.5;
   const score = fill * ratioFit * Math.min(1, e / 30) * (1 - Math.min(0.5, straight / 4));
   return { kind: "upright", ends, corners: K, longPx, shortPx, ratio, fill, edge: e, straight, score, margin };
+}
+
+/**
+ * Is corner i of the measured shape K filled? The place just inside it is compared with the sheet (a little way along its two sides, 3 px in; the middle value, so print does not
+ * count) and with the wall just outside the corner.
+ * @param {Float32Array} g @param {number} w @param {number} h @param {Pt[]} K @param {number} i @param {number} mx @param {number} my the shape's middle @param {number} dIn px @param {number} step  the sheet's step against the wall, all round
+ */
+function cornerFilled(g, w, h, K, i, mx, my, dIn, step) {
+  const k = K[i], dl = Math.hypot(mx - k.x, my - k.y) || 1, ux = (mx - k.x) / dl, uy = (my - k.y) / dl, at = (/** @type {number} */ d) => bil(g, w, h, k.x + ux * d, k.y + uy * d);
+  const v = at(dIn * 1.414), out = at(-dIn * 1.414); if (v === null || out === null) return false;
+  /** @type {number[]} */ const ins = [];
+  for (const o of [K[(i + 1) % 4], K[(i + 3) % 4]]) {
+    const len = Math.hypot(o.x - k.x, o.y - k.y) || 1, ax = (o.x - k.x) / len, ay = (o.y - k.y) / len; let nx = -ay, ny = ax; if (nx * (mx - k.x) + ny * (my - k.y) < 0) { nx = -nx; ny = -ny; }
+    for (const t of [0.25, 0.35, 0.45]) { const q = bil(g, w, h, k.x + ax * len * t + nx * 3, k.y + ay * len * t + ny * 3); if (q !== null) ins.push(q); }
+  }
+  ins.sort((a, b) => a - b); const inn = ins[ins.length >> 1], d = inn - out;
+  return ins.length > 0 && Math.sign(d) === Math.sign(step) && Math.abs(d) > 1e-6 && (v - out) / d >= CORNER_FILL_MIN;
 }
 
 /**

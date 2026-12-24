@@ -147,3 +147,19 @@ describe("findA4In: only a box of the picture (the live look around a locked she
     expect(findA4In(g, W, H, { x0: 0, y0: 500, x1: 300, y1: 900 })).toEqual([]);
   });
 });
+
+describe("the corner check (24 Dec 2026: a sheet with writing in its top corner, on a wall lit from above, was passed over as a round shape)", () => {
+  /** a 58 x 81 px sheet 25 levels brighter than a wall that gets `falls` levels darker down the sheet; ink: writing that starts `at` px from the top-left corner; radius: rounded corners */
+  const lit = (/** @type {{falls?: number, at?: number[]|null, radius?: number, corners?: number}} */ { falls = 0, at = null, radius = 0 }) => {
+    const g = new Uint8Array(W * H), L = 143, T = 526; let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x - L, v = y - T, dx = Math.max(radius - u, u - (57 - radius), 0), dy = Math.max(radius - v, v - (80 - radius), 0), on = u >= 0 && v >= 0 && u < 58 && v < 81 && Math.hypot(dx, dy) <= Math.max(radius, 0.5);
+      let q = 150 - falls * v / 81 + (on ? 25 : 0); if (at && u >= at[0] && u < 30 && v >= at[1] && v < at[1] + 4 && (x >> 1) % 3) q -= 60;
+      g[y * W + x] = Math.max(0, Math.min(255, q + (rnd() - 0.5) * 4));
+    }
+    return findA4In(g, W, H, { x0: 80, y0: 460, x1: 270, y1: 680 });
+  };
+  it("light that falls off down the wall: found, the length right", () => { for (const falls of [15, 30, 50]) { const c = lit({ falls }); expect(c.length, String(falls)).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 81)).toBeLessThan(1.5); } });
+  it("writing at one corner, with even and uneven light: found, the length right", () => { for (const falls of [0, 15, 30]) for (const at of [[4, 3], [5, 4], [6, 5]]) { const c = lit({ falls, at }); expect(c.length, `${falls} ${at}`).toBeGreaterThan(0); expect(Math.abs(c[0].longPx - 81), `${falls} ${at}`).toBeLessThan(1.5); } });
+  it("rounded corners are still not a sheet, in even and uneven light", () => { for (const falls of [0, 30]) for (const radius of [14, 20, 28]) expect(lit({ falls, radius }), `${falls} ${radius}`).toEqual([]); });
+});
