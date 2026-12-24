@@ -52,7 +52,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v82"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v83"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -96,7 +96,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.cam-wrap\{position:relative;[^}]*overflow:clip/);
   });
   it("a rejected clip keeps its per-frame numbers, and the sideways watcher only judges the full-screen camera by its position", () => {
-    expect(page).toMatch(/const trace = an\.ok \? null : \{ t: samples\.map/);
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/vjump/jumpClip.js"), "utf8")).toMatch(/const trace = an\.ok \? null : \{ t: samples\.map/);
     expect(page).toMatch(/\(full && row\.cwl !== 0\)/);
   });
   it("the guide overlay's state classes cannot collide with the page's global classes (a bare .wait is a 22 px dashed circle that once shrank the whole overlay to it)", () => {

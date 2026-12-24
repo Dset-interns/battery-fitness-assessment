@@ -367,8 +367,13 @@ describe("the page cannot grow a result path without a code", () => {
   });
   it("every object that sets a confidence of AMBER or GREEN also sets its reasons, next to it", () => {
     const at = lines.map((l, i) => (/\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l) ? i : -1)).filter(i => i >= 0);
-    expect(at.length).toBe(6);      // 30 m, shuttle, ball, 800 m, vertical jump, broad jump (sit-ups and sit and reach are scored in src/measure/)
+    expect(at.length).toBe(5);      // 30 m, shuttle, ball, 800 m, broad jump (sit-ups and sit and reach are scored in src/measure/)
     for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
+    // The vertical jump, in its own module since 25 Dec 2026: the same check, and every rejection there is a code of the catalogue.
+    const vj = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/vjump/jumpResult.js"), "utf8"), vl = vj.split("\n"), va = vl.findIndex(l => /\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l));
+    expect(va).toBeGreaterThan(0); expect(vl.slice(va, va + 4).join("\n")).toMatch(/reasons:/); expect(body).toMatch(/jumpAttemptResult\(ok, \{ calib/);
+    const rejects = [...vj.matchAll(/return \{ reject: "(\w+)"/g)].map(m => m[1]); expect(rejects).toHaveLength(8);
+    for (const code of rejects) expect(CATALOGUE[code], code).toMatchObject({ kind: "reject" });
     // Height sets its band in a variable first (src/tests/height/heightResult.js): the conditions of that line, and a reason for each, are in the same place.
     const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/height/heightResult.js"), "utf8");
     expect(hsrc.match(/const band = \(allA4/g)).toHaveLength(1);
