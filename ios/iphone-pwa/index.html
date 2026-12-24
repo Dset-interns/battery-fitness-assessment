@@ -3960,6 +3960,10 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
               if (near && Math.hypot(near.mid.x - L0.mid.x, near.mid.y - L0.mid.y) < 0.05 * frameW) state.calib[test.key].corners = near.corners; else if (prev && prev.corners) state.calib[test.key].corners = prev.corners; }
             if (!isRecording) calibMoved[test.key] = false;      // a phone that moved during the recording stays noted
             persist(); refreshCalStatus();
+            if (r.event !== "update" && !isRecording) {      // a new place: the picture the camera is compared with belongs to it. Only a sheet marked by hand saved one, so one found by the app was compared with a picture from an earlier place and "moved" once a second (24 Dec 2026)
+              stampCalib(test.key, videoEl);
+              if (r.event === "relock" && test.key === "height" && state.groundLine) { delete state.groundLine; _floorLine = null; persist(); }      // the phone or the sheet was moved: a line set by hand is no longer on the floor
+            }
             if (r.event !== "update") logEvent("info", r.event === "lock" ? "A4_LOCKED" : "A4_RELOCKED", { px: Math.round(r.lock.px * 10) / 10 });
           }
         } catch (err) { logOnce("warn", "LIVE_A4_FAILED", { message: errText(err) }); }
@@ -4531,6 +4535,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function checkCameraMoved() {
         const c = state.calib?.[test.key];
         if (!c || c.method === "distance" || calibMoved[test.key] || !videoEl.videoWidth) return;
+        if (test.key === "height" && !(liveSt.lock && liveSt.lock.pinned)) return;      // the sheet the app follows shows itself whether the phone moved (liveA4.js: found again at the new place)
         const cur = sprGray(camSrcOf(videoEl)), ref = trackRefLoad("cal_" + test.key, cur.w, cur.h);
         if (!ref) return;
         if (cameraMoved(sprShift(ref, cur), cur.w, cur.h, TUNE.moveFraction)) { calibMoved[test.key] = true; logEvent("info", "CALIB_CAMERA_MOVED", { test: test.key }); refreshCalStatus(); }

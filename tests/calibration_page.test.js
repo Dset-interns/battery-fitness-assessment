@@ -52,7 +52,7 @@ describe("getCalib: a reference from another session, or after the phone moved, 
 describe("scale references expire on a new session and when the phone moves (page wiring)", () => {
   it("passes the session and the moved flag to the trust check, and stamps every reference it sets", () => {
     expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: testKey !== "vertical_jump" && testKey !== "height" && !!calibMoved\[testKey\] \}\)/);
-    expect((page.match(/stampCalib\(/g) || []).length).toBe(2);      // the definition and the one place a reference is set by hand (the picker); a sheet the camera finds carries its session itself, below
+    expect((page.match(/stampCalib\(/g) || []).length).toBe(3);      // the definition, the place a reference is set by hand (the picker), and a sheet the camera finds at a new place
     expect(page).toMatch(/method: "tape", frameW, frameH, at: Date\.now\(\), session: sessionStamp\(\), live: true/)
     expect(page).toMatch(/c\.session = sessionStamp\(\)/);
   });
