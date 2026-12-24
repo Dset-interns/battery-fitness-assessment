@@ -69,9 +69,11 @@ export function setupWords(s, lang) {
       : L(lang, "Flat on the wall, whole sheet in view. Tap here to mark it by hand.", "दीवार पर सपाट, पूरी शीट दिखे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
     ground: s.ground === "manual" ? L(lang, "Set by hand. Tap here to put it back on the heels.", "हाथ से रखी गई। एड़ियों पर वापस लाने के लिए यहाँ टैप करें।")
       : s.ground === "auto" ? L(lang, "Found at the heels.", "एड़ियों पर मिल गई।")
-      : L(lang, "Found at the heels when the student stands.", "विद्यार्थी के खड़े होने पर एड़ियों पर मिलेगी।"),
+      : L(lang, "Not needed to start. The app finds it when the student stands at the wall.", "शुरू करने के लिए ज़रूरी नहीं। विद्यार्थी के दीवार पर खड़े होने पर ऐप इसे खोज लेता है।"),
     problem: s.problem === "phone" ? L(lang, "The phone is leaning, which makes the height wrong. Put it on a stand, upright and level.", "फ़ोन झुका है, इससे ऊँचाई ग़लत आती है। इसे स्टैंड पर सीधा और समतल रखें।")
       : s.problem === "sheet" ? L(lang, "Stick the sheet flat and upright on the wall, right beside the student, and point the phone straight at the wall.", "शीट को दीवार पर, विद्यार्थी के ठीक बगल में, सपाट और सीधा चिपकाएँ, और फ़ोन को दीवार के ठीक सामने रखें।") : "",
+    need: s.ready || s.problem ? "" : s.a4 !== "found" && s.declNeeded ? L(lang, "Before Done: the A4 sheet must be found, and both statements ticked.", "हो गया से पहले: A4 शीट मिलनी चाहिए और दोनों कथनों पर टिक होना चाहिए।")
+      : s.a4 !== "found" ? L(lang, "Before Done: the A4 sheet must be found.", "हो गया से पहले: A4 शीट मिलनी चाहिए।") : s.declNeeded ? L(lang, "Before Done: tick both statements.", "हो गया से पहले: दोनों कथनों पर टिक करें।") : "",
     done: s.ready,
   };
 }
@@ -117,12 +119,12 @@ export function bindHeightSetup(doc, o) {
     const s = o.state(), w = setupWords(s, o.lang), key = JSON.stringify([s, w.pill]);
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
-    const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note].filter(Boolean).join(" ");
+    const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note, w.need].filter(Boolean).join(" ");
     const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
     const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found" && s.problem !== "sheet");
-    const gro = $("hsGrOk"); if (gro) gro.classList.toggle("on", s.ground !== "none");
+    const gro = $("hsGrOk"); if (gro) { gro.classList.toggle("on", s.ground !== "none"); gro.classList.toggle("hs-off", s.ground === "none"); }      // no empty circle: it looked like something still to do (owner, 24 Dec 2026)
     if (decl) decl.hidden = !s.declNeeded;
     const note = $("hsNote"); if (note) { note.textContent = words; note.hidden = !words; }
     if (done) (/** @type {HTMLButtonElement} */ (done)).disabled = !w.done;
@@ -152,6 +154,7 @@ export const HEIGHT_SETUP_CSS = `
 .cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-top,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-sheet,.cam-wrap.hs:not(.fs):not(.rd):not(.spm) .hs-bar{display:flex}
 .hs-top{position:absolute;left:16px;right:16px;top:calc(14px + var(--st,0px));z-index:72;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .hs-top .k-round{pointer-events:auto}
+.hs-off{visibility:hidden}
 .hs-right{display:flex;flex-direction:column;gap:10px;pointer-events:none}
 .hs-top .k-round[hidden]{visibility:hidden}
 .hs-dbg{position:absolute;inset:0;z-index:80;background:rgba(17,19,24,.55);display:flex;align-items:flex-end}

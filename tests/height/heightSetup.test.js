@@ -16,7 +16,12 @@ describe("words", () => {
   it("the ground line: found, set by hand, or found at the heels later", () => {
     expect(setupWords({ ...base, ground: "auto" }, "en").ground).toMatch(/^Found/);
     expect(setupWords({ ...base, ground: "manual" }, "en").ground).toMatch(/^Set by hand/);
-    expect(setupWords(base, "en").ground).toMatch(/heels/);
+    expect(setupWords(base, "en").ground).toMatch(/finds it when the student stands/);
+  });
+  it("the ground line is never needed to start, and what is still needed is said", () => {
+    expect(setupWords({ ...base, a4: "found", ready: true }, "en")).toMatchObject({ done: true, need: "" }); expect(setupWords(base, "en").ground).toMatch(/^Not needed to start/);
+    expect(setupWords(base, "en").need).toMatch(/A4 sheet must be found\.$/); expect(setupWords({ ...base, a4: "found", declNeeded: true }, "en").need).toMatch(/tick both statements/);
+    expect(setupWords({ ...base, declNeeded: true }, "en").need).toMatch(/A4 sheet.*both statements/); expect(setupWords({ ...base, problem: "phone" }, "en").need).toBe("");
   });
   it("no word 'calibrate' or 'scale' is shown", () => {
     const all = heightSetupHtml("en") + JSON.stringify(["found", "finding", "moved"].map(a4 => setupWords({ ...base, a4: /** @type {any} */ (a4) }, "en")));
