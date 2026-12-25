@@ -34,3 +34,17 @@ test("a change to the state is still saved by the next redraw", async ({ page })
   await page.emulateMedia({ colorScheme: "dark" }); await page.waitForTimeout(300);
   expect(Object.keys((await readState(page)).results).map(k => k.split(":")[1])).toEqual(["weight"]);   // the page writes its state back: nothing is lost
 });
+
+test("a message that hides itself leaves the page alone: a signature being drawn for the next athlete stays", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page);
+  await registerAthlete(page, { name: "Asha Verma", age: 21, gender: "Female" }, "home");
+  await signConsent(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200));      // "Consent recorded" is still shown, and its timer waits for the test
+  await registerAthlete(page, { name: "Meena Joshi", age: 22, gender: "Female" }, "setup");
+  await expect(page.locator(".toast")).toBeVisible();
+  await page.locator("#sigpad").evaluate(e => { e.dataset.same = "yes"; });
+  await page.clock.runFor(3000);
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await expect(page.locator("#sigpad"), "the page was not drawn again under the pen").toHaveAttribute("data-same", "yes");
+});

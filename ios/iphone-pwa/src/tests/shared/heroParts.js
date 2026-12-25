@@ -27,5 +27,6 @@ export const runner = (x, y, s = 0.42, left = false) => `<g transform="translate
 /** The styles these pieces add to the shared drawing's. */
 export const HERO_CSS = `
 .hp2-svg .hl{fill:none;stroke:var(--k-accent);stroke-width:3;stroke-linecap:round}.hp2-svg .tk{stroke-width:5;stroke-linejoin:round}
+.hp2-svg .tr{fill:none;stroke:var(--k-card);stroke-width:14}
 .hp2-svg .pt{fill:var(--k-accent)}.hp2-svg .ar{fill:none;stroke:var(--k-accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 `;

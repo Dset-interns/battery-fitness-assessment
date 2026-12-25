@@ -1,5 +1,6 @@
 // The vertical jump screen is wired to the guided steps, the full-screen camera, the scale warning and the report (the logic itself is tested in tests/core/jumpGuide.test.js,
 // jumpChecklist.test.js and tests/ui_jumpOverlay.test.js). The page is read as text, like the other page tests.
+import { showSitupsLive } from "@src/tests/situps/situpsLive.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -54,7 +55,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v89"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v90"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -90,7 +91,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
     expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
-    expect(page).toMatch(/why = \(att && att\.reasons\) \|\| \[\][^\n]*notes = why\.map\(x => noDash\(renderReason/);
+    expect(page).toMatch(/const whysOf = x => \{ const w = \(x\.reasons \|\| \[\]\)\.map\(q => noDash\(renderReason\(q/); expect(page).toMatch(/other \? \(\(lr\.attempt\.reasons \|\| \[\]\)\.length \? whysOf\(lr\.attempt\)/);      // the sheet itself says it (src/ui/resultSheet.js), also when another attempt counts
   });
   it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
     expect(page).toMatch(/\(function watchShift\(\)/);
@@ -123,7 +124,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/@media \(orientation:landscape\) and \(max-height:480px\)/);
   });
   it("sit-ups: the count is also shown in the full-screen recording view", () => {
-    expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
+    /** @type {Record<string, any>} */ const els = { jgStep: { textContent: "" }, liveRepCount: { textContent: "" } };
+    showSitupsLive(/** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] || null }), { lang: "en", phase: "go", counting: true, done: false, reps: 2, fouls: 0, leftSec: 40, flash: null, flashAgeMs: 0 });
+    expect([els.jgStep.textContent, els.liveRepCount.textContent]).toEqual(["REPS 2 · FOULS 0", "REPS 2 · FOULS 0"]); expect(page).toMatch(/id="jgStep"/); expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);
   });
   it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
     for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);

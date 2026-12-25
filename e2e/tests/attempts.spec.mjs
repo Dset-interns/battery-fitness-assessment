@@ -18,8 +18,9 @@ const unfold = page => page.locator("#attemptsOther > summary").click();
 test('KHOJ Test 9: "Only one trial shall be allowed": an athlete foul uses the trial, so Start capture is off and says why', async ({ page }) => {
   await loadState(page, seedState({ lang: "en", testKey: "sit_ups", results: { "1:sit_ups": cell([att(null)]) } }));
   await expect(page.locator("#btnOpenCamera")).toBeDisabled();
-  await expect(page.locator("#attemptsFull")).toContainText(/1 permitted attempt/);
-  await expect(page.locator(".eyebrow", { hasText: /Attempts so far/ })).toContainText("1/1");
+  await expect(page.locator("#attemptsFull")).toContainText("The attempt is used");
+  await expect(page.locator(".hp2-tries li")).toHaveCount(1);
+  await expect(page.locator(".hp2-tries li"), "the one attempt is used up").toContainText("Not saved");
 });
 
 test('ruling C23: the assessor sets a fouled/failed attempt aside with a reason, and the slot is free again; the audit names the attempt', async ({ page }) => {
@@ -81,9 +82,10 @@ test('owner decision 8 Dec: a technical rejection (the phone moved) does not use
   await loadState(page, seedState({ lang: "en", testKey: "sit_ups", results: { "1:sit_ups": cell([tech()]) } }));
   await expect(page.locator("#btnOpenCamera")).toBeEnabled();
   await expect(page.locator("#attemptsFull")).toHaveCount(0);
-  await expect(page.locator(".eyebrow", { hasText: /Attempts so far/ })).toContainText("0/1");
+  await expect(page.locator(".hp2-tries li")).toHaveCount(1);
+  await expect(page.locator(".hp2-tries li"), "the one attempt is still free").toContainText("–");
   await unfold(page);
-  await expect(page.getByText("Technical problem: not counted as an attempt")).toBeVisible();
+  await expect(page.locator(".hp2-rows li").first()).toContainText("Technical problem: not counted as an attempt");
 });
 
 test('owner decision 8 Dec: Height has no limit and the LATEST reading stands; the earlier ones stay, with their time, and there is no retake button', async ({ page }) => {
