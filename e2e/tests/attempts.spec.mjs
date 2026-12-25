@@ -12,7 +12,7 @@ const att = (v, x = {}) => (v === null
 const tech = (x = {}) => att(null, { rejectKind: "nothing", reasons: [{ code: "PHONE_NOT_STEADY" }], audit: [{ code: "PHONE_NOT_STEADY", valid: false }], ...x });
 /** @param {Array<Record<string, unknown>>} hist */
 const cell = hist => ({ ...hist[hist.length - 1], attemptsHistory: hist });
-/** Attempts that do not count are in a folded list: open it. @param {import("@playwright/test").Page} page */
+/** The attempts are in a folded list: open it. @param {import("@playwright/test").Page} page */
 const unfold = page => page.locator("#attemptsOther > summary").click();
 
 test('KHOJ Test 9: "Only one trial shall be allowed": an athlete foul uses the trial, so Start capture is off and says why', async ({ page }) => {
@@ -43,13 +43,14 @@ test("a set-aside attempt never counts: the score stays the best of the attempts
   const hist = [att(5.9), att(4.1)];                                                          // 30 m: two attempts allowed, the faster one is the score
   await loadState(page, seedState({ lang: "en", testKey: "sprint_30m", results: { "1:sprint_30m": cell(hist) } }));
   await expect(page.locator("#btnOpenCamera")).toBeDisabled();
+  await unfold(page);
   await page.locator('[data-act="retake"][data-n="2"]').click();
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_EQUIPMENT"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();
   const c = (await readState(page)).results["1:sprint_30m"];
   expect(c.value).toBe(5.9);                                                                  // the 4.1 s attempt was set aside
   await expect(page.locator("#btnOpenCamera")).toBeEnabled();
-  await expect(page.locator(".eyebrow", { hasText: /Attempts so far/ })).toContainText("1/2");
+  await expect(page.locator(".hp2-tries li")).toHaveText([/^5\.90? sBest$/, /^–Attempt 2$/]);                 // one of the two is used
 });
 
 test("the retake screen is in Hindi when the app is in Hindi", async ({ page }) => {

@@ -12,22 +12,28 @@ const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const TICK = ICON.tick;
 
 /** The tests whose camera screens (set-up, marking the sheet by hand, recording) have the new look. The page gives their camera box the class "ht". A test is added here when its screens are built. */
-const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump"]);
+const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump", "sprint_30m", "shuttle_run"]);
 /** @param {string} testKey @returns {boolean} */
 export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKey);
 
-/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null, tilt?: string}} SetupState
- * ground: the state of the test's own row; tilt: the phone's tilt in words, under the pill's message
+/** @typedef {{a4: "found"|"finding"|"moved"|"lost", ground: "auto"|"manual"|"none", declNeeded: boolean, ready: boolean, note?: string, problem?: "phone"|"sheet"|null, tilt?: string, rows?: Record<string, boolean>}} SetupState
+ * rows: for a test without the A4 sheet, which of its own rows are set; ground: the state of the test's own row; tilt: the phone's tilt in words, under the pill's message
  * note: a problem the page found that stops or limits the recording (the camera too slow, storage full), shown above Done */
-/** @typedef {{pill: string, a4: string, ground: string, problem: string, need: string, done: boolean}} SetupWords  the words of the pill, the two rows and the note; done: whether Done can be pressed */
+/** @typedef {{pill: string, a4: string, ground: string, problem: string, need: string, done: boolean, rows?: Record<string, string>, good?: boolean}} SetupWords  the words of the pill, the two rows (or the test's own rows) and the note; good: the pill's tick, for a test without the A4 sheet; done: whether Done can be pressed */
 
 /**
  * The overlay's HTML, put inside the camera box. Built from the shared pieces (src/ui/kit.js).
  * @param {string} lang
- * @param {{icon: string, title: string, fixed?: boolean}} row  the test's own second row, under the A4 sheet (Height: the ground line); fixed: a reminder only, nothing to tap
+ * @param {{icon: string, title: string, fixed?: boolean}|null} row  the test's own second row, under the A4 sheet (Height: the ground line); fixed: a reminder only, nothing to tap; null for a test without the A4 sheet
+ * @param {{rows?: ReadonlyArray<{id: string, icon: string, title: string, fixed?: boolean}>, tool?: string, extra?: string}} [o]  rows: its own rows instead, one for each thing to set; tool: a button beside the title; extra: more controls under the rows (safe HTML)
  * @returns {string}
  */
-export function setupSheetHtml(lang, row) {
+export function setupSheetHtml(lang, row, o = {}) {
+  const a4Tool = `<label class="hs-sel"><span class="hs-sr">${L(lang, "Reference", "संदर्भ")}</span><select id="hsRef"><option value="a4" selected>${L(lang, "A4 sheet", "A4 शीट")}</option></select></label>
+  ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}`;
+  const rows = (row ? [kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" }),
+    kRow({ tag: row.fixed ? "div" : "button", id: "hsGrRow", icon: row.icon, title: row.title, sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })] : [])
+    .concat((o.rows || []).map(r => kRow({ tag: r.fixed ? "div" : "button", id: r.id, icon: r.icon, title: r.title, sub: "", subId: `${r.id}Txt`, end: "tick", tickId: `${r.id}Ok` })));
   return `<div class="hs-top">${kBack(L(lang, "Close camera", "कैमरा बंद करें"), { id: "hsBack" })}
 <span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span>
 <span class="hs-right">${kBack(L(lang, "Switch camera", "कैमरा बदलें"), { id: "hsFlip" }, { icon: ICON.flip, right: true })}
@@ -36,10 +42,9 @@ ${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsG
 <section class="k-sheet hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
  ${kGrab(L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ"), { id: "hsGrab" })}
  <div class="hs-head"><h2>${L(lang, "Camera set-up", "कैमरा सेट-अप")}</h2>
-  <label class="hs-sel"><span class="hs-sr">${L(lang, "Reference", "संदर्भ")}</span><select id="hsRef"><option value="a4" selected>${L(lang, "A4 sheet", "A4 शीट")}</option></select></label>
-  ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}</div>
- ${kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" })}
- ${kRow({ tag: row.fixed ? "div" : "button", id: "hsGrRow", icon: row.icon, title: row.title, sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })}
+  ${row ? a4Tool : ""}${o.tool || ""}</div>
+ ${rows.join("\n ")}
+ ${o.extra ? `<div class="hs-extra">${o.extra}</div>` : ""}
  <div class="hs-decl" id="hsDecl"></div>
  <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>
@@ -65,9 +70,9 @@ ${rows}<label class="hs-dr"><span>${L(lang, "Keep 30 fps in dim light (exposure 
 /**
  * Wires the overlay. The page passes what is found now (state()), and what each button does.
  * @param {Document} doc
- * @param {{lang: string, words: (s: any, lang: string) => SetupWords, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onGround?: () => void, onFlip?: () => void, onDone: () => void, declNodes: Element[],
+ * @param {{lang: string, words: (s: any, lang: string) => SetupWords, state: () => SetupState, onBack: () => void, onFind: () => void, onAdjust: () => void, onGround?: () => void, onFlip?: () => void, onDone: () => void, declNodes: Element[], rows?: string[], open?: boolean,
  *   tune?: {fields: ReadonlyArray<any>, values: () => Record<string, number|boolean>, defaults: Record<string, number|boolean>, onSave: (v: Record<string, number|boolean>|null) => void}}} o
- *   tune: the debug settings; onSave(null) resets to the defaults
+ *   rows: the ids of the test's own rows; open: the sheet starts open although the declarations are given; tune: the debug settings; onSave(null) resets to the defaults
  * @returns {{refresh: () => void, sheet: ReturnType<typeof attachSheet>|null}}
  */
 export function bindSetupSheet(doc, o) {
@@ -103,12 +108,17 @@ export function bindSetupSheet(doc, o) {
     const s = o.state(), w = o.words(s, o.lang), key = JSON.stringify([s, w.pill]);
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
-    const good = s.a4 === "found" && !s.problem, words = [w.problem, s.note, w.need].filter(Boolean).join(" ");
-    const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
+    const good = w.good ?? (s.a4 === "found" && !s.problem), words = [w.problem, s.note, w.need].filter(Boolean).join(" ");
+    const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : w.good === false ? "" : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
     const a4o = $("hsA4Ok"); if (a4o) a4o.classList.toggle("on", s.a4 === "found" && s.problem !== "sheet");
     const gro = $("hsGrOk"); if (gro) { gro.classList.toggle("on", s.ground !== "none"); gro.classList.toggle("hs-off", s.ground === "none"); }      // no empty circle: it looked like something still to do (owner, 24 Dec 2026)
+    for (const id of o.rows || []) {
+      const txt = $(`${id}Txt`), ok = $(`${id}Ok`), set = !!(s.rows && s.rows[id]);
+      if (txt) txt.textContent = (w.rows && w.rows[id]) || "";
+      if (ok) { ok.classList.toggle("on", set); ok.classList.toggle("hs-off", !set); }
+    }
     if (decl) decl.hidden = !s.declNeeded;
     const note = $("hsNote"); if (note) { note.textContent = words; note.hidden = !words; }
     if (done) (/** @type {HTMLButtonElement} */ (done)).disabled = !w.done;
@@ -119,7 +129,7 @@ export function bindSetupSheet(doc, o) {
   const sh = sheetEl ? attachSheet({
     sheet: /** @type {HTMLElement} */ (sheetEl), scroller: /** @type {HTMLElement} */ (sheetEl), handle: $("hsGrab"),
     closed: () => sheetEl && head ? Math.max(0, sheetEl.offsetHeight - (/** @type {HTMLElement} */ (head).offsetTop + /** @type {HTMLElement} */ (head).offsetHeight + 12)) : 0,
-    start: o.state().declNeeded ? "open" : "closed",
+    start: o.open || o.state().declNeeded ? "open" : "closed",
   }) : null;
   return { refresh, sheet: sh };
 }

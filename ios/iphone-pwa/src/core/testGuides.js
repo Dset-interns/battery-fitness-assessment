@@ -96,33 +96,33 @@ export const TEST_GUIDES = Object.freeze({
   sprint_30m: {
     en: [
       "Put the phone on a stand or a fixed surface at the side of the track, in landscape, about 22 to 25 m back and level with the middle of the track, so both lines are in the picture.",
-      "Mark the start and finish lines 30 m apart. In the app tap Set start line and Set finish line on the lines.",
+      "Mark the start and finish lines 30 m apart. On the camera screen tap Start line, then the line in the picture; the same for Finish line.",
       "One athlete at a time stands still behind the start line.",
-      "Press Start capture, then the red button, then say ready, go. The athlete runs through the finish line.",
+      "Press Start, then the red button, then say ready, go. The athlete runs through the finish line.",
       "Two trials; the best counts. Keep recording until the athlete is past the finish line, then press the round Stop button.",
     ],
     hi: [
       "फ़ोन को स्टैंड या स्थिर सतह पर ट्रैक के किनारे रखें, लैंडस्केप में, लगभग 22 से 25 मीटर पीछे और ट्रैक के बीच के सामने, ताकि दोनों रेखाएँ तस्वीर में हों।",
-      "शुरुआती और फ़िनिश रेखाएँ 30 मीटर दूर बनाएँ। ऐप में रेखाओं पर शुरुआती रेखा तय करें और फ़िनिश रेखा तय करें दबाएँ।",
+      "शुरुआती और फ़िनिश रेखाएँ 30 मीटर दूर बनाएँ। कैमरा स्क्रीन पर शुरुआती रेखा दबाएँ, फिर तस्वीर में रेखा पर टैप करें; फ़िनिश रेखा के लिए भी यही।",
       "एक समय में एक एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो।",
-      "Start capture दबाएँ, फिर लाल बटन, फिर बोलें तैयार, शुरू। एथलीट फ़िनिश रेखा के पार दौड़े।",
+      "Start दबाएँ, फिर लाल बटन, फिर बोलें तैयार, शुरू। एथलीट फ़िनिश रेखा के पार दौड़े।",
       "दो प्रयास; सबसे अच्छा गिना जाता है। एथलीट के फ़िनिश रेखा पार करने तक रिकॉर्डिंग चलने दें, फिर गोल Stop बटन दबाएँ।",
     ],
   },
   shuttle_run: {
     en: [
       "Put the phone on a stand or a fixed surface, in landscape, about 8 to 10 m back and level with the middle of the course, so both lines, 10 m apart, are in the picture.",
-      "In the app tap Set start line and Set far line on the lines.",
+      "On the camera screen tap Start line, then the line in the picture; the same for Far line.",
       "One athlete at a time stands behind the start line.",
       "Run to the far line, touch it with one hand, return and touch the start line, and repeat. On the fourth run cross the start line (40 m in all).",
-      "Press Start capture, then the red button. One attempt. The result is always amber because a hand touching the line cannot be seen.",
+      "Press Start, then the red button. One attempt. The result is always amber because a hand touching the line cannot be seen.",
     ],
     hi: [
       "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, लगभग 8 से 10 मीटर पीछे और कोर्स के बीच के सामने, ताकि 10 मीटर दूर दोनों रेखाएँ तस्वीर में हों।",
-      "ऐप में रेखाओं पर शुरुआती रेखा तय करें और दूर की रेखा तय करें दबाएँ।",
+      "कैमरा स्क्रीन पर शुरुआती रेखा दबाएँ, फिर तस्वीर में रेखा पर टैप करें; दूर की रेखा के लिए भी यही।",
       "एक समय में एक एथलीट शुरुआती रेखा के पीछे खड़ा हो।",
       "दूर की रेखा तक दौड़ें, एक हाथ से छुएँ, लौटकर शुरुआती रेखा छुएँ, और दोहराएँ। चौथी दौड़ में शुरुआती रेखा पार करें (कुल 40 मीटर)।",
-      "Start capture दबाएँ, फिर लाल बटन। एक प्रयास। नतीजा हमेशा पीला रहता है क्योंकि रेखा पर हाथ का स्पर्श दिखाई नहीं देता।",
+      "Start दबाएँ, फिर लाल बटन। एक प्रयास। नतीजा हमेशा पीला रहता है क्योंकि रेखा पर हाथ का स्पर्श दिखाई नहीं देता।",
     ],
   },
   sit_ups: {

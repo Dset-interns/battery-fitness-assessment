@@ -8,7 +8,7 @@ import { expect } from "@playwright/test";
 /** From the test page to the camera set-up. Nothing can be recorded from there yet. @param {Page} page */
 export async function openCamera(page) {
   await page.locator("#btnOpenCamera").click();
-  await expect(page.locator("#btnStartCapture")).toBeVisible();
+  await expect(page.locator(".cam-wrap.hs #hsDone, .gcam:not(.ht) #btnStartCapture")).toBeVisible();      // the new set-up screen, or the older page of a test that has not got it yet
   await expect(page.locator("#jrGo")).toBeHidden();
 }
 
@@ -25,11 +25,12 @@ export async function tickDeclaration(page) {
 
 /** Declaration, then Start capture: the full-screen camera with the round record button. Without the declaration Start capture must not open it. @param {Page} page */
 export async function confirmAndOpenFullScreen(page) {
-  await page.locator("#btnStartCapture").click();
+  const done = page.locator("#hsDone"), isNew = await done.count() > 0;
+  if (isNew) await expect(done, "Done waits for the declaration").toBeDisabled(); else await page.locator("#btnStartCapture").click();
   await expect(page.locator("#jrGo"), "no recording before the declaration").toBeHidden();
   await tickDeclaration(page);
   await expect(page.locator("#btnRecToggle"), "the page allows a recording").toBeEnabled();
-  await page.locator("#btnStartCapture").click();
+  await (isNew ? done : page.locator("#btnStartCapture")).click();
   await expect(page.locator("#jrGo")).toBeVisible();
 }
 

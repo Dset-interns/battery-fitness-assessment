@@ -23,6 +23,7 @@ test("a retaken 30 m attempt is replaced by a new recording that names it; the e
   const state = { ...seedState({ lang: "en", testKey: "sprint_30m", results: { "1:sprint_30m": { ...hist[1], attemptsHistory: hist } } }), trackLines: { sprint_30m: { startX: SPRINT.startX, finishX: SPRINT.finishX } } };
   await loadState(page, state);
   await expect(page.locator("#btnOpenCamera")).toBeDisabled();                                // two of two used
+  await page.locator("#attemptsOther > summary").click();
   await page.locator('[data-act="retake"][data-n="2"]').click();
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_SIGNAL"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();

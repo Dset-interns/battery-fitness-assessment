@@ -703,8 +703,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { weightPageHtml, weightMissing, WEIGHT_CSS } from "./src/tests/weight/weightPage.js";
     import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
     import { TEST_PAGE_CSS, readingsOf, bindTestPage } from "./src/tests/shared/testPage.js";
+    import { attemptsPageHtml } from "./src/tests/shared/attemptsPage.js";
+    import { rowsSetupHtml, bindRowsSetup, ROWS_SETUP_CSS } from "./src/tests/shared/rowsSetup.js";
+    import { HERO_CSS } from "./src/tests/shared/heroParts.js";
+    import { CAMERA_TESTS } from "./src/tests/cameraTests.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -2904,16 +2908,18 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
           earlier, canRecord: view.canRecord, canManual: canManual(te),
         });
       }
-      if (te.key === "vertical_jump") {      // Vertical jump: the same page with its attempts (src/tests/vjump/jumpPage.js)
+      const ct = CAMERA_TESTS[te.key];
+      if (te.key === "vertical_jump" || ct) {      // a page with its attempts: the jump's own (src/tests/vjump/jumpPage.js), or the shared one with the test's drawing (src/tests/cameraTests.js)
         const before = earlierCount(hist), good = e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null, best = Math.max(...view.entries.filter(good).map(e => e.attempt.value));
         const slots = view.entries.filter(e => e.status === "counted"), bestE = slots.find(e => good(e) && e.attempt.value === best);
-        return jumpPageHtml({ lang: state.lang, who: `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10 · ${t(`best of ${nAtt} counts`, `${nAtt} में से सर्वश्रेष्ठ गिना जाता है`)}`,
-          attempts: { lang: state.lang, permitted: nAtt, used, canRecord: view.canRecord, awaiting: view.awaiting === null ? null : view.awaiting - before,
+        const who = `${a.name} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10 · ${nAtt === 1 ? t("one attempt", "एक प्रयास") : t(`best of ${nAtt} counts`, `${nAtt} में से सर्वश्रेष्ठ गिना जाता है`)}`;
+        const attempts = { lang: state.lang, permitted: nAtt, used, canRecord: view.canRecord, awaiting: view.awaiting === null ? null : view.awaiting - before,
             slots: slots.map(e => ({ value: good(e) ? fmtS(te, e.attempt.value) : null, best: e === bestE })),
             rows: view.entries.map(e => ({ no: e.no - before, value: e.attempt.valid && e.attempt.value !== null ? fmtS(te, e.attempt.value) : null, band: e.attempt.confidence === "GREEN" ? "G" : "A",
               kind: e.status === "earlier" ? "earlier" : e.status === "retaken" ? "set_aside" : e.status === "not_counted" ? "not_counted" : good(e) ? "counted" : "not_saved",
               why: good(e) ? (e.attempt.confidence === "GREEN" ? "" : (e.attempt.reasons || []).map(q => noDash(renderReason(q, state.lang))).join(" ")) : replacedLine(e, view) || (e.status === "earlier" ? "" : shortWhy(e.attempt)),
-              when: timeText(e.attempt.atMs), retake: e.status === "counted" ? e.no : null })) } });
+              when: timeText(e.attempt.atMs), retake: e.status === "counted" ? e.no : null })) };
+        return ct ? attemptsPageHtml(ct.page, { lang: state.lang, who, rules: state.lang === "hi" ? bt.guideHi : bt.guideEn, attempts }) : jumpPageHtml({ lang: state.lang, who, attempts });
       }
       const histRows = attemptsCardHtml(te, view);
       return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
@@ -2929,7 +2935,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const cam = document.getElementById("btnOpenCamera");
       if (cam) cam.onclick = () => nav("capture");
       if (te.key === "height") { bindHeightPage(document); bindShots(); }
-      if (te.key === "vertical_jump") bindTestPage(document);
+      if (te.key === "vertical_jump" || CAMERA_TESTS[te.key]) bindTestPage(document);
     }
 
     SCR.manual = () => {
@@ -3277,7 +3283,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${attemptNow > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + attemptNow + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
-        ${isSprint ? `
+        ${isSprint && !newCam ? `
           <details class="cfold cline" ${(trackL() && trackL().startX != null && trackL().finishX != null) ? "" : "open"}>
             <summary><span>${isBall ? t("Set up the throw", "थ्रो सेट करें") : isEndurance ? t("Set up the line", "रेखा सेट करें") : isShuttle ? t("Set up the course", "कोर्स सेट करें") : t("Set up the track", "ट्रैक सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
             <span class="small">${isBall ? t("Phone on a stand or a fixed surface at the side of the throwing lane, in landscape, seeing the line, the whole flight and the landing. Tap the throw line, then a marker of known distance on the tape, both on the ground in the video.", "फ़ोन को थ्रो लेन के किनारे स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, रेखा, पूरी उड़ान और गिरने की जगह दिखे। वीडियो में ज़मीन पर थ्रो रेखा पर, फिर टेप पर ज्ञात दूरी के मार्कर पर टैप करें।") : isEndurance ? t("Phone on a stand or a fixed surface beside the start and finish line, in landscape, one athlete at a time. Tap the button, then tap the line on the video, and choose the lap length of the course.", "फ़ोन को शुरुआती और फ़िनिश रेखा के पास स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर रेखा पर टैप करें, और कोर्स के चक्कर की लंबाई चुनें।") : isShuttle ? t("Phone on a stand or a fixed surface, in landscape, both lines in view, one athlete at a time. Tap a button, then tap that line on the video. The lines must be 10 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 10 मीटर दूर हों।") : t("Phone on a stand or a fixed surface, in landscape, both lines in view. Tap a button, then tap that line on the video. The lines must be 30 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 30 मीटर दूर हों।")}</span>
@@ -3376,6 +3382,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         </main></div>
       `;
 
+      const rowsCfg = CAMERA_TESTS[test.key] ? CAMERA_TESTS[test.key].setup : null;      // the set-up screen with the test's own rows (src/tests/shared/rowsSetup.js); its buttons are wired with the lines below
+      if (rowsCfg) document.querySelector(".cam-wrap").insertAdjacentHTML("beforeend", rowsSetupHtml(state.lang, rowsCfg, trackL() || {}));
       const videoEl = document.getElementById("camVideo");
       const canvasEl = document.getElementById("camCanvas");
       enableTiltSensor();      // the tilt is needed from the first picture (the scale remembers it), not only once a recording starts
@@ -3822,6 +3830,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
       function refreshSprintStatus() {
+        videoEl.closest(".cam-wrap")?.classList.toggle("tapping", !!sprintSet);
         const el = document.getElementById("sprintStatus"); if (!el) return;
         const L = trackL() || {};
         const sum = document.getElementById("sprintSum"); if (sum) { const ok = isBroad ? L.startX != null : isEndurance ? L.lineX != null : isBall ? L.lineX != null && L.refX != null : L.startX != null && L.finishX != null; sum.textContent = ok ? t("Set", "तय है") : t("Not set", "तय नहीं"); sum.style.color = ok ? "var(--green)" : "var(--amber)"; }
@@ -4747,6 +4756,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         if (!readyOk()) { syncDecl(); const c = document.getElementById("declCard"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
         window.scrollTo(0, 0); wrapEl.classList.add("rd"); document.body.style.overflow = "hidden";
       };
+      // What the set-up screens share: the camera's and the storage's own message, and the declaration's controls, which move into the sheet.
+      const camNote = () => [videoAction(vq) !== "allow" ? document.getElementById("vidQuality") : null, document.getElementById("storageNote")].map(el => String((el && el.textContent) || "").replace(/^[^A-Za-z0-9\u0900-\u097F]+/, "").trim()).filter(Boolean).join(" ");
+      const declNodes = () => [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean);
       if (test.key === "height" && wrapEl) {      // the camera set-up screen (owner design E): the camera fills the screen, the sheet and the ground line are found by the app
         wrapEl.classList.add("hs");
         wrapEl.insertAdjacentHTML("beforeend", heightSetupHtml(state.lang));
@@ -4755,11 +4767,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           state: () => {
             const has = !!frameW && isA4Scale(getCalib("height", frameW, frameH));
             const a4 = has && !calibMoved.height && a4InView() ? "found" : !liveSt.lock ? "finding" : calibMoved.height ? "moved" : "lost";      // "moved" only after a sheet was locked in this view
-            const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote");
-            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
             const tl = phoneTilt();
             const problem = setupProblem({ pitchUp: tl ? tl.pitchUp : null, rollDeg: tl ? tl.roll : null, corners: a4 === "found" ? state.calib?.height?.corners : null, shape: a4 !== "found" && _badShape && performance.now() - _badShape.at < 3000 ? _badShape.shape : null });
-            return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note };
+            return { a4, problem, tilt: tiltWords(tl ? tl.pitchUp : null, tl ? tl.roll : null, state.lang), ground: groundNow() ? (groundNow().manual ? "manual" : "auto") : "none", declNeeded: !declOk(), ready: a4 === "found" && !problem && readyOk(), note: camNote() };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFlip: () => { calibMoved.height = true; liveSt = liveFresh(); _wallFoot.reset(); liveAt = 0; a4Faint = false; faintSearch.reset(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },      // the sheet is found again with the other camera
@@ -4767,7 +4777,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           onAdjust: () => openScalePicker(),
           onGround: () => { if (state.groundLine) { delete state.groundLine; _floorLine = null; persist(); } },      // back to the heels
           onDone: () => startCapBtn?.click(),
-          declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
+          declNodes: declNodes(),
           tune: {      // the debug settings (src/core/tuning.js): saved on this phone, used from the next frame
             fields: TUNE_FIELDS, defaults: TUNE_DEFAULTS, values: () => TUNE,
             onSave: v => {
@@ -4786,16 +4796,30 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         hsUi = bindJumpSetup(document, {
           lang: state.lang,
           state: () => {
-            const vEl = document.getElementById("vidQuality"), sEl = document.getElementById("storageNote"), a4 = frameW && jgScaleOk() ? "found" : liveSt.lock ? "lost" : "finding";
-            const note = [videoAction(vq) !== "allow" && vEl ? vEl.textContent : "", sEl ? sEl.textContent : ""].map(x => String(x || "").replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "").trim()).filter(Boolean).join(" ");
-            return { a4, ground: "none", declNeeded: !declOk(), ready: readyOk(), note, asked: jgAckNoScale };
+            const a4 = frameW && jgScaleOk() ? "found" : liveSt.lock ? "lost" : "finding";
+            return { a4, ground: "none", declNeeded: !declOk(), ready: readyOk(), note: camNote(), asked: jgAckNoScale };
           },
           onBack: () => document.getElementById("btnCancelCam")?.click(),
           onFlip: () => { again(); /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
           onFind: () => { again(); logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onDone: () => { if (!jgScaleOk() && !jgAckNoScale) { jgAckNoScale = true; hsUi?.refresh(); return; } startCapBtn?.click(); },      // without a sheet the result is an estimate at best: said once, the second press goes on
-          declNodes: [declAth.closest("label"), declCoach.closest("label"), document.getElementById("declName")?.closest(".field") || null].filter(Boolean),
+          declNodes: declNodes(),
+        });
+      }
+      if (rowsCfg && wrapEl) {      // the tests with lines to mark: the same set-up screen with their own rows
+        wrapEl.classList.add("hs");
+        hsUi = bindRowsSetup(document, rowsCfg, {
+          lang: state.lang, open: !linesOk(),
+          state: () => {
+            const L = trackL() || {}, first = L.startX != null || L.lineX != null, second = L.finishX != null || L.refX != null;
+            return { a4: "finding", ground: "none", declNeeded: !declOk(), ready: readyOk(), note: camNote(), linesOk: linesOk(), rows: { btnSetStart: first, btnSetFinish: second }, tapping: sprintSet === "start" ? "btnSetStart" : sprintSet ? "btnSetFinish" : null };
+          },
+          onBack: () => { if (sprintSet) { sprintSet = null; canvasEl.style.pointerEvents = "none"; refreshSprintStatus(); return; } document.getElementById("btnCancelCam")?.click(); },      // while a line is waited for, back only gives that up
+          onFlip: () => { /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
+          onFind: () => {}, onAdjust: () => {},
+          onDone: () => startCapBtn?.click(),
+          declNodes: declNodes(),
         });
       }
       const jrCancelBtn = document.getElementById("jrCancel"), jrGoBtn = document.getElementById("jrGo");
