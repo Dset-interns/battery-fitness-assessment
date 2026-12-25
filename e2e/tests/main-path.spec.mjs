@@ -85,15 +85,23 @@ for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
 
 for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
   test(`main path, browser context offline after the service worker is ready, ${lang}`, async ({ page, context, watch }) => {
-    // Offline, two requests fail by design and are the only ones tolerated: the service worker's network-first try for the page
-    // (it then answers from its cache, which is what this test proves) and the browser's own request for /favicon.ico (not in the cache).
-    watch.tolerate.push(/\/(index\.html)? net::ERR_INTERNET_DISCONNECTED/, /favicon\.ico/);
+    // Offline, the service worker still asks the network first for the page and for the app's own modules (src/...js), then answers from its cache: those tries of
+    // its own fail by design, and so does the browser's request for /favicon.ico (not in the cache). Nothing else may fail, and no request of the page itself for a module.
+    watch.tolerate.push(/\/(index\.html)? net::ERR_INTERNET_DISCONNECTED/, /\/src\/[^?]+\.js net::ERR_INTERNET_DISCONNECTED \[service worker\]$/, /favicon\.ico/);
     await openApp(page);
     await waitForServiceWorker(page);
+    const modules = /** @type {string[]} */ ([]), notFromCache = /** @type {string[]} */ ([]);      // what the page was given for its own modules while offline
+    page.on("response", r => {
+      if (!/\/src\/.+\.js$/.test(new URL(r.url()).pathname)) return;
+      modules.push(r.url());
+      if (!r.ok() || !r.fromServiceWorker() || !/javascript/.test(r.headers()["content-type"] ?? "")) notFromCache.push(`${r.status()} ${r.url()}`);
+    });
     await context.setOffline(true);
     await page.reload();                 // the page itself now comes from the service worker's cache
     await expect(page.locator('[data-act="startflow"]')).toBeVisible();
+    expect(modules.length, "the app's modules were asked for").toBeGreaterThan(50);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await mainPath(page, lang, "ATHLETE_WISE");
+    expect(notFromCache, "every module came whole from the service worker's cache").toEqual([]);
   });
 }

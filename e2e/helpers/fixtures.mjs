@@ -20,7 +20,7 @@ export function isLocalUrl(url) {
  * @typedef {object} Watch
  * @property {string[]} external  requests to a host that is not local (all were blocked)
  * @property {string[]} errors    page errors and console errors
- * @property {string[]} failed    same-origin requests that failed
+ * @property {string[]} failed    same-origin requests that failed; one the service worker made itself ends in [service worker] (the page's own request may still have been answered)
  * @property {RegExp[]} tolerate   entries of `failed` and `errors` that match one of these are not counted (a test says why where it adds one)
  */
 
@@ -44,7 +44,7 @@ export const test = /** @type {import("@playwright/test").TestType<TestArgs, Wor
       return route.abort("blockedbyclient");
     });
     context.on("request", note);
-    context.on("requestfailed", r => { const e = `${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`; if (isLocalUrl(r.url()) && !knownBlobProbe(e)) w.failed.push(e); });
+    context.on("requestfailed", r => { const e = `${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}${r.serviceWorker() ? " [service worker]" : ""}`; if (isLocalUrl(r.url()) && !knownBlobProbe(e)) w.failed.push(e); });
     page.on("pageerror", e => w.errors.push("pageerror: " + e.message));
     page.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) { const e = `console.error: ${m.text().slice(0, 200)} [${m.location().url}]`; if (!knownBlobProbe(e)) w.errors.push(e); } });
     await page.addInitScript(() => {
