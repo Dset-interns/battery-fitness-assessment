@@ -4,6 +4,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import { installTestKeystore } from "../helpers/keystore.mjs";
+import { recordSprint } from "../helpers/capture.mjs";
 import { createHash } from "node:crypto";
 
 const { sprint } = ensureFakeCameras();
@@ -23,17 +24,7 @@ async function record(page, location) {
   await page.goto("/index.html");
   await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), /** @type {const} */ ([STATE_KEY, seed(location)]));
   await page.reload();
-  await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
-  await page.waitForFunction(() => {
-    const v = /** @type {HTMLVideoElement} */ (document.getElementById("camVideo")); if (!v || !v.videoWidth) return false;
-    const c = document.createElement("canvas"); c.width = 16; c.height = 9; const g = c.getContext("2d"); if (!g) return false; g.drawImage(v, 0, 0, 16, 9);
-    const d = g.getImageData(15, 8, 1, 1).data; return d[0] > 235 && d[1] > 235 && d[2] > 235;
-  }, null, { timeout: 30_000, polling: 50 });
-  await page.locator("#btnRecToggle").click();
-  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 60_000 });
+  await recordSprint(page);
   const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
   const r = state.results["1:sprint_30m"];
   const gps = await page.evaluate(k => new Promise(resolve => {

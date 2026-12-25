@@ -9,6 +9,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import { installTestKeystore } from "../helpers/keystore.mjs";
+import { recordSprint } from "../helpers/capture.mjs";
 
 const { sprint } = ensureFakeCameras();
 test.use({
@@ -46,25 +47,13 @@ async function recordTheRun(page, fail) {
   await page.goto("/index.html");
   await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), /** @type {const} */ ([STATE_KEY, seed()]));
   await page.reload();
-  await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-  await expect(page.locator("#btnRecToggle")).toBeVisible();
-  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
-  await page.waitForFunction(() => {
-    const v = /** @type {HTMLVideoElement} */ (document.getElementById("camVideo")); if (!v || !v.videoWidth) return false;
-    const c = document.createElement("canvas"); c.width = 16; c.height = 9; const g = c.getContext("2d"); if (!g) return false; g.drawImage(v, 0, 0, 16, 9);
-    const d = g.getImageData(15, 8, 1, 1).data; return d[0] > 235 && d[1] > 235 && d[2] > 235;
-  }, null, { timeout: 30_000, polling: 50 });
-  // from here on the phone refuses to save the state (when `fail`)
-  if (fail) await page.evaluate(() => { /** @type {any} */ (window).__failSave = true; });
-  await page.locator("#btnRecToggle").click();
-  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 60_000 });
+  // from just before the round button on, the phone refuses to save the state (when `fail`)
+  await recordSprint(page, { beforeStart: async () => { if (fail) await page.evaluate(() => { /** @type {any} */ (window).__failSave = true; }); } });
 }
 
 test("the same run with a working storage is counted and shows the saved sheet, with no failure message (the other side of the decision)", async ({ page, watch }) => {
   await recordTheRun(page, false);
-  await expect(page.locator('[role="dialog"][aria-label="Saved"]')).toBeVisible();
+  await expect(page.locator("#savedSheet")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/could not be saved on this phone/);
   const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
   expect(Object.keys(state.results)).toEqual(["1:sprint_30m"]);
@@ -78,8 +67,7 @@ test("a 30 m result that cannot be saved: cell screen and message, nothing count
 
   // what the user sees: the message, the cell screen, not the saved sheet
   await expect(page.locator(".toast")).toContainText(/could not be saved on this phone/);
-  await expect(page.locator(".saved-wrap")).toHaveCount(0);
-  await expect(page.locator('[role="dialog"][aria-label="Saved"]')).toHaveCount(0);
+  await expect(page.locator("#savedSheet")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/ATTEMPT REJECTED/i);
   // what is stored: no result (the last state the storage accepted is the seed), the journal and the video are still there
   const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);

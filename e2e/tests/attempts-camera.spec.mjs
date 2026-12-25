@@ -5,6 +5,7 @@ import { ensureFakeCameras, SPRINT } from "../../tools/fixtures/fake_camera.mjs"
 import { readState } from "../helpers/app.mjs";
 import { seedState, loadState } from "../helpers/seed.mjs";
 import { installTestKeystore } from "../helpers/keystore.mjs";
+import { recordSprint } from "../helpers/capture.mjs";
 
 const { sprint } = ensureFakeCameras();
 test.use({
@@ -25,20 +26,8 @@ test("a retaken 30 m attempt is replaced by a new recording that names it; the e
   await page.locator('[data-act="retake"][data-n="2"]').click();
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_SIGNAL"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();
-  await page.locator("#btnOpenCamera").click();
-
-  await expect(page.locator("#btnRecToggle")).toBeVisible();
-  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); } });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
-  await page.waitForFunction(() => {
-    const v = /** @type {HTMLVideoElement} */ (document.getElementById("camVideo")); if (!v || !v.videoWidth) return false;
-    const c = document.createElement("canvas"); c.width = 16; c.height = 9; const g = c.getContext("2d"); if (!g) return false; g.drawImage(v, 0, 0, 16, 9);
-    const d = g.getImageData(15, 8, 1, 1).data; return d[0] > 235 && d[1] > 235 && d[2] > 235;
-  }, null, { timeout: 30_000, polling: 50 });
-  await page.locator("#btnRecToggle").click();
-  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 60_000 });
-  await expect(page.locator('[role="dialog"][aria-label="Saved"]')).toBeVisible();
+  await recordSprint(page);
+  await expect(page.locator("#savedSheet")).toBeVisible();
 
   const c = (await readState(page)).results["1:sprint_30m"], h = c.attemptsHistory;
   expect(h).toHaveLength(3);                                                                  // the set-aside attempt and its value are still there

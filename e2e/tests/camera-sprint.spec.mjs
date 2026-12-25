@@ -6,6 +6,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT, SPRINT_TRUE_TIME_S } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import { installTestKeystore } from "../helpers/keystore.mjs";
+import { recordSprint } from "../helpers/capture.mjs";
 import { verifySignature, DECLARATION_VERSION } from "../../ios/iphone-pwa/src/integrity/declaration.js";
 import { createHash, webcrypto } from "node:crypto";
 
@@ -30,22 +31,8 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     await page.goto("/index.html");
     await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), /** @type {const} */ ([STATE_KEY, seed(lang)]));
     await page.reload();
-    await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-    await expect(page.locator("#btnRecToggle")).toBeVisible();
-    // The camera must deliver 1280x720 at 30 fps for the recording to be allowed (the video-quality rule): wait for the line to say so.
-    await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-    await expect(page.locator("#vidQuality")).not.toContainText(/cannot record|रिकॉर्ड नहीं कर सकता/);
-    await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-    await expect(page.locator("#btnRecToggle")).toBeEnabled();
-    // The clip loops every 20 s and starts with a white marker square in the bottom-right corner: start recording right after it, so the run falls inside the recording.
-    await page.waitForFunction(() => {
-      const v = /** @type {HTMLVideoElement} */ (document.getElementById("camVideo")); if (!v || !v.videoWidth) return false;
-      const c = document.createElement("canvas"); c.width = 16; c.height = 9; const g = c.getContext("2d"); if (!g) return false; g.drawImage(v, 0, 0, 16, 9);
-      const d = g.getImageData(15, 8, 1, 1).data; return d[0] > 235 && d[1] > 235 && d[2] > 235;      // the corner cell is white only while the marker shows
-    }, null, { timeout: 30_000, polling: 50 });
-    await page.locator("#btnRecToggle").click();
-    // The recording ends by itself shortly after the finish line is crossed (and not before the 10 s minimum).
-    await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 60_000 });
+    // The camera must deliver 1280x720 at 30 fps for the recording to be allowed (the video-quality rule); the recording ends by itself shortly after the finish line is crossed.
+    await recordSprint(page);
     const text = await page.evaluate(() => document.body.innerText);
     expect(text, "the attempt must be accepted, not rejected").not.toMatch(/ATTEMPT REJECTED|अस्वीकृत/i);
     const m = text.match(/(\d+\.\d\d)\s*s\b/);

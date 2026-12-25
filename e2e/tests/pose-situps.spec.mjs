@@ -8,6 +8,7 @@ import { STATE_KEY, pdfMarkupText } from "../helpers/app.mjs";
 import fs from "node:fs";
 import { seedState, loadState, storedVideoSize, measuredHeightResult } from "../helpers/seed.mjs";
 import { installFakePose, sitUpScenario, readInjectionLog } from "../helpers/fakePose.mjs";
+import { openCamera, expectCameraGoodEnough, confirmAndOpenFullScreen, waitForCaptureEnd } from "../helpers/capture.mjs";
 
 const { idle } = ensureFakeCameras();
 test.use({
@@ -35,18 +36,15 @@ async function playSet(page, lang, scenario, traceOn = true) {
   if (traceOn) await page.addInitScript(() => { try { localStorage.setItem("bfa_debug_situp_trace", "1"); } catch { /* storage blocked: the trace stays off and the test says so */ } });
   // The athlete's camera-measured height (Test 1, this session) is the scale for the heel check of the sit-ups; without it that check is amber.
   await loadState(page, seedState({ lang, testKey: "sit_ups", results: measuredHeightResult(170) }));
-  await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-  await expect(page.locator("#btnRecToggle")).toBeVisible();
-  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-  await expect(page.locator("#vidQuality")).not.toContainText(/cannot record|रिकॉर्ड नहीं कर सकता/);
+  await openCamera(page);
+  await expectCameraGoodEnough(page);
   // the pose runtime is the fake one and the model verified; wait until frames are being analysed
   await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
-  await expect(page.locator("#btnRecToggle")).toContainText(lang === "hi" ? /सिट-अप/ : /sit-ups/i);
-  await page.locator("#btnRecToggle").click();
+  await confirmAndOpenFullScreen(page);
+  await expect(page.locator("#jrOv"), "the full-screen camera in the page's language").toContainText(lang === "hi" ? /रिकॉर्ड के लिए तैयार/ : /Ready to record/);
+  await page.locator("#jrGo").click();
   // the set stops by itself 45 s after "go"; the capture screen is then replaced by the result
-  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 90_000 });
+  await waitForCaptureEnd(page, 90_000);
   return { traces };
 }
 

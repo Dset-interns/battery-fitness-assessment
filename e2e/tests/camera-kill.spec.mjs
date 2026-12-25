@@ -5,6 +5,7 @@ import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras, SPRINT } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import { PORT } from "../port.mjs";
+import { openCamera, expectCameraGoodEnough, confirmAndOpenFullScreen } from "../helpers/capture.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -37,11 +38,10 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
         selectedAthleteId: 1, selectedTestKey: "sprint_30m", results: {}, session: { mode: "COACH", athleteIds: [1], startedAt: Date.now(), date: new Date().toISOString().slice(0, 10) },
       })), /** @type {const} */ ([STATE_KEY, lang, { startX: SPRINT.startX, finishX: SPRINT.finishX }]));
       await page.reload();
-      await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-      await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-      await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-      await expect(page.locator("#btnRecToggle")).toBeEnabled();
-      await page.locator("#btnRecToggle").click();
+      await openCamera(page);
+      await expectCameraGoodEnough(page);
+      await confirmAndOpenFullScreen(page);
+      await page.locator("#jrGo").click();
       // wait until at least two pieces are on disk (the recorder emits one about every second; under the load of the frame analysis it can be every few seconds), then kill the page's process
       await expect.poll(async () => (await mediaKeys(page)).filter(k => k.key.startsWith("c:")).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
       const before = (await mediaKeys(page)).filter(k => k.key.startsWith("c:"));
