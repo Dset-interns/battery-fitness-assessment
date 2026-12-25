@@ -261,7 +261,9 @@ function e2ePoseEntry(video, ts) {
   const w = /** @type {any} */ (window), e2e = w.__e2e, sc = e2e.scenario;
   e2e.calls++;
   const anchor = e2e.marks[sc.anchor];
-  const s = anchor === undefined ? -1 : (ts - anchor) / 1000;
+  // The vertical jump reads its saved clip again after the recording (src/ui/clipReader.js): there `ts` is the time in the clip, counted from the start of the recorder.
+  const at = String(video.src || "").startsWith("blob:") ? e2e.marks.rec + ts : ts;
+  const s = anchor === undefined ? -1 : (at - anchor) / 1000;
   const W = video.videoWidth, H = video.videoHeight;
   const lm = sc.kind === "situps" ? w.e2eSitUpLandmarks(sc, s, W, H, e2e.calls) : w.e2eJumpLandmarks(sc, s, W, H, e2e.calls);
   e2e.lastS = s;
@@ -308,6 +310,8 @@ export async function installFakePose(page, scenario, o = {}) {
     const w = /** @type {any} */ (window);
     w.__e2e = { scenario: sc, marks: {}, calls: 0, lastS: null, cues: [], reps: [] };
     w.__e2ePose = w.e2ePoseEntry;
+    const recStart = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function (/** @type {number|undefined} */ slice) { w.__e2e.marks.rec = performance.now(); return recStart.call(this, slice); };
     // sound stand-ins: record the cue; the word "Go" (or its Hindi form) is the anchor of the sit-up script
     w.AudioContext = class { constructor() { this.currentTime = 0; this.state = "running"; this.destination = {}; } resume() {} createGain() { return { gain: { value: 0 }, connect() {} }; } createOscillator() { return { frequency: { value: 0 }, connect() {}, start() {}, stop() {} }; } };
     w.SpeechSynthesisUtterance = class { constructor(/** @type {string} */ text) { this.text = text; } };
@@ -318,14 +322,14 @@ export async function installFakePose(page, scenario, o = {}) {
 }
 
 /**
- * Sets the "start" anchor (script time 0 of the jump) and presses the page's record button in the same task, so they cannot drift apart.
+ * Sets the "start" anchor (script time 0 of the jump) and presses the round record button of the full-screen camera in the same task, so they cannot drift apart.
  * @param {Page} page
  */
 export async function pressStartAnchored(page) {
   await page.evaluate(() => {
     const w = /** @type {any} */ (window);
     w.__e2e.marks.start = performance.now();
-    /** @type {HTMLElement} */ (document.getElementById("btnRecToggle")).click();
+    /** @type {HTMLElement} */ (document.getElementById("jrGo")).click();
   });
 }
 

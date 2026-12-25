@@ -5,6 +5,7 @@ import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";
 import { seedState, heightResult, loadState, storedVideoSize } from "../helpers/seed.mjs";
 import { installFakePose, jumpScenario, pressStartAnchored } from "../helpers/fakePose.mjs";
+import { expectCameraGoodEnough, tickDeclaration, waitForCaptureEnd } from "../helpers/capture.mjs";
 
 const { idle } = ensureFakeCameras();
 test.use({
@@ -12,7 +13,7 @@ test.use({
   serviceWorkers: "block",
   launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${idle}`, "--autoplay-policy=no-user-gesture-required"] },
 });
-test.setTimeout(90_000);
+test.setTimeout(150_000);      // 15 s of recording, then the clip is read again at a fraction of real time (new since the clip is measured and not the live pass)
 
 const STATURE_CM = 170, PX_PER_CM = 2.4;
 
@@ -23,33 +24,36 @@ const scenario = o => jumpScenario({
 });
 
 /**
- * Plays one attempt: capture screen, Start, the scripted standing reach and jump, Stop after the athlete has stood still again.
+ * Plays one attempt: test page, camera set-up, round record button, the scripted standing reach and jump, until the result is there.
  * @param {import("@playwright/test").Page} page
  * @param {"en"|"hi"} lang
  * @param {import("../helpers/fakePose.mjs").JumpScenario} sc
- * @param {{tape: boolean}} o  tape: a measured scale reference is saved for the station (as the app saves one), otherwise the scale comes from the Height result
+ * @param {{sheet: boolean, guided?: boolean}} o  guided: the guide sees every step done and ends the recording itself; sheet: the A4 sheet on the wall was marked and saved (as the app saves it; the only reference it takes), otherwise the scale comes from the Height result
  */
 async function playJump(page, lang, sc, o) {
   await installFakePose(page, sc);
   const now = Date.now();
   /** @type {Record<string, object>} */
-  const calib = o.tape ? { vertical_jump: { cmPerPx: 1 / PX_PER_CM, refCm: 100, refPx: 100 * PX_PER_CM, method: "tape", frameW: 1280, frameH: 720, at: now } } : {};
+  const calib = o.sheet ? { vertical_jump: { cmPerPx: 1 / PX_PER_CM, refCm: 29.7, refPx: 29.7 * PX_PER_CM, method: "tape", frameW: 1280, frameH: 720, at: now, live: true, pinned: true, a4Kind: "upright" } } : {};
   const state = seedState({ lang, testKey: "vertical_jump", results: heightResult(STATURE_CM), calib });
-  if (o.tape) /** @type {any} */ (state.calib).vertical_jump.session = String(state.session.startedAt);      // a reference belongs to the session it was set in
+  if (o.sheet) /** @type {any} */ (state.calib).vertical_jump.session = String(state.session.startedAt);      // a reference belongs to the session it was set in
   await loadState(page, state);
-  await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
-  await expect(page.locator("#btnRecToggle")).toBeVisible();
-  await expect(page.locator("#vidQuality")).toContainText(/1280×720/, { timeout: 15_000 });
-  await expect(page.locator("#vidQuality")).not.toContainText(/cannot record|रिकॉर्ड नहीं कर सकता/);
+  await page.locator("#btnOpenCamera").click();
+  await expectCameraGoodEnough(page);
   await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
-  await page.evaluate(() => { for (const id of ["declAth", "declCoach"]) { const c = /** @type {HTMLInputElement} */ (document.getElementById(id)); c.checked = true; c.dispatchEvent(new Event("change")); } });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
+  await expect(page.locator("#hsDone"), "no recording before the declaration").toBeDisabled();
+  await tickDeclaration(page);
+  await page.locator("#hsDone").click();
+  if (!o.sheet) await page.locator("#hsDone").click();      // without a scale the first press only says what that means (jump-recording.spec.mjs)
+  await expect(page.locator("#jrGo")).toBeVisible();
   await pressStartAnchored(page);
-  // the clip must reach the 15 s minimum; the scripted athlete stands still from the landing on. Stop once script time is past 17 s.
-  await page.waitForFunction(() => /** @type {any} */ (window).__e2e.lastS > 17, null, { timeout: 40_000 });
-  await expect(page.locator("#btnRecToggle")).toBeEnabled();
-  await page.locator("#btnRecToggle").click();
-  await expect(page.locator("#btnRecToggle")).toHaveCount(0, { timeout: 20_000 });
+  // the clip must reach the 15 s minimum; the scripted athlete stands still from the landing on. When the guide has seen every step it ends the recording by itself
+  // at the minimum; when it has not (front-on, no standing reach) the assessor presses Stop, here once script time is past 17 s.
+  if (!o.guided) {
+    await page.waitForFunction(() => /** @type {any} */ (window).__e2e.lastS > 17, null, { timeout: 40_000 });
+    await page.locator("#jgStop").click();
+  }
+  await waitForCaptureEnd(page, 90_000);      // the clip is read again, slower than real time, before the result is there
 }
 
 /** @param {import("@playwright/test").Page} page */
@@ -59,11 +63,11 @@ async function storedJump(page) {
 }
 
 /**
- * The tolerance on the jump height, in centimetres, and why. With the scale exact (a tape reference of the figure's true cm per pixel, or a Height
+ * The tolerance on the jump height, in centimetres, and why. With the scale exact (an A4 sheet of the figure's true cm per pixel, or a Height
  * result and the page's own 0.78 shoulder-to-ankle proportion, which the figure obeys) the only error left is the frame grid: the apex is read as
- * the mean of the two highest fingertip samples, 33 ms apart, and a body in free fall is up to (1/2) g (0.0167 s)^2 = 0.14 cm below its apex at the
- * nearest sample and about twice that for the mean of two. The probe run reads 37.7 for a true 38.0. One centimetre is three times that and ten
- * times smaller than the 3 cm the standing-reach hold may drift (STANDING_REACH_MAX_DRIFT_CM), which is the worst the code itself allows.
+ * the middle of the three highest fingertip samples of the clip, 33 ms apart, and a body in free fall is up to (1/2) g (0.0167 s)^2 = 0.14 cm below its apex at the
+ * nearest sample and up to 0.55 cm at the second nearest. Runs on 25 Dec 2026 read 37.5 to 37.8 for a true 38.0. One centimetre is about twice that and a
+ * third of the 3 cm the standing-reach hold may drift (STANDING_REACH_MAX_DRIFT_CM), which is the worst the code itself allows.
  * This checks the arithmetic and the signal chain, not how well a real pose model sees a real athlete (that error is outside what a scripted
  * skeleton can show).
  */
@@ -86,16 +90,18 @@ function expectGreenOrOnlyFrameRateCap(r) {
 const codesOf = r => r.reasons.map(x => x.code);
 
 for (const lang of /** @type {const} */ (["en", "hi"])) {
-  test(`vertical jump: a 38 cm rise with a tape reference is read within ${TOL_CM} cm, green, side-on (${lang})`, async ({ page, watch }) => {
-    await playJump(page, lang, scenario({ riseCm: 38 }), { tape: true });
+  test(`vertical jump: a 38 cm rise with the A4 sheet as reference is read within ${TOL_CM} cm, green, side-on (${lang})`, async ({ page, watch }) => {
+    await playJump(page, lang, scenario({ riseCm: 38 }), { sheet: true, guided: true });
     const r = await storedJump(page);
     expect(r.valid, "attempt accepted").toBe(true);
     expect(r.unit).toBe("cm");
     expect(Math.abs(r.value - 38), `read ${r.value} cm for a true 38 cm`).toBeLessThanOrEqual(TOL_CM);
     expectGreenOrOnlyFrameRateCap(r);
     expect(r.method.code).toBe("METHOD_VJUMP");
-    expect(r.audit.filter((/** @type {any} */ a) => a.code === "AUDIT_JUMP"), "one jump found").toHaveLength(1);
-    expect(r.audit[0].params.flightMs).toBeGreaterThan(500); expect(r.audit[0].params.flightMs).toBeLessThan(600);      // a 38 cm rise is 0.56 s in the air
+    // the clip is measured (src/core/jumpAnalysis.js), so what was found is in the attempt's analysis numbers and in the method, not in an audit line of the live pass
+    expect(r.meta.analysis.airRuns, "one jump found").toBe(1);
+    // In the air for 0.557 s, of which the ankles are over the 2.6 % of the body size that counts as off the floor (3.45 cm) for 0.531 s; from the first frame there to the last, so up to two frames (67 ms) less, and a little for the clip's own time stamps
+    expect(r.method.params.flightMs).toBeGreaterThan(450); expect(r.method.params.flightMs).toBeLessThan(535);
     expect(r.meta.camW).toBeGreaterThanOrEqual(1280);
     expect(await storedVideoSize(page, r.video.key), "the attempt's video is in the media store, whole").toBe(r.video.sizeBytes);
 
@@ -111,8 +117,8 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
   });
 }
 
-test("vertical jump: with no tape the scale comes from the Height result; the same 30 cm rise is read, but never green (en)", async ({ page, watch }) => {
-  await playJump(page, "en", scenario({ riseCm: 30 }), { tape: false });
+test("vertical jump: with no A4 sheet the scale comes from the Height result; the same 30 cm rise is read, but never green (en)", async ({ page, watch }) => {
+  await playJump(page, "en", scenario({ riseCm: 30 }), { sheet: false, guided: true });
   const r = await storedJump(page);
   expect(r.valid).toBe(true);
   expect(Math.abs(r.value - 30), `read ${r.value} cm for a true 30 cm`).toBeLessThanOrEqual(TOL_CM);
@@ -124,7 +130,7 @@ test("vertical jump: with no tape the scale comes from the Height result; the sa
 });
 
 test("vertical jump: seen from the front (not side-on) is capped at amber and says so; the number is still read (en)", async ({ page, watch }) => {
-  await playJump(page, "en", scenario({ riseCm: 38, sideOn: false }), { tape: true });
+  await playJump(page, "en", scenario({ riseCm: 38, sideOn: false }), { sheet: true });
   const r = await storedJump(page);
   expect(r.valid).toBe(true);
   expect(Math.abs(r.value - 38), `read ${r.value} cm for a true 38 cm`).toBeLessThanOrEqual(TOL_CM);
@@ -136,7 +142,7 @@ test("vertical jump: seen from the front (not side-on) is capped at amber and sa
 });
 
 test("vertical jump: a small deterministic jitter of the landmarks (1.5 px) is read within 2.5 cm (en)", async ({ page, watch }) => {
-  await playJump(page, "en", scenario({ riseCm: 38, jitterPx: 1.5 }), { tape: true });
+  await playJump(page, "en", scenario({ riseCm: 38, jitterPx: 1.5 }), { sheet: true, guided: true });
   const r = await storedJump(page);
   expect(r.valid).toBe(true);
   // 1.5 px is 0.6 cm; it enters the standing reach (median of a window), the apex (mean of two samples) and the scale, so a few tenths to about 1 cm
@@ -147,7 +153,7 @@ test("vertical jump: a small deterministic jitter of the landmarks (1.5 px) is r
 test("vertical jump: no standing reach before the jump is a foul and gives no number (en)", async ({ page, watch }) => {
   const sc = scenario({ riseCm: 38 });
   sc.armAt = 12;      // the arm only goes up after the jump
-  await playJump(page, "en", sc, { tape: true });
+  await playJump(page, "en", sc, { sheet: true });
   const r = await storedJump(page);
   expect(r.valid).toBe(false);
   expect(r.value).toBeNull();
