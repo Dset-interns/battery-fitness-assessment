@@ -731,6 +731,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { vertexSearchWindow, selectVertex, maskTopInBand, storedHeightView } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
+    import { TIMING_MAX_STALL_MS, POSE_WARM_EVERY_MS, longestStallMs } from "./src/core/frozenPicture.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
@@ -1731,10 +1732,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (an.err === "nofinish") return R("NO_FINISH");
         if (an.time < 2.5 || an.time > 20) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 30 });
         // The clock stops at the torso midpoint (C48). Without a pose reading at the line the motion centre stands in and the result is capped at amber.
-        const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= GREEN_FRAME_MS && an.gaps <= GREEN_MAX_GAPS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
+        const stallMs = longestStallMs(ok, an.startT, an.finishT);
+        const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= GREEN_FRAME_MS && an.gaps <= GREEN_MAX_GAPS && stallMs <= TIMING_MAX_STALL_MS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
         const fin = finishAudit(an);
-        // Why it is not green: each of the five conditions of `good`, written as its exact opposite
+        // Why it is not green: each of the six conditions of `good`, written as its exact opposite
         const whyAmber = [];
+        if (!(stallMs <= TIMING_MAX_STALL_MS)) whyAmber.push(rsn("TIMING_PICTURE_FROZE", { forSec: ceilTo(stallMs / 1000, 1) }));
         if (an.finishSource !== "pose") whyAmber.push(rsn(fin.code, fin.params));
         if (!(an.frameMs <= GREEN_FRAME_MS)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: GREEN_FRAME_MS }));
         if (!(an.gaps <= GREEN_MAX_GAPS)) whyAmber.push(rsn("TRACKING_GAPS", { gaps: an.gaps, maxGaps: GREEN_MAX_GAPS }));
@@ -1761,9 +1764,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (an.err === "nostart") return R("NO_START");
         if (an.err === "turns") return R("SHUTTLE_TURNS", { lengths: an.lengths });
         if (an.time < 7 || an.time > 30) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 10 });
-        const cam = camMove(ok), fin = finishAudit(an);
+        const cam = camMove(ok), fin = finishAudit(an), stallMs = longestStallMs(ok, an.startT, an.finishT);
         // Always amber: touching the lines cannot be verified from video. The other notes explain a time that may be less sure.
         const whyAmber = [rsn("SHUTTLE_LINES_UNVERIFIED")];
+        if (!(stallMs <= TIMING_MAX_STALL_MS)) whyAmber.push(rsn("TIMING_PICTURE_FROZE", { forSec: ceilTo(stallMs / 1000, 1) }));
         if (an.finishSource !== "pose") whyAmber.push(rsn(fin.code, fin.params));
         if (cam > HANDHELD_PCT) whyAmber.push(rsn("HAND_HELD", { camPct: cam }));
         return {
@@ -3150,7 +3154,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const trackL = () => (state.trackLines || {})[test.key];
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
       const torsoFinish = test.key === "sprint_30m" || test.key === "shuttle_run";   // the finish is read from the torso with the pose (C48)
-      let poseForFinish = false;   // the pose model is loaded and may be read near the finish line
+      let poseForFinish = false;   // the pose model has run once and may be read near the finish line
+      let finishPoseLoaded = false, finishPoseSawPerson = false, finishPoseWarmAt = -Infinity;      // see warmFinishPose
       let shuttleLengths = 0;      // shuttle: lengths seen so far, from the live analysis (the pose is read only on the last run)
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
       const ALIGN_EVERY_N_FRAMES = 3;      // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the pose model)
@@ -3916,7 +3921,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           hudFps.textContent = t("Motion timing ready", "मोशन टाइमिंग तैयार");
           // The 30 m run and the shuttle stop the clock when the torso crosses the line (C48): the pose model is loaded in the background and
           // read only near the finish. Without it the timing still works from the motion alone and is rated amber with the reason.
-          if (torsoFinish) ensureMediaPipeLoaded(test.key).then(() => { poseForFinish = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
+          if (torsoFinish) ensureMediaPipeLoaded(test.key).then(() => { finishPoseLoaded = true; }, err => logEvent("warn", "POSE_FINISH_UNAVAILABLE", { message: String(err && err.message) }));
           schedule(); return;
         }
         try {
@@ -4259,6 +4264,24 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // and the lines), or null when the pose model found no usable torso. The athlete is the person nearest the motion.
       let poseFrameWarned = false;
       function readTorsoX(cx, cur, now) {
+        const people = finishPeople(now);
+        if (!people) return null;
+        const i = pickAthleteByMotion(people, cx);
+        if (i < 0) return null;
+        const x = torsoMidX(people[i]);
+        return x == null ? null : x - (cur.G ? cur.G.x / cur.w : 0);
+      }
+      // The first run of the model can hold the page for seconds, and in a take that hid the finish (a browser run saved 16.30 s for a true 4.45 s).
+      // So it runs between takes, never in one: once per POSE_WARM_EVERY_MS until it has seen a person, because only then its landmark part has run too.
+      function warmFinishPose(now) {
+        if (!finishPoseLoaded || finishPoseSawPerson || now - finishPoseWarmAt < POSE_WARM_EVERY_MS) return;
+        const people = finishPeople(now); finishPoseWarmAt = performance.now();
+        if (!people) return;
+        if (!poseForFinish) { poseForFinish = true; poseMsAvg = null; }      // the first run is no measure of the later ones
+        finishPoseSawPerson = people.length > 0;
+      }
+      // Everybody the pose model finds on the current video frame, or null when it failed.
+      function finishPeople(now) {
         const tsMs = Math.max(lastMpTimestampMs + 1, Math.round(now));
         lastMpTimestampMs = tsMs;
         let res = null;
@@ -4272,10 +4295,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         }
         if (!res) return null;
         for (const m of res.segmentationMasks || []) { try { m.close(); } catch (err) { logEvent("warn", "POSE_MASK_CLOSE_FAILED", { message: String(err && err.message) }); } }
-        const people = res.landmarks || [], i = pickAthleteByMotion(people, cx);
-        if (i < 0) return null;
-        const x = torsoMidX(people[i]);
-        return x == null ? null : x - (cur.G ? cur.G.x / cur.w : 0);
+        return res.landmarks || [];
       }
 
       function onFrame(nowArg, meta) {
@@ -4331,6 +4351,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                 }
                 recordedFrames.push(rec);
               }
+              if (torsoFinish && !isRecording) warmFinishPose(now);
               drawSprintLines(W, H, f && f.cx);
             }
             if (now - sprintLastHud > 400) {

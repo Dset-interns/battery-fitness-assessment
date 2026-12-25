@@ -45,6 +45,7 @@ def("FINISH_FROM_MOTION_CENTRE", "reason", "The finish was read from the motion 
 def("HAND_HELD", "reason", "Hand-held: the camera moved {camPct:1}% of the frame, so the result may be less accurate", "फ़ोन हाथ में था: कैमरा फ़्रेम का {camPct:1}% हिला, इसलिए नतीजा कम सटीक हो सकता है"); // NEW-HI
 def("FRAME_TIME_HIGH", "reason", "Slow analysis: {frameMs:2} ms per frame, over the {maxMs} ms allowed for a green result", "धीमा विश्लेषण: प्रति फ़्रेम {frameMs:2} ms, हरे नतीजे के लिए अनुमत {maxMs} ms से अधिक"); // NEW-HI
 def("TRACKING_GAPS", "reason", "{gaps} tracking gaps, over the {maxGaps} allowed for a green result", "{gaps} ट्रैकिंग अंतराल, हरे नतीजे के लिए अनुमत {maxGaps} से अधिक"); // NEW-HI
+def("TIMING_PICTURE_FROZE", "reason", "The picture froze for {forSec:1} s during the run, so the finish may have been missed and the time may be wrong. Record again", "दौड़ के दौरान तस्वीर {forSec:1} सेकंड रुक गई, इसलिए फ़िनिश छूट सकती है और समय गलत हो सकता है। दोबारा रिकॉर्ड करें"); // NEW-HI
 def("START_SIGNAL_WEAK", "reason", "The start signal was only {ratio:2} times the noise, under the {minRatio:1} times needed for a green result", "शुरुआत का संकेत शोर का केवल {ratio:2} गुना था, हरे नतीजे के लिए {minRatio:1} गुना चाहिए"); // NEW-HI
 def("LAPS_UNEVEN", "reason", "The lap times were uneven, so the result is amber", "चक्करों के समय असमान थे, इसलिए नतीजा पीला है"); // NEW-HI
 def("SHUTTLE_LINES_UNVERIFIED", "reason", "Touching the lines cannot be verified from video, so the result is amber", "रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए नतीजा पीला है");
