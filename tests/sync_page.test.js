@@ -101,6 +101,16 @@ describe("the sync the page runs", () => {
   });
 });
 
+describe("a withdrawal that is still waiting (sync fix T1)", () => {
+  it("the sync card shows a banner, in both languages, while the server has not confirmed a withdrawal, and none otherwise", () => {
+    const card = fn("syncCardH");
+    expect(card).toMatch(/withdrawalsWaiting\(state\.sync\.queue\)/);
+    expect(card).toMatch(/wdWait \? `<div class="note am" role="status" id="syncWithdrawBanner">/);
+    expect(card).toMatch(/asked for their data to be erased[\s\S]*एथलीट ने अपना डेटा हटाने को कहा है/);
+    expect(page).toMatch(/import \{[^}]*withdrawalsWaiting[^}]*\} from "\.\/src\/sync\/queue\.js"/);
+  });
+});
+
 describe("the server address (owner decision 11 Dec: TLS for any non-local server)", () => {
   it("the page uses only an address that src/sync/serverUrl.js accepts, and shows the refusal in both languages instead of sending (the rule itself is tested by behaviour in tests/sync/serverUrl.test.js)", () => {
     expect(page).toMatch(/const syncUrl = \(\) => \{ const c = checkServerUrl\(state\.sync\.url\); return c\.ok \? c\.url : ""; \};/);
