@@ -44,7 +44,7 @@ test("saving without a change adds no audit entry; Back leaves the athlete as it
   a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
   expect(a.age).toBe(22);
   // "Register" after backing out of an edit is a new registration, not the edit form
-  await page.locator('[data-act="go"][data-s="register"]').click();
+  await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toHaveValue("");
   expect(watch.errors).toEqual([]);
 });

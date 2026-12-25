@@ -689,6 +689,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { homeHtml, HOME_CSS } from "./src/ui/homePage.js";
+    import { settingsHtml, athletesHtml } from "./src/ui/settingsPage.js";
     import { sessionHtml, SESSION_CSS } from "./src/ui/sessionPage.js";
     import { PAGES_CSS } from "./src/ui/pagesCss.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
@@ -2057,7 +2058,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     if (state.sync.deleteAfter === undefined) state.sync.deleteAfter = false;
     if (typeof state.sync.keyFor !== "string") state.sync.keyFor = "";
     if (state.sprintLines) { state.trackLines = { ...(state.trackLines || {}), sprint_30m: state.sprintLines }; delete state.sprintLines; }
-    if (!["home", "login", "register", "consent", "setup", "session", "cell", "manual", "saved", "reports", "report", "roster", "about"].includes(state.route)) state.route = "home";
+    if (!["home", "login", "register", "consent", "setup", "session", "cell", "manual", "saved", "reports", "report", "roster", "about", "settings", "athletes"].includes(state.route)) state.route = "home";
     if (state.session && !state.session.date) state.session.date = todayISO();
     state.athletes.forEach(a => { if (!a.date) a.date = todayISO(); });
 
@@ -2657,7 +2658,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       state.selectedAthleteId = ids[0]; VW.list = state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations"; VW.askIds = null;
       nav("session");
     }
-    const PARENT = { about: "home", consent: "setup", login: "home", register: "home", setup: "home", session: "home", cell: "session", manual: "cell", capture: "cell", saved: "session", reports: "session", report: "reports", roster: "reports" };
+    const PARENT = { settings: "home", athletes: "home", about: "settings", login: "settings", setup: "home", session: "home", cell: "session", manual: "cell", capture: "cell", saved: "session", reports: "session", report: "reports", roster: "reports" };
     
     function nav(route, extra = {}) {
       if (extra.aid != null) state.selectedAthleteId = Number(extra.aid);
@@ -2666,7 +2667,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       render(); window.scrollTo(0, 0);
     }
     function overlay(k, v) { VW[k] = v; render(); }
-    const parentOf = route => (route === "manual" ? (VW.manualFrom || "session") : route === "report" && ATH.length === 1 ? "session" : (PARENT[route] || "home"));
+    const parentOf = route => (route === "manual" ? (VW.manualFrom || "session") : route === "report" && ATH.length === 1 ? "session" : route === "register" ? (VW.athFrom || "home") : route === "consent" ? (VW.consentReturn || "setup") : (PARENT[route] || "home"));
     // The levels from home to what is shown now: the pages of the tree, then an open sheet or pop-up.
     function navChain() {
       const c = [{ route: state.route, sheet: null, modal: null }];
@@ -2688,16 +2689,12 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     const SCR = {};
 IC.trash = sv('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 12.2a1 1 0 001 .8h7.2a1 1 0 001-.8L17.5 7M10 11v6M14 11v6"/>', 22);
 IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
-    SCR.home = () => {      // the page itself: src/ui/homePage.js
-      const s = sess(), nx = pendingList()[0], day = sessDate(), how = te => (te.m === "ai" ? "camera" : te.m === "manual" ? "hand" : "planned");
-      return homeHtml({
-        lang: state.lang, themeLabel: { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme], athletes: state.athletes.length, assessor: state.assessor.trim(), offlineReady: !!VW.offlineReady,
-        version: BUILD_INFO.version, built: BUILD_INFO.buildDate, team: BUILD_INFO.team,
-        session: state.session ? { date: day === todayISO() ? null : fmtDate(day), done: s.att, total: s.tot, next: nx ? { athleteId: nx.a.id, name: nx.a.name, testKey: nx.te.key, test: tname(nx.a, nx.te), how: how(nx.te) } : null } : null,
-        tests: TESTS.map(te => ({ no: te.n, name: tN(te), how: how(te) })),
-      });
-    };
-
+    SCR.home = () => homeHtml({ lang: state.lang, offlineReady: !!VW.offlineReady, session: !state.session ? "none" : pendingList().length ? "running" : "done" });      // src/ui/homePage.js
+    SCR.settings = () => `<div class="scr pg">${barH(t("Settings", "सेटिंग"))}${settingsHtml({      // src/ui/settingsPage.js
+      lang: state.lang, themeLabel: { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme], assessor: state.assessor.trim(), offlineReady: !!VW.offlineReady, version: BUILD_INFO.version,
+      tests: TESTS.map(te => ({ no: te.n, name: tN(te), how: te.m === "ai" ? "camera" : te.m === "manual" ? "hand" : "planned" })) })}</div>`;
+    SCR.athletes = () => `<div class="scr pg">${barH(t("Athletes", "एथलीट"), `${state.athletes.length} ${t("on this phone", "इस फ़ोन पर")}`)}${athletesHtml({ lang: state.lang, trash: IC.trash,
+      athletes: state.athletes.map(a => ({ id: a.id, name: a.name, consent: !!a.consent, line: `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}` })) })}</div>`;
     SCR.login = () => {
       const signed = !!state.assessor.trim();
       return `<div class="scr pg">${barH(t("Assessor", "मूल्यांकनकर्ता"))}
@@ -5252,7 +5249,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
       const fn = SCR[state.route] || SCR.home;
-      root.innerHTML = fn().replace('class="scr"', `class="scr${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal === "again" ? sessionAskHtml({ lang: state.lang, names: assessedToday(state, VW.askIds || [], todayISO()).map(id => state.athletes.find(a => a.id === id)?.name || "") }) : VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
+      root.innerHTML = fn().replace(/class="scr( pg| hm)?"/, (_m, kind) => `class="scr${kind || ""}${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal === "again" ? sessionAskHtml({ lang: state.lang, names: assessedToday(state, VW.askIds || [], todayISO()).map(id => state.athletes.find(a => a.id === id)?.name || "") }) : VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn on the screen rotation lock, or hold the phone upright", "स्क्रीन घुमाव लॉक चालू करें, या फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "saved") bindSaved();
@@ -5324,7 +5321,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       rmconfirm: async () => { const id = VW.rm; VW.rm = null; await removeAthlete(id); render(); },
       editath: el => {
         const a = state.athletes.find(x => x.id === Number(el.dataset.a)); if (!a) return;
-        VW.editId = a.id;
+        VW.editId = a.id; VW.athFrom = state.route === "athletes" ? "athletes" : "setup";
         VW.reg = { name: a.name, age: String(a.age), g: a.gender === "F" ? "Female" : a.gender === "M" ? "Male" : "Other", school: a.school || "", idType: a.idType === "LOCAL" || !a.idType ? "none" : a.idType, idNo: a.idType === "Aadhaar" ? "" : (a.externalId || ""), date: a.date || todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
         nav("register");
       },
@@ -5336,15 +5333,16 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
           if (a && !editAthleteSave(a, R)) return;      // not saved: the form stays with what was typed
           VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
           toast(t("Changes saved.", "बदलाव सहेजे गए।"));
-          return nav("setup");
+          return nav(VW.athFrom === "athletes" ? "athletes" : "setup");
         }
         const athlete = registerAthlete(R);
         if (!athlete) return;      // not saved: the athlete is not registered, the form keeps what was typed and the assessor was told
         VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
-        VW.consentReturn = "setup"; VW.consent = null;
+        VW.consentReturn = VW.athFrom === "athletes" ? "athletes" : "setup"; VW.consent = null;
         nav("consent");
       },
-      addath: () => { VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" }; nav("register"); },
+      consentath: el => { VW.consentReturn = "athletes"; VW.consent = null; nav("consent", { aid: Number(el.dataset.a) }); },
+      addath: () => { VW.athFrom = state.route === "athletes" ? "athletes" : "setup"; VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" }; nav("register"); },
       mode: el => { VW.mode = el.dataset.v; if (VW.mode === "indiv") { const P = pickedMap(); const f = state.athletes.find(a => P[a.id]); VW.picked = {}; if (f) VW.picked[f.id] = true; state.sequencing = "ATHLETE_WISE"; } render(); },
       order: el => { state.sequencing = el.dataset.v; VW.list = state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations"; render(); },
       pick: el => { const P = pickedMap(), id = Number(el.dataset.a); if (pickNeedsConsent(state.athletes, id)) { VW.consentReturn = "setup"; VW.consent = null; return nav("consent", { aid: id }); } if (VW.mode === "indiv") { VW.picked = {}; VW.picked[id] = true; } else P[id] = !P[id]; render(); },
@@ -5419,7 +5417,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       sheet: el => overlay("sheet", el.dataset.t),
       modal: el => overlay("modal", el.dataset.v),
       retest: el => { const te = TESTS.find(x => x.key === el.dataset.t); VW.sheet = null; if (te.m === "manual") openManual(state.selectedAthleteId, te.key, "report"); else nav("cell", { aid: state.selectedAthleteId, key: te.key }); },
-      startflow: () => { if (state.session) return nav("session"); if (!state.athletes.length) return nav("register"); VW.picked = null; nav("setup"); },
+      startflow: () => { if (state.session) return nav("session"); if (!state.athletes.length) { VW.athFrom = "home"; return nav("register"); } VW.picked = null; nav("setup"); },
       newsession: () => { VW.picked = null; nav("setup"); },
       viewreport: () => { if (!sess().att) return toast(t("Record at least one test to view the report", "रिपोर्ट देखने के लिए कम से कम एक टेस्ट दर्ज करें")); if (ATH.length === 1) nav("report", { aid: ATH[0].id }); else nav("reports"); },
       dologin: () => { if (!state.assessor.trim()) return; state.assessor = state.assessor.trim(); state.centre = (state.centre || "").trim(); nav("home"); toast(`${t("Signed in as", "साइन इन")} ${state.assessor}`); },
@@ -5487,7 +5485,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
 
     // Offline support: HTTPS or localhost only; a certificate the browser does not trust cannot register a service worker.
     (function () {
-      const check = () => checkOfflineReady().then(v => { if (v !== VW.offlineReady) { VW.offlineReady = v; if (state.route === "home") render(); } });
+      const check = () => checkOfflineReady().then(v => { if (v !== VW.offlineReady) { VW.offlineReady = v; if (state.route === "home" || state.route === "settings") render(); } });
       if (NB) { VW.offlineReady = true; return; }
       if (!("serviceWorker" in navigator) || !(location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
       navigator.serviceWorker.register("sw.js").then(() => { check(); setTimeout(check, 4000); setTimeout(check, 15000); }).catch(e => logEvent("error", "SW_REGISTER_FAILED", { message: errText(e) }));

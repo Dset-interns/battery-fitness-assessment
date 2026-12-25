@@ -1,34 +1,29 @@
-// The home page (src/ui/homePage.js): who is next is on it, one main button, and nothing the old page offered is missing.
+// The home page (src/ui/homePage.js) is a plain start page; what it used to show has its own place: settings, the athletes and the session page.
 import { describe, it, expect } from "vitest";
 import { homeHtml } from "@src/ui/homePage.js";
+import { settingsHtml, athletesHtml } from "@src/ui/settingsPage.js";
 
 /** @typedef {import("@src/ui/homePage.js").HomeData} HomeData */
-const base = /** @type {HomeData} */ ({ lang: "en", themeLabel: "Auto", athletes: 2, assessor: "", offlineReady: true, version: "1.0", built: "2026-12-25", team: "Team",
-  session: null, tests: [{ no: 1, name: "Height", how: "camera" }, { no: 2, name: "Weight", how: "hand" }] });
-const running = /** @type {HomeData} */ ({ ...base, session: { date: null, done: 3, total: 20, next: { athleteId: 7, name: "<b>Asha", testKey: "height", test: "Height", how: "camera" } } });
+const base = /** @type {HomeData} */ ({ lang: "en", session: "none", offlineReady: true });
+const settings = /** @type {import("@src/ui/settingsPage.js").SettingsData} */ ({ lang: "en", themeLabel: "Auto", assessor: "<i>Meera", offlineReady: true, version: "1.0", tests: [{ no: 1, name: "Height", how: "camera" }] });
 
 describe("home page", () => {
-  it("shows the next athlete and test, a tap opens that test, and a name cannot bring markup in", () => {
-    const h = homeHtml(running);
-    expect(h).toContain('data-act="open" data-a="7" data-t="height"'); expect(h).toContain("&lt;b&gt;Asha"); expect(h).not.toContain("<b>Asha");
-    expect(h).toContain("3 of 20 tests done");
-  });
-  it("has one main button in every state, with words that fit it", () => {
-    const done = /** @type {HomeData} */ ({ ...base, session: { date: "24 Dec 2026", done: 20, total: 20, next: null } });
-    for (const [d, words] of /** @type {[HomeData, string][]} */ ([[base, "Start assessment"], [{ ...base, athletes: 0 }, "Add the first athlete"], [running, "Continue assessment"], [done, "Open the assessment"]])) {
-      const h = homeHtml(d); expect(h.match(/k-main/g)).toHaveLength(1); expect(h).toContain(`k-main" data-act="startflow">${words}<`);
+  it("one main button in every state, and three places to go; no athlete, test or progress on it", () => {
+    for (const [session, words] of /** @type {[HomeData["session"], string][]} */ ([["none", "Start assessment"], ["running", "Continue assessment"], ["done", "Open the assessment"]])) {
+      const h = homeHtml({ ...base, session }); expect(h.match(/k-main/g)).toHaveLength(1); expect(h).toContain(`k-main" data-act="startflow">${words}<`);
+      expect(h.match(/class="k-row"/g)).toHaveLength(3); for (const a of ['data-s="athletes"', 'data-act="viewreport"', 'data-s="settings"', 'data-act="lang"']) expect(h).toContain(a);
+      expect(h).not.toMatch(/data-act="open"|tests done|k-progress/);
     }
-    expect(homeHtml(done), "an assessment from another day says its date").toContain("24 Dec 2026");
   });
-  it("keeps every way in: add athlete, new assessment, report, login, about, language, theme", () => {
-    const h = homeHtml(running);
-    for (const a of ['data-s="register"', 'data-act="newsession"', 'data-act="viewreport"', 'data-s="login"', 'data-s="about"', 'data-act="lang"', 'data-act="theme"']) expect(h.split(a), a).toHaveLength(2);
-    expect(homeHtml(base)).not.toContain('data-act="newsession"');
+  it("says openly when the app is not yet ready for offline use", () => { expect(homeHtml(base)).not.toContain("offline"); expect(homeHtml({ ...base, offlineReady: false })).toContain("Keep the app open with internet once"); });
+  it("is in Hindi when the app is", () => { const h = homeHtml({ ...base, lang: "hi", session: "running" }); expect(h).toContain("मूल्यांकन जारी रखें"); expect(h).not.toMatch(/Continue|Athletes|Reports|Settings/); });
+});
+describe("settings and athletes", () => {
+  it("settings has the assessor, the theme, about, the ten tests and the video note; a name cannot bring markup in", () => {
+    const h = settingsHtml(settings); for (const a of ['data-s="login"', 'data-act="theme"', 'data-s="about"', "The ten tests", "Works offline."]) expect(h).toContain(a); expect(h).toContain("&lt;i&gt;Meera"); expect(settingsHtml({ ...settings, offlineReady: false })).toContain("not ready for offline use yet");
   });
-  it("says openly when the app is not yet ready for offline use", () => {
-    expect(homeHtml(base)).not.toContain("One-time setup"); expect(homeHtml({ ...base, offlineReady: false })).toContain("One-time setup for offline use.");
-  });
-  it("is in Hindi when the app is", () => {
-    const h = homeHtml({ ...running, lang: "hi" }); expect(h).toContain("मूल्यांकन जारी रखें"); expect(h).not.toMatch(/Continue|Add athlete|tests done|Report card/);
+  it("a tap on an athlete edits, or opens the consent when it is not signed", () => {
+    const h = athletesHtml({ lang: "en", trash: "", athletes: [{ id: 1, name: "Asha", line: "P1", consent: true }, { id: 2, name: "Ravi", line: "P2", consent: false }] });
+    expect(h).toContain('data-act="editath" data-a="1"'); expect(h).toContain('data-act="consentath" data-a="2"'); expect(h.match(/Consent needed/g)).toHaveLength(1); expect(h).toContain('data-act="addath"');
   });
 });

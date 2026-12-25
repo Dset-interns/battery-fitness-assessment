@@ -30,7 +30,8 @@ export function sessionHtml(d) {
  <section class="hm-top">${top}<div role="progressbar" aria-label="${L("Tests done", "हुए टेस्ट")}" aria-valuemin="0" aria-valuenow="${d.done}" aria-valuemax="${d.total}">${kProgress(d.done, d.total)}</div><p class="k-sub">${L(`${d.done} of ${d.total} tests done`, `${d.total} में से ${d.done} टेस्ट हुए`)}</p>${counts ? `<p class="sn-c">${counts}</p>` : ""}</section>
  ${seg}
  <div class="list">${list}</div>
- ${nx && d.done ? kRow({ tag: "button", icon: ICON.sheet, title: L("Report card", "रिपोर्ट कार्ड"), sub: L("What is recorded so far", "अब तक जो दर्ज है"), end: "chev", ...report }) : ""}
+ <div>${nx && d.done ? kRow({ tag: "button", icon: ICON.sheet, title: L("Report card", "रिपोर्ट कार्ड"), sub: L("What is recorded so far", "अब तक जो दर्ज है"), end: "chev", ...report }) : ""}
+ ${kRow({ tag: "button", icon: ICON.start, title: L("New assessment", "नया मूल्यांकन"), sub: L("Choose the athletes and the order", "एथलीट और क्रम चुनें"), end: "chev", "data-act": "newsession" })}</div>
 </main>
 <div class="bb">${nx ? kBtn(`${L("Next", "अगला")}: ${esc(nx.test)} · ${esc(nx.name.split(" ")[0])}`, "main", { "data-act": "open", "data-a": String(nx.athleteId), "data-t": nx.testKey }) : kBtn(L("View report", "रिपोर्ट देखें"), "main", report)}</div>`;
 }

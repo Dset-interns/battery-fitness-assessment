@@ -56,8 +56,8 @@ describe("privacy statements match behaviour (FSR 9, Concept Note 7.1)", () => {
   it("no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists", () => {
     expect(html()).not.toMatch(/never uploaded|not uploaded|कभी अपलोड नहीं|अपलोड नहीं हुआ/);
   });
-  it("the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload", () => {
-    const home = read("ios/iphone-pwa/src/ui/homePage.js"), h = html() + home;      // the home page has its own file
+  it("the settings note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload", () => {
+    const home = read("ios/iphone-pwa/src/ui/settingsPage.js"), h = html() + home;      // under "Offline and video" on the settings page; the home page is a plain start page
     expect(home).toContain("stays on this phone unless you choose to upload it to the SAI or NeGD servers");
     expect(html(), "the About screen").toContain("stays on this phone unless you choose to upload it to the SAI or NeGD servers");      // the old home page had the sentence twice, once for each offline state; the new one says it once, always
     expect(h).toContain("leaves the phone only if the assessor chooses to upload it to the SAI or NeGD servers");

@@ -35,7 +35,7 @@ export async function setLanguage(page, lang) {
 
 /** Assessor sign-in (printed on the report's signature line). @param {Page} page @param {string} name */
 export async function loginAssessor(page, name) {
-  await page.locator('[data-act="go"][data-s="login"]').click();
+  await page.locator('[data-act="go"][data-s="settings"]').click(); await page.locator('[data-act="go"][data-s="login"]').click();
   await page.locator("#f-an").fill(name);
   await page.locator("#btnLogin").click();
   await expect.poll(async () => (await readState(page))?.assessor).toBe(name);
@@ -48,8 +48,8 @@ export async function loginAssessor(page, name) {
  * @param {"home"|"setup"} from  where the Register screen is opened from
  */
 export async function registerAthlete(page, a, from) {
-  if (from === "home") await page.locator('[data-act="go"][data-s="register"]').click();
-  else await page.locator('[data-act="addath"]').click();
+  if (from === "home") await page.locator('[data-act="startflow"]').click();      // Start opens the choice of athletes, where one is added
+  await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await expect(page.locator("#btnSaveAth")).toBeDisabled();
   await page.locator("#f-name").fill(a.name);

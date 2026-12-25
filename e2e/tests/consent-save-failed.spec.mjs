@@ -34,7 +34,7 @@ const mediaKeys = page => page.evaluate(() => new Promise(resolve => {
 
 /** @param {import("@playwright/test").Page} page */
 async function fillRegistration(page) {
-  await page.locator('[data-act="go"][data-s="register"]').click();
+  await page.locator('[data-act="startflow"]').click(); await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await page.locator("#f-name").fill("Test Adult");
   await page.locator("#f-age").fill("20");
