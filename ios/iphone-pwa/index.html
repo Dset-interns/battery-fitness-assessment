@@ -689,6 +689,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
     import { homeHtml, HOME_CSS } from "./src/ui/homePage.js";
+    import { sessionHtml, SESSION_CSS } from "./src/ui/sessionPage.js";
+    import { PAGES_CSS } from "./src/ui/pagesCss.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
     import { linesHeight, tiltWords, tiltCmWords, wallCmWords, sumLines } from "./src/tests/height/heightLines.js";
@@ -710,7 +712,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { HERO_CSS } from "./src/tests/shared/heroParts.js";
     import { CAMERA_TESTS } from "./src/tests/cameraTests.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS + SITUPS_CSS + HOME_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + PAGES_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS + SITUPS_CSS + HOME_CSS + SESSION_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -732,6 +734,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { guideSteps } from "./src/core/testGuides.js";
     import { SITUPS_LIVE_HTML, SITUPS_CSS, showSitupsLive } from "./src/tests/situps/situpsLive.js";
     import { situpsSetupHtml, bindSitupsSetup } from "./src/tests/situps/situpsSetup.js";
+    import { bjumpSetupHtml, bindBjumpSetup } from "./src/tests/bjump/bjumpSetup.js";
+    import { reachSetupHtml, bindReachSetup } from "./src/tests/reach/reachSetup.js";
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
     import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx, pickBroadScale, BODY_STILL_KNEE_DEG } from "./src/measure/bodyScale.js";
     import { heelRow, pickGround, slideAlongTape } from "./src/core/groundRow.js";
@@ -2566,7 +2570,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     // The ball's weight comes from the rules in force (KHOJ Test 6: male 2 kg, female 1 kg; the Concept Note differs for boys under 12).
     function ballWeightHtml(a) {
       const kg = rules(a.raw || {}).ballKg;
-      return `<span class="tag ai" style="align-self:flex-start;margin-top:4px">${kg ? t("Ball for this athlete: ", "इस एथलीट के लिए गेंद: ") + kg + " kg" : t("Ball weight not set: gender needed", "गेंद का वज़न तय नहीं: लिंग चाहिए")}</span>`;
+      return `<div><span class="k-pill ${kg ? "k-n" : "k-a"}">${kg ? t("Ball for this athlete: ", "इस एथलीट के लिए गेंद: ") + kg + " kg" : t("Ball weight not set: gender needed", "गेंद का वज़न तय नहीं: लिंग चाहिए")}</span></div>`;
     }
     function fmtV(te, v) {
       if (v == null) return { v: "", u: "" };
@@ -2696,7 +2700,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
 
     SCR.login = () => {
       const signed = !!state.assessor.trim();
-      return `<div class="scr">${barH(t("Login", "लॉगिन"), t("Assessor sign-in", "मूल्यांकनकर्ता साइन-इन"))}
+      return `<div class="scr pg">${barH(t("Assessor", "मूल्यांकनकर्ता"))}
 <main class="main">
  <div class="field"><label for="f-an">${t("Assessor name", "मूल्यांकनकर्ता का नाम")}</label><input id="f-an" data-f3="assessor" value="${esc(state.assessor)}" autocomplete="name" placeholder="${t("Printed on every report", "हर रिपोर्ट पर छपेगा")}"></div>
  <div class="field"><label for="f-ac">${t("School or centre", "स्कूल या केंद्र")}</label><input id="f-ac" data-f3="centre" value="${esc(state.centre)}"><span class="hint">${t("Optional", "वैकल्पिक")}</span></div>
@@ -2711,22 +2715,26 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
       return `<div class="note">${IC.info}<span>${t("Age is kept for the record. Every athlete follows the same test protocol.", "आयु केवल रिकॉर्ड के लिए रखी जाती है। सभी एथलीट के लिए टेस्ट प्रोटोकॉल समान है।")}</span></div>`;
     }
     const regOK = () => { const R = VW.reg, n = parseInt(R.age, 10); return R.name.trim() && n >= 5 && n <= 25 && R.g; };
+    document.addEventListener("toggle", e => { const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id === "regMore") VW.regMore = d.open; }, true);      // stays open when a choice inside it draws the page again
     SCR.register = () => {
       const R = VW.reg, editing = VW.editId != null && state.athletes.some(x => x.id === VW.editId), edited = editing ? (state.athletes.find(x => x.id === VW.editId).edits || []) : [];
-      return `<div class="scr">${editing ? barH(t("Edit athlete", "एथलीट बदलें"), t("Details only; results are not changed", "केवल विवरण; परिणाम नहीं बदलते")) : barH(t("Register athlete", "एथलीट पंजीकरण"), t("New athlete", "नया एथलीट"))}
+      return `<div class="scr pg">${editing ? barH(t("Edit athlete", "एथलीट बदलें"), t("Details only; results are not changed", "केवल विवरण; परिणाम नहीं बदलते")) : barH(t("Add athlete", "एथलीट जोड़ें"))}
 <main class="main">
  <div class="field"><label for="f-name">${t("Full name", "पूरा नाम")}</label><input id="f-name" data-f="name" value="${esc(R.name)}" autocomplete="name" placeholder="${t("As on school records", "स्कूल रिकॉर्ड के अनुसार")}"></div>
  <div class="row" style="gap:12px;align-items:flex-start"><div class="field" style="width:120px"><label for="f-age">${t("Age", "आयु")}</label><input id="f-age" data-f="age" value="${esc(R.age)}" inputmode="numeric" pattern="[0-9]*" placeholder="${t("Years (5–25)", "वर्ष (5–25)")}"></div>
- <div class="field grow"><label for="f-date">${t("Assessment date", "मूल्यांकन तिथि")}</label><input id="f-date" type="date" data-f="date" value="${esc(R.date)}"></div></div>
- <div id="agerule">${ageRule(R.age)}</div>
+</div>
  <div class="field"><span class="lab">${t("Gender", "लिंग")}</span><div class="seg">${[["Female", t("Female", "महिला")], ["Male", t("Male", "पुरुष")], ["Other", t("Other", "अन्य")]].map(([g, l]) => `<button aria-pressed="${R.g === g}" data-act="reg" data-k="g" data-v="${g}">${l}</button>`).join("")}</div></div>
 
+ <div class="field"><label for="f-sch">${t("School or club", "स्कूल या क्लब")}</label><input id="f-sch" data-f="school" value="${esc(R.school)}"></div>
+ <details class="k-fold" id="regMore" ${VW.regMore ? "open" : ""}><summary>${t("More details (optional)", "और विवरण (वैकल्पिक)")}<span class="k-chev">${ICON.chevDown}</span></summary><div class="k-fold-in stack" style="gap:18px">
+ <div class="field grow"><label for="f-date">${t("Assessment date", "मूल्यांकन तिथि")}</label><input id="f-date" type="date" data-f="date" value="${esc(R.date)}"></div>
+ <div id="agerule">${ageRule(R.age)}</div>
  ${editing ? "" : ` <div class="field"><span class="lab">${t("Parental height (optional)", "माता-पिता की ऊँचाई (वैकल्पिक)")}</span>
   ${[["mother", t("Mother", "माँ")], ["father", t("Father", "पिता")]].map(([k, l]) => `<div class="row" style="gap:10px;align-items:flex-end;margin-top:6px"><div class="field" style="width:120px"><label for="f-${k}">${l} (cm)</label><input id="f-${k}" data-f="${k}Cm" value="${esc(R[k + "Cm"])}" inputmode="numeric" pattern="[0-9]*" placeholder="cm"></div><div class="seg grow">${[["measured", t("Measured", "मापी")], ["self", t("Self-reported", "स्वयं बताई")]].map(([v, lb]) => `<button aria-pressed="${R[k + "Src"] === v}" data-act="reg" data-k="${k}Src" data-v="${v}">${lb}</button>`).join("")}</div></div>`).join("")}
   <span class="hint">${t("Collected with consent, in cm, mother and father separately. Used only as an indicative input for estimating adult height, never as a measurement of current height or a selection criterion.", "सहमति से, cm में, माँ और पिता अलग-अलग। केवल वयस्क ऊँचाई के अनुमान के लिए संकेतात्मक इनपुट, वर्तमान ऊँचाई का माप या चयन मानदंड नहीं।")}</span></div>`}
- <div class="field"><label for="f-sch">${t("School or club", "स्कूल या क्लब")}</label><input id="f-sch" data-f="school" value="${esc(R.school)}"></div>
  <div class="field"><span class="lab">${t("Programme ID", "कार्यक्रम ID")}</span><div class="seg">${["APAAR", "Aadhaar", "NSRS", "none"].map(g => `<button aria-pressed="${R.idType === g}" data-act="reg" data-k="idType" data-v="${g}">${g === "none" ? t("None", "कोई नहीं") : g}</button>`).join("")}</div>
   ${R.idType === "none" ? `<span class="hint">${t('The report will show "ID not provided".', 'रिपोर्ट में "ID उपलब्ध नहीं" दिखेगा।')}</span>` : `<input aria-label="${t("ID number", "ID संख्या")}" placeholder="${R.idType} ${t("number", "संख्या")}" data-f="idNo" value="${esc(R.idNo)}" inputmode="numeric" style="width:100%;min-height:54px;border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);border-radius:12px;padding:0 14px;font-size:1.0625rem;background:var(--surface);color:var(--ink)">${R.idType === "Aadhaar" ? `<span class="hint">${t("Only the last 4 digits are saved and printed.", "केवल अंतिम 4 अंक सहेजे और छापे जाते हैं।")}</span>` : ""}`}</div>
+ </div></details>
 ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with the time and the assessor's name. Recorded results and the consent are not changed.", "हर बदलाव समय और मूल्यांकनकर्ता के नाम के साथ रखा जाता है। दर्ज परिणाम और सहमति नहीं बदलते।")}</span></div>${edited.length ? `<div class="hint">${t("Earlier changes", "पहले के बदलाव")}: ${edited.slice(-5).map(e => `${esc(String(e.field))} ${esc(String(e.from ?? "-"))} → ${esc(String(e.to ?? "-"))} (${esc(String(e.by || "-"))}, ${new Date(e.at).toISOString().slice(0, 16).replace("T", " ")})`).join("; ")}</div>` : ""}` : ""}
 </main>
 <div class="bb"><button class="btn p" id="btnSaveAth" data-act="saveath" ${regOK() ? "" : "disabled"}>${editing ? t("Save changes", "बदलाव सहेजें") : t("Save and continue", "सहेजें और आगे बढ़ें")}</button></div></div>`;
@@ -2757,15 +2765,14 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       const P = pickedMap(), n = eligibleAthletes(state.athletes, P).length;
       const order = state.sequencing === "TEST_WISE" ? "test" : "ath";
       const lbl = a => `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}`;
-      return `<div class="scr">${barH(t("Start assessment", "मूल्यांकन शुरू करें"), t("Choose mode and roster", "मोड और सूची चुनें"))}
+      return `<div class="scr pg">${barH(t("New assessment", "नया मूल्यांकन"), t("Choose the athletes", "एथलीट चुनें"))}
 <main class="main">
- <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
- ${VW.mode === "coach" ? `<div class="stack" style="gap:8px"><span class="eyebrow">${t("Run the session", "सत्र का क्रम")}</span><div class="seg"><button aria-pressed="${order === "test"}" data-act="order" data-v="TEST_WISE">${t("By test", "टेस्ट के अनुसार")}<small>${t("One station, everyone", "एक स्टेशन, सब एथलीट")}</small></button><button aria-pressed="${order === "ath"}" data-act="order" data-v="ATHLETE_WISE">${t("By athlete", "एथलीट के अनुसार")}<small>${t("One athlete, all tests", "एक एथलीट, सभी टेस्ट")}</small></button></div></div>` : ""}
- <div class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("Roster", "सूची")}</span><span class="small num">${n} ${t("selected", "चुने गए")}</span></div>
+ <div class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("Athletes", "एथलीट")}</span><span class="small num">${n} ${t("selected", "चुने गए")}</span></div>
  <div class="list">${state.athletes.map(a => `<div class="lirow"><button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button><button class="ib" data-act="editath" data-a="${a.id}" aria-label="${t("Edit", "बदलें")} ${esc(a.name)}" style="font-size:.78rem;font-weight:700;color:var(--primary)">${t("Edit", "बदलें")}</button><button class="ib" data-act="rmath" data-a="${a.id}" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}">${IC.trash}</button></div>`).join("")}
  <button class="li" data-act="addath" style="color:var(--primary);font-weight:600">${IC.plus}<span>${t("Add athlete", "एथलीट जोड़ें")}</span></button></div></div>
  ${state.athletes.some(a => !a.consent) ? `<div class="note am">${IC.info}<span>${t("An athlete can be assessed only after the athlete (or a parent or guardian for under-18s) has signed the consent form. Tap a name marked “Consent needed”.", "एथलीट का मूल्यांकन तभी हो सकता है जब एथलीट (18 से कम हो तो माता-पिता या अभिभावक) सहमति फ़ॉर्म पर हस्ताक्षर कर दे। “सहमति चाहिए” वाले नाम पर दबाएँ।")}</span></div>` : ""}
- <div class="note">${IC.info}<span>${TESTS.filter(x => x.m !== "planned").length} ${t("of 10 tests are ready. 30 m Sprint and Shuttle Run are planned and will show “Not available yet” on reports.", "/10 टेस्ट तैयार हैं। 30 मी स्प्रिंट और शटल रन प्रस्तावित हैं और रिपोर्ट में “अभी उपलब्ध नहीं” दिखेंगे।")}</span></div>
+ <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
+ ${VW.mode === "coach" ? `<div class="stack" style="gap:8px"><span class="eyebrow">${t("Run the session", "सत्र का क्रम")}</span><div class="seg"><button aria-pressed="${order === "test"}" data-act="order" data-v="TEST_WISE">${t("By test", "टेस्ट के अनुसार")}<small>${t("One station, everyone", "एक स्टेशन, सब एथलीट")}</small></button><button aria-pressed="${order === "ath"}" data-act="order" data-v="ATHLETE_WISE">${t("By athlete", "एथलीट के अनुसार")}<small>${t("One athlete, all tests", "एक एथलीट, सभी टेस्ट")}</small></button></div></div>` : ""}
 </main>
 <div class="bb"><button class="btn p" data-act="startsession" ${n ? "" : "disabled"}>${t("Start assessment", "मूल्यांकन शुरू करें")} · ${n} ${t("athletes", "एथलीट")}</button></div></div>`;
     };
@@ -2778,36 +2785,15 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       if (r && r.valid && r.value != null) { if (te.id === "run") { VW.entry.m = String(Math.floor(r.value / 60)); VW.entry.s = String(Math.round(r.value % 60)); } else VW.entry.val = String(r.value); }
       nav("manual", { aid, key });
     }
-    SCR.session = () => {
-      const s = sess(), pq = pendingList(), rq = retestList(), nx = pq[0], done = !nx;
-      const w = x => (s.tot ? x / s.tot * 100 : 0).toFixed(2) + "%";
-      const stations = TESTS.map(te => {
-        const pl = te.m === "planned", d = ATH.filter(a => bandOf(a, te.id) !== "P").length;
-        const tgt = ATH.find(a => bandOf(a, te.id) === "P") || ATH[0];
-        return `<button class="li" ${pl ? "disabled" : `data-act="open" data-a="${tgt.id}" data-t="${te.key}"`}><span class="num" style="font-weight:700;color:var(--muted);min-width:1.3em">${te.n}</span><span class="grow"><span class="t" ${pl ? 'style="color:var(--ink-2)"' : ""}>${tN(te)}</span><span class="d row" style="gap:6px;margin-top:3px"><span class="tag ${te.m === "ai" ? "ai" : ""}">${te.m === "ai" ? "AI" : te.m === "manual" ? t("Manual", "मैन्युअल") : t("Planned", "प्रस्तावित")}</span>${pl ? t("Not available yet", "अभी उपलब्ध नहीं") : ATH.map(a => shape(bandOf(a, te.id), 14)).join("")}</span></span>${pl ? "" : `<span class="num" style="font-weight:700;${d === ATH.length ? "color:var(--green)" : ""}">${d}/${ATH.length}</span>`}</button>`;
-      }).join("");
-      const nAvail = TESTS.filter(x => x.m !== "planned").length;
-      const aths = ATH.map(a => {
-        const att = TESTS.filter(te => te.m !== "planned" && bandOf(a, te.id) !== "P").length;
-        const nxt = TESTS.find(te => te.m !== "planned" && bandOf(a, te.id) === "P");
-        return `<button class="li" ${nxt ? `data-act="open" data-a="${a.id}" data-t="${nxt.key}"` : `data-act="liststations"`}><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${participantCode(a.id)} · ${a.age} · ${ageGrp(a)}</span><span style="display:flex;gap:4px;margin-top:6px">${TESTS.map(te => shape(bandOf(a, te.id), 14)).join("")}</span></span><span class="num" style="font-weight:700;${att === nAvail ? "color:var(--green)" : ""}">${att}/${nAvail}</span></button>`;
-      }).join("");
-      const single = ATH.length === 1;
-      const sub = single ? `${esc(ATH[0].name)} · ${fmtDate(sessDate())}` : `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`;
-      return `<div class="scr">${barH(t("Session", "सत्र"), sub)}
-<main class="main" style="gap:16px">
- ${done ? `<section class="hero" style="background:var(--green);gap:10px"><div class="row" style="gap:12px;position:relative;z-index:1"><span style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center">${IC.tickL}</span><div><div style="font-size:1.25rem;font-weight:700;line-height:1.2">${t(`All ${s.tot} tests attempted`, `सभी ${s.tot} टेस्ट हो गए`)}</div><div style="font-size:.9375rem;opacity:.9">${t("Ready to view the report", "रिपोर्ट देखने के लिए तैयार")}</div></div></div>${rq.length ? `<div style="font-size:.9375rem;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);position:relative;z-index:1">${rq.length} ${t("re-tests are suggested. You can run them now or note them on the reports.", "दोबारा टेस्ट सुझाए गए हैं। अभी चला सकते हैं या रिपोर्ट में दर्ज रहने दें।")}</div>` : ""}</section>`
-          : `<section class="hero dk"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><span class="eyebrow">${t("Next up", "अगला")}</span><span class="small num">${s.pe} ${t("tests left", "टेस्ट बाकी")}</span></div>
-  <div style="position:relative;z-index:1"><div style="font-size:1.625rem;font-weight:700;line-height:1.15;letter-spacing:-.01em">${tname(nx.a, nx.te)}</div><div style="font-size:1rem;margin-top:4px">${esc(nx.a.name)} <span style="color:var(--on-hero-2)">· ${nx.a.age} · ${ageGrp(nx.a)}</span></div></div>
-  <div class="row" style="gap:8px;position:relative;z-index:1"><span class="tag" style="background:rgba(255,255,255,.12);color:#fff">${nx.te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span><span class="small">${nx.te.m === "manual" ? t("Measure, then enter the result", "मापें, फिर परिणाम दर्ज करें") : t("Camera capture", "कैमरा कैप्चर")}</span></div></section>`}
- <section class="card stack" style="gap:10px"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="h2">${s.att} ${t("of", "/")} ${s.tot} ${t("attempted", "हो चुके")}</span><span class="small">${nAvail} ${t("tests", "टेस्ट")} × ${ATH.length} ${t("athletes", "एथलीट")}</span></div>
-  <div class="prog" role="progressbar" aria-valuenow="${s.att}" aria-valuemax="${s.tot}"><i style="width:${w(s.g)}"></i><i class="a" style="width:${w(s.am)}"></i><i class="r" style="width:${w(s.rj)}"></i></div>
-  <div class="legend"><span>${shape("G", 12)}${BW().G} <b>${s.g}</b></span><span>${shape("A", 12)}${BW().A} <b>${s.am}</b></span><span>${shape("R", 12)}${BW().R} <b>${s.rj}</b></span><span>${shape("P", 12)}${t("Pending", "लंबित")} <b>${s.pe}</b></span></div></section>
- ${single ? "" : `<div class="seg"><button aria-pressed="${VW.list === "stations"}" data-act="list" data-v="stations">${t("Stations", "स्टेशन")}</button><button aria-pressed="${VW.list === "athletes"}" data-act="list" data-v="athletes">${t("Athletes", "एथलीट")}</button></div>`}
- <div class="list">${single || VW.list === "stations" ? stations : aths}</div>
- <section class="card stack" style="gap:10px"><div><span class="h2">${t("Report", "रिपोर्ट")}</span><div class="small" style="margin-top:2px">${s.att} ${t("of", "/")} ${s.tot} ${t("tests recorded. Tests not yet done show as Not recorded.", "टेस्ट दर्ज। जो टेस्ट नहीं हुए वे “दर्ज नहीं” दिखेंगे।")}</div></div><button class="btn s" data-act="viewreport" ${s.att ? "" : "disabled"}>${IC.doc}${t("View report", "रिपोर्ट देखें")}</button></section>
-</main>
-<div class="bb">${done ? `<button class="btn p" data-act="viewreport">${IC.doc}${t("View report", "रिपोर्ट देखें")}</button>` : `<button class="btn p" data-act="open" data-a="${nx.a.id}" data-t="${nx.te.key}">${nx.te.m === "manual" ? IC.stopwatch + t("Enter result", "परिणाम दर्ज करें") : IC.cam + t("Start capture", "कैप्चर शुरू करें")} · ${tname(nx.a, nx.te)}</button>`}</div></div>`;
+    SCR.session = () => {      // the page itself: src/ui/sessionPage.js
+      const s = sess(), nx = pendingList()[0], single = ATH.length === 1, by = !single && VW.list === "athletes" ? "athletes" : "stations", bw = BW(), tests = TESTS.filter(te => te.m !== "planned");
+      const cell = (a, te, title) => { const b = bandOf(a, te.id); return { athleteId: a.id, testKey: te.key, title, value: b === "P" ? null : b === "G" || b === "A" ? fmtS(te, a.r[te.id].best) : bw[b], mark: b === "P" ? "" : shape(b, 12) }; };
+      const groups = by === "athletes" ? ATH.map((a, i) => ({ no: String(i + 1), title: a.name, sub: participantCode(a.id), cells: tests.map(te => cell(a, te, tN(te))) }))
+        : tests.map(te => ({ no: String(te.n), title: tN(te), sub: "", cells: ATH.map(a => cell(a, te, single ? tname(a, te) : a.name)) }));
+      return `<div class="scr pg">${barH(t("Session", "सत्र"), `${single ? esc(ATH[0].name) : `${ATH.length} ${t("athletes", "एथलीट")}`} · ${fmtDate(sessDate())}`)}
+${sessionHtml({ lang: state.lang, done: s.att, total: s.tot, single, by, groups, retests: retestList().length,
+        next: nx ? { athleteId: nx.a.id, name: nx.a.name, testKey: nx.te.key, test: tname(nx.a, nx.te), how: nx.te.m === "ai" ? "camera" : "hand" } : null,
+        counts: [{ mark: shape("G", 12), label: t("Measured", "मापे गए"), n: s.g }, { mark: shape("A", 12), label: t("Estimates", "अनुमान"), n: s.am }, { mark: shape("R", 12), label: bw.R, n: s.rj }] })}</div>`;
     };
 
     // ---- Attempts and the assessor's retake (KHOJ: best of the permitted attempts; ruling C23). The rules are in src/measure/attempts.js and src/protocol/. ----
@@ -2902,10 +2888,10 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
               kind: e.status === "earlier" ? "earlier" : e.status === "retaken" ? "set_aside" : e.status === "not_counted" ? "not_counted" : good(e) ? "counted" : "not_saved",
               why: good(e) ? (e.attempt.confidence === "GREEN" ? "" : (e.attempt.reasons || []).map(q => noDash(renderReason(q, state.lang))).join(" ")) : replacedLine(e, view) || (e.status === "earlier" ? "" : shortWhy(e.attempt)),
               when: timeText(e.attempt.atMs), retake: e.status === "counted" ? e.no : null })) };
-        return ct ? attemptsPageHtml(ct.page, { lang: state.lang, who, rules: state.lang === "hi" ? bt.guideHi : bt.guideEn, attempts }) : jumpPageHtml({ lang: state.lang, who, attempts });
+        return ct ? attemptsPageHtml(ct.page, { lang: state.lang, who, rules: state.lang === "hi" ? bt.guideHi : bt.guideEn, attempts, extra: te.key === "medicine_ball_throw" ? ballWeightHtml(a) : "" }) : jumpPageHtml({ lang: state.lang, who, attempts });
       }
       const histRows = attemptsCardHtml(te, view);
-      return `<div class="scr">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
+      return `<div class="scr pg">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
  <div class="card stack" style="gap:6px"><span class="eyebrow">${t("How to do it", "कैसे करें")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><div class="sub">${testGuideHtml(bt)}</div>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
@@ -2934,7 +2920,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
         ? `<div class="kv"><div><input data-f2="m" value="${esc(E.m)}" inputmode="numeric" maxlength="2" aria-label="${t("Minutes", "मिनट")}" placeholder="0"><label>${t("min", "मिनट")}</label></div><span>:</span><div><input data-f2="s" value="${esc(E.s)}" inputmode="numeric" maxlength="2" aria-label="${t("Seconds", "सेकंड")}" placeholder="00"><label>${t("sec", "सेकंड")}</label></div></div>`
         : `<div class="kv"><div><input data-f2="val" value="${esc(E.val)}" inputmode="decimal" style="width:5.2ch" aria-label="${te.u}" placeholder="0"><label>${UNIT[te.u] || te.u}</label></div></div>`;
       const hint = isRun ? t("Enter the time from the stopwatch.", "स्टॉपवॉच का समय दर्ज करें।") : t(`Enter the measured value in ${te.u}.`, `मापा गया मान ${te.u} में दर्ज करें।`);
-      return `<div class="scr">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
+      return `<div class="scr pg">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
 <main class="main" style="gap:18px">
  <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${attemptsCardHtml(te, attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count))}
  <div class="list"><div class="li" style="min-height:56px"><span class="grow small">${t("Method", "तरीका")}</span><span class="tag">${t("Manual", "मैन्युअल")}</span></div><div class="li" style="min-height:56px"><span class="grow small">${t("Shown on the report as", "रिपोर्ट में दिखेगा")}</span>${chipH(te.m === "manual" ? "G" : "A", te.m === "manual" ? null : t("Amber · estimate", "पीला · अनुमान"))}</div></div>
@@ -3085,7 +3071,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       attachSheet({ sheet: sh, scroller: body, handle: document.getElementById("savedGrab"), closed: () => Math.max(0, sh.offsetHeight - (head.offsetTop + head.offsetHeight + 14)) });
     }
 
-SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
+SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
 <main class="main" style="gap:16px">
  <div class="note gr" style="align-items:center"><span class="okdot" style="flex:none;animation:none">${IC.tick}</span><span><b>${ATH.length} ${t("report cards and a roster summary", "रिपोर्ट कार्ड और एक सूची सारांश")}</b> ${t("are ready. Open one to see it, or download them all as a PDF.", "तैयार हैं। एक खोलकर देखें, या सभी PDF में डाउनलोड करें।")}</span></div>
  <div class="list">${ATH.map(a => { const sm = athSummary(a); return `<button class="li" data-act="go" data-s="report" data-a="${a.id}" style="align-items:flex-start;padding-top:14px;padding-bottom:14px">${icoH(`<b class="num" style="font-size:.9375rem">${esc(a.name.split(" ").map(x => x[0]).join("").slice(0, 2))}</b>`)}<span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${sm.rec} ${t("of 10 recorded", "/10 दर्ज")} · ${sm.ai} ${t("by AI", "AI से")}${sm.rt.length ? ` · ${sm.rt.length} ${t("re-test", "दोबारा टेस्ट")}` : ""}</span><span style="display:flex;gap:4px;margin-top:8px">${TESTS.map(te => shape(bandOf(a, te.id), 14)).join("")}</span></span><span class="chev">${IC.chev}</span></button>`; }).join("")}</div>
@@ -3101,7 +3087,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const permittedN = permittedAttempts(rules(athlete), test.key).count;      // the attempts the rules in force allow for this test (KHOJ; the page keeps no count)
       if (VW.capFail) {
         const d = VW.capFail === "denied";
-        root.innerHTML = `<div class="scr">${barH(state.lang === "hi" ? test.nameHi : test.nameEn, esc(athlete.name))}
+        root.innerHTML = `<div class="scr pg">${barH(state.lang === "hi" ? test.nameHi : test.nameEn, esc(athlete.name))}
  <main class="main" style="gap:14px;padding-top:32px"><span style="color:var(--muted)">${IC.camOff}</span><h2 style="font-size:1.5rem;line-height:1.25;font-weight:700">${d ? t("Camera access is off", "कैमरा एक्सेस बंद है") : t("No camera found", "कैमरा नहीं मिला")}</h2><p class="sub" style="font-size:1rem">${d ? t("To measure with AI, allow the camera for this app.", "AI से मापने के लिए इस ऐप को कैमरा अनुमति दें।") : t("You can still enter results measured with a tape or stopwatch. They will be marked Manual.", "टेप या स्टॉपवॉच से मापे परिणाम फिर भी दर्ज कर सकते हैं। वे मैन्युअल चिह्नित होंगे।")}</p>
  ${d ? `<div class="note">${IC.info}<span>${t("iPhone: Settings › Safari › Camera › Allow. Android: Site settings › Camera › Allow.", "iPhone: Settings › Safari › Camera › Allow। Android: Site settings › Camera › Allow।")}</span></div>` : ""}</main>
  <div class="bb" style="flex-direction:column;gap:4px">${d ? `<button class="btn p" id="btnCamRetry">${t("Try again", "फिर कोशिश करें")}</button>` : ""}<button class="btn ${d ? "q" : "p"}" id="btnCamManual">${canManual(dT(TKEY[test.key])) ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Back to the test", "टेस्ट पर वापस")}</button></div></div>`;
@@ -3253,46 +3239,6 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         <header class="bar dk"><button class="ib" id="btnCancelCam" aria-label="${t("Close camera", "कैमरा बंद करें")}">${IC.close}</button><h1>${state.lang === "hi" ? test.nameHi : test.nameEn}<small>${esc(athlete.name)} · ${attemptNow > test.attempts ? t("Extra attempt", "अतिरिक्त प्रयास") : t("Attempt", "प्रयास") + " " + attemptNow + (Number.isFinite(permittedN) ? " " + t("of", "/") + " " + permittedN : "")}</small></h1><button class="ib" id="btnFlipCam" aria-label="${t("Flip camera", "कैमरा बदलें")}">${IC.flip}</button></header>
         <main class="main" style="gap:14px">
 
-        ${isSprint && !newCam ? `
-          <details class="cfold cline" ${(trackL() && trackL().startX != null && trackL().finishX != null) ? "" : "open"}>
-            <summary><span>${isBall ? t("Set up the throw", "थ्रो सेट करें") : isEndurance ? t("Set up the line", "रेखा सेट करें") : isShuttle ? t("Set up the course", "कोर्स सेट करें") : t("Set up the track", "ट्रैक सेट करें")}</span><span class="grow" id="sprintSum"></span></summary><div class="cfoldb">
-            <span class="small">${isBall ? t("Phone on a stand or a fixed surface at the side of the throwing lane, in landscape, seeing the line, the whole flight and the landing. Tap the throw line, then a marker of known distance on the tape, both on the ground in the video.", "फ़ोन को थ्रो लेन के किनारे स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, रेखा, पूरी उड़ान और गिरने की जगह दिखे। वीडियो में ज़मीन पर थ्रो रेखा पर, फिर टेप पर ज्ञात दूरी के मार्कर पर टैप करें।") : isEndurance ? t("Phone on a stand or a fixed surface beside the start and finish line, in landscape, one athlete at a time. Tap the button, then tap the line on the video, and choose the lap length of the course.", "फ़ोन को शुरुआती और फ़िनिश रेखा के पास स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर रेखा पर टैप करें, और कोर्स के चक्कर की लंबाई चुनें।") : isShuttle ? t("Phone on a stand or a fixed surface, in landscape, both lines in view, one athlete at a time. Tap a button, then tap that line on the video. The lines must be 10 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें, एक समय में एक एथलीट। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 10 मीटर दूर हों।") : t("Phone on a stand or a fixed surface, in landscape, both lines in view. Tap a button, then tap that line on the video. The lines must be 30 m apart.", "फ़ोन को स्टैंड या स्थिर सतह पर रखें, लैंडस्केप में, दोनों रेखाएँ दिखें। बटन दबाएँ, फिर वीडियो पर उस रेखा पर टैप करें। रेखाएँ 30 मीटर दूर हों।")}</span>
-            <div class="row" style="gap:8px"><button class="btn s" id="btnSetStart" style="min-height:48px">${isBall ? t("Set throw line", "थ्रो रेखा") : isEndurance ? t("Set start / finish line", "शुरू / फ़िनिश रेखा") : t("Set start line", "शुरुआती रेखा")}</button><button class="btn s" id="btnSetFinish" style="min-height:48px;${isEndurance ? "display:none" : ""}">${isBall ? t("Set marker", "मार्कर") : isShuttle ? t("Set far line", "दूर की रेखा") : t("Set finish line", "फ़िनिश रेखा")}</button></div>
-            ${isBall ? `<div class="field"><label for="markSel">${t("Distance from the throw line to the marker", "थ्रो रेखा से मार्कर की दूरी")}</label><select id="markSel" style="min-height:48px;border:0;border-radius:12px;padding:0 12px;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink);font-size:1rem">${[3, 4, 5, 6, 8, 10, 12, 15].map(m => `<option value="${m}" ${((trackL() || {}).refM || 5) === m ? "selected" : ""}>${m} m</option>`).join("")}</select></div>` : ""}
-            ${isEndurance ? `<div class="seg" id="lapSeg">${[[400, t("400 m laps · 2 laps", "400 मी चक्कर · 2 चक्कर")], [200, t("200 m laps · 4 laps", "200 मी चक्कर · 4 चक्कर")]].map(([m, l]) => `<button data-lap="${m}" aria-pressed="${((trackL() || {}).lapM || 400) === m}">${l}</button>`).join("")}</div>` : ""}
-            <div class="row" style="justify-content:space-between"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
-          </div></details>
-        ` : ""}
-        ${isBroad ? `
-          <span class="small">${t("Camera square to the take-off line, the line near the middle of the picture. In the picture, drag the blue ground line to the heels and the yellow take-off line onto the tape. The take-off line stays on the ground line.", "कैमरा टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। तस्वीर में नीली ज़मीन की रेखा को एड़ियों तक और पीली टेक-ऑफ़ रेखा को टेप पर खींचें। टेक-ऑफ़ रेखा ज़मीन की रेखा पर टिकी रहती है।")}</span>
-          <div class="row" style="justify-content:space-between;margin:6px 0"><span class="sphelp lft" id="sprintStatus"></span><button class="lang-btn" id="btnSprintReset" style="margin:0">${t("Reset lines", "रेखाएँ रीसेट")}</button></div>
-        ` : ""}
-        ${supportsCalib && !newCam ? `
-          <details class="cfold" ${(state.calib?.[test.key] && state.calib[test.key].cmPerPx) ? "" : "open"}>
-            <summary><span id="bjScaleSum">${t("Scale", "स्केल")}</span><span class="grow" id="calStatus"></span></summary>
-            <div class="cfoldb">
-            ${isBroad ? `<div class="seg" id="bjScaleSeg" role="group" aria-label="${t("Scale from", "स्केल किससे")}">${[["height", t("Athlete's height", "एथलीट की ऊँचाई")], ["a4", t("A4 sheet", "A4 शीट")]].map(([v, l]) => `<button type="button" data-bjs="${v}" aria-pressed="${bjScaleMode() === v}">${l}</button>`).join("")}</div>
-            <div class="sphelp" data-bjsh="height">${t("The athlete's height, measured by the camera in the Height test today, is the scale. Before each jump the athlete stands still in the lane for a moment, and the app reads their height in the picture. An A4 sheet in the lane, if the camera sees one, is used as a check.", "आज ऊँचाई टेस्ट में कैमरे से मापी एथलीट की ऊँचाई स्केल है। हर कूद से पहले एथलीट लेन में एक पल स्थिर खड़ा होता है, और ऐप तस्वीर में उसकी ऊँचाई पढ़ता है। लेन में A4 शीट दिखे तो उसे जाँच के लिए लिया जाता है।")}</div>
-            <div class="sphelp" id="bjScaleLong" role="status"></div>` : ""}
-            <div class="spmain" ${isBroad ? 'data-bjsh="a4"' : ""}><button class="spgo" data-cm="a4 tape" id="btnCalTap" type="button">${["height", "vertical_jump", "broad_jump"].includes(test.key) ? t("Choose or adjust the A4 sheet", "A4 शीट चुनें या ठीक करें") : t("Set the scale on the wall", "दीवार पर स्केल तय करें")}</button>
-              ${test.key === "broad_jump" ? "" : `<div class="sphelp" data-cm="tape">${t("Lay a tape or ruler of known length flat on the wall beside the athlete. Press the blue button, drag the two dots to its two ends and type its length under Other.", "ज्ञात लंबाई का टेप या रूलर एथलीट के बगल में दीवार पर सपाट रखें। नीला बटन दबाएँ, दोनों बिंदुओं को उसके दोनों सिरों पर खींचें और Other में उसकी लंबाई लिखें।")}</div>`}
-              <div class="sphelp" data-cm="a4">${liveRef ? (test.key === "broad_jump" ? t("Stand an A4 sheet upright in the lane by the take-off line, facing the camera. The camera finds it by itself and draws a yellow line on it. If it picks the wrong thing, press the blue button and put the dots on the sheet.", "A4 शीट को लेन में टेक-ऑफ़ रेखा के पास कैमरे की ओर सीधी खड़ी करें। कैमरा उसे अपने आप ढूँढकर उस पर पीली रेखा बनाता है। ग़लत चीज़ चुने तो नीला बटन दबाकर बिंदुओं को शीट पर रखें।") : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). The camera finds it by itself and a yellow line appears. If it picks the wrong shape, press the blue button and put the dots on the sheet. No length is typed: the sheet's own size is the only scale.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। कैमरा उसे अपने आप ढूँढता है और पीली रेखा दिखती है। ग़लत आकार चुने तो नीला बटन दबाकर बिंदु शीट पर रखें। कोई लंबाई टाइप नहीं होती: शीट का अपना आकार ही स्केल है।")) : t("Stick an A4 sheet flat on the wall beside the athlete, its middle at waist height (half way up the body). Do this once; keep the phone where it is afterwards.", "A4 शीट को खिलाड़ी के बगल में दीवार पर समतल चिपकाएँ, उसका बीच कमर की ऊँचाई (आधे शरीर) पर। यह एक बार करें; बाद में फ़ोन वहीं रखें।")}</div>
-              <div class="sphelp" id="calStatusLong" role="status"></div>
-              <button class="lang-btn" id="btnCalCheck" type="button">${t("Check the scale (measure a known length)", "स्केल जाँचें (ज्ञात लंबाई नापें)")}</button>
-            </div>
-            ${test.key === "sit_and_reach" ? `
-              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
-                <label style="font-size:11px;font-weight:700;">${t(`Tape mark on the heel line (cm), ${sitReachRules().heelLineCm} per the handbook`, `एड़ी रेखा पर टेप का निशान (cm), हैंडबुक में ${sitReachRules().heelLineCm}`)}</label>
-                <input id="inpBoxZero" type="number" step="0.5" value="${state.boxZeroCm !== undefined ? state.boxZeroCm : sitReachRules().heelLineCm}" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);" />
-              </div>` : ""}
-          </details>
-        ` : ""}
-
-        ${test.key === "sit_and_reach" ? `
-          <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:12px;font-weight:700;">
-            <input type="checkbox" id="chkSrSetup" style="margin-top:2px;" />
-            <span>${t("I checked: the athlete sits in the V position, heels about 30 cm apart, shoes off, feet against the box. The camera cannot see this.", "मैंने जाँच लिया: खिलाड़ी V स्थिति में बैठा है, एड़ियाँ लगभग 30 cm दूर, जूते उतरे हुए, पैर बॉक्स से लगे हैं। कैमरा यह नहीं देख सकता।")}</span>
-          </label>` : ""}
         <div class="cam-wrap${isBroad || isSprint ? " needls" : ""}">
           <div class="lswarn" role="alert">${t("Turn the phone sideways (landscape) and keep it on a stand", "फ़ोन को आड़ा (लैंडस्केप) करें और स्टैंड पर रखें")}</div>
           <video id="camVideo" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>${newCam ? `<div class="hs-starting" aria-hidden="true"><span class="hs-spin"></span>${t("Starting the camera", "कैमरा चालू हो रहा है")}</div>` : ""}
@@ -3304,7 +3250,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           </div>
           <div class="capzone"><span class="zl" id="capZoneLbl"></span></div>
           <div class="sp" id="spOv" role="dialog" aria-modal="true" aria-label="${t("Set the scale", "स्केल तय करें")}">
-            <div class="sptop"><button id="spClose" type="button"${newCam ? ' class="k-round"' : ""} aria-label="${t("Close", "बंद करें")}">${newCam ? ICON.back : "✕"}</button><div><b>${newCam ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Scale calibration", "स्केल कैलिब्रेशन")}</b><span id="spHelp">${newCam ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet.", "दोनों बिंदुओं को A4 शीट के दोनों सिरों पर खींचें।")}</span></div></div>
+            <div class="sptop"><button id="spClose" type="button"${newCam ? ' class="k-round"' : ""} aria-label="${t("Close", "बंद करें")}">${newCam ? ICON.back : "✕"}</button><div><b>${liveRef ? t("Mark the A4 sheet", "A4 शीट चिह्नित करें") : t("Set the scale", "स्केल तय करें")}</b><span id="spHelp">${liveRef ? t("Drag the two dots to the top and bottom ends of the sheet.", "दोनों बिंदुओं को शीट के ऊपर और नीचे के सिरों पर खींचें।") : t("Drag the two dots to the two ends of the A4 sheet or the tape.", "दोनों बिंदुओं को A4 शीट या टेप के दोनों सिरों पर खींचें।")}</span></div></div>
             <div class="camworld"><svg id="spSvg" aria-hidden="true"><g id="spCands"></g><line id="spLine" stroke="#FFD166" stroke-width="2" stroke-dasharray="6 5"/></svg>
             <div class="sph" id="spH0" data-i="0"></div><div class="sph" id="spH1" data-i="1"></div></div>
             <canvas id="spLoupe" width="112" height="112"></canvas>
@@ -3353,6 +3299,9 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
       const rowsCfg = CAMERA_TESTS[test.key] ? CAMERA_TESTS[test.key].setup : null;      // the set-up screen with the test's own rows (src/tests/shared/rowsSetup.js); its buttons are wired with the lines below
       if (rowsCfg) document.querySelector(".cam-wrap").insertAdjacentHTML("beforeend", rowsSetupHtml(state.lang, rowsCfg, trackL() || {}));
+      if (isBroad) document.querySelector(".cam-wrap").insertAdjacentHTML("beforeend", bjumpSetupHtml(state.lang, bjScaleMode()));
+      if (test.key === "sit_and_reach") document.querySelector(".cam-wrap").insertAdjacentHTML("beforeend", reachSetupHtml(state.lang, { heelLineCm: sitReachRules().heelLineCm, boxZeroCm: state.boxZeroCm !== undefined ? state.boxZeroCm : sitReachRules().heelLineCm }));
+      let bjDragging = false;      // broad jump: the set-up sheet is away so that both lines can be dragged
       const videoEl = document.getElementById("camVideo");
       const canvasEl = document.getElementById("camCanvas");
       enableTiltSensor();      // the tilt is needed from the first picture (the scale remembers it), not only once a recording starts
@@ -3799,23 +3748,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
       function refreshSprintStatus() {
-        videoEl.closest(".cam-wrap")?.classList.toggle("tapping", !!sprintSet); document.querySelectorAll("[data-lap]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.lap === ((trackL() || {}).lapM || 400))));      // the lap buttons always show the length the run is timed with, also after Reset
-        const el = document.getElementById("sprintStatus"); if (!el) return;
-        const L = trackL() || {};
-        const sum = document.getElementById("sprintSum"); if (sum) { const ok = isBroad ? L.startX != null : isEndurance ? L.lineX != null : isBall ? L.lineX != null && L.refX != null : L.startX != null && L.finishX != null; sum.textContent = ok ? t("Set", "तय है") : t("Not set", "तय नहीं"); sum.style.color = ok ? "var(--green)" : "var(--amber)"; }
-        el.textContent = sprintSet ? (sprintSet === "start" ? (isBall ? t("Tap the THROW LINE on the ground in the video", "वीडियो में ज़मीन पर थ्रो रेखा पर टैप करें") : isEndurance ? t("Tap the START / FINISH line on the video", "वीडियो पर शुरू / फ़िनिश रेखा पर टैप करें") : t("Tap the START line on the video", "वीडियो पर शुरुआती रेखा पर टैप करें")) : (isBall ? t("Tap the MARKER on the ground in the video", "वीडियो में ज़मीन पर मार्कर पर टैप करें") : isShuttle ? t("Tap the FAR line on the video", "वीडियो पर दूर की रेखा पर टैप करें") : t("Tap the FINISH line on the video", "वीडियो पर फ़िनिश रेखा पर टैप करें")))
-          : `${L.startX != null ? "✅" : "○"} ${t("Start", "शुरू")}   ${L.finishX != null ? "✅" : "○"} ${isShuttle ? t("Far line", "दूर की रेखा") : t("Finish", "फ़िनिश")}`;
-        if (isEndurance && !sprintSet) el.textContent = `${L.lineX != null ? "✅" : "○"} ${t("Start / finish line", "शुरू / फ़िनिश रेखा")} · ${L.lapM || 400} m ${t("laps", "चक्कर")}`;
-        if (isBall && !sprintSet) el.textContent = `${L.lineX != null ? "✅" : "○"} ${t("Throw line", "थ्रो रेखा")}   ${L.refX != null ? "✅" : "○"} ${t("Marker", "मार्कर")} · ${L.refM || 5} m`;
-        if (isBroad) {
-          const warn = L.startX == null ? `○ ${t("Take-off line not set: the distance is read from the athlete's toe and the result is amber.", "टेक-ऑफ़ रेखा तय नहीं है: दूरी एथलीट के पंजे से पढ़ी जाएगी और नतीजा पीला होगा।")}`
-            : lineMoved ? `⚠ ${t("The phone moved since the line was set (or the picture cannot be compared): set the line again, or the result is amber.", "रेखा तय करने के बाद फ़ोन हिला (या तस्वीर की तुलना नहीं हो सकती): रेखा दोबारा तय करें, नहीं तो नतीजा पीला होगा।")}`
-            : `✅ ${t("Take-off line set", "टेक-ऑफ़ रेखा तय है")}`;
-          el.textContent = sprintSet ? t("Tap the TAKE-OFF line on the ground in the video", "वीडियो में ज़मीन पर टेक-ऑफ़ रेखा पर टैप करें") : warn;
-          el.style.color = sprintSet || L.startX == null || lineMoved ? "var(--amber)" : "var(--ink)";
-          return;
-        }
-        el.style.color = sprintSet ? "var(--amber)" : "var(--ink)";
+        videoEl.closest(".cam-wrap")?.classList.toggle("tapping", !!sprintSet || bjDragging); document.querySelectorAll("[data-lap]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.lap === ((trackL() || {}).lapM || 400))));      // the lap buttons always show the length the run is timed with, also after Reset
       }
       if (isBroad) {      // the Scale button's choice: the athlete's height (the default) or the A4 sheet
         document.querySelectorAll("[data-bjs]").forEach(b => b.addEventListener("click", () => {
@@ -3851,7 +3784,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
 
-      if (supportsCalib && !newCam) {      // a test with the new camera screens has its own set-up screen (src/tests/shared/setupSheet.js)
+      if (test.key === "sit_and_reach" || isBroad) {      // their scale buttons are on their own set-up screens
         document.getElementById("btnCalTap").onclick = () => openScalePicker();
         const bck = document.getElementById("btnCalCheck");
         if (bck) bck.onclick = () => { if (!state.calib?.[test.key]?.cmPerPx) return capHint(t("Set the scale first.", "पहले स्केल तय करें।")); openScalePicker(true); };
@@ -4011,7 +3944,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const c0 = state.calib?.[test.key];
         if (!c0 || c0.method !== "tape" || !c0.ends || c0.ends.length !== 2) return;
         if (test.key === "height") { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved.height); return; }      // no outline where no sheet is seen
-        if (newCam) { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved[test.key]); return; }
+        if (liveRef) { if (isRecording || a4InView()) drawSheet(ctx, c0, frameW, frameH, !!calibMoved[test.key]); return; }
         const sx = frameW / (c0.frameW || frameW), sy = frameH / (c0.frameH || frameH);
         const a = { x: c0.ends[0].x * sx, y: c0.ends[0].y * sy }, b = { x: c0.ends[1].x * sx, y: c0.ends[1].y * sy };
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, half = (c0.refPx * sy) / 2;
@@ -4750,6 +4683,36 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           declNodes: declNodes(),
         });
       }
+      if (isBroad && wrapEl) {      // the same set-up screen with the two lines and the scale (src/tests/bjump/bjumpSetup.js)
+        const dragMode = on => { bjDragging = on; refreshSprintStatus(); hsUi?.refresh(); };
+        wrapEl.classList.add("hs");
+        document.getElementById("bjLines").onclick = () => dragMode(true);
+        hsUi = bindBjumpSetup(document, {
+          lang: state.lang, open: (trackL() || {}).startX == null,
+          state: () => ({ a4: "finding", ground: "none", declNeeded: !declOk(), ready: readyOk(), note: camNote(), rows: { bjLines: (trackL() || {}).startX != null, btnCalTap: !!frameW && a4InView() }, dragging: bjDragging, moved: lineMoved }),
+          onBack: () => { if (bjDragging) return dragMode(false); document.getElementById("btnCancelCam")?.click(); },      // while the lines are dragged, back brings the sheet again
+          onFlip: () => { /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
+          onFind: () => {}, onAdjust: () => {},
+          onDone: () => startCapBtn?.click(),
+          declNodes: declNodes(),
+        });
+      }
+      if (test.key === "sit_and_reach" && wrapEl) {      // the same set-up screen with the scale, the tape mark and the V position (src/tests/reach/reachSetup.js)
+        wrapEl.classList.add("hs");
+        hsUi = bindReachSetup(document, {
+          lang: state.lang, open: true,
+          state: () => {
+            const c = state.calib?.sit_and_reach, has = !!(c && c.cmPerPx), st = has ? calibrationState(c, Date.now(), frameW, frameH, { sessionId: sessionStamp(), moved: scaleMovedCounts(test.key) && !!calibMoved[test.key] }) : "";
+            const old = ["stale", "size_changed", "other_session", "moved"].includes(st);
+            return { a4: "finding", ground: "none", declNeeded: !declOk(), ready: readyOk(), note: camNote(), rows: { srView: false, btnCalTap: has && !old }, old, heightCm: state.results[cellKey(athlete.id, "height")]?.value ?? null };
+          },
+          onBack: () => document.getElementById("btnCancelCam")?.click(),
+          onFlip: () => { /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
+          onFind: () => {}, onAdjust: () => {},
+          onDone: () => startCapBtn?.click(),
+          declNodes: declNodes(),
+        });
+      }
       if (rowsCfg && wrapEl) {      // the tests with lines to mark: the same set-up screen with their own rows
         wrapEl.classList.add("hs");
         hsUi = bindRowsSetup(document, rowsCfg, {
@@ -4989,7 +4952,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     SCR.report = () => {
       const a = curA(), i = ATH.indexOf(a), multi = ATH.length > 1;
       const nav2 = multi ? `<button class="ib" data-act="ath" data-d="-1" aria-label="${t("Previous athlete", "पिछला एथलीट")}" ${i ? "" : 'disabled style="opacity:.35"'}>${IC.chevL}</button><button class="ib" data-act="ath" data-d="1" aria-label="${t("Next athlete", "अगला एथलीट")}" ${i < ATH.length - 1 ? "" : 'disabled style="opacity:.35"'}>${IC.chev}</button>` : "";
-      return `<div class="scr">${barH(t("Report card", "रिपोर्ट कार्ड"), `${i + 1} ${t("of", "/")} ${ATH.length}`, nav2)}
+      return `<div class="scr pg">${barH(t("Report card", "रिपोर्ट कार्ड"), `${i + 1} ${t("of", "/")} ${ATH.length}`, nav2)}
 <main class="main" style="gap:12px">
  <article class="recsheet">
   <div class="rec-top"><div class="grow">${LOGO.sai(t("National Hackathon on AI-Powered Battery Fitness Assessment", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन"))}</div></div>
@@ -5049,7 +5012,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const m = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log: getLog() });
       const kv = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span class="small">${k}</span><b style="text-align:right;word-break:break-word">${esc(v)}</b></div>`;
       const hhmm = at => { const d = new Date(at); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-      return `<div class="scr">${barH(t("About", "ऐप के बारे में"), esc(m.team))}
+      return `<div class="scr pg">${barH(t("About", "ऐप के बारे में"), esc(m.team))}
 <main class="main" style="gap:16px">
  <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("This app", "यह ऐप")}</span>
   ${kv(t("Version", "संस्करण"), m.version)}${kv(t("Build date", "निर्माण तिथि"), m.buildDate)}${kv(t("Team", "टीम"), m.team)}${kv(t("Build", "बिल्ड"), m.buildId)}</div>
@@ -5067,7 +5030,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     SCR.roster = () => {
       const s = sess(); let rec = 0, ai = 0; ATH.forEach(a => { const m = athSummary(a); rec += m.rec; ai += m.ai; });
       const bw = BW();
-      return `<div class="scr">${barH(t("Roster summary", "सूची सारांश"), `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`)}
+      return `<div class="scr pg">${barH(t("Roster summary", "सूची सारांश"), `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`)}
 <main class="main" style="gap:16px">
  <div class="stats"><div class="stat"><b>${rec}<small>/${ATH.length * 10}</small></b><span>${t("Tests recorded", "दर्ज टेस्ट")}</span></div><div class="stat"><b>${ai}</b><span>${t("Measured by AI", "AI द्वारा मापे")}</span></div><div class="stat"><b>${s.rj}</b><span>${bw.R}</span></div></div>
  <div class="rt-wrap"><table class="rtb"><thead><tr><th class="stk" style="padding-left:14px;font-family:var(--font);text-align:left">${t("Athlete", "एथलीट")}</th>${TESTS.map(te => `<th scope="col" title="${esc(te.en)}">${te.n}</th>`).join("")}<th style="padding:0 14px">${t("Rec.", "दर्ज")}</th></tr></thead>
@@ -5117,7 +5080,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const minor = a.age < 18, back = VW.consentReturn || "setup";
       if (a.consent && !(VW.consent && VW.consent.resign)) {
         const c = a.consent;
-        return `<div class="scr">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
+        return `<div class="scr pg">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note gr" style="align-items:center"><span class="okdot" style="flex:none;animation:none">${IC.tick}</span><span><b>${t("Consent recorded", "सहमति दर्ज")}</b> · ${esc(c.signer)} (${relLabel(c.rel)}) · ${new Date(c.at).toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>
  <div class="list">${consentItems(a).map(it => `<div class="li" style="align-items:flex-start;padding-top:12px;padding-bottom:12px"><span style="color:${c.items[it.k] ? "var(--green)" : "var(--muted)"}">${c.items[it.k] ? IC.tick : IC.close}</span><span class="grow small" style="color:var(--ink)">${t(it.en, it.hi)}</span></div>`).join("")}</div>
@@ -5128,7 +5091,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       }
       const C = (VW.consent && VW.consent.aid === a.id) ? VW.consent : (VW.consent = { aid: a.id, assess: false, video: false, data: false, parentHeight: false, location: false, signer: minor ? "" : a.name, rel: minor ? "parent" : "self", drawn: false, resign: !!a.consent });
       const rels = minor ? ["parent", "guardian"] : ["self"];
-      return `<div class="scr">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
+      return `<div class="scr pg">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note">${IC.shield}<span>${minor ? t(`${esc(a.name)} is under 18, so a parent or guardian must read and sign.`, `${esc(a.name)} 18 वर्ष से कम है, इसलिए माता-पिता या अभिभावक को पढ़कर हस्ताक्षर करना होगा।`) : t("Please read each statement, tick to agree and sign below.", "कृपया हर कथन पढ़ें, सहमति के लिए टिक करें और नीचे हस्ताक्षर करें।")}</span></div>
  <div class="card cons-p">${consentItems(a).map(it => `<label class="chk"><input type="checkbox" data-ck="${it.k}" ${C[it.k] ? "checked" : ""}><span>${t(it.en, it.hi)}</span></label>`).join("")}

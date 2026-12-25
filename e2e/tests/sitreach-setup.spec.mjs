@@ -15,7 +15,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
       selectedAthleteId: 1, selectedTestKey: "sit_and_reach", results: {}, session: { mode: "COACH", athleteIds: [1], startedAt: Date.now(), date: new Date().toISOString().slice(0, 10) },
     })), /** @type {const} */ ([STATE_KEY, lang]));
     await page.reload();
-    await page.getByRole("button", { name: /start capture|कैप्चर/i }).first().click();
+    await page.locator("#btnOpenCamera").click();
     const box = page.locator("#chkSrSetup");
     await expect(box).toBeVisible();
     await expect(box, "the assessor ticks it for each attempt").not.toBeChecked();

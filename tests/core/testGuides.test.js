@@ -62,11 +62,11 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
     expect(hi.join(" ")).toMatch(/कोई कदम नहीं, दौड़ नहीं/);
   });
   it("broad jump: the camera distance, the take-off line marker, and the heels visible on landing", () => {
-    expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/yellow line/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);
+    expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/drag one line onto the tape and the other to the heels/); expect(all("broad_jump", "en")).toMatch(/A4 sheet/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);
     expect(all("broad_jump", "hi")).toMatch(/एड़ियाँ दिखें/);
   });
   it("medicine ball: numbered steps, the throw line and the marker, the ball weights", () => {
-    expect(guideSteps("medicine_ball_throw", "en").length).toBe(5); expect(all("medicine_ball_throw", "en")).toMatch(/Set throw line/); expect(all("medicine_ball_throw", "en")).toMatch(/2 kg for males, 1 kg for females/);
+    expect(guideSteps("medicine_ball_throw", "en").length).toBe(5); expect(all("medicine_ball_throw", "en")).toMatch(/tap Throw line, then the line in the picture; the same for Marker/); expect(all("medicine_ball_throw", "en")).toMatch(/2 kg for males, 1 kg for females/);
   });
   it("weight: the photo must be sharp and show the whole display", () => { expect(all("weight", "en")).toMatch(/whole display[^.]*sharp/); expect(all("weight", "hi")).toMatch(/पूरा डिस्प्ले/); });
   it("sit-ups: the phone and the partner position (this build keeps the fixed countdown: the Ready tap is not in it)", () => {
@@ -84,11 +84,6 @@ describe("the page shows them", () => {
   });
   it("every camera test's guide names the buttons of the full-screen flow: Start capture and then the red button (the jump says it as its own steps; Height's button is Start)", () => {
     expect(guideSteps("height", "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps("height", "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/);
-    for (const k of ["sprint_30m", "shuttle_run", "endurance_run", "sit_ups"]) { expect(guideSteps(k, "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/); }      // the new test pages: their button is Start too
-    for (const k of ["sit_and_reach", "broad_jump", "medicine_ball_throw"]) {
-      expect(guideSteps(k, "en").join(" ")).toMatch(/Start capture/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start capture/);
-      expect(guideSteps(k, "en").join(" ")).toMatch(/red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/लाल बटन/);
-      expect(guideSteps(k, "en").join(" ")).not.toMatch(/[\u2013\u2014]/);
-    }
+    for (const k of ["sprint_30m", "shuttle_run", "endurance_run", "sit_ups", "sit_and_reach", "broad_jump", "medicine_ball_throw"]) { expect(guideSteps(k, "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/); }      // the new test pages: their button is Start too
   });
 });

@@ -12,7 +12,7 @@ const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const TICK = ICON.tick;
 
 /** The tests whose camera screens (set-up, marking the sheet by hand, recording) have the new look. The page gives their camera box the class "ht". A test is added here when its screens are built. */
-const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump", "sprint_30m", "shuttle_run", "endurance_run", "sit_ups"]);
+const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump", "sprint_30m", "shuttle_run", "endurance_run", "sit_ups", "medicine_ball_throw", "broad_jump", "sit_and_reach"]);
 /** @param {string} testKey @returns {boolean} */
 export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKey);
 
@@ -25,7 +25,7 @@ export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKe
  * The overlay's HTML, put inside the camera box. Built from the shared pieces (src/ui/kit.js).
  * @param {string} lang
  * @param {{icon: string, title: string, fixed?: boolean}|null} row  the test's own second row, under the A4 sheet (Height: the ground line); fixed: a reminder only, nothing to tap; null for a test without the A4 sheet
- * @param {{rows?: ReadonlyArray<{id: string, icon: string, title: string, fixed?: boolean}>, tool?: string, extra?: string}} [o]  rows: its own rows instead, one for each thing to set; tool: a button beside the title; extra: more controls under the rows (safe HTML)
+ * @param {{rows?: ReadonlyArray<{id: string, icon: string, title: string, fixed?: boolean, attrs?: Record<string, string>}>, tool?: string, extra?: string}} [o]  rows: its own rows instead, one for each thing to set; tool: a button beside the title; extra: more controls under the rows (safe HTML)
  * @returns {string}
  */
 export function setupSheetHtml(lang, row, o = {}) {
@@ -33,7 +33,7 @@ export function setupSheetHtml(lang, row, o = {}) {
   ${kBtn(`${ICON.refresh}${L(lang, "Find", "खोजें")}`, "plain", { id: "hsFind" })}`;
   const rows = (row ? [kRow({ tag: "button", id: "hsA4Row", icon: ICON.sheet, title: L(lang, "A4 sheet", "A4 शीट"), sub: "", subId: "hsA4Txt", end: "tick", tickId: "hsA4Ok" }),
     kRow({ tag: row.fixed ? "div" : "button", id: "hsGrRow", icon: row.icon, title: row.title, sub: "", subId: "hsGrTxt", end: "tick", tickId: "hsGrOk" })] : [])
-    .concat((o.rows || []).map(r => kRow({ tag: r.fixed ? "div" : "button", id: r.id, icon: r.icon, title: r.title, sub: "", subId: `${r.id}Txt`, end: "tick", tickId: `${r.id}Ok` })));
+    .concat((o.rows || []).map(r => kRow({ tag: r.fixed ? "div" : "button", id: r.id, icon: r.icon, title: r.title, sub: "", subId: `${r.id}Txt`, end: "tick", tickId: `${r.id}Ok`, ...r.attrs })));
   return `<div class="hs-top">${kBack(L(lang, "Close camera", "कैमरा बंद करें"), { id: "hsBack" })}
 <span class="hs-pill" id="hsPill" role="status" aria-live="polite"></span>
 <span class="hs-right">${kBack(L(lang, "Switch camera", "कैमरा बदलें"), { id: "hsFlip" }, { icon: ICON.flip, right: true })}
@@ -177,7 +177,6 @@ export const SETUP_SHEET_CSS = `
 .hs-decl[hidden]{display:none}
 .hs-note{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:#FBEED8;color:#6B3D00;font-size:var(--t-s);line-height:1.4}
 .hs-note[hidden]{display:none}
-.gcam.ht .sp .spseg,.gcam.ht .sp .spother{display:none!important}
 .gcam.ht .sp .sptop{background:none;padding:calc(14px + var(--st,0px)) 16px 0;align-items:center;gap:12px}
 .gcam.ht .sp .sptop button.k-round{flex:none;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;color:#111318;font-size:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14)}      /* the shared round button (.k-round), over the older picker rule */
 .gcam.ht .sp .sptop button svg{position:static;inset:auto;width:20px;height:20px}      /* the picker's own rule stretches every svg inside it over the whole picture */
@@ -188,6 +187,7 @@ export const SETUP_SHEET_CSS = `
 .gcam.ht .sp #spLoupe{border-color:#fff}
 .gcam.ht .sp .spbot{background:#fff;color:#111318;border-radius:28px 28px 0 0;padding:18px 16px calc(14px + var(--sb,0px));gap:10px}
 .gcam.ht .sp .spfind{height:48px;min-height:0;margin:0;border-radius:999px;box-shadow:none;background:#F2F3F5;color:#111318;font-size:var(--t-m);font-weight:600}
+.gcam.ht .sp .spseg button{box-shadow:none;border-radius:14px;background:var(--k-chip);color:var(--k-ink);font-size:var(--t-xs)}.gcam.ht .sp .spseg button[aria-checked=true]{background:var(--k-ink);color:var(--k-card)}.gcam.ht .sp .spseg b{font-size:var(--t-m)}.gcam.ht .sp .spother input{box-shadow:none;background:var(--k-chip);color:var(--k-ink)}
 .gcam.ht .sp .spact button{height:56px;border-radius:999px;font-size:var(--t-m)}
 .gcam.ht .sp #spCancel{background:var(--k-chip);color:var(--k-ink);box-shadow:none}.gcam.ht .sp #spSave{background:var(--k-accent);color:#fff}
 .gcam.ht .sp .spinfo{color:#6B7079;font-size:var(--t-s)}

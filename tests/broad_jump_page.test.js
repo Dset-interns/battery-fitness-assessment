@@ -1,6 +1,8 @@
 // The Standing Broad Jump through the page's scorer, with the take-off line (KHOJ Test 5): "The athlete stands behind a line marked on the
 // ground" and "The measurement is taken from take- off line to the nearest point of contact on the landing (back of the heels)".
 // Synthetic frames only; no footage. The line arrives as the page resolves it (status and x in pixels of the first recorded frame).
+import { guideSteps } from "@src/core/testGuides.js";
+import { bjumpSetupWords } from "@src/tests/bjump/bjumpSetup.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -94,9 +96,7 @@ describe("the foul is judged on the camera-side toe only (the far foot's toe is 
     expect(page).toMatch(/nearToeAtTakeOff\(preFrames\)/);
   });
   it("the set-up guide tells the assessor: camera square to the take-off line, line near the middle of the picture (both languages)", () => {
-    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/index.html"), "utf8");
-    expect(page).toContain("Camera square to the take-off line, the line near the middle of the picture.");
-    expect(page).toContain("near the middle of the picture");
+    expect(guideSteps("broad_jump", "en")[0]).toContain("square to the take-off line, the line near the middle of the picture"); expect(guideSteps("broad_jump", "hi")[0]).toMatch(/टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास/);
   });
 });
 
@@ -149,6 +149,8 @@ describe("the page: tapping the take-off line (the sprint line tapping, reused)"
     expect(page).toMatch(/computeAttemptResult\(test, athlete, recordedFrames, fps, calibUsed, \{[^}]*takeOffLine:/);
   });
   it("a line that is not set shows a bilingual hint that the result will be amber", () => {
-    expect(page).toContain(`t("Take-off line not set: the distance is read from the athlete's toe and the result is amber.", `);
+    const st = (/** @type {any} */ o) => /** @type {any} */ ({ rows: {}, dragging: false, moved: false, declNeeded: false, ready: true, ...o });
+    expect(bjumpSetupWords(st({}), "en").need).toBe("Take-off line not set: the distance is read from the athlete's toe and the result is amber."); expect(bjumpSetupWords(st({}), "hi").need).toMatch(/नतीजा पीला होगा/);
+    expect(bjumpSetupWords(st({ rows: { bjLines: true }, moved: true }), "en").need).toMatch(/The phone moved since the line was set/); expect(bjumpSetupWords(st({ rows: { bjLines: true } }), "en")).toMatchObject({ need: "", good: true, done: true });
   });
 });

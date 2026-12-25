@@ -55,7 +55,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
     expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v90"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v91"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -116,9 +116,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/test\.key !== "vertical_jump" && isRecording\) \{ const sub = document\.getElementById\("jgSub"\)/);
     expect(page).toMatch(/\.cam-wrap\.fs \.cam-hud-top,\.cam-wrap\.fs \.cam-hud-bottom/);
   });
-  it("the line-setting cards and the height's extra scale options use the same folded style as the scale, and the legacy scale options are only hidden for the jump", () => {
-    expect(page).toMatch(/<details class="cfold cline"/);
-    expect(page).toMatch(/id="sprintSum"/);
+  it("the old folded set-up cards are gone from the camera page", () => {
+    expect(page).not.toMatch(/<details class="cfold cline/);      // every camera test has the shared set-up screen now, with no folded panels
     expect(page).toMatch(/\.vj \.cfold \.cfoldb>:not\(\.spmain\)\{display:none\}/);
     expect(page).not.toMatch(/\.gcam \.cfold \.cfoldb>/);
     expect(page).toMatch(/@media \(orientation:landscape\) and \(max-height:480px\)/);
@@ -130,7 +129,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
     for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);
-    expect(page).toMatch(/\$\{supportsCalib && !newCam \?/);      // no hidden old Scale panel behind the set-up screen
+    expect(page).not.toMatch(/id="calStatusLong"/);      // no hidden old Scale panel behind the set-up screen
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\n          if \(sheetMode\)/);
   });
   it("height: the picture is drawn by its own module: the sheet's outline (only while seen) and the ground line", () => {
@@ -153,7 +152,7 @@ describe("the vertical jump flow on the capture page", () => {
   it("the scale picker has a check mode that only measures the length between the dots from the saved scale", () => {
     expect(page).toMatch(/function openScalePicker\(checkMode = false\)/);
     expect(page).toMatch(/Length between the dots: \$\{cmv\.toFixed\(1\)\} cm/);
-    expect(page).toMatch(/id="btnCalCheck"/); expect(page).toMatch(/openScalePicker\(true\)/);
+    for (const f of ["bjump/bjumpSetup.js", "reach/reachSetup.js"]) expect(fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests", f), "utf8")).toMatch(/id: "btnCalCheck"/); expect(page).toMatch(/openScalePicker\(true\)/);
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it; while recording only for Height", () => {

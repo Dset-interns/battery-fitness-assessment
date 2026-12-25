@@ -22,7 +22,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     await loadState(page, seedState({ lang, testKey: "broad_jump", results: heightResult(170), calib: {} }));
     await openCamera(page);
     await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
-    const status = page.locator("#sprintStatus");
+    const status = page.locator("#hsNote");
     const stored = () => page.evaluate(k => (JSON.parse(localStorage.getItem(k) || "null").trackLines || {}).broad_jump, STATE_KEY);
     // before: no line, and the screen says that the result will be amber (English and Hindi)
     await expect(status).toContainText(lang === "en" ? /Take-off line not set/ : /टेक-ऑफ़ रेखा तय नहीं है/);
@@ -30,14 +30,15 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     // drag the line in the picture, by its handle, to 40 % of the width (the handle's label asks for it until the line is set)
     const handle = page.locator("#glT"), label = page.locator("#glTLbl");
     await expect(label).toHaveText(lang === "en" ? /drag onto the tape/ : /टेप पर खींचें/);
-    await handle.scrollIntoViewIfNeeded();
+    await page.locator("#bjLines").click(); await expect(page.locator("#hsSheet")).toBeHidden();      // the sheet goes away while the lines are dragged
     const box = await page.locator("#camCanvas").boundingBox(), h = await handle.boundingBox();
     if (!box || !h) throw new Error("the camera canvas or the line's handle has no box");
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.4, h.y + h.height / 2, { steps: 8 });
     await page.mouse.up();
-    await expect(status).toContainText(lang === "en" ? /Take-off line set/ : /टेक-ऑफ़ रेखा तय है/);
+    await page.locator("#hsBack").click(); await expect(page.locator("#hsSheet")).toBeVisible();
+    await expect(page.locator("#hsPill")).toContainText(lang === "en" ? /Take-off line set/ : /टेक-ऑफ़ रेखा तय है/); await expect(status).not.toContainText(lang === "en" ? /not set/ : /तय नहीं/);
     await expect(label).not.toHaveText(lang === "en" ? /drag/ : /खींचें/);
     const line = await stored();
     expect(line && typeof line.startX === "number" && line.startX > 0.3 && line.startX < 0.5, JSON.stringify(line)).toBe(true);
