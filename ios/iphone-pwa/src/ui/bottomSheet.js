@@ -7,6 +7,13 @@
 export const FLICK_PX_PER_MS = 0.45;
 /** The finger must move this far (px) before a drag starts, so a tap still reaches the buttons inside the sheet. */
 export const DRAG_SLOP_PX = 6;
+/** How long the sheet takes to snap, and how long after the last touch it still counts as moving (ms), so a touch that never ends cannot block anything. Own design. */
+export const SNAP_MS = 300, TOUCH_HOLD_MS = 400;
+
+const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+let busyUntil = 0;
+/** True while a finger moves a sheet or it snaps: the camera page leaves out its picture analysis then, so the sheet follows the finger (owner, 25 Dec 2026: it lagged). @returns {boolean} */
+export const sheetMoving = () => clock() < busyUntil;
 
 /**
  * Where the sheet should come to rest.
@@ -42,22 +49,24 @@ export function dragOwner(dy, offset, scrollTop) {
  */
 export function attachSheet(o) {
   const { sheet, scroller = null, handle = null } = o;
-  let offset = 0, startY = 0, startOff = 0, startScroll = 0, mode = /** @type {null|"sheet"|"scroll"} */ (null), tracking = false, dragged = false;
+  let offset = 0, startY = 0, startOff = 0, startScroll = 0, limit = 0, mode = /** @type {null|"sheet"|"scroll"} */ (null), tracking = false, dragged = false;
   /** @type {Array<{y: number, t: number}>} */ let trail = [];
   const ease = "cubic-bezier(.2,.8,.2,1)";
   const place = (/** @type {number} */ off, /** @type {boolean} */ anim) => {
-    const c = Math.max(0, o.closed());
+    const c = tracking ? limit : Math.max(0, o.closed());      // measured once for a drag: reading the size on every move made the page lay out again each time
     offset = Math.max(0, Math.min(c, off));
-    sheet.style.transition = anim ? `transform .3s ${ease}` : "none";
+    sheet.style.transition = anim ? `transform ${SNAP_MS}ms ${ease}` : "none";
     sheet.style.transform = `translateY(${offset}px)`;
+    if (anim) busyUntil = clock() + SNAP_MS;
     if (o.onMove) o.onMove(offset, c, anim);
   };
-  const begin = (/** @type {number} */ y, /** @type {number} */ t) => { tracking = true; dragged = false; mode = null; startY = y; startOff = offset; startScroll = scroller ? scroller.scrollTop : 0; trail = [{ y, t }]; };
+  const begin = (/** @type {number} */ y, /** @type {number} */ t) => { tracking = true; dragged = false; mode = null; startY = y; startOff = offset; startScroll = scroller ? scroller.scrollTop : 0; trail = [{ y, t }]; limit = Math.max(0, o.closed()); busyUntil = clock() + TOUCH_HOLD_MS; };
   /** @returns {boolean} true when the sheet took the move (the page must not scroll) */
   const move = (/** @type {number} */ y, /** @type {number} */ t) => {
     if (!tracking) return false;
     const dy = y - startY;
     if (!mode) { if (Math.abs(dy) < DRAG_SLOP_PX) return false; mode = dragOwner(dy, startOff, startScroll); }
+    busyUntil = clock() + TOUCH_HOLD_MS;
     if (mode !== "sheet") return false;
     dragged = true;
     trail.push({ y, t }); if (trail.length > 5) trail.shift();
@@ -87,5 +96,6 @@ export function attachSheet(o) {
     offset: () => offset,
   };
   place(o.start === "closed" ? o.closed() : 0, false);
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (!tracking && offset > 0) place(o.closed(), false); }).observe(sheet);      // a closed sheet stays closed when a line in it comes or goes
   return api;
 }

@@ -14,7 +14,7 @@ describe("the code shown is the code the CSV files carry", () => {
     expect(participantCode(1_800_000_482_913)).toBe("P482913");
   });
   it("shows it on the set-up rows, the session athlete list and the consent card, through one helper", () => {
-    expect(page).toMatch(/const lbl = a => `\$\{participantCode\(a\.id\)\} · /);
+    expect(page).toMatch(/line: `\$\{participantCode\(a\.id\)\} · /);      // src/ui/athletesPage.js shows it
     expect(page).toMatch(/title: a\.name, sub: participantCode\(a\.id\)/);      // src/ui/sessionPage.js shows it
     expect(page.match(/barH\(t\("Consent", "सहमति"\), `\$\{esc\(a\.name\)\} · \$\{participantCode\(a\.id\)\}`\)/g)).toHaveLength(2);      // both consent screens
   });

@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
@@ -55,6 +54,7 @@ class WebAppActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // an 800 m run is minutes of filming
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this)
+        web.setBackgroundColor(getColor(R.color.splash))       // no white flash before the page's title screen
         val frame = FrameLayout(this)       // a WebView ignores its own padding, so the insets go on this frame around it
         frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(frame)
@@ -133,14 +133,10 @@ class WebAppActivity : Activity() {
 
     /**
      * Android 15 and later draw apps edge to edge, so without this the page runs under the status bar, the navigation bar and
-     * the keyboard. The page is inset by the size of each, and the bars take the page's own background.
+     * the keyboard. The page is inset by the size of each, and the bars take the page's own background (Bridge.setBars).
      */
     private fun fitSystemBars(frame: FrameLayout) {
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        window.setBackgroundDrawable(ColorDrawable(if (night) 0xFF0A0E15.toInt() else 0xFFF4F3EF.toInt()))
         if (Build.VERSION.SDK_INT < 30) return          // before Android 11 the system already keeps apps clear of the bars
-        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
         frame.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -172,6 +168,17 @@ class WebAppActivity : Activity() {
 
     /** What the page can ask the phone to do. The page checks that this object exists before it uses it. */
     inner class Bridge {
+        /** The page's colour behind the status and navigation bars, and whether their icons are light. Called when the title screen goes and when the theme changes. */
+        @JavascriptInterface fun setBars(color: String?, dark: Boolean) {
+            val rgb = try { android.graphics.Color.parseColor(color) } catch (e: IllegalArgumentException) { return }
+            runOnUiThread {
+                window.setBackgroundDrawable(ColorDrawable(rgb)); window.statusBarColor = rgb; window.navigationBarColor = rgb
+                if (Build.VERSION.SDK_INT < 30) return@runOnUiThread
+                val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+            }
+        }
+
         // ---- signing and the wrapped storage key (docs/BRIDGE_SIGNING.md). Every method answers with a JSON string and never throws to the page. ----
         @JavascriptInterface fun ensureSigningKey(): String = crypto.ensureSigningKey()
         @JavascriptInterface fun signDeclaration(canonicalBase64: String?): String = crypto.signDeclaration(canonicalBase64)
@@ -263,7 +270,14 @@ class WebAppActivity : Activity() {
     // The web app pushes its own history entries (sheets, screens), so the back button walks them before leaving.
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        // The page knows where its Back goes; the WebView's own history may skip entries that were added without a tap.
+        web.evaluateJavascript("window.appBack ? window.appBack() : null") { went ->
+            when (went) {
+                "true" -> Unit
+                "false" -> super.onBackPressed()
+                else -> if (web.canGoBack()) web.goBack() else super.onBackPressed()
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

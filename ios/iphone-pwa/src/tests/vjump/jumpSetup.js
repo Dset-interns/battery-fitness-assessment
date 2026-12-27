@@ -23,7 +23,7 @@ export function jumpSetupWords(s, lang) {
     a4: found ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
       : L(lang, "Flat on the wall, whole sheet in view. Tap here to mark it by hand.", "दीवार पर सपाट, पूरी शीट दिखे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
     ground: L(lang, "Leave space above the raised hand.", "उठे हुए हाथ के ऊपर जगह छोड़ें।"),
-    problem: "", need: [tick, noSheet].filter(Boolean).join(" "), done: s.ready,
+    problem: "", need: [tick, noSheet].filter(Boolean).join("\n"), done: s.ready,
   };
 }
 

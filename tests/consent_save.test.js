@@ -223,7 +223,8 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(handler("startsession", "list")).toContain("eligibleAthletes(state.athletes, pickedMap())");
     expect(handler("pick", "startsession")).toContain("pickNeedsConsent(state.athletes, id)");
     expect(handler("syncnow", "dlmedia")).toContain("athletesToSync(state.athletes)");
-    expect(page).toContain("n = eligibleAthletes(state.athletes, P).length");
+    // the count on the set-up page needs a tick and a consent (src/ui/athletesPage.js, tests/ui/homePage.test.js); the page hands both over as they are
+    expect(page).toContain("consent: !!a.consent, picked: !!P[a.id]");
     expect(page).toMatch(/function render\(\) \{\s*if \(consentBlocks\(state\.route, state\.athletes, state\.selectedAthleteId\)\)/);
     expect(handler("saveath", "addath")).not.toMatch(/picked/);
   });

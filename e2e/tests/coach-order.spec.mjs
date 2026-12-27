@@ -17,13 +17,13 @@ for (const order of /** @type {Order[]} */ (["ATHLETE_WISE", "TEST_WISE"])) {
     const first = s.athletes.find((/** @type {any} */ a) => a.name === "Asha Verma");
     const second = s.athletes.find((/** @type {any} */ a) => a.name === "Kabir Rao");
     expect(second.consent).toMatchObject({ signer: "Meena Rao", rel: "parent", minor: true });
-    await expect(page.locator('.list [role="checkbox"][aria-checked="true"]')).toHaveCount(2);   // both are on the roster
+    await expect(page.locator('.sn-l [role="checkbox"][aria-checked="true"]')).toHaveCount(2);   // both are on the roster
 
     await startCoachSession(page, order);
     s = await readState(page);
     expect(s.session.athleteIds).toEqual([first.id, second.id]);
 
-    const next = page.locator('.bb [data-act="open"]');
+    const next = page.locator('.sn-new [data-act="open"]');
     await expect(next).toHaveAttribute("data-a", String(first.id));
     await expect(next).toHaveAttribute("data-t", "height");
 

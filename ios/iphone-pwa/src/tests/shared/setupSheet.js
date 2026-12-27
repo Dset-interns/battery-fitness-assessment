@@ -8,6 +8,8 @@ import { kBack, kBtn, kGrab, kRow, ICON, esc } from "../../ui/kit.js";
 
 /** @param {string} lang @param {string} en @param {string} hi */
 const L = (lang, en, hi) => (lang === "hi" ? hi : en);
+/** What stays in view of the closed set-up sheet (px): the handle and one line. Own design. */
+const STRIP_PX = 46;
 
 const TICK = ICON.tick;
 
@@ -41,12 +43,12 @@ ${kBack(L(lang, "Debug settings", "डीबग सेटिंग"), { id: "hsG
 <div class="hs-dbg" id="hsDbg" role="dialog" aria-modal="true" aria-label="${L(lang, "Debug settings", "डीबग सेटिंग")}" hidden></div>
 <section class="k-sheet hs-sheet" id="hsSheet" aria-label="${L(lang, "Camera set-up", "कैमरा सेट-अप")}">
  ${kGrab(L(lang, "Show or hide the set-up", "सेट-अप दिखाएँ या छिपाएँ"), { id: "hsGrab" })}
+ <span class="hs-left" id="hsLeft" aria-hidden="true"></span>
  <div class="hs-head"><h2>${L(lang, "Camera set-up", "कैमरा सेट-अप")}</h2>
   ${row ? a4Tool : ""}${o.tool || ""}</div>
- ${rows.join("\n ")}
- ${o.extra ? `<div class="hs-extra">${o.extra}</div>` : ""}
+ <div class="hs-note" id="hsNote" role="alert" hidden></div>
+ <div class="hs-list">${rows.join("")}${o.extra ? `<div class="hs-extra">${o.extra}</div>` : ""}</div>
  <div class="hs-decl" id="hsDecl"></div>
- <p class="hs-note" id="hsNote" role="alert" hidden></p>
 </section>
 <div class="k-bar hs-bar">${kBtn(L(lang, "Done", "हो गया"), "main", { id: "hsDone" })}</div>`;
 }
@@ -108,7 +110,7 @@ export function bindSetupSheet(doc, o) {
     const s = o.state(), w = o.words(s, o.lang), key = JSON.stringify([s, w.pill]);
     if (key === last) return;      // called every frame: the page is touched only when something changed
     last = key;
-    const good = w.good ?? (s.a4 === "found" && !s.problem), words = [w.problem, s.note, w.need].filter(Boolean).join(" ");
+    const good = w.good ?? (s.a4 === "found" && !s.problem), words = [w.problem, s.note, w.need].filter(Boolean).flatMap(x => String(x).split("\n")).filter(Boolean);
     const pill = $("hsPill"); if (pill) { pill.innerHTML = (good ? TICK : w.good === false ? "" : `<span class="hs-spin" aria-hidden="true"></span>`) + `<span>${esc(w.pill)}${s.tilt ? `<small class="hs-tilt">${esc(s.tilt)}</small>` : ""}</span>`; pill.classList.toggle("ok", good); }
     const a4t = $("hsA4Txt"); if (a4t) a4t.textContent = w.a4;
     const grt = $("hsGrTxt"); if (grt) grt.textContent = w.ground;
@@ -120,15 +122,17 @@ export function bindSetupSheet(doc, o) {
       if (ok) { ok.classList.toggle("on", set); ok.classList.toggle("hs-off", !set); }
     }
     if (decl) decl.hidden = !s.declNeeded;
-    const note = $("hsNote"); if (note) { note.textContent = words; note.hidden = !words; }
+    const note = $("hsNote"); if (note) { note.innerHTML = words.map(x => `<span class="hs-w"><i aria-hidden="true">!</i><span>${esc(x)}</span></span>`).join(""); note.hidden = !words.length; }
+    const left = $("hsLeft"); if (left) left.textContent = words.length ? L(o.lang, `${words.length} to do`, `${words.length} काम बाकी`) : L(o.lang, "Camera set-up", "कैमरा सेट-अप");
     if (done) (/** @type {HTMLButtonElement} */ (done)).disabled = !w.done;
   };
   refresh();
-  // The sheet collapses to its title row so the camera has the screen (owner request 23 Dec 2026); it opens by itself while the declarations are needed.
-  const sheetEl = $("hsSheet"), head = sheetEl ? sheetEl.querySelector(".hs-head") : null;
+  // The sheet collapses to a strip above Done that says how much is left to do (owner, 25 Dec 2026), so the camera has the screen (owner request 23 Dec 2026); it opens by itself while the declarations are needed.
+  const sheetEl = $("hsSheet");
   const sh = sheetEl ? attachSheet({
     sheet: /** @type {HTMLElement} */ (sheetEl), scroller: /** @type {HTMLElement} */ (sheetEl), handle: $("hsGrab"),
-    closed: () => sheetEl && head ? Math.max(0, sheetEl.offsetHeight - (/** @type {HTMLElement} */ (head).offsetTop + /** @type {HTMLElement} */ (head).offsetHeight + 12)) : 0,
+    closed: () => Math.max(0, sheetEl.offsetHeight - STRIP_PX),
+    onMove: (off, max) => { const shut = max > 0 && max - off < 4; if (shut !== sheetEl.classList.contains("shut")) sheetEl.classList.toggle("shut", shut); },
     start: o.open || o.state().declNeeded ? "open" : "closed",
   }) : null;
   return { refresh, sheet: sh };

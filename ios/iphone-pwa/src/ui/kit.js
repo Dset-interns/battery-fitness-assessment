@@ -25,6 +25,8 @@ export const ICON = Object.freeze({
   ruler: svg('<rect x="8" y="2" width="8" height="20" rx="1.5"/><path d="M8 6h3M8 10h4M8 14h3M8 18h4"/>', 18, 1.7),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 18, 1.7),
   person: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>', 18, 1.7),
+  people: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 18, 1.7),
+  list: svg('<path d="M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5"/>', 18, 1.7),
   start: svg('<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>', 18, 1.7),
   sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2L6 6M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/>', 22),
   camera: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 18, 1.7),
@@ -86,8 +88,8 @@ export function kProgress(done, total) { return `<div class="k-progress" aria-hi
 /** The shared styles. Added once to the page. */
 export const KIT_CSS = `
 :root{--t-n:48px;--t-xl:30px;--t-l:20px;--t-m:16px;--t-s:14px;--t-xs:12px}      /* the only text sizes of the new screens: numbers, page title, sheet title, main text and buttons, second line, small label */
-:root{--k-accent:#5265A0;--k-ink:#111318;--k-grey:#6B7079;--k-chip:#F2F3F5;--k-line:#E3E5E8;--k-card:#fff}
-:root[data-theme=dark]{--k-accent:#8D9DD6;--k-ink:#EEF1F6;--k-grey:#A3A9B3;--k-chip:#232933;--k-line:#343B47;--k-card:#131922}
+:root{--k-accent:#5265A0;--k-ink:#111318;--k-grey:#6B7079;--k-chip:#F2F3F5;--k-line:#E3E5E8;--k-card:#fff;--k-page:#F2F3F5;--k-sel:#fff;--k-soft:#E8EBF5;--k-soft-ink:#2F3B66}
+:root[data-theme=dark]{--k-accent:#5B70BC;--k-ink:#ECEFF5;--k-grey:#9DA6B5;--k-chip:#28303E;--k-line:#2C3442;--k-card:#1A202B;--k-page:#0E1218;--k-sel:#3D485C;--k-soft:#27304C;--k-soft-ink:#D9DFF3}
 .k-round{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:#fff;color:#111318;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.14);cursor:pointer}
 .k-btn{border:0;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
 .k-main{height:56px;width:100%;border-radius:999px;background:var(--k-accent);color:#fff;font-size:var(--t-m);font-weight:600}

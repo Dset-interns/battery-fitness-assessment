@@ -133,6 +133,7 @@ test("removing an athlete while offline waits, and erases the server's copy as s
   const uid = (await syncState(page)).uids["1"];
   expect((await admin(`/v1/athletes/${uid}`)).status).toBe(200);
   await context.setOffline(true);
+  await page.locator('[data-act="mode"][data-v="indiv"]').click();      // Remove is on the row in the One person list
   await page.locator('[data-act="rmath"][data-a="1"]').click();
   await page.locator('[data-act="rmconfirm"]').click();
   await expect.poll(async () => (await syncState(page)).queue.length).toBe(1);

@@ -48,7 +48,7 @@ describe("binding", () => {
     expect(els.hsPill.innerHTML).toContain("A4 sheet found");
     expect(els.hsNote.hidden).toBe(true);
     st = { ...st, ready: false, note: "The camera is too slow." }; ui.refresh();
-    expect(els.hsNote.hidden).toBe(false); expect(els.hsNote.textContent).toBe("The camera is too slow."); expect(els.hsDone.disabled).toBe(true);
+    expect(els.hsNote.hidden).toBe(false); expect(els.hsNote.innerHTML.match(/class="hs-w"/g)).toHaveLength(1); expect(els.hsNote.innerHTML).toContain("<span>The camera is too slow.</span>"); expect(els.hsDone.disabled).toBe(true);
   });
   it("Back, Find and the A4 row call the page", () => {
     const { els, doc } = fake(); const calls = /** @type {string[]} */ ([]);

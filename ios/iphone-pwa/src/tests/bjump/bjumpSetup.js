@@ -33,7 +33,7 @@ export const bjumpSetupWords = (s, lang) => {
       bjLines: set ? L(lang, "Set. Tap here to move them.", "तय है। हिलाने के लिए यहाँ टैप करें।") : L(lang, "Tap here, then drag them: one onto the tape, one to the heels.", "यहाँ टैप करें, फिर खींचें: एक टेप पर, एक एड़ियों तक।"),
       btnCalTap: s.rows.btnCalTap ? L(lang, "Found. Tap here to adjust it.", "मिल गई। ठीक करने के लिए यहाँ टैप करें।") : L(lang, "Stand it in the lane by the line, facing the camera. Tap to mark it by hand.", "इसे लेन में रेखा के पास, कैमरे की ओर खड़ा करें। हाथ से चिह्नित करने के लिए टैप करें।"),
     },
-    need: [warn, tick].filter(Boolean).join(" "), done: s.ready,
+    need: [warn, tick].filter(Boolean).join("\n"), done: s.ready,
   };
 };
 

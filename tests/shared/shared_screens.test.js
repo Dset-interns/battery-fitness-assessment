@@ -33,10 +33,11 @@ describe("the camera set-up", () => {
   });
   it("shows the words the test gives, and Done follows them", () => {
     /** @type {Record<string, any>} */ const els = {};
-    for (const id of ["hsDone", "hsA4Txt", "hsGrTxt", "hsNote"]) els[id] = { textContent: "", hidden: false, disabled: false };
-    const words = () => ({ pill: "p", a4: "sheet words", ground: "row words", problem: "", need: "needed", done: false });
+    for (const id of ["hsDone", "hsA4Txt", "hsGrTxt", "hsNote"]) els[id] = { textContent: "", innerHTML: "", hidden: false, disabled: false };
+    const words = () => ({ pill: "p", a4: "sheet words", ground: "row words", problem: "", need: "needed\nand <this>", done: false });
     bindSetupSheet(/** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] || null }), { lang: "en", words, state: () => ({ a4: "finding", ground: "none", declNeeded: false, ready: false }), onBack() {}, onFind() {}, onAdjust() {}, onDone() {}, declNodes: [] });
-    expect([els.hsA4Txt.textContent, els.hsGrTxt.textContent, els.hsNote.textContent, els.hsDone.disabled]).toEqual(["sheet words", "row words", "needed", true]);
+    expect([els.hsA4Txt.textContent, els.hsGrTxt.textContent, els.hsDone.disabled]).toEqual(["sheet words", "row words", true]);
+    expect(els.hsNote.innerHTML.match(/class="hs-w"/g), "one row per line").toHaveLength(2); expect(els.hsNote.innerHTML).toContain("<span>needed</span>"); expect(els.hsNote.innerHTML).toContain("and &lt;this&gt;"); expect(els.hsNote.hidden).toBe(false);
   });
   it("Height has the new camera screens", () => { expect(hasNewCameraScreens("height")).toBe(true); expect(hasNewCameraScreens("weight"), "typed in, no camera").toBe(false); });
 });

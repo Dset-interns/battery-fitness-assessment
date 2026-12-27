@@ -12,14 +12,15 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
       selectedAthleteId: 1, selectedTestKey: "sit_and_reach", results: {}, session: { mode: "COACH", athleteIds: [1], startedAt: Date.now(), date: new Date().toISOString().slice(0, 10) },
     })), /** @type {const} */ ([STATE_KEY, lang]));
     await page.reload();
-    const steps = page.locator("ol.guide-steps").first().locator("li");
+    const steps = page.locator("li.hp2-step").filter({ hasNotText: lang === "en" ? "More detail" : "और विवरण" });
     await expect(steps).toHaveCount(5);      // owner decision 11 Dec: at most five numbered steps (src/core/testGuides.js)
-    await expect(steps.first()).toContainText(lang === "en" ? "on a stand or a fixed surface" : "स्टैंड या स्थिर सतह पर");
-    const more = page.locator("details", { hasText: lang === "en" ? "More detail" : "और विवरण" });
+    await expect(steps.first()).toContainText(lang === "en" ? /on a stand/ : /स्टैंड/);
+    const more = page.locator("li.hp2-step details", { hasText: lang === "en" ? "More detail" : "और विवरण" });
     await expect(more).toHaveCount(1);
-    await expect(more.locator("li").first(), "the later bullets are hidden until More detail is opened").toBeHidden();
+    const text = more.locator("summary + *");
+    await expect(text, "the later points are hidden until More detail is opened").toBeHidden();
     await more.locator("summary").click();
-    await expect(more.locator("li").first()).toBeVisible();
+    await expect(text).toBeVisible(); await expect(text).not.toBeEmpty();
     expect(watch.errors).toEqual([]);
   });
 }

@@ -150,7 +150,7 @@ ${d.hints.map(x => `   <li>${escHtml(x)}</li>
 /** The layout of these two pages (the shared look is src/ui/kit.js KIT_CSS). Flat: no cards inside cards, no tinted info boxes. */
 export const TEST_PAGE_CSS = `
 .hp2{position:relative;height:100dvh;overflow:hidden;background:var(--hp-hero,#E9EAED);--hp-grey:#6B7079;--hp-chip:#F2F3F5;--hp-line:#DCDEE2}
-:root[data-theme=dark] .hp2{--hp-hero:#1B1F26;--hp-grey:#A3A9B3;--hp-chip:#232933;--hp-line:#343B47}
+:root[data-theme=dark] .hp2{--hp-hero:#151A22;--hp-grey:#9DA6B5;--hp-chip:#28303E;--hp-line:#2C3442}
 .hp2-topl{position:absolute;left:16px;top:calc(16px + var(--st,0px));z-index:3}
 .hp2-bar{position:absolute;left:0;right:0;bottom:0;z-index:4}
 .hp2-hero{position:absolute;left:0;right:0;top:0;height:236px;overflow:hidden;padding-top:calc(8px + var(--st,0px));box-sizing:border-box}

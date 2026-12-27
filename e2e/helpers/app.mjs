@@ -23,22 +23,24 @@ export async function readState(page) {
 /** @param {Page} page */
 export async function openApp(page) {
   await page.goto("/index.html");
-  await expect(page.locator('[data-act="startflow"]')).toBeVisible();
+  await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
 }
 
 /** Switches the language with the toggle on the home screen. @param {Page} page @param {Lang} lang */
 export async function setLanguage(page, lang) {
   const current = (await readState(page))?.lang ?? "en";
-  if (current !== lang) await page.locator('.bar [data-act="lang"]').click();
+  if (current !== lang) await page.locator('[data-act="lang"]').click();
   await expect.poll(async () => (await readState(page))?.lang).toBe(lang);
 }
 
-/** Assessor sign-in (printed on the report's signature line). @param {Page} page @param {string} name */
+/** Assessor sign-in (printed on the report's signature line); from home and back to home. @param {Page} page @param {string} name */
 export async function loginAssessor(page, name) {
   await page.locator('[data-act="go"][data-s="settings"]').click(); await page.locator('[data-act="go"][data-s="login"]').click();
   await page.locator("#f-an").fill(name);
   await page.locator("#btnLogin").click();
   await expect.poll(async () => (await readState(page))?.assessor).toBe(name);
+  await page.locator('.hm-nav [data-s="home"]').click();
+  await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
 }
 
 /**
@@ -48,7 +50,7 @@ export async function loginAssessor(page, name) {
  * @param {"home"|"setup"} from  where the Register screen is opened from
  */
 export async function registerAthlete(page, a, from) {
-  if (from === "home") await page.locator('[data-act="startflow"]').click();      // Start opens the choice of athletes, where one is added
+  if (from === "home") await page.locator('[data-act="newgroup"]').click();      // Group opens the choice of athletes, where one is added
   await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await expect(page.locator("#btnSaveAth")).toBeDisabled();
@@ -104,7 +106,7 @@ export async function startCoachSession(page, order) {
   await expect(page.locator('[data-act="mode"][data-v="coach"]')).toHaveAttribute("aria-pressed", "true");
   await page.locator(`[data-act="order"][data-v="${order}"]`).click();
   await expect(page.locator(`[data-act="order"][data-v="${order}"]`)).toHaveAttribute("aria-pressed", "true");
-  await page.locator('.bb [data-act="startsession"]').click();
+  await page.locator('.sn-new [data-act="startsession"]').click();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
   const s = await readState(page);
   expect(s.session.mode).toBe("COACH");
@@ -120,18 +122,18 @@ export async function attempted(page) {
  * Enters a typed value for Weight or Height and saves it.
  * Weight is a manual test (the form opens at once); Height is a camera test with a typed fallback ("Enter result manually").
  * The test is opened from its row in the session list (the station row, or the athlete row that opens that athlete's next test), or,
- * with `via: "next"`, from the "Next up" button at the bottom.
+ * with `via: "next"`, from Start on the "Next" card at the top.
  * @param {Page} page @param {"weight"|"height"} key @param {string} value
  * @param {{athleteId?: number, via?: "list"|"next"}} [o]
  */
 export async function enterTyped(page, key, value, o = {}) {
   const before = await attempted(page);
   if (o.via === "next") {
-    const next = page.locator('.bb [data-act="open"]');
+    const next = page.locator('.sn-new [data-act="open"]');
     await expect(next).toHaveAttribute("data-t", key);
     await next.click();
   } else {
-    await page.locator(`.list [data-act="open"][data-t="${key}"]`).click();
+    await page.locator(`.sn-l [data-act="open"][data-t="${key}"]`).click();
   }
   if (key === "height") await page.locator('[data-act="manualfromcell"]').first().click();
   const field = page.locator('[data-f2="val"]');

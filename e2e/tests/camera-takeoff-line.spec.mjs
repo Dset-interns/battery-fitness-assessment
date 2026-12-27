@@ -38,6 +38,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     await page.mouse.move(box.x + box.width * 0.4, h.y + h.height / 2, { steps: 8 });
     await page.mouse.up();
     await page.locator("#hsBack").click(); await expect(page.locator("#hsSheet")).toBeVisible();
+    await page.waitForTimeout(2500);      // the page looks once a second whether the phone moved; it stands still, so the line must stay set
     await expect(page.locator("#hsPill")).toContainText(lang === "en" ? /Take-off line set/ : /टेक-ऑफ़ रेखा तय है/); await expect(status).not.toContainText(lang === "en" ? /not set/ : /तय नहीं/);
     await expect(label).not.toHaveText(lang === "en" ? /drag/ : /खींचें/);
     const line = await stored();

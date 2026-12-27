@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import {
-  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, BJ_NEAR_FOOT_MIN_Z_GAP,
+  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, BJ_NEAR_FOOT_MIN_Z_GAP,
 } from "@src/measure/broadJump.js";
 import { CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
 
@@ -213,4 +213,24 @@ describe("a profile that measures from the toe (no take-off line): the line is n
     const a = assessTakeOffLine({ line: null, dir: 1, startToeX: 100, landHeelX: 400, cmPerPx: 0.25, toesSeen: false, heelsSeen: true });
     expect([a.foul, a.measuredFrom, a.reasons.map(r => r.code)]).toEqual([null, "toe", ["TAKEOFF_LINE_NOT_SET", "BJ_TOE_NOT_SEEN"]]);
   });
+});
+
+describe("takeOffShift: a phone that stands still is seen to stand still", () => {
+  const w = 256, h = 144;
+  /** A drawn scene, shifted sideways by dx, brighter by add, with noise of +-n. @param {number} dx @param {{add?: number, n?: number, amp?: number, block?: boolean}} [o] */
+  const scene = (dx, { add = 0, n = 0, amp = 24, block = false } = {}) => {
+    const g = new Uint8Array(w * h); let r = 7;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { r = (r * 1103515245 + 12345 + dx * 31) & 0x7fffffff; const u = x - dx; g[y * w + x] = Math.max(0, Math.min(255, Math.round(110 + add + amp * Math.sin(u / 7.5) + amp * Math.sin(u / 22.6 + 1) + amp * Math.sin(y / 6) + (n ? (r / 0x7fffffff * 2 - 1) * n : 0) + (block && x > 100 && x < 130 ? 80 : 0)))); }
+    return { g, w, h };
+  };
+  const line = (/** @type {any} */ a, /** @type {any} */ b) => resolveTakeOffLine({ xFrac: 0.4, shift: takeOffShift(a, b), w, h, frameW: 1280 });
+  it("the same picture: the line is where it was set, not unverified", () => { expect(line(scene(0), scene(0))).toEqual({ status: "ok", xPx: 512 }); });
+  it("the same place with camera noise, other light, or a person in front", () => {
+    for (const o of [{ n: 12 }, { add: 15 }, { n: 8, add: -10, block: true }]) { const r = line(scene(0), scene(0, o)); expect(r.status, JSON.stringify(o)).toBe("ok"); expect(Math.abs(Number(r.xPx) - 512)).toBeLessThan(3); }
+  });
+  it("a small shift moves the line with the picture; a large one is unverified, either way", () => {
+    for (const dx of [-3, 3]) { const r = line(scene(0), scene(dx)); expect(r.status).toBe("ok"); expect(Math.abs(Number(r.xPx) - (512 + dx * 5))).toBeLessThan(3); }
+    for (const dx of [-12, 12]) expect(line(scene(0), scene(dx)).status).toBe("unverified");
+  });
+  it("a plain picture says nothing about a move, also with noise: unverified", () => { expect(line(scene(0, { amp: 0 }), scene(0, { amp: 0 })).status).toBe("unverified"); expect(line(scene(0, { amp: 0, n: 3 }), scene(5, { amp: 0, n: 3 })).status).toBe("unverified"); });
 });

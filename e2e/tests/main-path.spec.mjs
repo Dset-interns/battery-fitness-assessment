@@ -18,19 +18,19 @@ async function mainPath(page, lang, order) {
 
   await registerAthlete(page, { name: NAME, age: 21, gender: "Female", school: "Test School" }, "home");
   await signConsent(page);
-  await expect(page.locator('.bb [data-act="startsession"]')).toBeVisible();   // back on the session setup screen
+  await expect(page.locator('.sn-new [data-act="startsession"]')).toBeVisible();   // back on the session setup screen
 
   // (1) forced reload after the consent: the athlete and the signed consent are still there
   await page.reload();
-  await expect(page.locator('.bb [data-act="startsession"]')).toBeVisible();
+  await expect(page.locator('.sn-new [data-act="startsession"]')).toBeVisible();
   let s = await readState(page);
   const ath = s.athletes.find((/** @type {any} */ a) => a.name === NAME);
   expect(ath, "athlete saved").toBeTruthy();
   expect(ath.consent, "consent saved").toMatchObject({ signer: NAME, rel: "self", minor: false, items: { assess: true, video: true, data: true } });
   expect(ath.consent.sigKey, "the signature image is kept").toBeTruthy();
   expect(s.lang).toBe(lang);
-  await expect(page.locator(`.list [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(`.list [data-act="pick"][data-a="${ath.id}"] .tag.warn`)).toHaveCount(0);   // no "Consent needed" tag
+  await expect(page.locator(`.sn-l [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(`.sn-l [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0);   // no "Sign consent" button
 
   await startCoachSession(page, order);
   await enterTyped(page, "weight", "58");
@@ -98,7 +98,7 @@ for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
     });
     await context.setOffline(true);
     await page.reload();                 // the page itself now comes from the service worker's cache
-    await expect(page.locator('[data-act="startflow"]')).toBeVisible();
+    await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
     expect(modules.length, "the app's modules were asked for").toBeGreaterThan(50);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await mainPath(page, lang, "ATHLETE_WISE");

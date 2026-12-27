@@ -31,7 +31,7 @@ export const rowsSetupWords = cfg => (s, lang) => {
   return {
     pill: at && at.tap ? say(lang, at.tap) : say(lang, s.linesOk ? cfg.pillOk : cfg.pill), good: s.linesOk && !at, a4: "", ground: "", problem: "",
     rows: Object.fromEntries(cfg.rows.map(r => [r.id, say(lang, s.rows[r.id] ? r.set : r.todo)])),
-    need: [s.linesOk ? "" : say(lang, cfg.need), tick].filter(Boolean).join(" "), done: s.ready,
+    need: [s.linesOk ? "" : say(lang, cfg.need), tick].filter(Boolean).join("\n"), done: s.ready,
   };
 };
 
@@ -49,7 +49,7 @@ export const ROWS_SETUP_CSS = `
 .hs-extra:empty{display:none}
 .hs-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:999px;background:var(--k-chip)}
 .hs-seg button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:0;border-radius:999px;background:none;color:var(--k-grey);font:inherit;font-size:var(--t-s);font-weight:600;cursor:pointer}
-.hs-seg button[aria-pressed=true]{background:var(--k-card);color:var(--k-ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.hs-seg button[aria-pressed=true]{background:var(--k-sel);color:var(--k-ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .hs-line{display:flex;align-items:center;gap:12px;font-size:var(--t-s);color:var(--k-ink)}.hs-line>:first-child{flex:1}
 .hs-line select,.hs-line input:not([type=checkbox]){flex:none;height:44px;min-width:88px;box-sizing:border-box;border:0;border-radius:12px;padding:0 12px;background:var(--k-chip);color:var(--k-ink);font:inherit;font-size:var(--t-m);font-weight:600}
 .gcam.ht .cam-wrap.needls.q0 .lswarn{top:calc(74px + var(--st,0px));left:76px;right:76px;padding:8px 14px;border-radius:18px;background:#fff;color:#111318;font-size:var(--t-s);font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15)}

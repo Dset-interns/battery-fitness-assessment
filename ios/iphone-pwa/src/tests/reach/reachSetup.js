@@ -33,7 +33,7 @@ export const reachSetupWords = (s, lang) => {
       srView: L(lang, "Both hands, knees, feet and the tape in the picture.", "दोनों हाथ, घुटने, पैर और टेप तस्वीर में।"),
       btnCalTap: set ? L(lang, "Set. Tap here to set it again.", "तय है। फिर से तय करने के लिए यहाँ टैप करें।") : L(lang, "Put an A4 sheet or a tape flat on the wall beside the athlete, then tap here.", "एथलीट के बगल में दीवार पर A4 शीट या टेप सपाट लगाएँ, फिर यहाँ टैप करें।"),
     },
-    need: [warn, tick].filter(Boolean).join(" "), done: s.ready,
+    need: [warn, tick].filter(Boolean).join("\n"), done: s.ready,
   };
 };
 

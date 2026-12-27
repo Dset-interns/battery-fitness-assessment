@@ -13,7 +13,8 @@ async function openEdit(page) {
   await loginAssessor(page, "Test Assessor");
   await registerAthlete(page, FIRST, "home");
   await signConsent(page);
-  await page.locator(".lirow", { hasText: FIRST.name }).locator(`[data-act="editath"]`).click();
+  await page.locator('[data-act="mode"][data-v="indiv"]').click();      // the names open the form in the One person list
+  await page.locator(".at-r", { hasText: FIRST.name }).locator(`[data-act="editath"]`).click();
   await expect(page.locator("#f-age")).toHaveValue("22");
 }
 
@@ -22,7 +23,7 @@ test("an edited age is saved with the assessor, the time and old to new; the con
   await page.locator("#f-age").fill("23");
   await page.locator("#f-sch").fill("Other School");
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(`[data-act="startsession"]`)).toBeVisible();
+  await expect(page.locator(`[data-act="startone"]`)).toBeVisible();
   const s = await readState(page);
   const a = s.athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
   expect([a.age, a.school]).toEqual([23, "Other School"]);
@@ -35,10 +36,10 @@ test("an edited age is saved with the assessor, the time and old to new; the con
 test("saving without a change adds no audit entry; Back leaves the athlete as it was", async ({ page, watch }) => {
   await openEdit(page);
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(`[data-act="startsession"]`)).toBeVisible();
+  await expect(page.locator(`[data-act="startone"]`)).toBeVisible();
   let a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
   expect(a.edits).toBeUndefined();
-  await page.locator(".lirow", { hasText: FIRST.name }).locator(`[data-act="editath"]`).click();
+  await page.locator(".at-r", { hasText: FIRST.name }).locator(`[data-act="editath"]`).click();
   await page.locator("#f-age").fill("24");
   await page.locator('[data-act="back"]').click();
   a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
@@ -68,7 +69,7 @@ test("a change that cannot be saved is rolled back with a message; with the stor
   expect([a0.age, a0.edits]).toEqual([22, undefined]);
   await page.evaluate(() => { /** @type {any} */ (window).__failSave = false; });
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(`[data-act="startsession"]`)).toBeVisible();
+  await expect(page.locator(`[data-act="startone"]`)).toBeVisible();
   const a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
   expect([a.age, a.edits.length]).toEqual([25, 1]);
   expect(watch.errors).toEqual([]);
@@ -85,7 +86,7 @@ test("an age edit across 18 is refused (the saved consent would be signed by the
   // an age on the same side of 18 saves
   await page.locator("#f-age").fill("19");
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(`[data-act="startsession"]`)).toBeVisible();
+  await expect(page.locator(`[data-act="startone"]`)).toBeVisible();
   expect((await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name).age).toBe(19);
   expect(watch.errors).toEqual([]);
 });

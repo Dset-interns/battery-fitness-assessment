@@ -6,7 +6,8 @@
 // amber with a reason; only a toe clearly over the line is a rejection (a foul). Nothing is silently replaced.
 //
 // Pure: no DOM, no clock.
-import { cameraMoved } from "./calibration.js";
+import { cameraMoved, CAMERA_MOVE_MAX_FRACTION } from "./calibration.js";
+import { sprBands, sprShift } from "./frameMotion.js";
 import { pct } from "../core/numeric.js";
 
 /**
@@ -65,6 +66,36 @@ export function nearToeAtTakeOff(frames) {
   const xs = frames.filter(f => f[seenKey] === true).map(f => f[xKey]).filter(/** @returns {v is number} */ v => typeof v === "number" && Number.isFinite(v));
   if (xs.length / frames.length < BJ_MIN_FOOT_SEEN_SHARE) return { x: null, seen: false, side, xs: [], frames: frames.length };
   return { x: /** @type {number} */ (medianOf(xs)), seen: true, side, xs, frames: frames.length };
+}
+
+/**
+ * A band of the picture shows that the phone did not move when every shift larger than the camera-moved limit fits it worse than no shift by more than
+ * this (mean brightness levels, 0 to 255). The same step a shift needs in sprShift to be believed (frameMotion.js).
+ */
+export const BJ_STILL_MIN_STEP = 0.25;
+/** So many of the eight bands must show it, as sprShift asks of a shift. */
+export const BJ_STILL_MIN_BANDS = 3;
+
+/**
+ * The sideways shift of a picture against the one the take-off line was set on. sprShift believes a shift only when it fits better than none, so it
+ * reports a phone that stands perfectly still as "not measured" (okx false), the same as a picture too plain to measure. Here the two are told apart: no
+ * shift counts as measured when a move would have been seen in the picture (found 26 Dec 2026: every line set with a phone on a stand was unverified).
+ * @param {import("../core/types.js").GrayFrame} ref  the picture saved with the line
+ * @param {import("../core/types.js").GrayFrame} cur
+ * @returns {{x: number, y: number, okx: boolean, oky: boolean}} in analysis pixels
+ */
+export function takeOffShift(ref, cur) {
+  const sh = sprShift(ref, cur);
+  if (sh.okx) return sh;
+  const A = sprBands(ref).hz, B = sprBands(cur).hz, n = cur.w, limit = Math.ceil(n * CAMERA_MOVE_MAX_FRACTION), far = Math.round(n * 0.09);      // as far as sprShift looks
+  const misfit = (/** @type {Float32Array} */ a, /** @type {Float32Array} */ b, /** @type {number} */ s) => { const lo = Math.max(0, s), hi = Math.min(n, n + s); let c = 0; for (let x = lo; x < hi; x++) c += Math.abs(b[x] - a[x - s]); return c / (hi - lo); };
+  let still = 0;
+  for (let k = 0; k < A.length; k++) {
+    const at0 = misfit(A[k], B[k], 0); let seen = true;
+    for (let s = limit; s <= far && seen; s++) seen = Math.min(misfit(A[k], B[k], s), misfit(A[k], B[k], -s)) - at0 > BJ_STILL_MIN_STEP;
+    if (seen) still++;
+  }
+  return still >= BJ_STILL_MIN_BANDS ? { ...sh, x: 0, okx: true } : sh;
 }
 
 /** @typedef {{status: "ok"|"not_set"|"unverified", xPx: number|null}} TakeOffLine the line on the first recorded frame, in frame pixels */

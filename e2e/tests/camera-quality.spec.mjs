@@ -10,22 +10,15 @@ test.use({ permissions: ["camera"], launchOptions: { args: ["--use-fake-ui-for-m
 for (const lang of /** @type {const} */ (["en", "hi"])) {
   test(`a camera below 1280x720 or under 27 fps cannot record (${lang})`, async ({ page }) => {
     const words = lang === "en" ? /smaller than 1280×720|27 fps or more is needed/ : /1280×720 से छोटी|27 fps या अधिक चाहिए/;
-    // Height and Vertical Jump: their own set-up screen. On the jump's one, Done waits for nothing but the declaration, the storage and the camera, so there it is the camera that keeps it off.
-    for (const testKey of ["height", "vertical_jump"]) {
+    // Every camera test has the shared set-up screen; three stand for them: with the A4 sheet, with the jump's rows and with rows of its own. On the jump's one, Done waits for nothing but the declaration, the storage and the camera, so there it is the camera that keeps it off.
+    for (const testKey of ["height", "vertical_jump", "sit_ups"]) {
       await loadState(page, seedState({ lang, testKey, results: testKey === "height" ? {} : heightResult(170) }));
       await page.locator("#btnOpenCamera").click();
       await expect(page.locator("#hsNote")).toContainText(words, { timeout: 15_000 });
       await tickDeclaration(page);
       await expect(page.locator("#hsDone"), testKey).toBeDisabled();
+      await expect(page.locator("#jrGo"), testKey).toBeHidden();
       await expect(page.locator("#btnRecToggle"), testKey).toBeDisabled();
     }
-    // The other camera tests: Start capture does not open the full-screen camera, so there is no button to record with.
-    await loadState(page, seedState({ lang, testKey: "sit_ups" }));
-    await page.locator("#btnOpenCamera").click();
-    await expect(page.locator("#vidQuality")).toContainText(words, { timeout: 15_000 });
-    await tickDeclaration(page);
-    await page.locator("#btnStartCapture").click();
-    await expect(page.locator("#jrGo")).toBeHidden();
-    await expect(page.locator("#btnRecToggle")).toBeDisabled();
   });
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B1A33" />
+  <meta name="theme-color" content="#5265A0" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -17,7 +17,7 @@
 :root{
   --font:"Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Kohinoor Devanagari",sans-serif;
   --font-num:"Roboto Condensed","sans-serif-condensed","Avenir Next Condensed","Arial Narrow",Roboto,system-ui,-apple-system,sans-serif;
-  --bg:#F4F3EF;--surface:#FFFFFF;--surface-2:#EEEDE8;--sunken:#E6E4DE;
+  --bg:#F2F3F5;--surface:#FFFFFF;--surface-2:#EEEDE8;--sunken:#E6E4DE;
   --ink:#12161F;--ink-2:#454B57;--muted:#5E6471;--line:#E3E1DB;--line-strong:#8B909A;
   --hero:#0B1A33;--hero-2:#15294D;--on-hero:#FFFFFF;--on-hero-2:#BAC5DA;--hero-line:rgba(255,255,255,.14);
   --primary:#1D3FA6;--primary-press:#152F80;--on-primary:#FFFFFF;--primary-soft:#E7ECF8;
@@ -34,7 +34,7 @@
   color-scheme:light;
 }
 :root[data-theme=dark]{
-  --bg:#0A0E15;--surface:#131922;--surface-2:#1B222D;--sunken:#0F141B;
+  --bg:#0E1218;--surface:#1A202B;--surface-2:#1B222D;--sunken:#0F141B;
   --ink:#EEF1F6;--ink-2:#B7BFCC;--muted:#9AA3B1;--line:#242D3A;--line-strong:#677284;
   --hero:#0F2140;--hero-2:#18305A;
   --primary:#94B0FF;--primary-press:#7C9BF2;--on-primary:#0A1633;--primary-soft:#1A2A4D;
@@ -302,14 +302,14 @@ svg{flex:none}
 .page .key{display:grid;grid-template-columns:repeat(2,1fr);gap:1mm 6mm;font-size:8.5pt}
 
 /* ============ 5b. SPLASH + REPORT RECORD (4b layout) ============ */
-#splash{position:fixed;inset:0;z-index:200;background:#0B1A33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;transition:opacity .35s var(--ease)}
+#splash{position:fixed;inset:0;z-index:200;background:#5265A0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;transition:opacity .35s var(--ease)}
 #splash.out{opacity:0;pointer-events:none}
-#splash .sp-card{background:#fff;border-radius:26px;padding:20px 28px;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:spin-in .6s var(--ease)}
+#splash .sp-card{background:#fff;border-radius:26px;padding:20px 28px;}
 #splash .sp-card img{height:84px;width:auto;display:block}
-#splash h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.2;animation:rise .6s .15s var(--ease) both}
-#splash p{color:#BAC5DA;font-size:.9375rem;animation:rise .6s .25s var(--ease) both}
+#splash h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+#splash p{color:#E3E7F3;font-size:.9375rem}
 #splash .tri{width:44px;height:4px}
-#splash .sp-by{position:absolute;left:0;right:0;bottom:calc(24px + var(--sb));font-size:.8125rem;color:#BAC5DA;display:flex;justify-content:center;align-items:center;gap:8px}
+#splash .sp-by{position:absolute;left:0;right:0;bottom:calc(24px + var(--sb));font-size:.8125rem;color:#E3E7F3;display:flex;justify-content:center;align-items:center;gap:8px}
 #splash .sp-by img{height:22px;width:auto;border-radius:5px}
 @keyframes spin-in{from{opacity:0;transform:scale(.9)}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
@@ -562,7 +562,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 /* the report and the "checking the recording" screen use the app's own colours */
 .jgrp{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px 24px;font-size:var(--fs-b)}
 .jgrp h2{font-size:var(--fs-t);margin:0;font-weight:700}.jgrp .jgs{margin:4px 0 12px;color:var(--ink-2);font-size:var(--fs-b)}.jgrp ul{list-style:none;padding:0;margin:0 0 14px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e1);overflow:hidden}
-.jgw{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--amber-soft,#FFF4DC);color:var(--ink);font-size:var(--fs-s);overflow-wrap:anywhere}
+.jgw{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--k-soft);color:var(--ink);font-size:var(--fs-s);overflow-wrap:anywhere}
 .jgw b{display:block;margin-bottom:4px}
 .jgr{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
 .jgt{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -685,13 +685,15 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { startExposureGuard } from "./src/ui/exposureGuard.js";
     import { noEmoji, KIT_CSS, ICON } from "./src/ui/kit.js";
     import { resultSheetHtml, attemptBoxes, mainStep } from "./src/ui/resultSheet.js";
-    import { attachSheet } from "./src/ui/bottomSheet.js";
+    import { attachSheet, sheetMoving } from "./src/ui/bottomSheet.js";
     import { createNavStack } from "./src/ui/navStack.js";
+    import { stepTrail } from "./src/ui/navTrail.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
-    import { homeHtml, HOME_CSS } from "./src/ui/homePage.js";
-    import { settingsHtml, athletesHtml } from "./src/ui/settingsPage.js";
+    import { homeHtml, navHtml, HOME_CSS } from "./src/ui/homePage.js";
+    import { settingsHtml } from "./src/ui/settingsPage.js";
+    import { athletesHtml, ATHLETES_CSS } from "./src/ui/athletesPage.js";
     import { sessionHtml, SESSION_CSS } from "./src/ui/sessionPage.js";
-    import { PAGES_CSS } from "./src/ui/pagesCss.js";
+    import { PAGES_CSS, LISTS_CSS } from "./src/ui/pagesCss.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
     import { linesHeight, tiltWords, tiltCmWords, wallCmWords, sumLines } from "./src/tests/height/heightLines.js";
@@ -713,7 +715,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { HERO_CSS } from "./src/tests/shared/heroParts.js";
     import { CAMERA_TESTS } from "./src/tests/cameraTests.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + PAGES_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS + SITUPS_CSS + HOME_CSS + SESSION_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + PAGES_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS + SITUPS_CSS + HOME_CSS + SESSION_CSS + ATHLETES_CSS + LISTS_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -726,7 +728,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
+    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
     import { GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
@@ -2211,7 +2213,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     let ATH = [];
     function buildAth() {
       // (athlete records already carry motherCm/fatherCm and their sources)
-      ATH = rosterAthletes().map(a => {
+      ATH = (["reports", "report"].includes(state.route) ? state.athletes : rosterAthletes()).map(a => {      // the reports are of every student on this phone
         const o = {
           id: a.id, raw: a, name: a.name, age: a.age, g: a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य"),
           school: a.school || "", consent: a.consent || null, motherCm: a.motherCm || null, motherSrc: a.motherSrc || "", fatherCm: a.fatherCm || null, fatherSrc: a.fatherSrc || "", idType: (a.idType && a.idType !== "LOCAL") ? a.idType : "none", idNo: a.externalId || "", date: a.date || todayISO(), r: {}
@@ -2669,9 +2671,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     function overlay(k, v) { VW[k] = v; render(); }
     const parentOf = route => (route === "manual" ? (VW.manualFrom || "session") : route === "report" && ATH.length === 1 ? "session" : route === "register" ? (VW.athFrom || "home") : route === "consent" ? (VW.consentReturn || "setup") : (PARENT[route] || "home"));
     // The levels from home to what is shown now: the pages of the tree, then an open sheet or pop-up.
+    let trail = [];      // the pages from home to this one, as they were opened (src/ui/navTrail.js)
     function navChain() {
-      const c = [{ route: state.route, sheet: null, modal: null }];
-      while (c[0].route !== "home" && c.length < 9) c.unshift({ route: parentOf(c[0].route), sheet: null, modal: null });
+      trail = stepTrail(trail, state.route, parentOf);
+      const c = trail.map(route => ({ route, sheet: null, modal: null }));
       if (VW.sheet) c.push({ route: state.route, sheet: VW.sheet, modal: null });
       if (VW.modal) c.push({ route: state.route, sheet: VW.sheet, modal: VW.modal });
       return c;
@@ -2683,21 +2686,24 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     }
     const navStack = createNavStack({ history, chain: navChain, show: showLevel });
     addEventListener("popstate", e => navStack.popped(e.state));
-    function goBack() { const c = navChain(); if (c.length > 1) showLevel(c[c.length - 2]); }
+    function goBack() { const c = navChain(); if (c.length > 1) showLevel(c[c.length - 2]); return c.length > 1; }
+    window.appBack = goBack;      // Android's Back asks the page itself (WebAppActivity): the browser's history may skip a page nobody tapped on
 
     // ---- Screens ---------------------------------------------------------------
     const SCR = {};
 IC.trash = sv('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 12.2a1 1 0 001 .8h7.2a1 1 0 001-.8L17.5 7M10 11v6M14 11v6"/>', 22);
 IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
-    SCR.home = () => homeHtml({ lang: state.lang, offlineReady: !!VW.offlineReady, session: !state.session ? "none" : pendingList().length ? "running" : "done" });      // src/ui/homePage.js
-    SCR.settings = () => `<div class="scr pg">${barH(t("Settings", "सेटिंग"))}${settingsHtml({      // src/ui/settingsPage.js
+    SCR.home = () => {      // src/ui/homePage.js
+      const s = state.session ? sess() : null;
+      return homeHtml({ lang: state.lang, dark: document.documentElement.dataset.theme === "dark", hour: new Date().getHours(), assessor: state.assessor.trim(), session: s && { done: s.att, total: s.tot, measured: s.g, estimates: s.am, rejected: s.rj }, athletes: state.athletes.length, reports: state.athletes.filter(a => TESTS.some(te => { const r = state.results[cellKey(a.id, te.key)]; return r && r.valid && !r.earlierOnly; })).length,
+        noConsent: state.athletes.filter(a => !a.consent).length, retests: s ? retestList().length : 0, offlineReady: !!VW.offlineReady });
+    };
+    SCR.settings = () => `<div class="scr pg sn">${barH(t("Settings", "सेटिंग"))}${settingsHtml({      // src/ui/settingsPage.js
       lang: state.lang, themeLabel: { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme], assessor: state.assessor.trim(), offlineReady: !!VW.offlineReady, version: BUILD_INFO.version,
       tests: TESTS.map(te => ({ no: te.n, name: tN(te), how: te.m === "ai" ? "camera" : te.m === "manual" ? "hand" : "planned" })) })}</div>`;
-    SCR.athletes = () => `<div class="scr pg">${barH(t("Athletes", "एथलीट"), `${state.athletes.length} ${t("on this phone", "इस फ़ोन पर")}`)}${athletesHtml({ lang: state.lang, trash: IC.trash,
-      athletes: state.athletes.map(a => ({ id: a.id, name: a.name, consent: !!a.consent, line: `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}` })) })}</div>`;
     SCR.login = () => {
       const signed = !!state.assessor.trim();
-      return `<div class="scr pg">${barH(t("Assessor", "मूल्यांकनकर्ता"))}
+      return `<div class="scr pg sn">${barH(t("Assessor", "मूल्यांकनकर्ता"))}
 <main class="main">
  <div class="field"><label for="f-an">${t("Assessor name", "मूल्यांकनकर्ता का नाम")}</label><input id="f-an" data-f3="assessor" value="${esc(state.assessor)}" autocomplete="name" placeholder="${t("Printed on every report", "हर रिपोर्ट पर छपेगा")}"></div>
  <div class="field"><label for="f-ac">${t("School or centre", "स्कूल या केंद्र")}</label><input id="f-ac" data-f3="centre" value="${esc(state.centre)}"><span class="hint">${t("Optional", "वैकल्पिक")}</span></div>
@@ -2715,7 +2721,7 @@ IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
     document.addEventListener("toggle", e => { const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id === "regMore") VW.regMore = d.open; }, true);      // stays open when a choice inside it draws the page again
     SCR.register = () => {
       const R = VW.reg, editing = VW.editId != null && state.athletes.some(x => x.id === VW.editId), edited = editing ? (state.athletes.find(x => x.id === VW.editId).edits || []) : [];
-      return `<div class="scr pg">${editing ? barH(t("Edit athlete", "एथलीट बदलें"), t("Details only; results are not changed", "केवल विवरण; परिणाम नहीं बदलते")) : barH(t("Add athlete", "एथलीट जोड़ें"))}
+      return `<div class="scr pg sn">${editing ? barH(t("Edit athlete", "एथलीट बदलें"), t("Details only; results are not changed", "केवल विवरण; परिणाम नहीं बदलते")) : barH(t("Add athlete", "एथलीट जोड़ें"))}
 <main class="main">
  <div class="field"><label for="f-name">${t("Full name", "पूरा नाम")}</label><input id="f-name" data-f="name" value="${esc(R.name)}" autocomplete="name" placeholder="${t("As on school records", "स्कूल रिकॉर्ड के अनुसार")}"></div>
  <div class="row" style="gap:12px;align-items:flex-start"><div class="field" style="width:120px"><label for="f-age">${t("Age", "आयु")}</label><input id="f-age" data-f="age" value="${esc(R.age)}" inputmode="numeric" pattern="[0-9]*" placeholder="${t("Years (5–25)", "वर्ष (5–25)")}"></div>
@@ -2758,20 +2764,10 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       if (!VW.picked) { VW.picked = {}; const ids = state.session?.athleteIds; state.athletes.forEach(a => { VW.picked[a.id] = !!a.consent && (ids ? ids.includes(a.id) : true); }); if (VW.mode === "indiv") { const f = state.athletes.find(a => VW.picked[a.id]); VW.picked = {}; if (f) VW.picked[f.id] = true; } }
       return VW.picked;
     }
-    SCR.setup = () => {
-      const P = pickedMap(), n = eligibleAthletes(state.athletes, P).length;
-      const order = state.sequencing === "TEST_WISE" ? "test" : "ath";
-      const lbl = a => `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}`;
-      return `<div class="scr pg">${barH(t("New assessment", "नया मूल्यांकन"), t("Choose the athletes", "एथलीट चुनें"))}
-<main class="main">
- <div class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("Athletes", "एथलीट")}</span><span class="small num">${n} ${t("selected", "चुने गए")}</span></div>
- <div class="list">${state.athletes.map(a => `<div class="lirow"><button class="li" data-act="pick" data-a="${a.id}" role="checkbox" aria-checked="${!!P[a.id]}"><span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${lbl(a)}</span></span>${a.consent ? `<span style="color:var(--primary)">${P[a.id] ? IC.boxOn : IC.box}</span>` : `<span class="tag warn">${t("Consent needed", "सहमति चाहिए")}</span>`}</button><button class="ib" data-act="editath" data-a="${a.id}" aria-label="${t("Edit", "बदलें")} ${esc(a.name)}" style="font-size:.78rem;font-weight:700;color:var(--primary)">${t("Edit", "बदलें")}</button><button class="ib" data-act="rmath" data-a="${a.id}" aria-label="${t("Remove", "हटाएँ")} ${esc(a.name)}">${IC.trash}</button></div>`).join("")}
- <button class="li" data-act="addath" style="color:var(--primary);font-weight:600">${IC.plus}<span>${t("Add athlete", "एथलीट जोड़ें")}</span></button></div></div>
- ${state.athletes.some(a => !a.consent) ? `<div class="note am">${IC.info}<span>${t("An athlete can be assessed only after the athlete (or a parent or guardian for under-18s) has signed the consent form. Tap a name marked “Consent needed”.", "एथलीट का मूल्यांकन तभी हो सकता है जब एथलीट (18 से कम हो तो माता-पिता या अभिभावक) सहमति फ़ॉर्म पर हस्ताक्षर कर दे। “सहमति चाहिए” वाले नाम पर दबाएँ।")}</span></div>` : ""}
- <div class="stack" style="gap:8px"><span class="eyebrow">${t("Who is assessing", "कौन मूल्यांकन कर रहा है")}</span><div class="seg"><button aria-pressed="${VW.mode === "coach"}" data-act="mode" data-v="coach">${t("Coach", "कोच")}<small>${t("Many athletes", "कई एथलीट")}</small></button><button aria-pressed="${VW.mode === "indiv"}" data-act="mode" data-v="indiv">${t("Individual", "व्यक्तिगत")}<small>${t("One athlete", "एक एथलीट")}</small></button></div></div>
- ${VW.mode === "coach" ? `<div class="stack" style="gap:8px"><span class="eyebrow">${t("Run the session", "सत्र का क्रम")}</span><div class="seg"><button aria-pressed="${order === "test"}" data-act="order" data-v="TEST_WISE">${t("By test", "टेस्ट के अनुसार")}<small>${t("One station, everyone", "एक स्टेशन, सब एथलीट")}</small></button><button aria-pressed="${order === "ath"}" data-act="order" data-v="ATHLETE_WISE">${t("By athlete", "एथलीट के अनुसार")}<small>${t("One athlete, all tests", "एक एथलीट, सभी टेस्ट")}</small></button></div></div>` : ""}
-</main>
-<div class="bb"><button class="btn p" data-act="startsession" ${n ? "" : "disabled"}>${t("Start assessment", "मूल्यांकन शुरू करें")} · ${n} ${t("athletes", "एथलीट")}</button></div></div>`;
+    SCR.setup = SCR.athletes = () => {      // one page, src/ui/athletesPage.js: "One person" and "Group" open it too
+      const P = pickedMap();
+      return `<div class="scr pg sn">${barH(t("Athletes", "एथलीट"), `${state.athletes.length} ${t("on this phone", "इस फ़ोन पर")}`, `<button class="sn-b" data-act="addath">${ICON.plus}${t("Add", "जोड़ें")}</button>`)}${athletesHtml({ lang: state.lang, one: VW.mode === "indiv", open: !!state.session, byTest: state.sequencing === "TEST_WISE", trash: IC.trash,
+        athletes: state.athletes.map(a => ({ id: a.id, name: a.name, consent: !!a.consent, picked: !!P[a.id], line: `${participantCode(a.id)} · ${a.age} · ${a.gender === "F" ? t("Female", "महिला") : a.gender === "M" ? t("Male", "पुरुष") : t("Other", "अन्य")}` })) })}</div>`;
     };
 
     function openTest(a, te) { if (te.m === "manual") { VW.manualFrom = "session"; openManual(a.id, te.key, "session"); } else nav("cell", { aid: a.id, key: te.key }); }
@@ -2787,7 +2783,7 @@ ${editing ? `<div class="note">${IC.info}<span>${t("Every change is kept with th
       const cell = (a, te, title) => { const b = bandOf(a, te.id); return { athleteId: a.id, testKey: te.key, title, value: b === "P" ? null : b === "G" || b === "A" ? fmtS(te, a.r[te.id].best) : bw[b], mark: b === "P" ? "" : shape(b, 12) }; };
       const groups = by === "athletes" ? ATH.map((a, i) => ({ no: String(i + 1), title: a.name, sub: participantCode(a.id), cells: tests.map(te => cell(a, te, tN(te))) }))
         : tests.map(te => ({ no: String(te.n), title: tN(te), sub: "", cells: ATH.map(a => cell(a, te, single ? tname(a, te) : a.name)) }));
-      return `<div class="scr pg">${barH(t("Session", "सत्र"), `${single ? esc(ATH[0].name) : `${ATH.length} ${t("athletes", "एथलीट")}`} · ${fmtDate(sessDate())}`)}
+      return `<div class="scr pg sn">${barH(t("Session", "सत्र"), `${single ? esc(ATH[0].name) : `${ATH.length} ${t("athletes", "एथलीट")}`} · ${fmtDate(sessDate())}`)}
 ${sessionHtml({ lang: state.lang, done: s.att, total: s.tot, single, by, groups, retests: retestList().length,
         next: nx ? { athleteId: nx.a.id, name: nx.a.name, testKey: nx.te.key, test: tname(nx.a, nx.te), how: nx.te.m === "ai" ? "camera" : "hand" } : null,
         counts: [{ mark: shape("G", 12), label: t("Measured", "मापे गए"), n: s.g }, { mark: shape("A", 12), label: t("Estimates", "अनुमान"), n: s.am }, { mark: shape("R", 12), label: bw.R, n: s.rj }] })}</div>`;
@@ -2888,7 +2884,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
         return ct ? attemptsPageHtml(ct.page, { lang: state.lang, who, rules: state.lang === "hi" ? bt.guideHi : bt.guideEn, attempts, extra: te.key === "medicine_ball_throw" ? ballWeightHtml(a) : "" }) : jumpPageHtml({ lang: state.lang, who, attempts });
       }
       const histRows = attemptsCardHtml(te, view);
-      return `<div class="scr pg">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
+      return `<div class="scr pg sn">${barH(tN(te), `${esc(a.name)} · ${t("Test", "टेस्ट")} ${te.n} ${t("of", "/")} 10`, `<span class="tag ${te.m === "ai" ? "ai" : ""}" style="margin-right:12px">${te.m === "ai" ? "AI" : t("Manual", "मैन्युअल")}</span>`)}
 <main class="main" style="gap:14px">
  <div class="card stack" style="gap:6px"><span class="eyebrow">${t("How to do it", "कैसे करें")} · ${view.latest ? t("no limit: the latest reading counts", "कोई सीमा नहीं: नवीनतम रीडिंग गिनी जाती है") : `${nAtt} ${t("attempt(s) permitted", "प्रयास अनुमत")}`}</span><div class="sub">${testGuideHtml(bt)}</div>${bt.key === "medicine_ball_throw" ? ballWeightHtml(a) : ""}</div>
  ${refCard}${histRows}
@@ -2917,7 +2913,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
         ? `<div class="kv"><div><input data-f2="m" value="${esc(E.m)}" inputmode="numeric" maxlength="2" aria-label="${t("Minutes", "मिनट")}" placeholder="0"><label>${t("min", "मिनट")}</label></div><span>:</span><div><input data-f2="s" value="${esc(E.s)}" inputmode="numeric" maxlength="2" aria-label="${t("Seconds", "सेकंड")}" placeholder="00"><label>${t("sec", "सेकंड")}</label></div></div>`
         : `<div class="kv"><div><input data-f2="val" value="${esc(E.val)}" inputmode="decimal" style="width:5.2ch" aria-label="${te.u}" placeholder="0"><label>${UNIT[te.u] || te.u}</label></div></div>`;
       const hint = isRun ? t("Enter the time from the stopwatch.", "स्टॉपवॉच का समय दर्ज करें।") : t(`Enter the measured value in ${te.u}.`, `मापा गया मान ${te.u} में दर्ज करें।`);
-      return `<div class="scr pg">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
+      return `<div class="scr pg sn">${barH(tname(a, te), `${esc(a.name)} · ${ageGrp(a)}`)}
 <main class="main" style="gap:18px">
  <div class="card" style="padding:8px 16px 20px">${field}<p class="sub" style="text-align:center">${hint}</p></div>${attemptsCardHtml(te, attemptsView(state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], permittedAttempts(rules(a.raw), te.key).count))}
  <div class="list"><div class="li" style="min-height:56px"><span class="grow small">${t("Method", "तरीका")}</span><span class="tag">${t("Manual", "मैन्युअल")}</span></div><div class="li" style="min-height:56px"><span class="grow small">${t("Shown on the report as", "रिपोर्ट में दिखेगा")}</span>${chipH(te.m === "manual" ? "G" : "A", te.m === "manual" ? null : t("Amber · estimate", "पीला · अनुमान"))}</div></div>
@@ -3068,14 +3064,17 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       attachSheet({ sheet: sh, scroller: body, handle: document.getElementById("savedGrab"), closed: () => Math.max(0, sh.offsetHeight - (head.offsetTop + head.offsetHeight + 14)) });
     }
 
-SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपोर्ट कार्ड"), `${t("Session of", "सत्र")} ${fmtDate(sessDate())}`)}
-<main class="main" style="gap:16px">
- <div class="note gr" style="align-items:center"><span class="okdot" style="flex:none;animation:none">${IC.tick}</span><span><b>${ATH.length} ${t("report cards and a roster summary", "रिपोर्ट कार्ड और एक सूची सारांश")}</b> ${t("are ready. Open one to see it, or download them all as a PDF.", "तैयार हैं। एक खोलकर देखें, या सभी PDF में डाउनलोड करें।")}</span></div>
- <div class="list">${ATH.map(a => { const sm = athSummary(a); return `<button class="li" data-act="go" data-s="report" data-a="${a.id}" style="align-items:flex-start;padding-top:14px;padding-bottom:14px">${icoH(`<b class="num" style="font-size:.9375rem">${esc(a.name.split(" ").map(x => x[0]).join("").slice(0, 2))}</b>`)}<span class="grow"><span class="t">${esc(a.name)}</span><span class="d">${sm.rec} ${t("of 10 recorded", "/10 दर्ज")} · ${sm.ai} ${t("by AI", "AI से")}${sm.rt.length ? ` · ${sm.rt.length} ${t("re-test", "दोबारा टेस्ट")}` : ""}</span><span style="display:flex;gap:4px;margin-top:8px">${TESTS.map(te => shape(bandOf(a, te.id), 14)).join("")}</span></span><span class="chev">${IC.chev}</span></button>`; }).join("")}</div>
+SCR.reports = () => {
+      const rows = ATH.map(a => ({ a, sm: athSummary(a) })), ready = rows.filter(x => x.sm.rec), full = rows.filter(x => x.sm.rec === TESTS.length).length;
+      const say = sm => (sm.rec === TESTS.length ? t("Complete", "पूरा") : sm.rec ? `${sm.rec} / ${TESTS.length} · ${t("Not completed", "अधूरा")}` : t("Not started", "शुरू नहीं"));
+      return `<div class="scr pg sn">${barH(t("Reports", "रिपोर्ट"), `${ATH.length} ${t("students", "विद्यार्थी")}`)}
+<main class="main">
+ <section class="sn-new"><div class="sn-h" style="margin:0"><div><small>${t("Report cards", "रिपोर्ट कार्ड")}</small><h2>${full} ${t("of", "/")} ${ATH.length} ${t("complete", "पूरे")}</h2><p>${ready.length} ${t("with results", "में नतीजे हैं")}</p></div><button class="sn-b" data-act="modal" data-v="shareall" ${ready.length ? "" : "disabled"}>${t("Save PDF", "PDF सहेजें")}</button></div></section>
+ ${rows.length ? `<section class="sn-c sn-l">${rows.map(({ a, sm }, i) => `<button class="sn-r" data-act="go" data-s="report" data-a="${a.id}"><span class="sn-n">${i + 1}</span><span class="sn-t">${esc(a.name)}</span><span class="sn-v">${say(sm)}</span>${ICON.chevRight}</button>`).join("")}</section>` : `<section class="sn-c"><p class="k-sub">${t("No athletes on this phone yet.", "इस फ़ोन पर अभी कोई एथलीट नहीं।")}</p></section>`}
+ <section class="sn-c sn-l"><button class="sn-r" data-act="go" data-s="roster"><span class="sn-n">${ICON.list}</span><span class="sn-t">${t("Summary of the session", "सत्र का सारांश")}</span>${ICON.chevRight}</button></section>
  ${syncCardH()}
- <div class="list"><button class="li" data-act="go" data-s="roster">${icoH(IC.grid)}<span class="grow"><span class="t">${t("Roster summary", "सूची सारांश")}</span><span class="d">${ATH.length} ${t("athletes × 10 tests · one page", "एथलीट × 10 टेस्ट · एक पृष्ठ")}</span></span><span class="chev">${IC.chev}</span></button></div>
-</main>
-<div class="bb"><button class="btn p" data-act="modal" data-v="shareall">${IC.dl}${t("Download all as PDF", "सभी PDF डाउनलोड करें")} · ${ATH.length + 1} ${t("pages", "पृष्ठ")}</button></div></div>`;
+</main>${navHtml(state.lang, "reports")}</div>`;
+    };
 
 
     async function renderCapture(root) {
@@ -3084,7 +3083,7 @@ SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपो�
       const permittedN = permittedAttempts(rules(athlete), test.key).count;      // the attempts the rules in force allow for this test (KHOJ; the page keeps no count)
       if (VW.capFail) {
         const d = VW.capFail === "denied";
-        root.innerHTML = `<div class="scr pg">${barH(state.lang === "hi" ? test.nameHi : test.nameEn, esc(athlete.name))}
+        root.innerHTML = `<div class="scr pg sn">${barH(state.lang === "hi" ? test.nameHi : test.nameEn, esc(athlete.name))}
  <main class="main" style="gap:14px;padding-top:32px"><span style="color:var(--muted)">${IC.camOff}</span><h2 style="font-size:1.5rem;line-height:1.25;font-weight:700">${d ? t("Camera access is off", "कैमरा एक्सेस बंद है") : t("No camera found", "कैमरा नहीं मिला")}</h2><p class="sub" style="font-size:1rem">${d ? t("To measure with AI, allow the camera for this app.", "AI से मापने के लिए इस ऐप को कैमरा अनुमति दें।") : t("You can still enter results measured with a tape or stopwatch. They will be marked Manual.", "टेप या स्टॉपवॉच से मापे परिणाम फिर भी दर्ज कर सकते हैं। वे मैन्युअल चिह्नित होंगे।")}</p>
  ${d ? `<div class="note">${IC.info}<span>${t("iPhone: Settings › Safari › Camera › Allow. Android: Site settings › Camera › Allow.", "iPhone: Settings › Safari › Camera › Allow। Android: Site settings › Camera › Allow।")}</span></div>` : ""}</main>
  <div class="bb" style="flex-direction:column;gap:4px">${d ? `<button class="btn p" id="btnCamRetry">${t("Try again", "फिर कोशिश करें")}</button>` : ""}<button class="btn ${d ? "q" : "p"}" id="btnCamManual">${canManual(dT(TKEY[test.key])) ? t("Enter result manually", "परिणाम मैन्युअल दर्ज करें") : t("Back to the test", "टेस्ट पर वापस")}</button></div></div>`;
@@ -4125,7 +4124,7 @@ SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपो�
       function checkLineMoved() {
         const L = trackL();
         if (!isBroad || !L || L.startX == null || !videoEl.videoWidth) return;
-        const cur = sprGray(camSrcOf(videoEl)), ref = trackRefLoad(test.key, cur.w, cur.h), sh = ref ? sprShift(ref, cur) : null;
+        const cur = sprGray(camSrcOf(videoEl)), ref = trackRefLoad(test.key, cur.w, cur.h), sh = ref ? takeOffShift(ref, cur) : null;
         const moved = !sh || !sh.okx || cameraMoved(sh, cur.w, cur.h, TUNE.moveFraction);
         sprLast = { w: cur.w, h: cur.h, G: { x: sh && sh.okx ? sh.x : 0, y: 0 } };
         if (moved !== lineMoved) { lineMoved = moved; if (moved) logEvent("info", "TAKEOFF_LINE_MOVED", { hasRef: !!ref }); refreshSprintStatus(); }
@@ -4173,6 +4172,7 @@ SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपो�
         if (token !== captureToken) return;
         if (analysing) { schedule(); return; }      // the recording is being read again: the live pass waits
         const now = performance.now();
+        if (!isRecording && sheetMoving()) { lastFrameTime = now; schedule(); return; }      // the set-up sheet is being moved: nothing else on this frame (never while recording)
         loopT0 = now;
         if (isRecording && take) take.frame(now);      // a gap in these times is a break in the take
         liveA4Look(now);
@@ -4333,7 +4333,7 @@ SCR.reports = () => `<div class="scr pg">${barH(t("Report cards", "रिपो�
                     poseRef = gc; gc.G = { x: 0, y: 0, okx: true, oky: true };
                     if (isBroad && !takeOffAtStart) {      // the take-off line, put on the first recorded frame's grid (every later frame is aligned to it)
                       const L0 = trackL(), lref = L0 && L0.startX != null ? trackRefLoad(test.key, gc.w, gc.h) : null;
-                      takeOffAtStart = resolveTakeOffLine({ xFrac: L0 ? L0.startX : null, shift: lref ? sprShift(lref, gc) : null, w: gc.w, h: gc.h, frameW: W });
+                      takeOffAtStart = resolveTakeOffLine({ xFrac: L0 ? L0.startX : null, shift: lref ? takeOffShift(lref, gc) : null, w: gc.w, h: gc.h, frameW: W });
                     }
                   } else gc.G = sprShift(poseRef, gc);
                   if (refresh) lastAlign = gc;
@@ -4949,7 +4949,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     SCR.report = () => {
       const a = curA(), i = ATH.indexOf(a), multi = ATH.length > 1;
       const nav2 = multi ? `<button class="ib" data-act="ath" data-d="-1" aria-label="${t("Previous athlete", "पिछला एथलीट")}" ${i ? "" : 'disabled style="opacity:.35"'}>${IC.chevL}</button><button class="ib" data-act="ath" data-d="1" aria-label="${t("Next athlete", "अगला एथलीट")}" ${i < ATH.length - 1 ? "" : 'disabled style="opacity:.35"'}>${IC.chev}</button>` : "";
-      return `<div class="scr pg">${barH(t("Report card", "रिपोर्ट कार्ड"), `${i + 1} ${t("of", "/")} ${ATH.length}`, nav2)}
+      return `<div class="scr pg sn">${barH(t("Report card", "रिपोर्ट कार्ड"), `${i + 1} ${t("of", "/")} ${ATH.length}`, nav2)}
 <main class="main" style="gap:12px">
  <article class="recsheet">
   <div class="rec-top"><div class="grow">${LOGO.sai(t("National Hackathon on AI-Powered Battery Fitness Assessment", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन"))}</div></div>
@@ -5009,7 +5009,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const m = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log: getLog() });
       const kv = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span class="small">${k}</span><b style="text-align:right;word-break:break-word">${esc(v)}</b></div>`;
       const hhmm = at => { const d = new Date(at); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-      return `<div class="scr pg">${barH(t("About", "ऐप के बारे में"), esc(m.team))}
+      return `<div class="scr pg sn">${barH(t("About", "ऐप के बारे में"), esc(m.team))}
 <main class="main" style="gap:16px">
  <div class="card stack" style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("This app", "यह ऐप")}</span>
   ${kv(t("Version", "संस्करण"), m.version)}${kv(t("Build date", "निर्माण तिथि"), m.buildDate)}${kv(t("Team", "टीम"), m.team)}${kv(t("Build", "बिल्ड"), m.buildId)}</div>
@@ -5027,7 +5027,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     SCR.roster = () => {
       const s = sess(); let rec = 0, ai = 0; ATH.forEach(a => { const m = athSummary(a); rec += m.rec; ai += m.ai; });
       const bw = BW();
-      return `<div class="scr pg">${barH(t("Roster summary", "सूची सारांश"), `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`)}
+      return `<div class="scr pg sn">${barH(t("Roster summary", "सूची सारांश"), `${fmtDate(sessDate())} · ${ATH.length} ${t("athletes", "एथलीट")}`)}
 <main class="main" style="gap:16px">
  <div class="stats"><div class="stat"><b>${rec}<small>/${ATH.length * 10}</small></b><span>${t("Tests recorded", "दर्ज टेस्ट")}</span></div><div class="stat"><b>${ai}</b><span>${t("Measured by AI", "AI द्वारा मापे")}</span></div><div class="stat"><b>${s.rj}</b><span>${bw.R}</span></div></div>
  <div class="rt-wrap"><table class="rtb"><thead><tr><th class="stk" style="padding-left:14px;font-family:var(--font);text-align:left">${t("Athlete", "एथलीट")}</th>${TESTS.map(te => `<th scope="col" title="${esc(te.en)}">${te.n}</th>`).join("")}<th style="padding:0 14px">${t("Rec.", "दर्ज")}</th></tr></thead>
@@ -5077,7 +5077,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const minor = a.age < 18, back = VW.consentReturn || "setup";
       if (a.consent && !(VW.consent && VW.consent.resign)) {
         const c = a.consent;
-        return `<div class="scr pg">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
+        return `<div class="scr pg sn">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note gr" style="align-items:center"><span class="okdot" style="flex:none;animation:none">${IC.tick}</span><span><b>${t("Consent recorded", "सहमति दर्ज")}</b> · ${esc(c.signer)} (${relLabel(c.rel)}) · ${new Date(c.at).toLocaleDateString(state.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>
  <div class="list">${consentItems(a).map(it => `<div class="li" style="align-items:flex-start;padding-top:12px;padding-bottom:12px"><span style="color:${c.items[it.k] ? "var(--green)" : "var(--muted)"}">${c.items[it.k] ? IC.tick : IC.close}</span><span class="grow small" style="color:var(--ink)">${t(it.en, it.hi)}</span></div>`).join("")}</div>
@@ -5088,7 +5088,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       }
       const C = (VW.consent && VW.consent.aid === a.id) ? VW.consent : (VW.consent = { aid: a.id, assess: false, video: false, data: false, parentHeight: false, location: false, signer: minor ? "" : a.name, rel: minor ? "parent" : "self", drawn: false, resign: !!a.consent });
       const rels = minor ? ["parent", "guardian"] : ["self"];
-      return `<div class="scr pg">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
+      return `<div class="scr pg sn">${barH(t("Consent", "सहमति"), `${esc(a.name)} · ${participantCode(a.id)}`)}
 <main class="main">
  <div class="note">${IC.shield}<span>${minor ? t(`${esc(a.name)} is under 18, so a parent or guardian must read and sign.`, `${esc(a.name)} 18 वर्ष से कम है, इसलिए माता-पिता या अभिभावक को पढ़कर हस्ताक्षर करना होगा।`) : t("Please read each statement, tick to agree and sign below.", "कृपया हर कथन पढ़ें, सहमति के लिए टिक करें और नीचे हस्ताक्षर करें।")}</span></div>
  <div class="card cons-p">${consentItems(a).map(it => `<label class="chk"><input type="checkbox" data-ck="${it.k}" ${C[it.k] ? "checked" : ""}><span>${t(it.en, it.hi)}</span></label>`).join("")}
@@ -5199,8 +5199,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const t0 = performance.now();
       let stage = "markup", pages = [];
       try {
-        const a = curA(), n = ATH.length;
-        pages = k === "roster" ? [pdfRoster()] : k === "all" ? ATH.map((x, i) => pdfAthlete(x, i + 1, n + 1)).concat(pdfRoster(n + 1, n + 1)) : [pdfAthlete(a, 1, 1)];
+        const a = curA(), withResults = ATH.filter(x => athSummary(x).rec), n = withResults.length, inSession = new Set(rosterAthletes().map(x => x.id));
+        const rosterOnly = (...no) => { const all = ATH; ATH = ATH.filter(x => inSession.has(x.id)); try { return pdfRoster(...no); } finally { ATH = all; } };      // the summary is of the session, whose date is on it
+        pages = k === "roster" ? [pdfRoster()] : k === "all" ? withResults.map((x, i) => pdfAthlete(x, i + 1, n + 1)).concat(rosterOnly(n + 1, n + 1)) : [pdfAthlete(a, 1, 1)];
         const fname = k === "roster" ? `roster_${sessDate()}.pdf` : k === "all" ? `report_all_${sessDate()}.pdf` : `report_${participantCode(a.id)}_${sessDate()}.pdf`;
         const title = k === "roster" ? t("Roster summary", "सूची सारांश") : t("Battery Fitness Report Card", "बैटरी फिटनेस रिपोर्ट कार्ड");
         toast(t("Making the PDF…", "PDF बन रही है…"));
@@ -5220,17 +5221,23 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       } finally { pdfBusy = false; }
     }
     function shareModal(k) {
-      const all = k === "all", pages = all ? ATH.length + 1 : 1;
-      return `<div class="scrim" data-act="back"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shd"><h2 class="grow" style="font-size:1.25rem;padding-top:10px;font-weight:700">${t("Download PDF", "PDF डाउनलोड करें")}</h2><button class="ib" data-act="back" aria-label="${t("Close", "बंद करें")}">${IC.close}</button></div><div class="sbody" style="gap:14px"><div class="note">${IC.doc}<span>${all ? `${ATH.length} ${t("report cards and a roster summary", "रिपोर्ट कार्ड और एक सूची सारांश")}` : esc(curA().name)} · ${pages} ${t("page(s) · A4", "पृष्ठ · A4")}</span></div>
+      const all = k === "all", pages = all ? ATH.filter(x => athSummary(x).rec).length + 1 : 1;
+      return `<div class="scrim" data-act="back"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shd"><h2 class="grow" style="font-size:1.25rem;padding-top:10px;font-weight:700">${t("Download PDF", "PDF डाउनलोड करें")}</h2><button class="ib" data-act="back" aria-label="${t("Close", "बंद करें")}">${IC.close}</button></div><div class="sbody" style="gap:14px"><div class="note">${IC.doc}<span>${all ? `${pages - 1} ${t("report cards and a roster summary", "रिपोर्ट कार्ड और एक सूची सारांश")}` : esc(curA().name)} · ${pages} ${t("page(s) · A4", "पृष्ठ · A4")}</span></div>
  <div class="field"><label for="f-as">${t("Assessor name (printed on the signature line)", "मूल्यांकनकर्ता का नाम (हस्ताक्षर रेखा पर छपेगा)")}</label><input id="f-as" data-f3="assessor" value="${esc(state.assessor)}" autocomplete="name"></div>
  <p class="sub">${t("The PDF is made on this phone and saved as a file: in Downloads on Android, as a download in a browser. If it cannot be made, the print screen opens instead: choose Save as PDF there.", "PDF इसी फ़ोन पर बनकर फ़ाइल के रूप में सहेजी जाती है: Android पर Downloads में, ब्राउज़र में डाउनलोड के रूप में। न बन सके तो प्रिंट स्क्रीन खुलेगी: वहाँ PDF के रूप में सहेजें चुनें।")}</p></div><div class="bb"><button class="btn p" data-act="print" data-k="${all ? "all" : "athlete"}">${IC.dl}${t("Download", "डाउनलोड")}</button></div></div>`;
     }
 
         // ---- Theme, render, toast, events -------------------------------------------
+    // The Android app paints the areas behind the status and navigation bars itself: it is told the page's colour.
+    function tellBars() {
+      const dark = document.documentElement.dataset.theme === "dark", b = window.AndroidBridge;
+      if (b && b.setBars) b.setBars(dark ? "#0E1218" : "#F2F3F5", dark);
+    }
     function applyTheme() {
       const dark = state.theme === "dark" || (state.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      const meta = document.querySelector("meta[name=theme-color]"); if (meta) meta.content = dark ? "#0F2140" : "#0B1A33";
+      const meta = document.querySelector("meta[name=theme-color]"); if (meta) meta.content = dark ? "#0E1218" : "#F2F3F5";
+      if (!document.getElementById("splash")) tellBars();      // while the title screen is up the bars keep its blue
     }
     let _lastScreen = null;
     function render() {
@@ -5249,7 +5256,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const enter = _lastScreen !== null && _lastScreen !== state.route && !cam; _lastScreen = state.route;
       if (cam) { renderCapture(root); return; }
       const fn = SCR[state.route] || SCR.home;
-      root.innerHTML = fn().replace(/class="scr( pg| hm)?"/, (_m, kind) => `class="scr${kind || ""}${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal === "again" ? sessionAskHtml({ lang: state.lang, names: assessedToday(state, VW.askIds || [], todayISO()).map(id => state.athletes.find(a => a.id === id)?.name || "") }) : VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
+      root.innerHTML = fn().replace(/class="scr( pg sn| pg| hm)?"/, (_m, kind) => `class="scr${kind || ""}${enter ? " enter" : ""}"`) + (VW.sheet && state.route === "report" ? sheetHTML() : "") + (VW.modal === "again" ? sessionAskHtml({ lang: state.lang, names: assessedToday(state, VW.askIds || [], todayISO()).map(id => state.athletes.find(a => a.id === id)?.name || "") }) : VW.modal ? shareModal(VW.modal === "shareall" ? "all" : "athlete") : "") + (VW.rm != null ? removeModal() : "") + (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") + (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") + saveBanner() + recountBanner();
       document.getElementById("rotate").innerHTML = sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) + `<span>${t("Turn on the screen rotation lock, or hold the phone upright", "स्क्रीन घुमाव लॉक चालू करें, या फ़ोन को सीधा पकड़ें")}</span>`;
       if (state.route === "cell") bindCell();
       if (state.route === "saved") bindSaved();
@@ -5305,7 +5312,8 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     function hideToast() { VW.toast = null; document.querySelector("#app .toast")?.remove(); }
     function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(hideToast, 2200); }
     const ACT = {
-      back: goBack,
+      back: () => { goBack(); },
+      dark: () => { state.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; render(); },
       retake: el => { VW.retake = { no: Number(el.dataset.n), code: null }; render(); },
       retakeReason: el => { if (VW.retake) { VW.retake.code = el.dataset.c; render(); } },
       retakeCancel: () => { VW.retake = null; render(); },
@@ -5341,7 +5349,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
         VW.consentReturn = VW.athFrom === "athletes" ? "athletes" : "setup"; VW.consent = null;
         nav("consent");
       },
-      consentath: el => { VW.consentReturn = "athletes"; VW.consent = null; nav("consent", { aid: Number(el.dataset.a) }); },
+      consentath: el => { VW.consentReturn = state.route === "setup" ? "setup" : "athletes"; VW.consent = null; nav("consent", { aid: Number(el.dataset.a) }); },
       addath: () => { VW.athFrom = state.route === "athletes" ? "athletes" : "setup"; VW.editId = null; VW.reg = { name: "", age: "", g: "", school: "", idType: "none", idNo: "", date: todayISO(), motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" }; nav("register"); },
       mode: el => { VW.mode = el.dataset.v; if (VW.mode === "indiv") { const P = pickedMap(); const f = state.athletes.find(a => P[a.id]); VW.picked = {}; if (f) VW.picked[f.id] = true; state.sequencing = "ATHLETE_WISE"; } render(); },
       order: el => { state.sequencing = el.dataset.v; VW.list = state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations"; render(); },
@@ -5418,10 +5426,13 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       modal: el => overlay("modal", el.dataset.v),
       retest: el => { const te = TESTS.find(x => x.key === el.dataset.t); VW.sheet = null; if (te.m === "manual") openManual(state.selectedAthleteId, te.key, "report"); else nav("cell", { aid: state.selectedAthleteId, key: te.key }); },
       startflow: () => { if (state.session) return nav("session"); if (!state.athletes.length) { VW.athFrom = "home"; return nav("register"); } VW.picked = null; nav("setup"); },
+      newone: () => { VW.mode = "indiv"; VW.picked = null; nav("setup"); },
+      newgroup: () => { VW.mode = "coach"; VW.picked = null; nav("setup"); },
+      startone: el => { VW.picked = { [Number(el.dataset.a)]: true }; ACT.startsession(); },
       newsession: () => { VW.picked = null; nav("setup"); },
-      viewreport: () => { if (!sess().att) return toast(t("Record at least one test to view the report", "रिपोर्ट देखने के लिए कम से कम एक टेस्ट दर्ज करें")); if (ATH.length === 1) nav("report", { aid: ATH[0].id }); else nav("reports"); },
-      dologin: () => { if (!state.assessor.trim()) return; state.assessor = state.assessor.trim(); state.centre = (state.centre || "").trim(); nav("home"); toast(`${t("Signed in as", "साइन इन")} ${state.assessor}`); },
-      logout: () => { state.assessor = ""; state.centre = ""; nav("home"); },
+      viewreport: () => { if (state.route === "session" && ATH.length === 1) nav("report", { aid: ATH[0].id }); else nav("reports"); },
+      dologin: () => { if (!state.assessor.trim()) return; state.assessor = state.assessor.trim(); state.centre = (state.centre || "").trim(); goBack(); toast(`${t("Signed in as", "साइन इन")} ${state.assessor}`); },
+      logout: () => { state.assessor = ""; state.centre = ""; goBack(); },
       ath: el => { const i = ATH.indexOf(curA()) + (+el.dataset.d); if (ATH[i]) nav("report", { aid: ATH[i].id }); },
       jump: el => { const c = document.getElementById("tc-" + el.dataset.t); if (c) { window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); c.focus({ preventScroll: true }); } },
       print: el => {
@@ -5495,12 +5506,12 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
     (function () {
       const sp = document.getElementById("splash"); if (!sp) return;
       let seen = false; try { seen = sessionStorage.getItem("bfa_splash") === "1"; } catch (e) { logOnce("info", "SPLASH_STORAGE_READ_FAILED", { message: errText(e) }); }
-      if (seen) { sp.remove(); return; }
+      if (seen) { sp.remove(); tellBars(); return; }
       try { sessionStorage.setItem("bfa_splash", "1"); } catch (e) { logOnce("info", "SPLASH_STORAGE_WRITE_FAILED", { message: errText(e) }); }
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), reduce ? 0 : 380); };
+      const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); tellBars(); setTimeout(() => sp.remove(), reduce ? 0 : 380); };
       sp.addEventListener("click", hide);
-      setTimeout(hide, reduce ? 700 : 1700);
+      setTimeout(hide, reduce ? 700 : 1200);
     })();
   </script>
 </body>
