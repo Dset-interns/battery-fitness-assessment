@@ -653,12 +653,16 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { permittedAttempts } from "./src/protocol/profiles.js";
     import { BUILD_INFO } from "./src/core/build-info.js";
     import { logEvent, logOnce, errText, getLog } from "./src/core/log.js";
-    import { reason as rsn, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
+    import { reason as rsn, withReasons, renderReason, renderAudit, renderMethod, rejectKindOf } from "./src/core/reasons.js";
     import { migrateState, legacyBackupDecision, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS, RESULT_SCHEMA } from "./src/core/migrate.js";
     import { dropLegacyBackup, saveState, createSaveWatch } from "./src/storage/stateSave.js";
     import { formatMinSec } from "./src/core/format.js";
     import { calibrationState, usableCalibration, cameraMoved } from "./src/measure/calibration.js";
     import { effectiveFps, deviceTier, applyPhoneLimits } from "./src/measure/confidence.js";
+    import { meterHtml } from "./src/ui/meterView.js";
+    import { applyMeter } from "./src/measure/confidenceMeter.js";
+    import { readFlight, ontoTape, FLIGHT_SCALE_MAX_OFF, FLIGHT_MIN_FALL_M, FLIGHT_SCALE_RANGE } from "./src/measure/ballFlight.js";
+    import { findFingertip } from "./src/measure/fingertip.js";
     import { legRows, validLegs } from "./src/export/legs.js";
     import { bmiScale, BMI_AXIS } from "./src/core/bmiScale.js";
     import { buildPdf, PdfError } from "./src/export/pdf.js";
@@ -706,7 +710,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { jumpAttemptResult } from "./src/tests/vjump/jumpResult.js";
     import { jumpFromClip, gyroCalStore } from "./src/tests/vjump/jumpClip.js";
     import { newJumpRun, stepJumpRun } from "./src/tests/vjump/jumpRun.js";
-    import { weightKg, weightPhoto } from "./src/tests/weight/weightEntry.js";
+    import { weightKg, weightUnusual, weightPhoto } from "./src/tests/weight/weightEntry.js";
     import { weightPageHtml, weightMissing, WEIGHT_CSS } from "./src/tests/weight/weightPage.js";
     import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
     import { TEST_PAGE_CSS, readingsOf, bindTestPage } from "./src/tests/shared/testPage.js";
@@ -728,10 +732,10 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { checkServerUrl } from "./src/sync/serverUrl.js";
         import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, isSideOn, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "./src/measure/verticalJump.js";
     import { sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "./src/core/sitTraceGate.js";
-    import { BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
+    import { leftPicture, flightOf, lateStepBack, BJ_FLIGHT_SPREAD_CM, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_STEPBACK_REJECT_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, takeOffPlace, assessStepBack, assessWalkUp, landingSpread, BJ_LANDING_SPREAD_LIMIT_CM } from "./src/measure/broadJump.js";
     import { jumpRules } from "./src/protocol/jumpRules.js";
     import { captureLimits, durationState, secondsLeft, applyShortClip, minSeconds, HOLD_REQUIRED, holdProgress, recordingBitrate, encodePhotoWithinLimit } from "./src/protocol/limits.js";
-    import { GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
+    import { GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "./src/measure/bands.js";
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets, guideSentences } from "./src/core/guideBullets.js";
     import { guideSteps } from "./src/core/testGuides.js";
@@ -747,7 +751,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
     import { TIMING_MAX_STALL_MS, POSE_WARM_EVERY_MS, longestStallMs } from "./src/core/frozenPicture.js";
-    import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
+    import { FINISH_AGREE_MS, START_WATCH_MS, camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
     import { torsoMidX, pickAthleteByMotion, wantPose, finishAudit } from "./src/measure/sprintFinish.js";
     import { RESULT_COLUMNS, REFERENCE_COLUMNS, toCsv, resultRows, referenceRows, participantCode } from "./src/export/pilotCsv.js";
@@ -1092,7 +1096,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
     function phoneLevel() {
       if (!deviceTilt || performance.now() - deviceTilt.at > 2000) {
-        return { known: false, ok: true, pitch: 0, roll: 0, text: t("Level OK", "समतल") };
+        return { known: false, ok: true, pitch: 0, roll: 0, text: t("Tilt unknown", "झुकाव अज्ञात") };
       }
       const tl = tiltIn(deviceTilt.beta, deviceTilt.gamma, camTurnNow());      // on its side too (src/core/camTurn.js); upright this is beta - 90 and gamma as before
       const pitch = tl.pitchUp;
@@ -1120,13 +1124,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     }
 
-    function distToSegment(x, y, a, b) {
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const len2 = dx * dx + dy * dy;
-      if (len2 < 1e-9) return Math.hypot(x - a.x, y - a.y);
-      const tt = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2));
-      return Math.hypot(x - (a.x + tt * dx), y - (a.y + tt * dy));
-    }
 
     // Height: the background search for a sheet almost the colour of the wall (src/ui/a4FaintSearch.js); it ends with the camera.
     const faintSearch = createFaintSearch({ makeWorker: () => new Worker(new URL("./src/ui/a4FaintWorker.js", document.baseURI), { type: "module" }), onFail: m => logOnce("warn", "A4_FAINT_WORKER_FAILED", { message: m }) });
@@ -1280,29 +1277,6 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       return null;
     }
 
-    function maskFarthestAlong(mask, W, H, center, radius, origin, u, excludeFn) {
-      if (!mask) return null;
-      const sx = mask.w / W, sy = mask.h / H;
-      const c0 = Math.max(0, Math.floor((center.x - radius) * sx));
-      const c1 = Math.min(mask.w - 1, Math.ceil((center.x + radius) * sx));
-      const r0 = Math.max(0, Math.floor((center.y - radius) * sy));
-      const r1 = Math.min(mask.h - 1, Math.ceil((center.y + radius) * sy));
-      const rad2 = radius * radius;
-      let best = null;
-      for (let r = r0; r <= r1; r++) {
-        const y = (r + 0.5) / sy;
-        const off = r * mask.w;
-        for (let c = c0; c <= c1; c++) {
-          if (mask.data[off + c] <= mask.thr) continue;
-          const x = (c + 0.5) / sx;
-          if ((x - center.x) ** 2 + (y - center.y) ** 2 > rad2) continue;
-          if (excludeFn && excludeFn(x, y)) continue;
-          const proj = (x - origin.x) * u.x + (y - origin.y) * u.y;
-          if (best === null || proj > best.proj) best = { proj, x, y };
-        }
-      }
-      return best;
-    }
 
     // =========================================================================
     // Per-Frame Evaluators (All 4 AI Tests)
@@ -1420,30 +1394,25 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       // and the thigh (hip->kn) must not slope upward toward the chest.
       const floorYAtKnee = 0.5 * (hip.y + an.y);
       const kneeLiftRatio = (floorYAtKnee - kn.y) / legLen;
-      const otherKneeLiftRatio = (vis(lm, oKn, 0.50)) ? ((floorYAtKnee - p(oKn).y) / legLen) : 0;
+      // The far knee against the far leg's own line: from a phone above the floor the far leg lies higher in the picture, and against the near leg a straight knee looked lifted
+      const farLine = vis(lm, oHip, 0.50) && vis(lm, oAn, 0.50) ? 0.5 * (p(oHip).y + p(oAn).y) : floorYAtKnee;
+      const otherKneeLiftRatio = (vis(lm, oKn, 0.50)) ? ((farLine - p(oKn).y) / legLen) : 0;
       const maxKneeLiftRatio = Math.max(kneeLiftRatio, otherKneeLiftRatio);
       const thighUpFoul = kn.y < (hip.y - 0.04 * legLen);
 
       const trunkDeg = angleDeg(sh, hip, kn);
       const u = { x: (an.x - hip.x) / legLen, y: (an.y - hip.y) / legLen };
       const handLm = vis(lm, s.idx, 0.38) ? p(s.idx) : wr;
-      const lmProj = (handLm.x - ft.x) * u.x + (handLm.y - ft.y) * u.y;
-
-      let tip = null;
-      if (mask) {
-        const handLen = Math.max(dist2D(wr, handLm), 0.03 * Math.max(W, H));
-        const footLen = Math.max(dist2D(heel, ft), 1);
-        const exclude = (x, y) => distToSegment(x, y, heel, ft) < 0.35 * footLen || distToSegment(x, y, an, ft) < 0.35 * footLen;
-        const best = maskFarthestAlong(mask, W, H, handLm, handLen * 2.0, ft, u, exclude);
-        if (best && best.proj >= lmProj) tip = best;
-      }
+      // The fingertip: the outline followed on from the knuckle, or worked out from the hand when the leg or the foot is in the way (src/measure/fingertip.js)
+      const tip = findFingertip(mask, W, H, { wrist: vis(lm, s.idx, 0.38) ? wr : handLm, knuckle: handLm, hip, knee: kn, ankle: an, heel, toe: ft, u });
+      const tipProj = (tip.x - ft.x) * u.x + (tip.y - ft.y) * u.y;
 
       // Handbook Test III: the 23 cm mark is on the HEEL line. The reach below is measured from the toes; the gap between
       // heel and toes is added once, to the score (heelOffsetCm), so it must not also be added here.
       const heelSeen = vis(lm, s.heel, 0.35);
-      const reachPx = tip ? tip.proj : lmProj;
+      const reachPx = tipProj;
       const refLine = heelSeen ? t("vs heel line", "एड़ी रेखा से") : t("vs toes", "पंजों से");
-      const tipPt = tip ? { x: tip.x, y: tip.y } : handLm;
+      const tipPt = tip;
       // Projection of fingertips from hip along the leg axis (0.0 = hip, ~0.52 = knee, 1.0 = ankle)
       const handLegRatio = ((tipPt.x - hip.x) * u.x + (tipPt.y - hip.y) * u.y) / legLen;
 
@@ -1513,11 +1482,11 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         cmPerPx,
         scaleMode,
         refLine,
-        tipX: tip ? tip.x : handLm.x,
-        tipY: tip ? tip.y : handLm.y,
+        tipX: tip.x,
+        tipY: tip.y,
         toeX: ft.x,
         toeY: ft.y,
-        tipSource: tip ? "mask" : "landmark",
+        tipSource: tip.source,
         liveMetric: !kneeOk
           ? `${t("FOUL", "फाउल")}: ${t(kneeWhyEn, kneeWhyHi)}`
           : (isReaching
@@ -1718,7 +1687,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
 
       // ---------------- TEST 1: HEIGHT (src/tests/height/heightResult.js) ----------------
       if (test.key === "height") {
-        const hr = heightAttemptResult(ok, { buildId: BUILD_ID });
+        const hr = heightAttemptResult(ok, { buildId: BUILD_ID, tilt: opts.tilt });
         return "reject" in hr ? rejected(test, hr.reject) : hr;
       }
 
@@ -1733,7 +1702,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           setupConfirmed: !!opts.sitReachSetupConfirmed,
         });
         if ("reject" in scored) return rejected(test, scored.reject.code, scored.reject.params);
-        return { valid: true, value: scored.value, unit: "cm", confidence: scored.confidence, reasons: scored.reasons, method: scored.method, audit: scored.audit };
+        return { valid: true, value: scored.value, unit: "cm", confidence: scored.confidence, reasons: scored.reasons, method: scored.method, proof: scored.proof, audit: scored.audit };
       }
 
       // ---------------- TEST 7: 30 M RUN (video motion timing) ----------------
@@ -1747,7 +1716,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (an.err === "nofinish") return R("NO_FINISH");
         if (an.time < 2.5 || an.time > 20) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 30 });
         // The clock stops at the torso midpoint (C48). Without a pose reading at the line the motion centre stands in and the result is capped at amber.
-        const stallMs = longestStallMs(ok, an.startT, an.finishT);
+        const stallMs = longestStallMs(ok, an.startT - START_WATCH_MS, an.finishT);      // a freeze just before the start hides the real start
         const cam = camMove(ok), good = an.finishSource === "pose" && an.frameMs <= GREEN_FRAME_MS && an.gaps <= GREEN_MAX_GAPS && stallMs <= TIMING_MAX_STALL_MS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
         const fin = finishAudit(an);
         // Why it is not green: each of the six conditions of `good`, written as its exact opposite
@@ -1764,6 +1733,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           unit: "s",
           confidence: good ? "GREEN" : "AMBER",
           reasons: whyAmber,
+          proof: [{ row: "seen", used: Math.max(an.gaps / GREEN_MAX_GAPS, GREEN_MIN_START_RATIO / an.ratio) }, { row: "second", used: an.finishSource === "pose" ? Math.abs(an.finishDeltaMs || 0) / FINISH_AGREE_MS : 1 }, { row: "phone", used: cam / HANDHELD_PCT }],
           method: rsn(an.finishSource === "pose" ? "METHOD_SPRINT_TORSO" : "METHOD_SPRINT_MOTION", { frameMs: Math.round(an.frameMs) }),
           audit: [{ code: "AUDIT_TIMING_SPRINT", params: { time: an.time, frames: an.i1 - an.s0 + 1, gaps: an.gaps, ratio: an.ratio }, valid: true }, fin]
         };
@@ -1779,7 +1749,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (an.err === "nostart") return R("NO_START");
         if (an.err === "turns") return R("SHUTTLE_TURNS", { lengths: an.lengths });
         if (an.time < 7 || an.time > 30) return R("TIME_NOT_REALISTIC", { time: an.time, lineM: 10 });
-        const cam = camMove(ok), fin = finishAudit(an), stallMs = longestStallMs(ok, an.startT, an.finishT);
+        const cam = camMove(ok), fin = finishAudit(an), stallMs = longestStallMs(ok, an.startT - START_WATCH_MS, an.finishT);
         // Always amber: touching the lines cannot be verified from video. The other notes explain a time that may be less sure.
         const whyAmber = [rsn("SHUTTLE_LINES_UNVERIFIED")];
         if (!(stallMs <= TIMING_MAX_STALL_MS)) whyAmber.push(rsn("TIMING_PICTURE_FROZE", { forSec: ceilTo(stallMs / 1000, 1) }));
@@ -1792,6 +1762,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           legs: an.legs.map(x => Number(x.toFixed(2))),       // the four runs, each ending at the turn (the last at the start line)
           confidence: "AMBER", // touching the lines cannot be verified from video
           reasons: whyAmber,
+          proof: [{ row: "second", used: an.finishSource === "pose" ? Math.abs(an.finishDeltaMs || 0) / FINISH_AGREE_MS : 1 }],
           method: rsn(an.finishSource === "pose" ? "METHOD_SHUTTLE_TORSO" : "METHOD_SHUTTLE_MOTION", { frameMs: Math.round(an.frameMs) }),
           audit: [{ code: "AUDIT_TIMING_SHUTTLE", params: { time: an.time, legs: an.legs, ratio: an.ratio }, valid: true }, fin]
         };
@@ -1810,6 +1781,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         const cam = camMove(ok);
         // Why it is amber: the three parts of `an.amber` (beyond the marker, sparse tracking, a slow frame) and a hand-held phone
         const whyAmber = [];
+        if (an.beside) whyAmber.push(rsn("BALL_BESIDE_TAPE"));
         if (an.beyond) whyAmber.push(rsn("BALL_BEYOND_MARKER"));
         if (an.sparse) whyAmber.push(rsn("BALL_SPARSE_TRACKING"));
         if (an.frameMs > BALL_GREEN_FRAME_MS) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: BALL_GREEN_FRAME_MS }));
@@ -1820,6 +1792,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           unit: "cm",
           confidence: (an.amber || cam > HANDHELD_PCT) ? "AMBER" : "GREEN",
           reasons: whyAmber,
+          proof: an.ratio === null ? [] : [{ row: "second", used: (an.ratio - 1) / FLIGHT_SCALE_MAX_OFF }],
           method: rsn("METHOD_BALL", { m: an.m, refM: calib.trackLines.refM }),
           audit: [{ code: "AUDIT_LANDING", params: { m: an.m, airPoints: an.airPoints }, valid: true }]
         };
@@ -1835,8 +1808,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (an.err === "nostart") return R("NO_START");
         if (an.err === "laps") return R("RUN_LAPS_SEEN", { seen: an.seen, laps: an.laps });
         if (an.time < 80 || an.time > 1020) return R("TIME_NOT_REALISTIC_RUN", { time: an.time });
-        const cam = camMove(ok), good = !an.uneven && an.frameMs <= GREEN_FRAME_MS && an.ratio >= GREEN_MIN_START_RATIO && cam <= HANDHELD_PCT;
-        const whyAmber = [];
+        const cam = camMove(ok);
+        const whyAmber = [rsn("RUN_IDENTITY_UNVERIFIED")];      // always amber: the camera counts whoever crosses the line
         if (an.uneven) whyAmber.push(rsn("LAPS_UNEVEN"));
         if (!(an.frameMs <= GREEN_FRAME_MS)) whyAmber.push(rsn("FRAME_TIME_HIGH", { frameMs: ceilTo(an.frameMs, 2), maxMs: GREEN_FRAME_MS }));
         if (!(an.ratio >= GREEN_MIN_START_RATIO)) whyAmber.push(rsn("START_SIGNAL_WEAK", { ratio: floorTo(an.ratio, 2), minRatio: GREEN_MIN_START_RATIO }));
@@ -1845,8 +1818,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           valid: true,
           value: Number(an.time.toFixed(2)),
           unit: "s",
-          confidence: good ? "GREEN" : "AMBER",
+          confidence: "AMBER",
           reasons: whyAmber,
+          proof: [{ row: "second", used: (Math.max(...an.lapTimes) / Math.min(...an.lapTimes) - 1) / 0.8 }],      // 1.8 times is "uneven" (enduranceAnalyze)
           method: rsn("METHOD_ENDURANCE", { laps: an.laps, lapM: an.lapM, frameMs: Math.round(an.frameMs) }),
           audit: [{ code: "AUDIT_TIMING_RUN", params: { time: an.time, lapTimes: an.lapTimes, ratio: an.ratio }, valid: true }]
         };
@@ -1918,6 +1892,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         const postStart = Math.min(n - 2, landIdx);
         const postEnd = Math.min(n, landIdx + 12);
 
+        const dir0 = hipXSm[landIdx] >= hipXSm[takeIdx] ? 1 : -1, leadFoot = ok.map(f => { const v = [f.toeLX, f.toeRX, f.toeX, f.ankX].filter(Number.isFinite); return dir0 > 0 ? Math.max(...v) : Math.min(...v); });
+        if (leftPicture({ footX: leadFoot, tMs: ok.map(f => f.t), landIdx, dir: dir0, frameW: opts.frameW || 0, moving: landIdx >= n - 2 })) return rejected(test, "BJ_LEFT_PICTURE");
+
         const startAnkX = median(ankXSm.slice(preStart, preEnd));
         const endAnkX = median(ankXSm.slice(postStart, postEnd));
         const startHipX = median(hipXSm.slice(preStart, preEnd));
@@ -1958,6 +1935,13 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           return rejected(test, "BJ_TWO_FOOT", { sepCm: Math.max(startSpreadCm, endSpreadCm, maxSpreadCm), liftCm: verticalClearanceCm });
         }
 
+        // The flight itself: steps on the floor before it are a run-up, and feet apart through half of it a one-foot jump, however high (src/measure/broadJump.js flightOf)
+        const flight = flightOf({ footY: footYSm, ankX: ankXSm, spreadPx: spreadXSm, takeIdx, landIdx, dir, cmPerPx, floorY: baselineFootY });
+        if (flight.runCm > BJ_WALKUP_REJECT_CM) return rejected(test, "BJ_WALKUP", { cm: flight.runCm });
+        if (flight.runCm > BJ_WALKUP_AMBER_CM && walkUp.state === "none") bjUnsure.push({ code: "BJ_WALKUP_UNSURE", params: { cm: Number(flight.runCm.toFixed(1)) } });
+        if (flight.spreadCm !== null && flight.spreadCm > BJ_FLIGHT_SPREAD_CM) return rejected(test, "BJ_TWO_FOOT", { sepCm: flight.spreadCm, liftCm: verticalClearanceCm });
+        if (flight.earlyCm > BJ_FLIGHT_SPREAD_CM) bjUnsure.push({ code: "BJ_FEET_APART_UNSURE", params: { cm: Math.round(flight.earlyCm) } });
+
         if (landSpreadOver) bjUnsure.push({ code: "BJ_LANDING_SPREAD_UNSURE", params: { cm: Number(endSpreadCm.toFixed(1)) } });
 
         // 4. Stepping or falling backward after landing (KHOJ Test 5: "landing on both feet without falling backward"). Judged only in the window after
@@ -1965,6 +1949,9 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         const stepBack = assessStepBack({ ankX: ankXSm, tMs: ok.map(f => f.t), landIdx, dir, cmPerPx });
         if (stepBack.state === "foul") return rejected(test, "BJ_STEPPED_BACK", { cm: stepBack.cm });
         if (stepBack.state === "unsure") bjUnsure.push({ code: "BJ_STEPBACK_UNSURE", params: { cm: Number(stepBack.cm.toFixed(1)) } });
+
+        const lateBack = stepBack.state === "none" ? lateStepBack({ ankX: ankXSm, tMs: ok.map(f => f.t), landIdx, dir, cmPerPx }) : 0;
+        if (lateBack > BJ_STEPBACK_REJECT_CM) bjUnsure.push({ code: "BJ_STEPBACK_UNSURE", params: { cm: Number(lateBack.toFixed(1)) } });
 
         // 5. KHOJ Test 5: "The measurement is taken from take-off line to the nearest point of contact on the landing (back of the heels)."
         // The line is the one the assessor tapped (opts.takeOffLine, placed on the first recorded frame by the page); the rear-most heel at landing
@@ -2014,6 +2001,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
           unit: "cm",
           confidence: (scalePick.greenScale && travelOk && whyAmber.length === 0) ? "GREEN" : "AMBER",
           reasons: whyAmber,
+          proof: [{ row: "second", used: (rawToeToHeelCm / Math.max(1, centerTravelCm) - 0.5 * (BJ_TRAVEL_MIN_RATIO + BJ_TRAVEL_MAX_RATIO)) / (0.5 * (BJ_TRAVEL_MAX_RATIO - BJ_TRAVEL_MIN_RATIO)) }],
           method: rsn(fromLine ? "METHOD_BJUMP_LINE" : "METHOD_BJUMP", { jumpCm: jumpRounded, liftCm: verticalClearanceCm, kneeDeg: minKnee }),
           audit: [fromLine
             ? { code: "AUDIT_BJUMP_LINE", params: { scaleFrom: scalePick.source, groundPlane: groundCmPerPx !== null, fPx: cam ? Math.round(cam.fPx) : null, pitchUp: cam ? Number(cam.pitchUp.toFixed(1)) : null, sheetMmPerPx: calib && calib.cmPerPx ? Number((calib.cmPerPx * 10).toFixed(3)) : null, bodyMmPerPx: bodyCmp.bodyCmPerPx !== null ? Number((bodyCmp.bodyCmPerPx * 10).toFixed(3)) : null, scaleOffPct: bodyCmp.off !== null ? Number((bodyCmp.off * 100).toFixed(1)) : null, jumpCm: jumpRounded, lineToHeelCm: jumpRounded, toeOverLineCm: lineCheck.toeOverLineCm === null ? null : Number(lineCheck.toeOverLineCm.toFixed(1)), travelCm: centerTravelCm, liftCm: verticalClearanceCm, spreadCm: endSpreadCm }, valid: true }
@@ -2167,7 +2155,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
         if (e.status === "retaken") return { ok: 0, set: true, v: x.valid && x.value != null ? x.value : null, note, video };
         if (e.status === "not_counted") return { ok: 0, beyond: true, note: t("Not counted: only the first attempts count", "गिना नहीं गया: केवल पहले प्रयास गिने जाते हैं"), video };
         // What this one attempt was rated and why (tapped open in the list): its band, its own reasons, how it was measured.
-        const det = { conf: x.confidence || "", whys: (x.reasons || []).map(q => renderReason(q, state.lang)), how: x.method ? methodText(x) : "" };
+        const det = { conf: x.confidence || "", whys: (x.reasons || []).map(q => renderReason(q, state.lang)), how: x.method ? methodText(x) : "", meter: meterHtml({ lang: state.lang, testKey: te.key, meter: x.meter, confidence: x.confidence, reasons: x.reasons }) };
         return (x.valid && x.value !== null) ? { v: x.value, ok: 1, note, video, det } : { ok: 0, why: shortWhy(x), note, video, det };
       });
       if (r.retakePending) return { status: "notrec", reason: t("Retake pending: record a new attempt", "दोबारा लेना बाकी: नया प्रयास रिकॉर्ड करें"), method: "", attempts };
@@ -2501,13 +2489,21 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
       const G = x => L.lineY + (L.refY - L.lineY) * (x - L.lineX) / span, tol = 0.3 * diam;
       let k = -1;
       for (let j = 1; j < tr.length; j++) if (tr[j].y1 >= G(tr[j].x) - tol && tr[j].y >= tr[j - 1].y - 0.2 * diam) { k = j; break; }
+      // The touch and the scale from the ball's own fall (src/measure/ballFlight.js): it does not lean on the ground line, which only holds on the tape
+      const fl0 = readFlight(tr, FLIGHT_MIN_FALL_M * pxm), r0 = fl0 ? fl0.perM / pxm : 0, fl = r0 >= FLIGHT_SCALE_RANGE[0] && r0 <= FLIGHT_SCALE_RANGE[1] ? fl0 : null, ratio = fl ? r0 : null, beside = ratio !== null && Math.abs(ratio - 1) > FLIGHT_SCALE_MAX_OFF;
+      if (fl && (k < 0 || beside)) {
+        const xLand = beside ? ontoTape(fl.x, ratio) : fl.x, m = (xLand - L.lineX) * dir / pxm;
+        if (m < 1.2 || m > 25) return { err: "range", m, frameMs };
+        const beyond = m > 1.6 * L.refM, sparse = fl.points < 4;
+        return { m, landT: fl.t, xLand, frameMs, airPoints: fl.points, beyond, sparse, beside: true, ratio, amber: true };
+      }
       if (k < 0) return { err: "noland", frameMs, points: tr.length };
       const a = tr[k - 1], b = tr[k], ba = a.y1 - G(a.x), bb = b.y1 - G(b.x);
       const f = Math.min(1, Math.max(0, (0 - ba) / ((bb - ba) || 1e-9)));
       const xLand = a.x + f * (b.x - a.x), landT = a.t + f * (b.t - a.t), m = (xLand - L.lineX) * dir / pxm;
       if (m < 1.2 || m > 25) return { err: "range", m, frameMs };
       const beyond = m > 1.6 * L.refM, sparse = k < 4 || (b.i - a.i) > 2;
-      return { m, landT, xLand, frameMs, airPoints: k, beyond, sparse, amber: beyond || sparse || frameMs > BALL_GREEN_FRAME_MS };
+      return { m, landT, xLand, frameMs, airPoints: k, beyond, sparse, beside: false, ratio, amber: beyond || sparse || frameMs > BALL_GREEN_FRAME_MS };
     }
     // Inside the Android and iPhone apps the page is shown in a WebView, which cannot print or download by itself; the app
     // offers a bridge (NB) for both. In a browser these fall through to the browser's own print and download.
@@ -2815,7 +2811,7 @@ ${sessionHtml({ lang: state.lang, done: s.att, total: s.tot, single, by, groups,
           : e.status === "not_counted" ? `<span class="tag">${t("Not counted", "गिना नहीं गया")}</span>`
           : (x.valid && x.value !== null) ? `<span class="v">${fmtS(te, x.value)}</span>` : `<span class="grow"><b style="color:var(--red)">${t("Rejected", "अस्वीकृत")}</b> · ${esc(shortWhy(x))}</span>`;
         const rt = e.status === "counted" && !view.latest ? `<button class="rt" data-act="retake" data-n="${e.no}">${t("Retake…", "दोबारा लें…")}</button>` : "";
-        const det = { conf: x.confidence || "", whys: (x.reasons || []).map(q => renderReason(q, state.lang)), how: x.method ? methodText(x) : "" };
+        const det = { conf: x.confidence || "", whys: (x.reasons || []).map(q => renderReason(q, state.lang)), how: x.method ? methodText(x) : "", meter: meterHtml({ lang: state.lang, testKey: te.key, meter: x.meter, confidence: x.confidence, reasons: x.reasons }) };
         return `<details class="attd"><summary class="att${e.status === "counted" && x.valid && x.value !== null ? "" : " rej"}"><span class="k">${e.status === "earlier" ? "" : `${t("Attempt", "प्रयास")} ${e.no - view.entries.filter(z => z.status === "earlier").length}`}</span>${body}${rt}<span class="chev" aria-hidden="true">›</span></summary>${attDetailHtml({ det, ok: x.valid && x.value !== null })}</details>${note ? `<div class="small" style="padding:0 0 8px">${esc(note)}</div>` : ""}`;
       }).join("");
       const good = view.entries.filter(e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null), other = view.entries.filter(e => !good.includes(e));
@@ -3011,6 +3007,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       let val;
       if (te.id === "run") { const m = parseInt(E.m || "0", 10), s = parseInt(E.s || "0", 10); val = m * 60 + s; if (!(val > 0) || s > 59) return toast(t("Enter a valid time (seconds under 60)", "सही समय दर्ज करें (सेकंड 60 से कम)")); }
       else { val = te.id === "weight" ? weightKg(E.val) : parseFloat(String(E.val).replace(",", ".")); if (!(val > 0)) return toast(te.id === "weight" ? weightMissing(state.lang) : t("Enter a value above zero, or choose Not run today", "शून्य से अधिक मान दर्ज करें या “आज नहीं हुआ” चुनें")); }
+      if (te.id === "weight" && weightUnusual(val) && E.askedKg !== val) { E.askedKg = val; return toast(t(`${val} kg is unusual. If the scale really shows it, press Save again.`, `${val} kg असामान्य है। मशीन सच में यही दिखाती है तो फिर से सहेजें दबाएँ।`)); }
       const key = cellKey(a.id, te.key);
       const entry = { atMs: Date.now(), valid: true, value: val, unit: te.b.unit, confidence: te.m === "manual" ? "GREEN" : "AMBER", reasons: te.m === "manual" ? [] : [rsn("MANUAL_OVERRIDE")], method: rsn(te.m === "manual" ? "METHOD_MANUAL_ENTRY" : "METHOD_MANUAL_OVERRIDE"), audit: [{ code: "AUDIT_MANUAL", params: { value: val, unit: te.b.unit }, valid: true }] };
       let photoToStore = null;
@@ -3051,6 +3048,7 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
         counts: lr && lr.stillCounts ? { value: fmtS(te, lr.stillCounts.value), no: lr.stillCountsNo - before } : null,
         boxes: attemptBoxes(te.key, savedView, v => fmtS(te, v)), how: how.filter(Boolean).map(noDash).filter(x => !whys.includes(x)),
         checks: lr && VW.checks && VW.checks.key === cellKey(a.id, te.key) && VW.checks.n === hist.length ? VW.checks.html : "", lines: lr && lr.attempt.meta ? lr.attempt.meta.lines : null,
+        meter: lr ? meterHtml({ lang: state.lang, testKey: te.key, meter: lr.attempt.meter, confidence: lr.attempt.confidence, reasons: lr.attempt.reasons, id: "savedMeter" }) : "",
         main: first && record ? record : toNext, second: first && record ? toNext : record,
         retakeNo: lastE && lastE.status === "counted" && !savedView.latest ? savedView.entries.length : null,
       });
@@ -3211,7 +3209,7 @@ SCR.reports = () => {
           pl = await openAnalysisPose();
           const openMs = Math.round(performance.now() - o0);
           const clip = await readClip(blob, { pose: pl, window: readWindow(run.marks, 0), onProgress: p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; } });
-          const J = jumpFromClip(clip, { openMs, marks: run.marks, tilt: run.tilt.map(x => ({ t: x.at - recStartedAt, beta: x.beta })), gyroCal: gyroStore(), scale: jgScaleOk() ? state.calib?.[test.key] : null, refHeightCm: getAthleteRefHeightCm(athlete), pictureShifted: !!calibMoved[test.key] });
+          const J = jumpFromClip(clip, { openMs, marks: run.marks, tilt: run.tilt.map(x => ({ t: x.at - recStartedAt, beta: x.beta })), gyroCal: gyroStore(), scale: jgScaleOk() ? state.calib?.[test.key] : null, refHeightCm: getAthleteRefHeightCm(athlete), heightMeasured: measuredHeightCm(state.results[cellKey(athlete.id, "height")], state.session?.startedAt) !== null, tiltDeg: cameraPitchUp(), pictureShifted: !!calibMoved[test.key] });
           run.log = J.log;
           return { scored: J.reject ? rejected(test, J.reject.code, J.reject.params) : { ...J.result, unit: test.unit }, cmPerPx: J.cmPerPx, note: J.note };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
@@ -4502,11 +4500,11 @@ SCR.reports = () => {
         const srSetup = test.key === "sit_and_reach" && !!document.getElementById("chkSrSetup")?.checked;   // ticked for this attempt only; read before the screen changes
         const wholeVideo = stopRecorder();      // the camera must not stop before the recorder has
         stopCamera();
-        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, standEnds: isBroad ? bgStands.slice() : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null, scaleMode: isBroad ? bjScaleMode() : undefined, ground: isBroad ? bjGroundAtStart : null, camera: isBroad ? bjCameraAtStart : null });
+        let scored = computeAttemptResult(test, athlete, recordedFrames, fps, calibUsed, { goMs: sitUi ? (sitUi.goMs ?? Infinity) : null, sitReachSetupConfirmed: srSetup, standEnds: isBroad ? bgStands.slice() : null, takeOffLine: isBroad ? (takeOffAtStart || { status: "not_set", xPx: null }) : null, scaleMode: isBroad ? bjScaleMode() : undefined, ground: isBroad ? bjGroundAtStart : null, frameW, tilt: test.key === "height" ? (_planes ? { pitchUp: _planes.pitchUp, roll: _planes.roll } : null) : undefined, camera: isBroad ? bjCameraAtStart : null });
         let analysisNote = null;      // vertical jump: the numbers of the pass over the saved clip (meta.analysis); its result replaces the live one, which stays as the fallback
         if (test.key === "vertical_jump") {
           try { const A = await analyseVerticalJump(await wholeVideo); scored = A.scored; analysisNote = A.note; }
-          catch (e) { logEvent("warn", "CLIP_ANALYSIS_FAILED", { message: errText(e) }); analysisNote = { ok: false, failed: String(e && e.message) }; }
+          catch (e) { logEvent("warn", "CLIP_ANALYSIS_FAILED", { message: errText(e) }); analysisNote = { ok: false, failed: String(e && e.message) }; if (scored && scored.valid) scored = { ...withReasons(scored, rsn("VJ_CLIP_NOT_READ")), confidence: "AMBER" }; }
         }
         // A toe over the take-off line costs the attempt on an invented 3 cm: the numbers are logged so a false foul on a correct jump can be traced in field validation
         if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
@@ -4557,6 +4555,7 @@ SCR.reports = () => {
         const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);
         if (takeCheck && attemptOut) attemptOut = applyTakeBreak(attemptOut, takeCheck);      // a break the phone reported caps a green result at amber
         if (takeCheck && attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), take: takeSummary(takeCheck) };
+        attemptOut = applyMeter(attemptOut, test.key);      // last: the points of everything that was checked decide green, amber or not saved (src/measure/confidenceMeter.js)
         if (attemptOut) attemptOut.meta = { ...(attemptOut.meta || {}), camera: { status: camSource.status, label: camSource.label } };
         if (takeCheck && takeCheck.continuous === false) logEvent("warn", "TAKE_NOT_CONTINUOUS", { testKey: test.key, codes: takeCheck.findings.map(f => f.code), maxFrameGapMs: takeCheck.stats.maxFrameGapMs, fileMissingMs: takeCheck.stats.missingMs });
         // The signed declaration (Concept Note 6.3, ruling C43): the SHA-256 of the stored video and the location sidecar's hash (or the reason there is no fix) are
@@ -5002,7 +5001,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       const d = x.det; if (!d) return "";
       const band = d.conf === "GREEN" ? t("Green", "हरा") : d.conf === "AMBER" ? t("Amber", "पीला") : d.conf === "RED" ? t("Red", "लाल") : "";
       const why = d.whys.length ? `<ul>${d.whys.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : (x.ok && d.conf === "GREEN" ? `<div>${t("No reason to lower it: this attempt is green.", "कम करने का कोई कारण नहीं: यह प्रयास हरा है।")}</div>` : "");
-      return `<div class="attx">${band ? `<div><b>${t("Rating", "रेटिंग")}:</b> ${band}</div>` : ""}${why}${d.how ? `<div><b>${t("How it was measured", "कैसे मापा गया")}:</b> ${esc(d.how)}</div>` : ""}</div>`;
+      return `<div class="attx">${band ? `<div><b>${t("Rating", "रेटिंग")}:</b> ${band}</div>` : ""}${why}${d.how ? `<div><b>${t("How it was measured", "कैसे मापा गया")}:</b> ${esc(d.how)}</div>` : ""}${d.meter || ""}</div>`;
     }
 
     SCR.about = () => {

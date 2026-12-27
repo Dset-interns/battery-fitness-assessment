@@ -64,6 +64,22 @@ export const PUSHOFF_MIN_FRAMES = 3;
 export const ELBOW_FLAT_TOLERANCE_RATIO = 0.25;
 /** 2b "bring both elbows forward": at some point in the rise the elbow is at least this share of the torso length ahead of the shoulder, toward the knees. Own design; tune from validation. */
 export const ELBOW_FORWARD_MIN_RATIO = 0.10;
+/**
+ * How long after the back is flat the elbows may still be on their way down (ms) before "elbows not on the floor" (2c) is said. The back counts as flat at 20 degrees, a moment
+ * before the elbows land, so a slow, correct sit-up was called a foul (virtual tests, 27 Dec 2026: 10 to 15 lost per set). The next rise ends the wait too. Own design; tune from validation.
+ */
+export const ELBOW_LAND_WAIT_MS = 700;
+/**
+ * A push-off is only said when the torso went on rising by this much (degrees) while the elbow stayed planted. A number of frames alone meant 0.07 s at 30 pictures a second and 0.3 s at 10,
+ * so a slow rise was a foul on a fast phone and not on a slow one. Own design; tune from validation.
+ */
+export const PUSHOFF_SPAN_DEG = 3;
+/** A planted elbow stays where it is; an elbow that leaves with the body rises with the shoulder. Up to this share of the rise of the shoulder is planted. Own design; tune from validation. */
+export const PUSHOFF_ELBOW_SHARE = 0.35;
+/** Lying flat needs the hip open too (FLAT_HIP_MIN_DEG), but not when the back is this flat (degrees): with the heels pulled in close the hip never opens that far, and good sit-ups were lost. Own design. */
+export const FLAT_TORSO_SURE_DEG = 12;
+/** Nobody seen for this long (ms) in the set: sit-ups may be missing, amber. A sit-up takes 1 to 2 s. Own design. */
+export const OUT_OF_VIEW_MS = 2500;
 /** How far back from the end of a rep (ms) the elbow height is read for 2c: the lowest reading in this window. Own design; tune from validation. */
 export const END_ELBOW_WINDOW_MS = 400;
 /**
@@ -95,7 +111,7 @@ const MIN_IN_PROGRESS_FRAMES = 4;
  */
 export const SITUP_THRESHOLDS = Object.freeze({
   FLAT_TORSO_MAX_DEG, FLAT_HIP_MIN_DEG, TOP_TORSO_MIN_DEG, TOP_HIP_MAX_DEG, MIN_CURL_RANGE_DEG, ELBOW_KNEE_MAX_RATIO, WRIST_EAR_MAX_RATIO, WRIST_EAR_PERCENTILE,
-  PUSHOFF_TORSO_RISE_DEG, PUSHOFF_MIN_FRAMES, ELBOW_FLAT_TOLERANCE_RATIO, ELBOW_FORWARD_MIN_RATIO, END_ELBOW_WINDOW_MS, MIN_LANDMARK_SHARE, MIN_BUTTOCK_SAMPLES, GAP_REPS, MIN_USABLE_FRAME_SHARE,
+  PUSHOFF_TORSO_RISE_DEG, PUSHOFF_MIN_FRAMES, ELBOW_FLAT_TOLERANCE_RATIO, ELBOW_FORWARD_MIN_RATIO, END_ELBOW_WINDOW_MS, ELBOW_LAND_WAIT_MS, PUSHOFF_SPAN_DEG, PUSHOFF_ELBOW_SHARE, FLAT_TORSO_SURE_DEG, OUT_OF_VIEW_MS, MIN_LANDMARK_SHARE, MIN_BUTTOCK_SAMPLES, GAP_REPS, MIN_USABLE_FRAME_SHARE,
   HEEL_BUTTOCK_MAX_CM, KNEE_AMBER_DEG,
 });
 /** @typedef {{ -readonly [K in keyof typeof SITUP_THRESHOLDS]: number }} SitUpThresholds */
@@ -170,7 +186,12 @@ export function resolveThresholds(overrides = {}) {
  * @property {SitUpSample[]} up     smoothed samples of the rise (from the top of the curl)
  * @property {number[]} baseTorso   smoothed torso angles while flat in this rep (its own baseline for the push-off check)
  * @property {number} pushRun       frames in a row with the elbow planted while the torso is risen
+ * @property {number|null} pushFrom   the torso angle the run is measured from: its first frame, or the frame before it when the torso jumped over the whole span between the two with the elbow planted
+ * @property {number} pushElbow       the height of the elbow there, as a share of the torso
  * @property {boolean} pushoff
+ * @property {{n: number, until: number}|null} wait  the last rep whose elbows were not down yet when the back was flat, and until when they may still land
+ * @property {number|null} lastT      time of the last usable frame
+ * @property {number} hiddenMs        the longest time without a usable frame
  * @property {number[]} torsoPxRecent
  * @property {{open: boolean, samples: Array<{seen: boolean, leg: number|null}>, gaps: number[]}} start  the heel while flat before the first rise (seen, leg length in px) and the heel-to-buttocks readings of the first reps
  * @property {RepRecord[]} reps
@@ -191,7 +212,7 @@ export function resolveThresholds(overrides = {}) {
  */
 export function newSitUpCount({ windowSec, goMs = null, thresholds }) {
   return {
-    windowSec, th: resolveThresholds(thresholds), goMs, done: false, phase: "WAIT", recent: [], down: [], up: [], baseTorso: [], pushRun: 0, pushoff: false,
+    windowSec, th: resolveThresholds(thresholds), goMs, done: false, phase: "WAIT", recent: [], down: [], up: [], baseTorso: [], pushRun: 0, pushFrom: null, pushElbow: 0, pushoff: false, wait: null, lastT: null, hiddenMs: 0,
     torsoPxRecent: [], start: { open: true, samples: [], gaps: [] }, reps: [], valid: 0, startKneeDeg: null, minTorso: Infinity, maxTorso: -Infinity, minHip: Infinity,
     maxHip: -Infinity, frames: 0, dropped: 0,
   };
@@ -201,13 +222,26 @@ export function newSitUpCount({ windowSec, goMs = null, thresholds }) {
 /** @param {SitUpState["recent"]} recent @param {"hip"|"torso"|"knee"} k @returns {number} */
 const med3 = (recent, k) => median(recent.map(x => x[k]));
 /** @param {number} torso @param {number} hip @param {SitUpThresholds} th @returns {boolean} */
-const isFlat = (torso, hip, th) => torso <= th.FLAT_TORSO_MAX_DEG && hip >= th.FLAT_HIP_MIN_DEG;
+const isFlat = (torso, hip, th) => torso <= th.FLAT_TORSO_MAX_DEG && (hip >= th.FLAT_HIP_MIN_DEG || torso <= th.FLAT_TORSO_SURE_DEG);
 /** A copy of `arr` with `v` added, keeping the last `max`. @template T @param {T[]} arr @param {T} v @param {number} max @returns {T[]} */
 const push = (arr, v, max) => { const a = arr.concat([v]); return a.length > max ? a.slice(a.length - max) : a; };
 /** @param {unknown} v @returns {v is number} */
 const finite = v => typeof v === "number" && Number.isFinite(v);
 /** @param {number|null|undefined} v @returns {number|null} */
 const orNull = v => (finite(v) ? v : null);
+
+/**
+ * The rep that waits for its elbows: they landed in time (it counts), or the wait is over (rule 2c). `down` null: the set ended before either, so the check could not be done.
+ * @param {SitUpState} S @param {boolean|null} down
+ * @returns {{state: SitUpState, rep: RepRecord}}
+ */
+function settleElbows(S, down) {
+  const k = /** @type {{n: number}} */ (S.wait).n - 1, r = S.reps[k];
+  /** @type {RepRecord} */ const rep = { ...r, fouls: down === false ? r.fouls.concat(["2c"]) : r.fouls, unverified: down === null ? r.unverified.concat(["2c"]) : r.unverified };
+  rep.valid = rep.fouls.length === 0 && !rep.incomplete;
+  const reps = S.reps.slice(); reps[k] = rep;
+  return { state: { ...S, reps, wait: null, valid: S.valid + (rep.valid ? 1 : 0) }, rep };
+}
 
 /**
  * Feed one frame.
@@ -236,12 +270,12 @@ export function stepSitUpCount(state, f) {
   // The elbow's height above the floor line (the heel or ankle line, not the elbow's own resting height), as a share of the torso length. A hidden elbow or no floor line gives null.
   const elbowH = finite(f.elbowY) && finite(f.floorY) ? (f.floorY - f.elbowY) / medTorsoPx : null;
   const g = { t: f.t, hip, torso, knee, elbowKnee: orNull(f.elbowKnee), wristEar: orNull(f.wristEar), elbowH, elbowFwd: orNull(f.elbowFwd) };
-  const S = {
-    ...base, frames: state.frames + 1, minTorso: Math.min(state.minTorso, torso), maxTorso: Math.max(state.maxTorso, torso),
+  let S = /** @type {SitUpState} */ ({
+    ...base, lastT: f.t, hiddenMs: Math.max(state.hiddenMs, f.t - (state.lastT === null || state.lastT < goMs ? goMs : state.lastT)), frames: state.frames + 1, minTorso: Math.min(state.minTorso, torso), maxTorso: Math.max(state.maxTorso, torso),
     minHip: Math.min(state.minHip, hip), maxHip: Math.max(state.maxHip, hip), torsoPxRecent,
     // the heel-to-buttocks readings of the first reps (the heel and the buttocks do not move during a set)
     start: state.reps.length < state.th.GAP_REPS && finite(f.heelButtockPx) ? { ...state.start, gaps: push(state.start.gaps, f.heelButtockPx, REF_SAMPLES) } : state.start,
-  };
+  });
   const flat = isFlat(torso, hip, th);
   const heel = { seen: f.heelSeen === true, leg: finite(f.legPx) && f.legPx > 0 ? f.legPx : null };
 
@@ -252,32 +286,41 @@ export function stepSitUpCount(state, f) {
   }
 
   if (S.phase === "DOWN") {
+    /** @type {{type: "rep", rep: RepRecord, valid: number}|null} */ let settled = null;
+    if (S.wait) {      // the elbows of the rep just done: on the floor now, or too late (the next rise has begun, or the time is over)
+      const landed = elbowH !== null && elbowH <= th.ELBOW_FLAT_TOLERANCE_RATIO;
+      if (landed || !flat || f.t > S.wait.until) { const q = settleElbows(S, landed); S = q.state; settled = { type: "rep", rep: q.rep, valid: q.state.valid }; }
+    }
     // An aborted rise (the athlete went up a little and lay back down) must not leave its elbow movement behind: it would be read as
     // a push-off on the next good rep. Lying flat again clears the rise tracking.
     if (flat) {
-      return { state: { ...S, down: S.down.concat([g]), baseTorso: push(S.baseTorso, torso, REF_SAMPLES), pushRun: 0, pushoff: false,
-        start: S.start.open ? { ...S.start, samples: push(S.start.samples, heel, REF_SAMPLES) } : S.start }, event: null };
+      return { state: { ...S, down: S.down.concat([g]), baseTorso: push(S.baseTorso, torso, REF_SAMPLES), pushRun: 0, pushFrom: null, pushElbow: 0, pushoff: false,
+        start: S.start.open ? { ...S.start, samples: push(S.start.samples, heel, REF_SAMPLES) } : S.start }, event: settled };
     }
     // 2b push-off (owner reading of 8 Dec): the torso has risen PUSHOFF_TORSO_RISE_DEG above this rep's own flat angle while the elbow is still within the floor
     // tolerance of the heel line. A frame where the elbow is not seen says nothing either way (it neither adds to the run nor ends it).
-    let { pushRun, pushoff } = S;
+    let { pushRun, pushFrom, pushElbow, pushoff } = S;
     const rise = torso - (S.baseTorso.length ? median(S.baseTorso) : torso);
     if (rise >= th.PUSHOFF_TORSO_RISE_DEG && elbowH !== null) {
       pushRun = elbowH <= th.ELBOW_FLAT_TOLERANCE_RATIO ? pushRun + 1 : 0;
-      if (pushRun >= th.PUSHOFF_MIN_FRAMES) pushoff = true;
+      if (pushRun === 1) { const b = S.down[S.down.length - 1]; pushFrom = b && b.elbowH !== null && b.elbowH <= th.ELBOW_FLAT_TOLERANCE_RATIO && torso - b.torso >= th.PUSHOFF_SPAN_DEG ? b.torso : torso; pushElbow = elbowH; }
+      if (pushRun >= th.PUSHOFF_MIN_FRAMES && pushFrom !== null && torso - pushFrom >= th.PUSHOFF_SPAN_DEG
+        && elbowH - pushElbow <= th.PUSHOFF_ELBOW_SHARE * (Math.sin(torso * Math.PI / 180) - Math.sin(pushFrom * Math.PI / 180))) pushoff = true;
     } else if (rise < th.PUSHOFF_TORSO_RISE_DEG) pushRun = 0;        // the run must be in a row: a dip under the rise ends it
     const start = S.start.open ? { ...S.start, open: false } : S.start;
-    if (torso >= th.TOP_TORSO_MIN_DEG && hip <= th.TOP_HIP_MAX_DEG) return { state: { ...S, phase: "UP", down: S.down.concat([g]), up: [g], pushRun, pushoff, start }, event: null };
-    return { state: { ...S, down: S.down.concat([g]), pushRun, pushoff, start }, event: null };
+    if (torso >= th.TOP_TORSO_MIN_DEG && hip <= th.TOP_HIP_MAX_DEG) return { state: { ...S, phase: "UP", down: S.down.concat([g]), up: [g], pushRun, pushFrom, pushElbow, pushoff, start }, event: settled };
+    return { state: { ...S, down: S.down.concat([g]), pushRun, pushFrom, pushElbow, pushoff, start }, event: settled };
   }
 
   // phase UP: the rep ends when the athlete is flat again
   const up = S.up.concat([g]);
   if (!flat) return { state: { ...S, up }, event: null };
-  const rep = judgeRep(S, up, g);
-  const reps = S.reps.concat([rep]);
+  const { rep, elbowsUp } = judgeRep(S, up, g);
+  const reps = S.reps.concat([rep]), next = { ...S, reps, phase: /** @type {const} */ ("DOWN"), down: [g], up: [], baseTorso: [torso], pushRun: 0, pushFrom: null, pushElbow: 0, pushoff: false };
+  // The elbows are not down yet: the rep is told when they land, or when they did not (settleElbows)
+  if (elbowsUp) return { state: { ...next, wait: { n: reps.length, until: f.t + th.ELBOW_LAND_WAIT_MS } }, event: null };
   return {
-    state: { ...S, reps, valid: S.valid + (rep.valid ? 1 : 0), phase: "DOWN", down: [g], up: [], baseTorso: [torso], pushRun: 0, pushoff: false },
+    state: { ...next, valid: S.valid + (rep.valid ? 1 : 0) },
     event: { type: "rep", rep, valid: S.valid + (rep.valid ? 1 : 0) },
   };
 }
@@ -288,7 +331,7 @@ export function stepSitUpCount(state, f) {
  * @param {SitUpState} S
  * @param {SitUpSample[]} up
  * @param {SitUpSample} last  the frame that ended the rep
- * @returns {RepRecord}
+ * @returns {{rep: RepRecord, elbowsUp: boolean}} elbowsUp: the elbows were not on the floor yet, which is judged a moment later
  */
 function judgeRep(S, up, last) {
   const th = S.th, frames = S.down.concat(up);
@@ -314,10 +357,11 @@ function judgeRep(S, up, last) {
   if (covered(ek, up)) incomplete = Math.min(...ek) > th.ELBOW_KNEE_MAX_RATIO; else unverified.push("incomplete");
   // 2c: the elbow's lowest height above the floor line in the last END_ELBOW_WINDOW_MS of the rep.
   const endH = frames.filter(x => x.t >= last.t - th.END_ELBOW_WINDOW_MS && x.elbowH !== null).map(x => /** @type {number} */ (x.elbowH));
+  let elbowsUp = false;
   if (!endH.length) unverified.push("2c");
-  else if (Math.min(...endH) > th.ELBOW_FLAT_TOLERANCE_RATIO) fouls.push("2c");
+  else elbowsUp = Math.min(...endH) > th.ELBOW_FLAT_TOLERANCE_RATIO;
   const kneeDeg = pct(frames.map(x => x.knee), 0.85);
-  return { n: S.reps.length + 1, valid: fouls.length === 0 && !incomplete, tMs: last.t, fouls, incomplete, unverified, kneeDeg, flatDeg, curlDeg };
+  return { rep: { n: S.reps.length + 1, valid: fouls.length === 0 && !incomplete, tMs: last.t, fouls, incomplete, unverified, kneeDeg, flatDeg, curlDeg }, elbowsUp };
 }
 
 /** The rule a foul label belongs to, as the handbook numbers it: "2a", "2b" (for 2b-pushoff, 2b-partial, 2b-knees) or "2c". K-9.13, K-9.15 and K-9.14. @param {string} label @returns {string} */
@@ -374,11 +418,12 @@ function heelCheck(S, scale) {
  * Confidence: GREEN when every counted rep had bent knees and every rule check could be done; AMBER, with one reason for each thing that could not be
  * checked or was over its limit (KNEE_OVER with the angle, SITUP_HEEL_GAP, SITUP_HEEL_GAP_UNVERIFIED, SITUP_2A/2B/2C_UNVERIFIED, SITUP_FRAMES_MISSING);
  * RED and not valid when no rep counted, with the reason that says why. The counted reps are never reduced by an amber reason.
- * @param {SitUpState} S
+ * @param {SitUpState} S0
  * @param {{scale?: SitUpScale|null}} [o]  the scale for the heel check (none: the heel check is amber)
  * @returns {import("../core/types.js").Result & {unit: "reps", kneeDeg: number|null, fouls: number, incomplete: number}}
  */
-export function sitUpResult(S, o = {}) {
+export function sitUpResult(S0, o = {}) {
+  const S = S0.wait ? settleElbows(S0, null).state : S0;      // the set ended before the last elbows landed
   const th = S.th;
   /** @type {import("../core/types.js").AuditLine[]} */
   const audit = S.reps.map(r => r.valid
@@ -397,7 +442,7 @@ export function sitUpResult(S, o = {}) {
   if (!counted.length) {
     let why;
     if (!S.frames) why = reason("SITUP_NO_FRAMES");
-    else if (S.minTorso > th.FLAT_TORSO_MAX_DEG || S.maxHip < th.FLAT_HIP_MIN_DEG - 2) why = reason("SITUP_NEVER_FLAT", { minTorso: S.minTorso, maxFlat: th.FLAT_TORSO_MAX_DEG, minHip: th.FLAT_HIP_MIN_DEG });
+    else if (S.minTorso > th.FLAT_TORSO_MAX_DEG || (S.maxHip < th.FLAT_HIP_MIN_DEG - 2 && S.minTorso > th.FLAT_TORSO_SURE_DEG)) why = reason("SITUP_NEVER_FLAT", { minTorso: S.minTorso, maxFlat: th.FLAT_TORSO_MAX_DEG, minHip: th.FLAT_HIP_MIN_DEG });
     else if (!S.reps.length) why = reason("SITUP_NO_CYCLE", { range: S.maxTorso - S.minTorso, maxFlat: th.FLAT_TORSO_MAX_DEG, minTop: th.TOP_TORSO_MIN_DEG });
     else if (fouls) why = reason("SITUP_ALL_FOULED", { reps: S.reps.length });
     else why = reason("SITUP_ALL_INCOMPLETE", { reps: S.reps.length });
@@ -418,10 +463,13 @@ export function sitUpResult(S, o = {}) {
   }
   const total = S.frames + S.dropped;
   if (total > 0 && S.frames / total < th.MIN_USABLE_FRAME_SHARE) reasons.push(reason("SITUP_FRAMES_MISSING", { share: S.frames / total, minShare: th.MIN_USABLE_FRAME_SHARE }));
+  if (S.hiddenMs > th.OUT_OF_VIEW_MS) reasons.push(reason("SITUP_OUT_OF_VIEW", { sec: S.hiddenMs / 1000 }));
+  /** @type {import("./confidenceMeter.js").Proof[]} */
+  const proof = [{ row: "seen", used: Math.max(total > 0 ? (1 - S.frames / total) / (1 - th.MIN_USABLE_FRAME_SHARE) : 1, S.hiddenMs / th.OUT_OF_VIEW_MS / 2) }, { row: "second", used: counted.filter(r => r.unverified.length).length / counted.length }];
   return {
     valid: true, value: counted.length, unit: "reps", confidence: reasons.length ? "AMBER" : "GREEN", reasons,
     method: reason("METHOD_SITUPS", { windowSec: S.windowSec, counted: counted.length, reps: S.reps.length, kneeDeg }),
-    audit, kneeDeg, fouls, incomplete,
+    proof, audit, kneeDeg, fouls, incomplete,
   };
 }
 

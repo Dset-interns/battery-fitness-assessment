@@ -81,6 +81,7 @@ export async function moduleGlobals() {
     import("../../ios/iphone-pwa/src/measure/broadJump.js"), import("../../ios/iphone-pwa/src/protocol/jumpRules.js"),
     import("../../ios/iphone-pwa/src/measure/bodyScale.js"), import("../../ios/iphone-pwa/src/core/groundPlane.js"),
     import("../../ios/iphone-pwa/src/tests/height/heightFrame.js"), import("../../ios/iphone-pwa/src/tests/height/heightResult.js"),
+    import("../../ios/iphone-pwa/src/ui/meterView.js"), import("../../ios/iphone-pwa/src/measure/fingertip.js"), import("../../ios/iphone-pwa/src/measure/ballFlight.js"), import("../../ios/iphone-pwa/src/measure/bands.js"),
     import("../../ios/iphone-pwa/src/tests/vjump/jumpFrame.js"), import("../../ios/iphone-pwa/src/tests/vjump/jumpResult.js"),
   ]);
   // The page imports `reason` as `rsn`, so the sandbox has it under that name too.

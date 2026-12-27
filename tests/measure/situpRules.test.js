@@ -234,9 +234,9 @@ describe('KHOJ Test 9 Rule 2c: "Return to the starting position with elbows flat
     expect(result.valid).toBe(false);
   });
   it("2c: the elbow may be 0.25 of the torso length above the floor line: 0.24 counts, 0.26 is a foul", () => {
-    // the elbow holds that height through the whole return (21 s to 22 s) of the rep of 20 s to 22 s
-    const ok = gen({ seconds: 50 }); edit(ok, 21, 22, f => { f.elbowY = 600 - 0.24 * 300; });
-    const foul = gen({ seconds: 50 }); edit(foul, 21, 22, f => { f.elbowY = 600 - 0.26 * 300; });
+    // the elbow holds that height through the whole return of the rep of 20 s to 22 s and until the next rise (22.4 s): "elbows flat on the surface before sitting up again"
+    const ok = gen({ seconds: 50 }); edit(ok, 21, 22.4, f => { f.elbowY = 600 - 0.24 * 300; });
+    const foul = gen({ seconds: 50 }); edit(foul, 21, 22.4, f => { f.elbowY = 600 - 0.26 * 300; });
     expect(bad(run(ok).S)).toEqual([]);
     expect(bad(run(foul).S)).toEqual([["2c"]]);
   });

@@ -7,8 +7,8 @@
 // and return to the same floor level. Standing still, toe-landmark flicker, walking back, or squatting = REJECTED.
 import { median, pct, medianFilter, ceilTo } from "../../core/numeric.js";
 import { reason } from "../../core/reasons.js";
-import { crossCheckAgrees } from "../../measure/bands.js";
-import { VJ_HEEL_RAISE_MAX_CM, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "../../measure/verticalJump.js";
+import { crossCheckAgrees, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM } from "../../measure/bands.js";
+import { VJ_SIZE_AMBER_PCT, VJ_HEEL_RAISE_MAX_CM, VJ_PHONE_PRE_MS, VJ_PHONE_POST_MS, dipSeen, findStandingReach, bodySizeChange, phoneTiltShift, sideOnShare, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "../../measure/verticalJump.js";
 
 /**
  * @param {Array<Record<string, any>>} ok  the frames that passed the checks, in order
@@ -190,6 +190,7 @@ export function jumpAttemptResult(ok, { calib, refHeightCm, refHeightReason, hee
                       noDip: !dipSeen(dipCm),       // KHOJ Test 4 does not ask for a knee dip: scored, amber with VJ_NO_DIP_SEEN (rule 2a, owner 11 Dec)
                       heels: ankleUpAtReach ? raisedOrUnverified(heelsDownAtStandingReach(reachFrames, cmPerPx)) : heelsDownAtStandingReach(reachFrames, cmPerPx),
                       arm: armVerifiedAtStandingReach(reachFrames),
+                      movedUsed: Math.max(horizDriftCm / 30, Math.abs(sizeChange.pct ?? 0) / VJ_SIZE_AMBER_PCT),      // how much of the two "on the spot" limits was used, for the confidence meter
                       jumpCm,
                       kinematicCm,
                       footClearanceCm,
@@ -252,6 +253,7 @@ export function jumpAttemptResult(ok, { calib, refHeightCm, refHeightReason, hee
     unit: "cm",
     confidence: (calib && crossOk && side.ok && whyAmber.length === 0) ? "GREEN" : "AMBER",
     reasons: whyAmber,
+    proof: [{ row: "second", used: best.crossDiffCm > 0 ? best.crossDiffCm / VJ_CROSS_MAX_CM : best.crossDiffCm / VJ_CROSS_MIN_CM }, { row: "rules", used: best.movedUsed }],
     method: reason("METHOD_VJUMP", { jumpCm: Number(best.jumpCm.toFixed(1)), ankleCm: best.footClearanceCm, flightMs: best.flightSec * 1000 }),
     audit: candidates.map((c, idx) => ({
       code: "AUDIT_JUMP",

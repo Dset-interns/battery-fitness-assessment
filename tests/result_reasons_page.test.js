@@ -165,13 +165,13 @@ describe("timed runs", () => {
     const quick = ok(motionFrames({ seconds: 8, at: shuttleAt({ leg: 1.2 }) }));
     expect(explained(run("shuttle_run", quick, { trackLines: LINES }), "time")).toEqual(["TIME_NOT_REALISTIC"]);
   });
-  it("800 m: green with even laps; amber when uneven, slow or hand-held", () => {
+  it("800 m: always amber (the camera counts whoever crosses); a reason more when uneven, slow or hand-held", () => {
     const f = ok(motionFrames({ seconds: 2 + 182, at: lapsAt({ lapSeconds: 90 }) }));
-    expect(explained(run("endurance_run", f, { trackLines: { lineX: 0.5, lapM: 400 } }), "run green")).toEqual([]);
+    expect(explained(run("endurance_run", f, { trackLines: { lineX: 0.5, lapM: 400 } }), "run even")).toEqual(["RUN_IDENTITY_UNVERIFIED"]);
     const slow = ok(motionFrames({ fps: 20, seconds: 2 + 182, at: lapsAt({ lapSeconds: 90 }) }));
     expect(explained(run("endurance_run", slow, { trackLines: { lineX: 0.5, lapM: 400 } }), "run slow")).toContain("FRAME_TIME_HIGH");
     const shaky = f.map((x, i) => ({ ...x, gx: i % 2 ? 0.01 : -0.01 }));
-    expect(explained(run("endurance_run", shaky, { trackLines: { lineX: 0.5, lapM: 400 } }), "run shaky")).toEqual(["HAND_HELD"]);
+    expect(explained(run("endurance_run", shaky, { trackLines: { lineX: 0.5, lapM: 400 } }), "run shaky").sort()).toEqual(["HAND_HELD", "RUN_IDENTITY_UNVERIFIED"]);
   });
   it("800 m: the rejections", () => {
     const f = ok(motionFrames({ seconds: 2 + 182, at: lapsAt({ lapSeconds: 90 }) }));
@@ -377,7 +377,7 @@ describe("the page cannot grow a result path without a code", () => {
     // Height sets its band in a variable first (src/tests/height/heightResult.js): the conditions of that line, and a reason for each, are in the same place.
     const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/tests/height/heightResult.js"), "utf8");
     expect(hsrc.match(/const band = \(allA4/g)).toHaveLength(1);
-    expect(body).toMatch(/heightAttemptResult\(ok, \{ buildId: BUILD_ID \}\)/);
+    expect(body).toMatch(/heightAttemptResult\(ok, \{ buildId: BUILD_ID, tilt: opts\.tilt \}\)/);
     for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(hsrc).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
@@ -437,10 +437,10 @@ describe("on the limit is green with no reason; just past it is amber with exact
   });
   it("800 m: frame time, start signal and camera shake on and past their limits", () => {
     const go = (/** @type {Record<string, unknown>} */ o, /** @type {number} */ c) => withAnalysis(o, c, () => runTest("endurance_run", runFrames(), { trackLines: RUN_LINES }));
-    expect(explained(go({ frameMs: GREEN_FRAME_MS, ratio: GREEN_MIN_START_RATIO }, HANDHELD_PCT), "run on")).toEqual([]);
-    expect(explained(go({ frameMs: GREEN_FRAME_MS + 0.01 }, 0), "run frame")).toEqual(["FRAME_TIME_HIGH"]);
-    expect(explained(go({ ratio: GREEN_MIN_START_RATIO - 0.01 }, 0), "run ratio")).toEqual(["START_SIGNAL_WEAK"]);
-    expect(explained(go({}, HANDHELD_PCT + 0.001), "run cam")).toEqual(["HAND_HELD"]);
+    expect(explained(go({ frameMs: GREEN_FRAME_MS, ratio: GREEN_MIN_START_RATIO }, HANDHELD_PCT), "run on")).toEqual(["RUN_IDENTITY_UNVERIFIED"]);
+    expect(explained(go({ frameMs: GREEN_FRAME_MS + 0.01 }, 0), "run frame").sort()).toEqual(["FRAME_TIME_HIGH", "RUN_IDENTITY_UNVERIFIED"]);
+    expect(explained(go({ ratio: GREEN_MIN_START_RATIO - 0.01 }, 0), "run ratio").sort()).toEqual(["RUN_IDENTITY_UNVERIFIED", "START_SIGNAL_WEAK"]);
+    expect(explained(go({}, HANDHELD_PCT + 0.001), "run cam").sort()).toEqual(["HAND_HELD", "RUN_IDENTITY_UNVERIFIED"]);
   });
   it("shuttle: always amber; the camera shake reason appears only past HANDHELD_PCT", () => {
     const go = (/** @type {number} */ c) => withAnalysis({}, c, () => runTest("shuttle_run", shuttleFrames(), { trackLines: LINES }));

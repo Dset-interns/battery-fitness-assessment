@@ -22,6 +22,7 @@ import { MIN_FPS_FOR_GREEN } from "./confidence.js";
  * @property {number} [handLegRatio]
  * @property {boolean} [kneeUp]
  * @property {number} [heelOffsetCm]           toe past the heel, along the leg
+ * @property {string} [tipSource]  "mask": the fingertip was seen on the body outline; "estimated": worked out from the hand (src/measure/fingertip.js)
  * @property {string} [scaleMode]
  * @property {number|null} [handAsymmetryCm]   the two wrists along the leg axis (null: not both seen)
  * @property {number|null} [fingertipOffsetCm] the two index fingertips along the leg axis (null: not both seen)
@@ -96,6 +97,10 @@ export const SUDDEN_MAX_SPEED_CM_S = 75;
 /** Sudden movement: the speed is measured over at least this many ms. */
 export const SUDDEN_WINDOW_MS = 250;
 /** Bounce and jerk can only be told apart at this frame rate or above. Taken from MIN_FPS_FOR_GREEN for Sit and Reach (src/measure/confidence.js) so the two cannot drift. */
+/** With more than this between two pictures (ms) the reach is smoothed over 3 of them, not 5, so that a bounce is not smoothed away (virtual tests, 27 Dec 2026). Own design. */
+export const SITREACH_SMOOTH_SLOW_MS = 45;
+/** The fingertip must be seen (not estimated) in this share of the hold for green. Own design. */
+export const SITREACH_TIP_MIN_SHARE = 0.5;
 export const MOTION_MIN_FPS = MIN_FPS_FOR_GREEN.sit_and_reach;
 
 // ---- Geometry of one frame (px, y down; u = unit vector of the leg from the hip to the ankle) ----
@@ -233,7 +238,7 @@ export function peakForwardSpeed(t, r, windowMs = SUDDEN_WINDOW_MS) {
 
 /**
  * @typedef {{reject: {code: string, params?: Record<string, unknown>}}} SitReachRejected
- * @typedef {{value: number, confidence: "GREEN"|"AMBER", reasons: import("../core/reasons.js").Reason[], method: import("../core/reasons.js").Reason, audit: Array<import("../core/reasons.js").Reason & {valid: boolean}>}} SitReachScored
+ * @typedef {{value: number, confidence: "GREEN"|"AMBER", reasons: import("../core/reasons.js").Reason[], method: import("../core/reasons.js").Reason, audit: Array<import("../core/reasons.js").Reason & {valid: boolean}>, proof?: import("./confidenceMeter.js").Proof[]}} SitReachScored
  */
 
 /** @param {unknown} x @returns {x is number} */
@@ -261,7 +266,9 @@ export function scoreSitReach(ok, ctx) {
   /** @param {string} code @param {Record<string, unknown>} [params] @returns {SitReachRejected} */
   const reject = (code, params) => ({ reject: params ? { code, params } : { code } });
 
-  const rAll = medianFilter(ok.map(f => f.reachCm), 5);
+  const gapsMs = []; for (let i = 1; i < ok.length; i++) gapsMs.push(ok[i].t - ok[i - 1].t);
+  const smooth = gapsMs.length && median(gapsMs) > SITREACH_SMOOTH_SLOW_MS ? 3 : 5;      // the same time, not the same number of pictures: five at 15 a second wiped a bounce out
+  const rAll = medianFilter(ok.map(f => f.reachCm), smooth);
   const kneeSm = medianFilter(ok.map(f => f.kneeDeg), 3);
   const trunkSm = medianFilter(ok.map(f => f.trunkDeg ?? 65), 3);
   const startReach = Math.max(-35.0, pct(rAll, 0.12));
@@ -354,6 +361,11 @@ export function scoreSitReach(ok, ctx) {
   if (!wrists.enough || !tips.enough) reasons.push(reason("SITREACH_HANDS_UNVERIFIED", { seen: Math.min(wrists.share, tips.share), minShare: SITREACH_MIN_CHECK_SHARE }));
   if (!(palms.enough && /** @type {number} */ (palms.median) <= PALM_TILT_OK_MAX)) reasons.push(reason("SITREACH_PALMS_UNVERIFIED", { tilt: palms.median === null ? null : ceilTo(palms.median, 2), okMax: PALM_TILT_OK_MAX }));
   if (!(feet.enough && /** @type {number} */ (feet.median) >= TOES_UP_MIN_DEG)) reasons.push(reason("SITREACH_TOES_UNVERIFIED", { deg: feet.median === null ? null : floorTo(feet.median, 0), minDeg: TOES_UP_MIN_DEG }));
+  const tipShare = held.filter(f => f.tipSource !== "estimated").length / held.length;
+  if (tipShare < SITREACH_TIP_MIN_SHARE) reasons.push(reason("SITREACH_TIP_ESTIMATED", { share: 1 - tipShare }));
+  /** @type {import("./confidenceMeter.js").Proof[]} */
+  const proof = [{ row: "seen", used: 1 - tipShare }];
+  if (wrists.enough) proof.push({ row: "second", used: /** @type {number} */ (wrists.median) / SITREACH_WRIST_MAX_CM });
   if (!ctx.setupConfirmed) reasons.push(reason("SITREACH_V_HEEL_GAP_UNVERIFIED", { gapCm: gaps.median === null ? null : floorTo(gaps.median, 0), targetCm: rules.heelGapCm }));
   if (!motionReadable) reasons.push(reason("SITREACH_MOTION_UNVERIFIED", { fps: floorTo(fps, 1), minFps: MOTION_MIN_FPS }));
 
@@ -377,6 +389,6 @@ export function scoreSitReach(ok, ctx) {
     confidence: reasons.length ? "AMBER" : "GREEN",
     reasons,
     method: reason(held[0].scaleMode === "Rung 1/2 Ruler" ? "METHOD_SIT_REACH_RULER" : "METHOD_SIT_REACH_SEGMENT", { score: rounded }),
-    audit,
+    proof, audit,
   };
 }

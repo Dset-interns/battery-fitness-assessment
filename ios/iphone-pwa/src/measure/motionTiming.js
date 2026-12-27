@@ -47,6 +47,15 @@ export function camMove(fr) {
   const v = /** @type {number[]} */ (fr.map(f => f.gx).filter(x => x != null && isFinite(x))); if (v.length < 5) return 0;   // the filter keeps only numbers
   const m = v.reduce((a, b) => a + b, 0) / v.length; return 100 * Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length);
 }
+/**
+ * Nobody runs 800 m faster than this (m/s): the men's world record is 7.9. A crossing that comes sooner after the last one than a lap at this speed was somebody else, and is not counted
+ * (virtual tests, 27 Dec 2026: a person walking past made 400 m into 800 m).
+ */
+export const RUN_MAX_SPEED_M_S = 8;
+/** The picture is also watched for this long (ms) before the start: a freeze there hides the real start and makes the time too short. Own design. */
+export const START_WATCH_MS = 1000;
+/** The torso and the motion centre may cross the line this far apart (ms) before they are called different. Own design. */
+export const FINISH_AGREE_MS = 300;
 export const HANDHELD_PCT = 0.4;   // above this the phone was clearly moving; the result is rated amber and says so
 /**
  * What the analysers read first: the lines, the noise floor, and where the movement began. Either an error or the numbers below.
@@ -167,7 +176,7 @@ export function shuttleAnalyze(fr, lines) {
 }
 // 800 m endurance run: one line (start and finish) seen by a fixed phone, laps of 400 m (2) or 200 m (4).
 // The athlete is tracked by the motion centre, and each pass of the line in the running direction is a crossing.
-// The start departure is dropped (it happens within 8 s of the first movement); the last lap's crossing stops the clock.
+// The start departure is dropped (it comes sooner than any lap); the last lap's crossing stops the clock.
 /**
  * @param {MotionFrame[]} fr
  * @param {TrackLines|null|undefined} lines
@@ -192,7 +201,8 @@ export function enduranceAnalyze(fr, lines) {
     }
     prevC = ci; prevT = fr[i].t;
   }
-  const lapEv = events.filter(tm => tm - startT >= 8000);
+  /** @type {number[]} */ const lapEv = [];
+  for (const tm of events) if (tm - (lapEv.length ? lapEv[lapEv.length - 1] : startT) >= 1000 * lapM / RUN_MAX_SPEED_M_S) lapEv.push(tm);
   if (lapEv.length < laps) return { err: "laps", seen: lapEv.length, laps, frameMs, shake };
   const finishT = lapEv[laps - 1];
   const marks = lapEv.slice(0, laps).map(tm => (tm - startT) / 1000);

@@ -35,6 +35,32 @@ def("FRAME_RATE_LOW", "reason", "Reduced accuracy: the frame rate of {fps:0} fps
 def("POSE_ON_CPU", "reason", "Reduced accuracy: this phone ran the pose model on the CPU, which is too slow to follow a jump closely, so the result is capped at amber", "कम सटीकता: इस फ़ोन ने पोज़ मॉडल CPU पर चलाया, जो कूद को बारीकी से पकड़ने के लिए बहुत धीमा है, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
 def("VIDEO_BELOW_REQUIRED", "reason", "Video quality: the camera gave {w}x{h} at {fps:1} fps, below {reqW}x{reqH} at {reqFps} fps, so the result is capped at amber", "वीडियो की गुणवत्ता: कैमरे ने {w}x{h}, {fps:1} fps दिया, जो {reqW}x{reqH}, {reqFps} fps से कम है, इसलिए नतीजा पीले पर सीमित है"); // NEW-HI
 
+// ---- The confidence meter (src/measure/confidenceMeter.js) and the checks added after the virtual tests of 27 Dec 2026 ----
+def("CONFIDENCE_SCORE", "reason", "The checks add up to {score:0} of 100 points; green needs {minScore:0}", "जाँचों के {score:0} / 100 अंक बने; हरे के लिए {minScore:0} चाहिए"); // NEW-HI
+def("CHECK_NOT_DONE", "reason", "This could not be checked, so the result cannot be green: {what:code}", "इसकी जाँच नहीं हो सकी, इसलिए नतीजा हरा नहीं हो सकता: {what:code}"); // NEW-HI
+def("VJ_MOVED_UNSURE", "reason", "You did not land where you stood for the standing reach ({cm:1} cm off in the picture). A small step toward the phone already adds centimetres, so the result is amber", "आप वहाँ नहीं उतरे जहाँ स्टैंडिंग रीच के समय खड़े थे (तस्वीर में {cm:1} सेमी का अंतर)। फ़ोन की ओर छोटा कदम भी सेंटीमीटर बढ़ा देता है, इसलिए नतीजा पीला है"); // NEW-HI
+def("VJ_SCALE_BODY_DISAGREE", "reason", "The A4 sheet and your measured height differ by {pct:0} percent. Stand so that the raised hand almost touches the wall with the sheet", "A4 शीट और आपकी मापी गई ऊँचाई में {pct:0} प्रतिशत का अंतर है। ऐसे खड़े हों कि उठा हुआ हाथ शीट वाली दीवार को लगभग छुए"); // NEW-HI
+def("VJ_ARM_LENGTH", "reason", "The raised arm was {cm:0} cm longer or shorter in the jump than at the standing reach, so it was not fully stretched both times", "कूद में उठा हाथ स्टैंडिंग रीच से {cm:0} सेमी लंबा या छोटा दिखा, यानी दोनों बार पूरा नहीं तना था"); // NEW-HI
+def("VJ_SHAKE_UNKNOWN", "reason", "The wall is plain, so the app could not see whether the phone moved during the jump", "दीवार सादी है, इसलिए ऐप नहीं देख सका कि कूद के समय फ़ोन हिला या नहीं"); // NEW-HI
+def("VJ_CLIP_NOT_READ", "reason", "The recording could not be read again, so this is only the quick reading made while recording", "रिकॉर्डिंग दोबारा पढ़ी नहीं जा सकी, इसलिए यह केवल रिकॉर्डिंग के समय की त्वरित रीडिंग है"); // NEW-HI
+def("PHONE_TILT_UNKNOWN", "reason", "The phone gave no tilt, so a tilted phone could not be corrected", "फ़ोन ने झुकाव नहीं बताया, इसलिए झुके फ़ोन का सुधार नहीं हो सका"); // NEW-HI
+def("PHONE_LEANS", "reason", "The phone was tilted {deg:1}°, more than {maxDeg:0}°. Set it upright", "फ़ोन {deg:1}° झुका था, {maxDeg:0}° से अधिक। उसे सीधा रखें"); // NEW-HI
+def("RUN_IDENTITY_UNVERIFIED", "reason", "The camera counts everybody who crosses the line and cannot tell who it was. Check the lap times", "कैमरा लाइन पार करने वाले हर व्यक्ति को गिनता है और नहीं बता सकता कि वह कौन था। चक्करों के समय जाँचें"); // NEW-HI
+def("BALL_BESIDE_TAPE", "reason", "The ball did not land on the tape line, so the distance is less sure. Check it with the tape", "गेंद टेप की रेखा पर नहीं गिरी, इसलिए दूरी कम पक्की है। टेप से जाँचें"); // NEW-HI
+def("BJ_FEET_APART_UNSURE", "reason", "The feet were {cm:0} cm apart for a moment in the air. Check that the take-off was with both feet", "हवा में एक पल पैर {cm:0} सेमी अलग थे। जाँचें कि कूद दोनों पैरों से शुरू हुई"); // NEW-HI
+def("SITREACH_TIP_ESTIMATED", "reason", "The fingertip could not be told apart from the leg or the foot, so it is estimated from the hand. Read the tape yourself", "उँगली का सिरा पैर से अलग नहीं दिखा, इसलिए हाथ से अनुमान लगाया गया। टेप खुद पढ़ें"); // NEW-HI
+def("SITUP_OUT_OF_VIEW", "reason", "The athlete was not seen for {sec:0} seconds, so sit-ups may be missing", "एथलीट {sec:0} सेकंड तक नहीं दिखा, इसलिए कुछ सिट-अप छूटे हो सकते हैं"); // NEW-HI
+def("CHECK_SCALE", "part", "the ruler (sheet, tape or lines)", "पैमाना (शीट, टेप या रेखाएँ)"); // NEW-HI
+def("CHECK_SEEN", "part", "the athlete clearly seen", "एथलीट साफ़ दिखना"); // NEW-HI
+def("CHECK_PHONE", "part", "the phone steady and level", "फ़ोन स्थिर और समतल"); // NEW-HI
+def("CHECK_RULES", "part", "the rules of the test", "टेस्ट के नियम"); // NEW-HI
+def("CHECK_SECOND", "part", "a second way of measuring", "मापने का दूसरा तरीका"); // NEW-HI
+def("CHECK_TAKE", "part", "one unbroken recording", "बिना रुकावट की एक रिकॉर्डिंग"); // NEW-HI
+def("CONFIDENCE_LOW", "reject", "Not saved: too little could be checked ({score:0} of 100 points, {minScore:0} needed). Fix the points below and record again.", "सहेजा नहीं गया: बहुत कम जाँच हो सकी ({score:0} / 100 अंक, {minScore:0} चाहिए)। नीचे की बातें ठीक करके फिर रिकॉर्ड करें।"); // NEW-HI
+def("VJ_NOT_A_JUMP", "reject", "Not a jump: the feet stayed up longer than anybody can jump. Jump from the floor, not from or onto a step or box, and do not touch the phone.", "यह कूद नहीं थी: पैर इतनी देर ऊपर रहे जितना कोई कूद नहीं सकता। ज़मीन से कूदें, सीढ़ी या बॉक्स से नहीं, और फ़ोन को न छुएँ।"); // NEW-HI
+def("VJ_ARM_BENT", "reject", "The arm was bent at the standing reach (elbow {deg:0}°, at least {minDeg:0}° needed). Stretch the arm fully, hold it, then jump.", "स्टैंडिंग रीच पर हाथ मुड़ा था (कोहनी {deg:0}°, कम से कम {minDeg:0}° चाहिए)। हाथ पूरा तानें, रोकें, फिर कूदें।"); // NEW-HI
+def("BJ_LEFT_PICTURE", "reject", "The landing was outside the picture. Put the phone further back, with the line near the side where the jump starts, and record again.", "उतरने की जगह तस्वीर से बाहर थी। फ़ोन और पीछे रखें, रेखा उस किनारे के पास हो जहाँ से कूद शुरू होती है, और फिर रिकॉर्ड करें।"); // NEW-HI
+
 // ---- Why a result is amber: what the measurement itself saw ----
 def("NOT_SIDE_ON", "reason", "Not side-on to the wall: only {share:pct}% of the frames were side-on. Stand side-on", "दीवार के बगल में नहीं खड़े थे: केवल {share:pct}% फ़्रेम बगल से थे। बगल से खड़े हों"); // NEW-HI
 def("CROSS_CHECK_DISAGREE", "reason", "The fingertip and ankle readings differ, check the recording", "उँगली और टखने की रीडिंग अलग हैं, रिकॉर्डिंग जाँचें"); // NEW-HI

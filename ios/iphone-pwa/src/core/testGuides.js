@@ -31,7 +31,7 @@ export const TEST_GUIDES = Object.freeze({
   },
   sit_and_reach: {
     en: [
-      "Put the phone on a stand or a fixed surface, side-on to the legs, about 2 to 2.5 m away and low (about the seated hip height), so both hands, the feet, the knees and the floor tape are in the picture.",
+      "Put the phone on a stand or a fixed surface, side-on to the legs, about 2 to 2.5 m away and low (about the seated hip height, never above 45 cm), so both hands, the feet, the knees and the floor tape are in the picture.",
       "Tape the floor tape (0 to 53 cm) flat between the legs with the 23 cm mark exactly on the heel line. Mark the two heel places on the floor 15 cm to each side of the tape (30 cm apart).",
       "The athlete sits with the legs straight in a V, heels on the marks, toes pointing up, shoes off, feet against the box. Tick the set-up box only after checking these.",
       "Palms down, hands together, reach forward slowly with no bounce and no lunge, and hold the farthest point still for 2 seconds.",
@@ -49,28 +49,28 @@ export const TEST_GUIDES = Object.freeze({
     en: [
       "Put the phone on a stand, a stool or a pile of books, facing the wall, as high as your waist. Do not hold it in your hand. The whole student and the space above their head must be in the picture.",
       "Stick a plain A4 paper straight on the wall beside the place where the student will jump, bright against the wall and clear of the student. The camera finds it by itself in a few seconds and a small yellow line appears on it. After this, do not move the phone.",
-      "Point 1, the standing reach: the student stands beside the wall, both heels flat, raises the jumping hand straight up and keeps it still until the 1.5 second timer ends. If the hand comes down, the timer starts again.",
+      "Point 1, the standing reach: the student stands beside the wall, both heels flat, raises the jumping hand straight up, almost touching the wall, and keeps it still until the 1.5 second timer ends. If the hand comes down, the timer starts again.",
       "Point 2, the jump reach: within 5 seconds the student jumps straight up from the same spot, no step, no run, keeping the hand up, and reaches as high as possible. The score is point 2 minus point 1.",
       "Three tries; the best one counts. If the heels came off the floor at point 1, or the student stepped before jumping, do that try again.",
     ],
     hi: [
       "फ़ोन को स्टैंड, स्टूल या किताबों के ढेर पर रखें, दीवार की ओर, कमर की ऊँचाई पर। फ़ोन को हाथ में न पकड़ें। पूरा विद्यार्थी और उसके सिर के ऊपर की जगह स्क्रीन में दिखे।",
       "दीवार पर, जहाँ विद्यार्थी कूदेगा उसके बगल में, एक सादा A4 काग़ज़ सीधा चिपकाएँ, दीवार से साफ़ अलग दिखे और विद्यार्थी से दूर रहे। कैमरा उसे कुछ सेकंड में अपने आप ढूँढ लेता है और उस पर पीली रेखा दिखती है। इसके बाद फ़ोन न हिलाएँ।",
-      "बिंदु 1, खड़े होकर पहुँच: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, कूदने वाला हाथ सीधा ऊपर उठाए और 1.5 सेकंड का टाइमर खत्म होने तक स्थिर रखे। हाथ नीचे आया तो टाइमर फिर शुरू होगा।",
+      "बिंदु 1, खड़े होकर पहुँच: विद्यार्थी दीवार के बगल में खड़ा हो, दोनों एड़ियाँ ज़मीन पर, कूदने वाला हाथ सीधा ऊपर उठाए, दीवार को लगभग छूता हुआ, और 1.5 सेकंड का टाइमर खत्म होने तक स्थिर रखे। हाथ नीचे आया तो टाइमर फिर शुरू होगा।",
       "बिंदु 2, कूद की पहुँच: 5 सेकंड के भीतर विद्यार्थी उसी जगह से सीधा ऊपर कूदे, कोई कदम नहीं, दौड़ नहीं, हाथ ऊपर रखे और जितना ऊँचा हो सके पहुँचे। स्कोर = बिंदु 2 घटा बिंदु 1।",
       "तीन प्रयास; सबसे अच्छा गिना जाता है। अगर बिंदु 1 पर एड़ियाँ उठ गईं, या कूदने से पहले कदम चला, तो वह प्रयास दोबारा करें।",
     ],
   },
   broad_jump: {
     en: [
-      "Put the phone on a stand or a fixed surface, sideways (landscape), at knee height, 3 to 4 m from the lane, square to the take-off line, the line near the middle of the picture. Never in the hand.",
+      "Put the phone on a stand or a fixed surface, sideways (landscape), at knee height, 3 to 4 m from the lane, square to the take-off line, the line near the middle of the picture. Never in the hand. The landing must be in the picture too: for long jumps move the phone further back.",
       "Tape the take-off line across the lane. Stand an A4 sheet upright in the lane next to the line, facing the camera, where the feet will be.",
       "On the camera screen tap Take-off line and ground line, then drag one line onto the tape and the other to the heels. With the A4 sheet as the scale, wait until the app has found it. After that do not touch the phone or the sheet.",
       "The athlete stands tall and still behind the line for 2 seconds, then jumps with both feet and lands on both feet, heels visible at landing.",
       "Press Start, then the red button. 3 attempts; the longest counts, from the line to the back of the heels.",
     ],
     hi: [
-      "फ़ोन को स्टैंड या स्थिर सतह पर रखें, आड़ा (लैंडस्केप), घुटने की ऊँचाई पर, लेन से 3 से 4 मीटर दूर, टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। हाथ में कभी नहीं।",
+      "फ़ोन को स्टैंड या स्थिर सतह पर रखें, आड़ा (लैंडस्केप), घुटने की ऊँचाई पर, लेन से 3 से 4 मीटर दूर, टेक-ऑफ़ रेखा के समकोण पर, रेखा तस्वीर के बीच के पास। हाथ में कभी नहीं। उतरने की जगह भी तस्वीर में होनी चाहिए: लंबी कूद के लिए फ़ोन और पीछे रखें।",
       "लेन के आर-पार टेप से टेक-ऑफ़ रेखा बनाएँ। रेखा के पास लेन में, जहाँ पैर रहेंगे, A4 शीट कैमरे की ओर सीधी खड़ी करें।",
       "कैमरा स्क्रीन पर टेक-ऑफ़ रेखा और ज़मीन की रेखा दबाएँ, फिर एक रेखा टेप पर और दूसरी एड़ियों तक खींचें। A4 शीट स्केल हो तो ऐप के उसे खोजने तक रुकें। इसके बाद फ़ोन या शीट को न छुएँ।",
       "एथलीट रेखा के पीछे 2 सेकंड सीधा और स्थिर खड़ा हो, फिर दोनों पैरों से कूदे और दोनों पैरों पर उतरे, उतरते समय एड़ियाँ दिखें।",
@@ -95,16 +95,16 @@ export const TEST_GUIDES = Object.freeze({
   },
   sprint_30m: {
     en: [
-      "Put the phone on a stand or a fixed surface at the side of the track, in landscape, about 22 to 25 m back and level with the middle of the track, so both lines are in the picture.",
+      "Put the phone on a stand or a fixed surface at the side of the track, in landscape, about 25 to 28 m back and level with the middle of the track, so both lines are in the picture.",
       "Mark the start and finish lines 30 m apart. On the camera screen tap Start line, then the line in the picture; the same for Finish line.",
-      "One athlete at a time stands still behind the start line.",
+      "One athlete at a time stands still behind the start line. Nobody else moves in the picture.",
       "Press Start, then the red button, then say ready, go. The athlete runs through the finish line.",
       "Two trials; the best counts. Keep recording until the athlete is past the finish line, then press the round Stop button.",
     ],
     hi: [
-      "फ़ोन को स्टैंड या स्थिर सतह पर ट्रैक के किनारे रखें, लैंडस्केप में, लगभग 22 से 25 मीटर पीछे और ट्रैक के बीच के सामने, ताकि दोनों रेखाएँ तस्वीर में हों।",
+      "फ़ोन को स्टैंड या स्थिर सतह पर ट्रैक के किनारे रखें, लैंडस्केप में, लगभग 25 से 28 मीटर पीछे और ट्रैक के बीच के सामने, ताकि दोनों रेखाएँ तस्वीर में हों।",
       "शुरुआती और फ़िनिश रेखाएँ 30 मीटर दूर बनाएँ। कैमरा स्क्रीन पर शुरुआती रेखा दबाएँ, फिर तस्वीर में रेखा पर टैप करें; फ़िनिश रेखा के लिए भी यही।",
-      "एक समय में एक एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो।",
+      "एक समय में एक एथलीट शुरुआती रेखा के पीछे स्थिर खड़ा हो। तस्वीर में कोई और न हिले।",
       "Start दबाएँ, फिर लाल बटन, फिर बोलें तैयार, शुरू। एथलीट फ़िनिश रेखा के पार दौड़े।",
       "दो प्रयास; सबसे अच्छा गिना जाता है। एथलीट के फ़िनिश रेखा पार करने तक रिकॉर्डिंग चलने दें, फिर गोल Stop बटन दबाएँ।",
     ],

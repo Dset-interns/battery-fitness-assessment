@@ -102,6 +102,8 @@
  * @property {ReasonItem[]} reasons  why the band is not green, or why the attempt was rejected
  * @property {ReasonItem|null} method  how a valid result was measured; null for a rejection
  * @property {AuditLine[]} audit
+ * @property {import("../measure/confidenceMeter.js").Proof[]} [proof]  how much of each limit was used, for the confidence meter; not stored
+ * @property {import("../measure/confidenceMeter.js").Meter} [meter]  the points of the confidence meter, stored with the attempt
  * @property {"foul"|"nothing"} [rejectKind]  on a rejection: "foul" is a rule break, "nothing" a technical failure; whether the attempt is used up is decided by the reason code (src/protocol/rejections.js), not by this field
  */
 

@@ -7,6 +7,10 @@ import { reason } from "../../core/reasons.js";
 import { vertexVerdict, headVerdict, VERTEX_DISAGREE_MAX_CM } from "../../measure/heightVertex.js";
 import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG } from "../../measure/bands.js";
 
+/** The phone may lean sideways this far (degrees) for green: at 8 degrees the virtual tests (27 Dec 2026) read 2 cm too short. Own design. */
+export const HEIGHT_MAX_LEAN_DEG = 3;
+/** The phone may look up or down this far (degrees); the page asks for the same before recording (phoneLevel). */
+export const HEIGHT_MAX_PITCH_DEG = 8;
 /** The steadiest window is this share of the frames with a reading, at least this many frames. Provisional (from computeAttemptResultCore). */
 export const WINDOW_SHARE = 0.55, WINDOW_MIN = 6;
 /** Inside the window the middle 60 % is kept (20 % cut from each end). Provisional. */
@@ -14,10 +18,10 @@ export const TRIM = 0.20;
 
 /**
  * @param {Array<Record<string, any>>} ok  the frames that passed the checks, in order
- * @param {{buildId: string}} ctx
+ * @param {{buildId: string, tilt?: {pitchUp: number|null, roll: number|null}|null}} ctx  tilt: the phone's, null when it gave none; left out, nothing is claimed and the confidence meter counts it as not checked
  * @returns {{reject: string} | Record<string, any>}  {reject: code} when there is nothing to measure (the page turns it into a rejection)
  */
-export function heightAttemptResult(ok, { buildId }) {
+export function heightAttemptResult(ok, { buildId, tilt }) {
   const withCm = ok.filter(f => f.cm !== null && Number.isFinite(f.cm));
   const vals = withCm.map(f => f.cm);
   if (!vals.length) return { reject: "HEIGHT_NO_READING" };
@@ -50,11 +54,15 @@ export function heightAttemptResult(ok, { buildId }) {
   const allA4 = ok.every(f => f.calibMethod === "a4");
   // Green needs: every frame on the A4 scale, the head top measured (not estimated) and agreeing with the estimate, a steady reading, a small head tilt that was seen,
   // the eyes seen, and the posture checked.
-  const band = (allA4 && !vtx.estimated && !vtx.disagrees && spread <= HEIGHT_GREEN_SPREAD_CM && head.rollKnown && /** @type {number} */ (roll) <= HEIGHT_GREEN_ROLL_DEG && head.eyesSeen && postureVerified) ? "GREEN" : "AMBER";
+  const pitch = tilt && typeof tilt.pitchUp === "number" ? tilt.pitchUp : null, lean = tilt && typeof tilt.roll === "number" ? tilt.roll : null;
+  const tiltUnknown = tilt !== undefined && (pitch === null || lean === null), leans = pitch !== null && lean !== null && (Math.abs(lean) > HEIGHT_MAX_LEAN_DEG || Math.abs(pitch) > HEIGHT_MAX_PITCH_DEG);
+  const band = (allA4 && !tiltUnknown && !leans && !vtx.estimated && !vtx.disagrees && spread <= HEIGHT_GREEN_SPREAD_CM && head.rollKnown && /** @type {number} */ (roll) <= HEIGHT_GREEN_ROLL_DEG && head.eyesSeen && postureVerified) ? "GREEN" : "AMBER";
   const valid = spread <= HEIGHT_VALID_SPREAD_CM;
   const hCm = Number(h.toFixed(1));
 
   const whyAmber = [];
+  if (tiltUnknown) whyAmber.push(reason("PHONE_TILT_UNKNOWN"));
+  else if (leans) { const side = Math.abs(/** @type {number} */ (lean)) > HEIGHT_MAX_LEAN_DEG; whyAmber.push(reason("PHONE_LEANS", { deg: ceilTo(Math.abs(/** @type {number} */ (side ? lean : pitch)), 1), maxDeg: side ? HEIGHT_MAX_LEAN_DEG : HEIGHT_MAX_PITCH_DEG })); }
   if (!allA4) whyAmber.push(reason("HEIGHT_NO_REFERENCE"));
   if (vtx.estimated) whyAmber.push(reason("HEIGHT_VERTEX_ESTIMATED"));
   else if (vtx.disagrees) whyAmber.push(reason("HEIGHT_VERTEX_DISAGREE", { diffCm: ceilTo(/** @type {number} */ (vtx.disagreeCm), 1), maxCm: VERTEX_DISAGREE_MAX_CM }));
@@ -68,8 +76,13 @@ export function heightAttemptResult(ok, { buildId }) {
   const audit = [{ code: "AUDIT_HEIGHT", params: { h: hCm, distM: Number(medDistM.toFixed(2)), bodyPx: Math.round(median(ok.map(f => f.bodyPx))), cmPerPx: Number(medCmPerPx.toFixed(4)), vertex: vtx.source, spread: Number(spread.toFixed(2)), build: buildId }, valid }];
   if (!postureVerified) audit.push({ code: "AUDIT_HEIGHT_POSTURE_UNVERIFIED", valid: false });
 
+  /** @type {import("../../measure/confidenceMeter.js").Proof[]} */
+  const proof = [{ row: "second", used: spread / HEIGHT_GREEN_SPREAD_CM }];
+  if (!vtx.estimated && typeof vtx.disagreeCm === "number") proof.push({ row: "second", used: vtx.disagreeCm / VERTEX_DISAGREE_MAX_CM });
+  if (pitch !== null && lean !== null) proof.push({ row: "phone", used: Math.max(Math.abs(lean) / HEIGHT_MAX_LEAN_DEG, Math.abs(pitch) / HEIGHT_MAX_PITCH_DEG) });
   return {
     valid,
+    ...(valid ? { proof } : {}),
     value: valid ? hCm : null,
     unit: "cm",
     confidence: valid ? band : "RED",

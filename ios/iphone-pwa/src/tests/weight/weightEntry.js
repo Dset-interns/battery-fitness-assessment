@@ -5,10 +5,15 @@ import { photoForReading } from "../../measure/attempts.js";
 
 /**
  * The typed text as whole kilograms. NaN when it is not a number.
- * @param {string|number} text  a comma is read as a decimal point
+ * @param {string|number} text  a comma is read as a decimal point; Hindi digits are read too
  * @returns {number}
  */
-export const weightKg = text => Math.round(parseFloat(String(text).replace(",", ".")));
+export const weightKg = text => Math.round(parseFloat(String(text).replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966)).replace(",", ".")));
+
+/** Outside this range (kg) a typed weight is more often a slip of the finger (6 or 600 for 60) than a weight: the page asks once more. It is never refused. Own design. */
+export const WEIGHT_ASK_BELOW_KG = 15, WEIGHT_ASK_ABOVE_KG = 150;
+/** @param {number} kg @returns {boolean} */
+export const weightUnusual = kg => kg < WEIGHT_ASK_BELOW_KG || kg > WEIGHT_ASK_ABOVE_KG;
 
 /**
  * The photo of the display that belongs to a new reading: the one just taken, or the earlier one when the number did not change.

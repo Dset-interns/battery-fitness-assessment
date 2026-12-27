@@ -134,7 +134,7 @@ Common to every test: phone steady on the stand and not touched during recording
 - **Reference:** steel tape from the line to the first contact, to **1 cm** (`docs/VALIDATION.md`); `reference_value` in cm.
 
 ### 5.7 30 m run (2 trials)
-- **Camera:** phone on a stand, landscape, **both lines in view**, 30 m apart. Starting distance **22 to 25 m back from the track, level with the middle of it** (to confirm in the dry run).
+- **Camera:** phone on a stand, landscape, **both lines in view**, 30 m apart. Starting distance **25 to 28 m back from the track, level with the middle of it** (to confirm in the dry run).
 - **Markings:** start and finish lines 30 m apart (steel tape), cones. In the app **Set start line** and **Set finish line**. One participant at a time, standing still behind the start line; press Start, then "ready, go".
 - **Finish source:** the results file has a column `finish_source` (`pose` or `motion`): count how many attempts of each at the end of the day. `motion` is the fallback and is amber.
 - **Reference:** electronic gates if available; otherwise two stopwatches by two timers (use the average and write both). A stopwatch carries about ±0.24 s error (ruling C20): report it as a comparison only.

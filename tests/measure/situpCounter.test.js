@@ -174,7 +174,7 @@ describe("fouls void only the rep they belong to (K-9.16)", () => {
   });
   it("2c: elbows still raised when the torso is flat again is a foul", () => {
     const fr = situpFrames({ seconds: 50 });
-    for (const f of fr) if (f.t >= 20000 && f.t < 22000) f.elbowY = 330;         // elbow stays up through the rep of 20 s to 22 s: 270 px above the floor line (600), torso 300 px
+    for (const f of fr) if (f.t >= 20000 && f.t < 22400) f.elbowY = 330;         // elbow stays up through the rep of 20 s to 22 s and into the next rise: 270 px above the floor line (600), torso 300 px
     const { S } = run(fr);
     expect(S.reps.filter(r => !r.valid).map(r => r.fouls)).toContainEqual(["2c"]);
   });

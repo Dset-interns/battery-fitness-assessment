@@ -315,3 +315,63 @@ export function landingSpread({ spreadPx, tMs, landIdx, cmPerPx }) {
   if (v.length < BJ_LANDING_SPREAD_MIN_FRAMES) return null;
   return { cm: /** @type {number} */ (medianOf(v)) * cmPerPx };
 }
+
+// ---- Added after the virtual tests of 27 Dec 2026 ---------------------------------------------------------------------------------------
+/** The feet nearer to the edge of the picture than this share of its width: the landing may be outside. Own design. */
+export const BJ_EDGE_SHARE = 0.03;
+/** The athlete lost for longer than this (ms) right after the move, or still moving at the last frame, on the outer part of the picture (BJ_EDGE_ZONE): they jumped out of it. Own design. */
+export const BJ_LOST_MS = 300;
+export const BJ_EDGE_ZONE = 0.20;
+
+/**
+ * Did the jump leave the picture? Then the last place the feet were seen is not the landing (a 240 cm jump read 71 cm too short, green).
+ * @param {{footX: number[], tMs: number[], landIdx: number, dir: 1|-1, frameW: number, moving: boolean}} a  footX: the foremost foot per frame (px); moving: still at jump speed at landIdx
+ * @returns {boolean}
+ */
+export function leftPicture({ footX, tMs, landIdx, dir, frameW, moving }) {
+  if (!(frameW > 0)) return false;
+  const room = (/** @type {number} */ x) => (dir > 0 ? frameW - x : x) / frameW, after = footX.slice(landIdx, landIdx + 12).filter(Number.isFinite);
+  if (after.length && Math.min(...after.map(room)) < BJ_EDGE_SHARE) return true;
+  const lost = landIdx >= tMs.length - 2 || tMs[landIdx + 1] - tMs[landIdx] > BJ_LOST_MS;
+  return (lost || moving) && room(footX[landIdx]) < BJ_EDGE_ZONE;
+}
+
+/** The lower foot this far (cm) above where it stands is in the air: the vertical lift the two-foot check already asks for. */
+export const BJ_AIR_CM = 2.2;
+/** The part of the flight that shows how the athlete took off; in the rest the legs reach for the landing. Own design. */
+export const BJ_EARLY_FLIGHT = 0.6;
+
+/**
+ * The flight inside the fast move, and how far the feet moved on the floor before it. In a run-up the fast move starts with steps, one foot always down; in a jump both feet stay where they are until they leave.
+ * @param {{footY: number[], ankX: number[], spreadPx: number[], takeIdx: number, landIdx: number, dir: 1|-1, cmPerPx: number, floorY: number}} a  footY: the row of the lower foot (px, down is +)
+ * @returns {{runCm: number, spreadCm: number|null, earlyCm: number}}  runCm: along the floor before the flight; spreadCm: the feet apart in the flight, a median (null: no flight of 3 frames);
+ *   earlyCm: the widest (90 %) in the first part of it, BJ_EARLY_FLIGHT: near the landing the legs may open
+ */
+export function flightOf({ footY, ankX, spreadPx, takeIdx, landIdx, dir, cmPerPx, floorY }) {
+  let a = -1, b = -1;
+  for (let i = takeIdx; i <= landIdx; i++) {
+    if ((floorY - footY[i]) * cmPerPx <= BJ_AIR_CM) continue;
+    let j = i; while (j + 1 <= landIdx && (floorY - footY[j + 1]) * cmPerPx > BJ_AIR_CM) j++;
+    if (j - i > b - a || a < 0) { a = i; b = j; }
+    i = j;
+  }
+  if (a < 0) return { runCm: 0, spreadCm: null, earlyCm: 0 };
+  const n = b - a + 1;
+  return { runCm: Math.max(0, (ankX[Math.max(takeIdx, a - 1)] - ankX[takeIdx]) * dir * cmPerPx), spreadCm: n >= 3 ? /** @type {number} */ (medianOf(spreadPx.slice(a, b + 1))) * cmPerPx : null,
+    earlyCm: n >= 3 ? pct(spreadPx.slice(a, a + Math.ceil(n * BJ_EARLY_FLIGHT)), 0.9) * cmPerPx : 0 };
+}
+/** The feet this far apart (cm) for a moment in the flight is amber, for half of it a one-foot take-off: the limit the two-foot check already used. */
+export const BJ_FLIGHT_SPREAD_CM = 38;
+
+/** Falling back later than BJ_STEPBACK_WINDOW_MS, up to this long after the landing (ms), cannot be told from walking back: amber, not a foul. Own design. */
+export const BJ_LATE_BACK_MS = 3000;
+/** A walk back goes on; a fall back ends and the athlete stands there. The feet moving less than this (cm) in the last BJ_LATE_STILL_MS of the time looked at is standing. Own design. */
+export const BJ_LATE_STILL_CM = 4;
+export const BJ_LATE_STILL_MS = 250;
+/** @param {{ankX: number[], tMs: number[], landIdx: number, dir: 1|-1, cmPerPx: number}} a @returns {number} how far back the feet went in that time (cm; 0 when they did not, or are still walking) */
+export function lateStepBack({ ankX, tMs, landIdx, dir, cmPerPx }) {
+  const x0 = landingPlace(ankX, tMs, landIdx), t0 = tMs[landIdx], v = /** @type {number[]} */ ([]), at = /** @type {number[]} */ ([]);
+  for (let i = landIdx; i < ankX.length && tMs[i] - t0 <= BJ_LATE_BACK_MS; i++) if (tMs[i] - t0 > BJ_STEPBACK_WINDOW_MS) { v.push((x0 - ankX[i]) * dir * cmPerPx); at.push(tMs[i]); }
+  const end = v.filter((_, k) => at[at.length - 1] - at[k] <= BJ_LATE_STILL_MS), still = end.length > 1 && Math.max(...end) - Math.min(...end) <= BJ_LATE_STILL_CM;
+  return !still || v.length < BJ_STEPBACK_MIN_FRAMES / 2 ? 0 : Math.max(0, pct(v, 0.9));
+}

@@ -64,6 +64,7 @@ const TABLE = {
   NO_START: "technical", NO_FINISH: "technical", SHUTTLE_TURNS: "technical", RUN_LAPS_SEEN: "technical",
   TIME_NOT_REALISTIC: "technical", TIME_NOT_REALISTIC_RUN: "technical", BALL_NOT_SEEN: "technical", BALL_NO_LANDING: "technical", BALL_DISTANCE_NOT_REALISTIC: "technical",
   VJ_NO_TAKEOFF: "technical", VJ_TIP_NOT_VISIBLE: "technical", VJ_REACH_NOT_ABOVE: "technical", VJ_NO_JUMP: "technical",
+  VJ_NOT_A_JUMP: "technical", VJ_ARM_BENT: "technical", BJ_LEFT_PICTURE: "technical", CONFIDENCE_LOW: "technical",      // 27 Dec 2026: the athlete may record again, like VJ_HEELS_RAISED
   BJ_NO_HORIZONTAL: "technical", SITREACH_NO_REACH: "technical", SITREACH_SITTING_STILL: "technical", SITUP_NO_CYCLE: "technical",
 };
 

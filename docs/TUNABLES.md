@@ -336,3 +336,46 @@ Sit-up thresholds have their own section above ("Sit-ups"); each constant cites 
 | FLOOR_FROM / FLOOR_TO / FLOOR_STEP / FLOOR_MIN_SHARE / FLOOR_AGREE_N / FLOOR_AGREE_TOL (floorLine.js) | 0.45-0.97 of height / 5 grey levels / 0.28 of columns / 3 pictures within 1.2 % of height | provisional | Wall-floor line search for the ground line. Not validated on footage. |
 | REFINE_MIN_SAMPLES / REFINE_SPREAD_MAX / REFINE_NEAR_SAVED / REFINE_MIN_CHANGE / REFINE_PLACE_TOL (scaleRefine.js) | 5 pictures / 3 % / 12 % / 0.5 % / 5 % of width | provisional | Automatic refinement of a saved A4 scale from the live picture. Not validated on footage. |
 | levelScale (levelScale.js) | pitch limit 25 deg | provisional | The height A4 scale is put back to a level camera from the tilt sensor; no change when the sensor gives no reading. Same mapping as levelRow. |
+
+## Confidence meter (`src/measure/confidenceMeter.js`, 27 Dec 2026)
+
+The points say how much of a result was checked. They are not a probability and not an accuracy. Every value is own design and has to be tuned on real recordings against a tape and a stopwatch.
+
+| Name | Value | What it does | Status |
+|---|---|---|---|
+| `METER_GREEN_MIN` | 85 points | green needs at least this, and no reason against it | own design |
+| `METER_AMBER_MIN` | 50 points | under it nothing is saved (`CONFIDENCE_LOW`, technical: no attempt is used) | own design |
+| `PROOF_FREE`, `PROOF_AT_LIMIT` | 0.5, 0.5 | half of a limit may be used at no cost; right at the limit half the points of the row are left | own design |
+| `POINTS` | per test, adds up to 100 | how much each of the six rows weighs | own design |
+| `NEEDS` | per test | rows that get no points without a reading (`CHECK_NOT_DONE`) | own design |
+| `COST` | per reason | the share of its row a reason takes | own design |
+
+## Checks added after the virtual tests (27 Dec 2026)
+
+Found with virtual athletes whose true result is known (`tools/validation/virtual/`, synthetic data only). The values are own design; none has been tuned on real recordings yet.
+
+| Name | Value | What it does |
+|---|---|---|
+| `JA_MAX_AIR_MS` | 750 ms | a longer flight is not a jump from the floor (`VJ_NOT_A_JUMP`) |
+| `JA_FLOOR_REJECT_CM`, `JA_FLOOR_AMBER_CM` | 6, 2 cm | the floor row of the feet before and after the jump |
+| `JA_STEP_REJECT_CM`, `JA_STEP_AMBER_CM` | 30, 15 cm | a step along the wall between the reach and the jump |
+| `JA_ARM_STRAIGHT_DEG`, `JA_ELBOW_MIN_SHARE` | 145 degrees, 0.5 | a bent arm at the standing reach (`VJ_ARM_BENT`) |
+| `JA_STAND_FROM_MS`, `JA_STAND_TO_MS` | 900, 300 ms | the part of the standing reach these are read from |
+| `JA_BODY_SHARE`, `JA_BODY_BIGGER_MAX`, `JA_BODY_SMALLER_MAX` | 0.78, 5 %, 12 % | the sheet against the measured height; finds only a clear case (about 50 cm from the wall) |
+| `JA_ARM_STRETCH_CM` | 5 cm | arm length at the reach against the jump |
+| `JA_TILT_MAX_DEG` | 6 degrees | phone tilt for a green jump |
+| `ELBOW_LAND_WAIT_MS` | 700 ms | elbows may land this long after the back; the next rise ends it (rule 2c) |
+| `PUSHOFF_SPAN_DEG`, `PUSHOFF_ELBOW_SHARE` | 3 degrees, 0.35 | a push-off: the torso goes on rising while the elbow stays (rule 2b) |
+| `FLAT_TORSO_SURE_DEG` | 12 degrees | the back is flat whatever the hip angle says |
+| `OUT_OF_VIEW_MS` | 2500 ms | nobody seen for longer: amber |
+| `SITREACH_SMOOTH_SLOW_MS` | 45 ms | slower pictures are smoothed over 3, not 5, so a bounce stays visible |
+| `SITREACH_TIP_MIN_SHARE` | 0.5 | share of the hold in which the fingertip must be seen for green |
+| `FINGER_SHARE`, `FINGER_MAX_RUN`, `FINGER_SIDE`, `FOOT_ZONE`, `LEG_ZONE` | 0.9, 1.6, 0.27, 0.35, 0.07 | finding the fingertip (`src/measure/fingertip.js`) |
+| `BJ_EDGE_SHARE`, `BJ_EDGE_ZONE`, `BJ_LOST_MS` | 0.03, 0.20, 300 ms | the landing left the picture (`BJ_LEFT_PICTURE`) |
+| `BJ_AIR_CM`, `BJ_EARLY_FLIGHT`, `BJ_FLIGHT_SPREAD_CM` | 2.2 cm, 0.6, 38 cm | feet apart in the air |
+| `BJ_LATE_BACK_MS`, `BJ_LATE_STILL_CM`, `BJ_LATE_STILL_MS` | 3000 ms, 4 cm, 250 ms | a fall back after 1.5 s; a walk back that goes on is not one |
+| `RUN_MAX_SPEED_M_S` | 8 m/s | a crossing sooner than a lap at this speed was somebody else |
+| `START_WATCH_MS`, `FINISH_AGREE_MS` | 1000, 300 ms | a frozen picture before the start; the two finish readings |
+| `FLIGHT_MIN_POINTS`, `FLIGHT_MIN_FALL_M`, `FLIGHT_SCALE_MAX_OFF`, `FLIGHT_SCALE_RANGE` | 8, 0.5 m, 4 %, 0.7 to 1.5 | the size of a metre from the fall of the ball (`src/measure/ballFlight.js`) |
+| `HEIGHT_MAX_LEAN_DEG`, `HEIGHT_MAX_PITCH_DEG` | 3, 8 degrees | phone lean and tilt for a green height |
+| `WEIGHT_ASK_BELOW_KG`, `WEIGHT_ASK_ABOVE_KG` | 15, 150 kg | a typed weight outside this is asked once more, never refused |

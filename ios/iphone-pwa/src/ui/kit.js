@@ -124,6 +124,12 @@ export const KIT_CSS = `
 .ks-line{margin:0;font-size:var(--t-m);line-height:1.45;color:var(--k-ink)}.ks-line b{font-weight:600}.ks-limit{color:var(--k-grey);font-size:var(--t-s)}
 .ks-why{margin:0;padding-left:18px;font-size:var(--t-s);line-height:1.45;color:var(--k-grey);display:flex;flex-direction:column;gap:4px}
 .ks-say{font-weight:600}#savedWhy{color:var(--k-ink)}.ks-good{color:var(--green,#13704A)}.ks-estimate{color:var(--amber,#8C4F00)}
+.km{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--k-line,rgba(0,0,0,.12));border-bottom:1px solid var(--k-line,rgba(0,0,0,.12))}.km p{margin:0}
+.km-top{display:flex;justify-content:space-between;gap:12px;font-size:var(--t-m);color:var(--k-ink)}.km-top b{font-weight:600}.km-pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.km-bar{position:relative;height:8px;border-radius:4px;background:var(--k-chip)}.km-bar i{display:block;height:100%;border-radius:4px;background:var(--amber,#8C4F00)}.km-g .km-bar i{background:var(--green,#13704A)}.km-r .km-bar i{background:var(--red,#B0261E)}
+.km-bar u{position:absolute;top:-3px;width:2px;height:14px;background:var(--k-ink)}.km-say{font-size:var(--t-s);line-height:1.45;color:var(--k-ink)}
+.km-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.km-row{display:flex;flex-direction:column;gap:2px}.km-what{font-size:var(--t-s);line-height:1.45;color:var(--k-grey)}
+.km-says{font-size:var(--t-s);line-height:1.45;color:var(--k-ink)}.km-rows+.km-what{padding-top:12px}.km-ok .km-says{color:var(--green,#13704A)}
 .ks-two{display:flex;gap:8px}.ks-two .k-btn{flex:1;width:auto}
 .ks-bar{position:absolute;left:0;right:0;bottom:0;z-index:2}
 .k-over{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end}

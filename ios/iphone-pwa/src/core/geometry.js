@@ -55,3 +55,12 @@ export function sideChain(lm) {
     ? { sh: 11, el: 13, wr: 15, idx: 19, hip: 23, kn: 25, an: 27, heel: 29, ft: 31, ear: 7 }
     : { sh: 12, el: 14, wr: 16, idx: 20, hip: 24, kn: 26, an: 28, heel: 30, ft: 32, ear: 8 };
 }
+
+/** The distance of a point from the line between a and b. @param {number} x @param {number} y @param {{x: number, y: number}} a @param {{x: number, y: number}} b @returns {number} */
+export function distToSegment(x, y, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 < 1e-9) return Math.hypot(x - a.x, y - a.y);
+  const tt = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2));
+  return Math.hypot(x - (a.x + tt * dx), y - (a.y + tt * dy));
+}

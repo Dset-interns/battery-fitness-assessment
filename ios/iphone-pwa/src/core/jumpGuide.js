@@ -2,6 +2,7 @@
 // Pure: the page feeds one sample per analysed frame and shows the phase, the message key and the timer. Nothing here scores a jump: the scoring is frozen
 // against the measurement tag; this only tells the athlete what to do next and when the standing reach has been held long enough (the handbook's
 // "standing reach", then the jump: Test 4, ruling C21). The thresholds that already exist in src/measure/verticalJump.js are imported, not copied.
+import { angleDeg } from "./geometry.js";
 import { SIDE_ON_MAX_SHOULDER_RATIO, STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, VJ_HEEL_RAISE_MAX_CM } from "../measure/verticalJump.js";
 
 /** A condition (side-on, arm up) must hold this long before the guide moves on, so one good frame is not enough. Invented; tune from the field days. */
@@ -38,10 +39,10 @@ const vis = (/** @type {any} */ lm, /** @type {number} */ i, m = 0.4) => !!lm[i]
  * The side nearer to the camera is the one with the clearer points; the far side is hidden behind it when the athlete stands side-on, so nothing here needs both.
  * @param {Array<{x: number, y: number, visibility?: number}>} lm
  * @param {number} W picture width in px  @param {number} H picture height in px
- * @returns {{present: boolean, sideOn: boolean|null, sideRatio: number|null, armUp: boolean, tipY: number|null, wristY?: number|null, heelRaisePx: number|null, footY: number|null, bodyPx: number|null}}
+ * @returns {{present: boolean, sideOn: boolean|null, sideRatio: number|null, armUp: boolean, tipY: number|null, wristY?: number|null, heelRaisePx: number|null, footY: number|null, bodyPx: number|null, hipX?: number|null, hipY?: number|null, elbowDeg?: number|null, armPx?: number|null}}
  */
 export function jumpSample(lm, W, H) {
-  const none = { present: false, sideOn: null, sideRatio: null, armUp: false, tipY: null, wristY: null, heelRaisePx: null, footY: null, bodyPx: null };
+  const none = { present: false, sideOn: null, sideRatio: null, armUp: false, tipY: null, wristY: null, heelRaisePx: null, footY: null, bodyPx: null, hipX: null, hipY: null, elbowDeg: null, armPx: null };
   if (!lm || lm.length < 33) return none;
   const side = [[11, 13, 15, 19, 23, 27, 29, 31], [12, 14, 16, 20, 24, 28, 30, 32]];
   const score = (/** @type {number[]} */ ids) => ids.reduce((s, i) => s + (lm[i]?.visibility ?? 0), 0) / ids.length;
@@ -55,13 +56,18 @@ export function jumpSample(lm, W, H) {
   const sideRatio = torso > 1 ? dx / torso : null, sideOn = sideRatio === null ? null : sideRatio <= SIDE_ON_MAX_SHOULDER_RATIO;
   // The raised arm may be either: side-on to the wall the dominant arm is usually the one nearer the wall, behind the body from the camera, so its points are less clear
   // (visibility from 0.3). The higher raised fingertip is the one used.
-  let tipY = /** @type {number|null} */ (null), wristY = /** @type {number|null} */ (null);      // wristY: the wrist of the same arm, a bigger and steadier point than the fingertip, used only to tell whether the hand is still
-  for (const [shI, wrI, ixI] of [[11, 15, 19], [12, 16, 20]]) {
+  let tipY = /** @type {number|null} */ (null), wristY = /** @type {number|null} */ (null), elbowDeg = /** @type {number|null} */ (null), armPx = /** @type {number|null} */ (null);      // wristY: the wrist of the same arm, a bigger and steadier point than the fingertip, used only to tell whether the hand is still
+  for (const [shI, wrI, ixI, elI] of [[11, 15, 19, 13], [12, 16, 20, 14]]) {
     if (!vis(lm, wrI, 0.3) || !vis(lm, ixI, 0.3)) continue;
-    if (Y(wrI) < Y(shI) - 0.22 * bodyPx && (tipY === null || Y(ixI) < tipY)) { tipY = Y(ixI); wristY = Y(wrI); }
+    if (Y(wrI) < Y(shI) - 0.22 * bodyPx && (tipY === null || Y(ixI) < tipY)) {
+      tipY = Y(ixI); wristY = Y(wrI);
+      armPx = Y(shI) - Y(ixI);      // the raised arm from the shoulder to the fingertip, up the picture
+      const q = (/** @type {number} */ i) => ({ x: lm[i].x * W, y: lm[i].y * H });
+      elbowDeg = vis(lm, elI, 0.3) ? angleDeg(q(shI), q(elI), q(wrI)) : null;      // is this arm stretched? null: its elbow was not seen
+    }
   }
   const heelRaisePx = vis(lm, heel, 0.4) && vis(lm, toe, 0.4) ? Y(toe) - Y(heel) : null;
-  return { present: true, sideOn, sideRatio, armUp: tipY !== null, tipY, wristY, heelRaisePx, footY: Y(ankI), bodyPx };
+  return { present: true, sideOn, sideRatio, armUp: tipY !== null, tipY, wristY, heelRaisePx, footY: Y(ankI), bodyPx, hipX: (lm[23].x + lm[24].x) / 2 * W, hipY: Y(hip), elbowDeg, armPx };
 }
 
 /**

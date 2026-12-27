@@ -38,9 +38,9 @@ const list = (/** @type {string[]} */ items, /** @type {string} */ id = "") => `
 
 /**
  * @param {{lang: string, sub: string, verdict: Verdict, value: string, unit: string, whys: string[], counts: {value: string, no: number}|null,
- *   boxes: ReturnType<typeof attemptBoxes>, how: string[], checks?: string, lines?: string|null, main: Action, second: Action|null, retakeNo: number|null}} d
+ *   boxes: ReturnType<typeof attemptBoxes>, how: string[], checks?: string, meter?: string, lines?: string|null, main: Action, second: Action|null, retakeNo: number|null}} d
  *   sub: the test, the athlete and the attempt; whys: every reason, in words; counts: the result that counts when it is another attempt;
- *   how: how it was measured and its limits; checks: a further folded list (safe HTML); lines: the key of the picture with its lines
+ *   how: how it was measured and its limits; checks: a further folded list (safe HTML); meter: the confidence meter (src/ui/meterView.js, safe HTML); lines: the key of the picture with its lines
  * @returns {string}
  */
 export function resultSheetHtml(d) {
@@ -62,7 +62,7 @@ export function resultSheetHtml(d) {
   <p class="k-sub">${esc(d.sub)}</p>
   <div class="ks-head" id="savedHead"><div class="ks-val">${head}</div></div>
   <p class="ks-line ks-say ks-${d.verdict}" id="savedSay">${say}</p>
-  ${why}${counts}${boxes}
+  ${why}${d.meter || ""}${counts}${boxes}
   ${d.lines ? kBtn(L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.lines }) : ""}
   <div>${d.how.length ? fold("savedHow", L(lang, "How it was measured", "कैसे मापा गया"), list(d.how)) : ""}${d.checks || ""}</div>
  </div>
