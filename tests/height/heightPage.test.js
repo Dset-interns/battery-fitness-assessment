@@ -22,13 +22,13 @@ describe("Height test page", () => {
     expect(h).toMatch(/id="btnOpenCamera"[^>]*>Start</);
     expect(h).toMatch(/data-act="manualfromcell"[^>]*>Measured by hand\? <b>Enter height<\/b>/);
   });
-  it("the latest reading opens the earlier ones, newest first, each saying what happened", () => {
-    const h = heightPageHtml({ ...base, latest: { value: "148.0 cm", no: 4, band: "A", when: "x" }, earlier: [
-      { no: 1, kind: "replaced", value: "122.0 cm", why: "", when: "a" }, { no: 2, kind: "not_saved", value: null, why: "Too close", when: "b" }, { no: 3, kind: "set_aside", value: "130.0 cm", why: "", when: "c" }] });
-    expect(h).toMatch(/<details class="hp2-card"><summary>/);
-    expect(h).toContain("Estimate");
-    expect(h).toContain("Attempt 2 · Not saved: Too close");
-    expect(h.indexOf("Attempt 3")).toBeLessThan(h.indexOf("Attempt 1"));
+  it("the readings are a list, newest first: value, green or orange, when; a tap opens the result; more than three are folded; no reasons here", () => {
+    const h = heightPageHtml({ ...base, latest: { value: "148.0 cm", no: 4, entry: 4, band: "G", when: "x" }, earlier: [
+      { entry: 1, no: 1, band: "A", kind: "replaced", value: "122.0 cm", when: "a" }, { entry: 2, no: 2, band: "A", kind: "not_saved", value: null, when: "b" }, { entry: 3, no: 3, band: "A", kind: "set_aside", value: "130.0 cm", when: "c" }] });
+    expect(h.match(/data-act="attempt" data-n="\d"/g)).toEqual([4, 3, 2, 1].map(n => `data-act="attempt" data-n="${n}"`));
+    const row = (/** @type {number} */ n) => h.slice(h.indexOf(`data-n="${n}"`), h.indexOf("</button>", h.indexOf(`data-n="${n}"`)));
+    expect(row(4)).toMatch(/148\.0 cm.*k-pill k-g">Measured/); expect(row(3)).toMatch(/Set aside · c.*k-pill k-a">Estimate/); expect(row(2)).toMatch(/No result.*k-pill k-r">Not saved/);
+    expect(h.indexOf("Older (1)")).toBeGreaterThan(h.indexOf('data-n="2"')); expect(h.indexOf("Older (1)")).toBeLessThan(h.indexOf('data-n="1"'));
   });
   it("no eyebrows, info boxes, AI badge, numbering or jargon", () => {
     const h = heightPageHtml(base);

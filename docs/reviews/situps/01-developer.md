@@ -10,8 +10,8 @@ Requirement rows touched in `docs/matrix/requirements.json` (then `npm run matri
 
 Acceptance tests (all in `npm run verify`, which is green):
 - `tests/measure/situpRules.test.js` (37 tests, new): each test name quotes the handbook clause or the brief.
-- `tests/situp_trace.test.js` (19 tests, new): the trace file, its parser, the replay tool (library and command line), the page wiring.
-- `tests/hygiene.test.js` (5 tests added): the debug code is not in release builds.
+- `tests/situps/situp_trace.test.js` (19 tests, new): the trace file, its parser, the replay tool (library and command line), the page wiring.
+- `tests/project/hygiene.test.js` (5 tests added): the debug code is not in release builds.
 - Updated existing tests (listed below), `e2e/tests/pose-situps.spec.mjs` (run, 3 of 3 passed, twice).
 
 ## What changed and why
@@ -35,7 +35,7 @@ Acceptance tests (all in `npm run verify`, which is green):
 
 `ios/iphone-pwa/index.html` (`computeAttemptResultCore`, sit-ups branch; capture loop; `finishRecording`): passes the scale (the athlete's measured Test 1 height; the age table is not a scale, see decision 4) and **all** recorded frames to `scoreSitUps`; the debug trace wiring (below).
 
-`ios/iphone-pwa/src/core/migrate.js`: old (schema 1) sit-up rejections keep the limits that were in force (28, 104, 46) as `LEGACY_*` constants. Before, they followed the live constants, so moving 28 to 20 would have rewritten what an old record said. A test pins it (`tests/core_migrate.test.js`, first failed after the threshold change, then fixed). **Old stored results are not re-scored; they keep their count and confidence.**
+`ios/iphone-pwa/src/core/migrate.js`: old (schema 1) sit-up rejections keep the limits that were in force (28, 104, 46) as `LEGACY_*` constants. Before, they followed the live constants, so moving 28 to 20 would have rewritten what an old record said. A test pins it (`tests/core/core_migrate.test.js`, first failed after the threshold change, then fixed). **Old stored results are not re-scored; they keep their count and confidence.**
 
 ### 2. Debug-only angle trace and replay
 
@@ -54,16 +54,16 @@ Acceptance tests (all in `npm run verify`, which is green):
 
 Run against the code as it was (only the generator fields and the new test files added), recorded before I wrote any code:
 - `tests/measure/situpRules.test.js`: **28 failed, 8 passed** of 36 (the 8 that passed were the ones that hold under both the old and new code: a clean rep is not a push-off, a flat torso of 18 degrees with a planted elbow below 35 degrees is not a rise, the green set, the unchanged reasons).
-- `tests/hygiene.test.js`: **5 failed** (the new block).
-- `tests/situp_trace.test.js`: **the file could not load** (module `ios/iphone-pwa/debug/situpTrace.js` did not exist): all of its tests fail.
+- `tests/project/hygiene.test.js`: **5 failed** (the new block).
+- `tests/situps/situp_trace.test.js`: **the file could not load** (module `ios/iphone-pwa/debug/situpTrace.js` did not exist): all of its tests fail.
 - Total at that point: 33 failed tests plus 1 file that failed to load.
 
 After the change the same files pass (37 + 19 + the hygiene block); one more rendering test was added in the final pass (37 in the rules file).
 
 Existing tests I had to change, and why (none weakened: each now pins the new rule, or the same rule under new numbers):
 - `tests/measure/situpCounter.test.js`: `run` now gives the heel check a scale (`{cmPerPx: 0.2}`), otherwise every set is amber for "no scale". The test "2b: pushing off the floor with the elbow during the rise" now plants the elbow on the floor line (the old test drove the elbow down, the old reading). The test "2b: a partial curl is a foul" became "2b: a partial curl never counts": with the starting values (flat 20, top 46) the gates already require a curl of 26 degrees, above `MIN_CURL_RANGE_DEG` 24, so `2b-partial` can no longer fire from the machine, and a curl that stops short is not a rep at all (not counted, no foul shown, as before for curls under 46 degrees). `MIN_CURL_RANGE_DEG` and the `FOUL_2B_PARTIAL` catalogue entry stay (old stored results use the code).
-- `tests/characterisation/situps.test.js` and `tests/result_reasons_page.test.js`: the athlete now has a measured height (the scale); two new tests cover "no measured height gives an amber result with `SITUP_HEEL_GAP_UNVERIFIED`" and "too few usable frames".
-- `tests/core_migrate.test.js`: literal legacy values 28/104/46 instead of the live constants.
+- `tests/characterisation/situps.test.js` and `tests/pages/result_reasons_page.test.js`: the athlete now has a measured height (the scale); two new tests cover "no measured height gives an amber result with `SITUP_HEEL_GAP_UNVERIFIED`" and "too few usable frames".
+- `tests/core/core_migrate.test.js`: literal legacy values 28/104/46 instead of the live constants.
 - Matrix test names for the renamed partial-curl test were updated.
 
 ## Verification
@@ -157,7 +157,7 @@ Branch `job/situps` on top of `f488a75`. These decisions override round 1 where 
 ## Tests first (seen failing before the round-2 code)
 
 Written and run before any round-2 code:
-- 54 tests failed, plus 2 new test files that could not load (`tests/measure/bodyOutline.test.js`, `tests/measure/measuredHeight.test.js`: the modules did not exist). The failures were in `tests/measure/situpRules.test.js` (30), `tests/situp_round2_docs.test.js` (10, the documents did not exist), `tests/situp_trace.test.js` (5), `tests/characterisation/situps.test.js` (3), `tests/result_reasons_page.test.js` (1) and the rest of the rules tests that the generator's new field names broke.
+- 54 tests failed, plus 2 new test files that could not load (`tests/measure/bodyOutline.test.js`, `tests/measure/measuredHeight.test.js`: the modules did not exist). The failures were in `tests/measure/situpRules.test.js` (30), `tests/situps/situp_round2_docs.test.js` (10, the documents did not exist), `tests/situps/situp_trace.test.js` (5), `tests/characterisation/situps.test.js` (3), `tests/pages/result_reasons_page.test.js` (1) and the rest of the rules tests that the generator's new field names broke.
 - After the round-2 code: 63 test files, 1011 tests pass.
 
 New or rewritten tests, by decision: push-off in degrees from the rep's own flat angle (15 not a rise at 14, a flat angle of 18 and of 4 degrees, the constant listed, `PUSHOFF_DROP_RATIO` defined, unused, "meaning to be confirmed" in TUNABLES); INCOMPLETE_REP (not counted, no foul, not named 2b in the live text in either language, audit, the reject reason, unverified); the buttocks from the mask (`bodyOutline.test.js`: either direction, another mask resolution, bytes, a gap, ragged rows, every null case; `evalSitUps` curled up, mirrored, no mask, flat, hip outside the outline, hidden heel); the scale (`measuredHeight.test.js`, and through the page: typed, other session, none); the documents and the page wiring (`situp_round2_docs.test.js`). Existing tests changed because the rules changed: the old "elbows that never reach the knees are a foul" test is replaced by the INCOMPLETE_REP tests; the 18-degree push-off test now uses the 15-degree rise; the page-level tests seed a camera-measured height in this session (`tests/helpers/situpSession.js`) instead of a bare value.
@@ -202,11 +202,11 @@ Closed by the decisions of 8 Dec: 1 (2b reading: replaced by the degree rule), 2
 
 # Round 3 (senior review `02-senior.md`, round 1: CHANGES REQUIRED)
 
-Every finding is answered below. Tests were written first and seen failing (the run before the code showed 10 failing tests across the rules, trace, hygiene, documents and measured-height files, `scaleFromLegPx` missing, and the foul-code table of `tests/core_reasons.test.js` failing once `SITUP_ALL_INCOMPLETE` was marked a foul). After the code: `npm run verify` green (63 files, 1027 tests; coverage statements 95.87%, branches 90.79%), `pose-situps.spec.mjs` 3 of 3 on `E2E_PORT=47471` (no `pkill`).
+Every finding is answered below. Tests were written first and seen failing (the run before the code showed 10 failing tests across the rules, trace, hygiene, documents and measured-height files, `scaleFromLegPx` missing, and the foul-code table of `tests/core/core_reasons.test.js` failing once `SITUP_ALL_INCOMPLETE` was marked a foul). After the code: `npm run verify` green (63 files, 1027 tests; coverage statements 95.87%, branches 90.79%), `pose-situps.spec.mjs` 3 of 3 on `E2E_PORT=47471` (no `pkill`).
 
 ## MAJOR
 
-**1. `SITUP_ALL_INCOMPLETE` uses an attempt.** The catalogue entry is `{ foul: true }`, so `rejectKind` is `"foul"` (it comes from the catalogue; I added no separate `rejectKind` code, so there is no dead one to remove). The test at `situpRules.test.js` (the INCOMPLETE_REP block) now expects `"foul"` and `CATALOGUE.SITUP_ALL_INCOMPLETE.foul === true`; the pinned list of foul codes in `tests/core_reasons.test.js` includes it. "Free retake" is gone from this file (round 2 item 2), the matrix (K-9.7 says it uses the attempt) and the docs (grep: no other mention). `REP_INCOMPLETE` stays out of `fouls` (the live FOULS bar and the report's rule fouls are unchanged); only the set-level rejection uses the attempt.
+**1. `SITUP_ALL_INCOMPLETE` uses an attempt.** The catalogue entry is `{ foul: true }`, so `rejectKind` is `"foul"` (it comes from the catalogue; I added no separate `rejectKind` code, so there is no dead one to remove). The test at `situpRules.test.js` (the INCOMPLETE_REP block) now expects `"foul"` and `CATALOGUE.SITUP_ALL_INCOMPLETE.foul === true`; the pinned list of foul codes in `tests/core/core_reasons.test.js` includes it. "Free retake" is gone from this file (round 2 item 2), the matrix (K-9.7 says it uses the attempt) and the docs (grep: no other mention). `REP_INCOMPLETE` stays out of `fouls` (the live FOULS bar and the report's rule fouls are unchanged); only the set-level rejection uses the attempt.
 
 **Exact merge instruction for `job/attempts`** (its `ios/iphone-pwa/src/protocol/rejections.js`, table `REJECTION_CLASS`, next to `SITUP_ALL_FOULED`): add
 ```
@@ -224,13 +224,13 @@ Every finding is answered below. Tests were written first and seen failing (the 
 
 **5. Hygiene and wildcards.** `releaseCopyProblems` now reads every quoted pattern of the `include(...)` and `from(...)` calls of `copyWebApp` and refuses one that names `debug` or, read as an Ant glob (`globMatches`), would match `debug/situpTrace.js` or the folder `debug`: tested for `"**"`, `"*"`, `"**/*"`, `"**/*.js"`, `"d*/**"`, `"debug"`, `"debug/situpTrace.js"`, `"**/situpTrace.js"` (all refused) and for the real lists (`"src/**"` and so on, `"*.html"`: accepted). `app/BUILD.md` release steps now include `node ../tools/release/hygiene.mjs --require-apk`.
 
-**6.** `docs/VALIDATION.md` example uses `--set PUSHOFF_TORSO_RISE_DEG=20`; `tests/situp_trace.test.js` `parseSets` example uses a real name.
+**6.** `docs/VALIDATION.md` example uses `--set PUSHOFF_TORSO_RISE_DEG=20`; `tests/situps/situp_trace.test.js` `parseSets` example uses a real name.
 
 **7. `docs/validation/SITUP_TRACE_PLAN.md`.** Everything lives under `validation_work/` (traces, `out/`, `truth.csv` outside `traces/`); `.gitignore` lists `validation_work/` and `situp_trace_*.csv`, and `hygiene.mjs` `missingIgnores` requires both (tested). The loop reads only `situp_trace_*.csv`. One shell function, `replay_sweep NAME v1 v2 ...`, then one call per threshold (no editing). I first wrote the loop with `VALUES="20 24 28"` and `for v in $VALUES`; running it showed that **zsh (the macOS default) does not split an unquoted variable**, so the plan now uses `"$@"` (a test forbids the old form). **Proof, run by me:** I made three synthetic traces (clean 22 reps, hands off the neck, elbows not reaching the knees) with the app's own `traceRow`/`traceCsv` (with the BOM the app writes), a `truth.csv`, and ran the plan's function and all six calls in both `bash` and `zsh`: 66 output files each (the expected (3+5+4+4+3+3) values x 3 traces), no `FAILED`, and the table command printed `clean,22,22,0,GREEN`, `hands_off,0,0,0,RED,SITUP_ALL_FOULED`, `incomplete,0,0,0,RED,SITUP_ALL_INCOMPLETE`. Nothing of `validation_work/` appeared in `git status`; I deleted the folder afterwards. The `adb` commands could not be run here (no phone).
 
 **8. The trace header no longer carries the height.** It is `# window_sec=45 go_ms=0 cm_per_px=0.2019`; `ref_height_cm` is gone from the writer, the parser, `situp_replay.mjs`, the plan and the tests (a test checks the file has no word "height"). `scaleFromLegPx(rows, refHeightCm)` (in the trace module) computes the scale once, from the measured height and the median leg length in the rows, rounded to 4 digits. Honest limit, now stated in the plan and in `docs/VALIDATION.md`: `leg_px` is in the file, so `cm_per_px * leg_px / 0.475` gives back a height estimate; the file is not anonymous, so it is kept private (not on shared drives, not in git, deleted after the values are set). The earlier claim "no personal data" is removed.
 
-**9. `measuredHeightCm`.** `result.valid !== true` returns null (fails closed; tests: missing `valid`, `"yes"`). **Owner decision needed (new):** `METHOD_HEIGHT_DISTANCE` ("assumes the camera distance, unvalidated", amber `HEIGHT_NO_REFERENCE`) is accepted as camera-measured, as the senior noted; it is the weakest of the four height methods. Options: keep (built); accept only A4, WALL and TAPE. Recommendation: keep for the pilot (it is the only scale most athletes will have without a reference) and read how often the heel gap rests on it. **Note for the merger:** the page reads `state.results[cellKey(athlete.id, "height")]` and needs its `valid === true`, `method.code`, `video.decl.at` and `value`. After the `job/attempts` merge ("the latest value stands" for Height) check that this still returns the latest Height result with its `video.decl.at` and `valid: true` (a result stored by the new attempts code must keep those fields), and re-run `tests/situp_round2_docs.test.js`, `tests/characterisation/situps.test.js` and `pose-situps.spec.mjs`.
+**9. `measuredHeightCm`.** `result.valid !== true` returns null (fails closed; tests: missing `valid`, `"yes"`). **Owner decision needed (new):** `METHOD_HEIGHT_DISTANCE` ("assumes the camera distance, unvalidated", amber `HEIGHT_NO_REFERENCE`) is accepted as camera-measured, as the senior noted; it is the weakest of the four height methods. Options: keep (built); accept only A4, WALL and TAPE. Recommendation: keep for the pilot (it is the only scale most athletes will have without a reference) and read how often the heel gap rests on it. **Note for the merger:** the page reads `state.results[cellKey(athlete.id, "height")]` and needs its `valid === true`, `method.code`, `video.decl.at` and `value`. After the `job/attempts` merge ("the latest value stands" for Height) check that this still returns the latest Height result with its `video.decl.at` and `valid: true` (a result stored by the new attempts code must keep those fields), and re-run `tests/situps/situp_round2_docs.test.js`, `tests/characterisation/situps.test.js` and `pose-situps.spec.mjs`.
 
 **10. No raw token in the report line.** An unchecked rule is stored in the audit as a catalogue code (`SITUP_CHECK_2A`, `SITUP_CHECK_2B`, `SITUP_CHECK_2C`, `SITUP_CHECK_INCOMPLETE`, parts in English and Hindi, NEW-HI) and rendered with `{rules:code: ; }`; the internal label for the elbow-to-knee check is `"incomplete"` (not `"knees"`). English: "could not be checked: rule 2a (hands behind the neck); whether the elbows reached the knees"; the Hindi test checks that no Latin word is left.
 

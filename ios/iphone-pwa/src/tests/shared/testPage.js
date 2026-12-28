@@ -6,11 +6,12 @@
 /** @typedef {"en"|"hi"} Lang */
 /**
  * One earlier reading, as the list shows it.
- * @typedef {{no: number, kind: "replaced"|"not_saved"|"set_aside"|"earlier", value: string|null, why: string, when: string}} Earlier
+ * @typedef {AttemptRow} Earlier
  */
 /** @typedef {{title: string, detail: string, tips: boolean}} Step  the tips row has one tip per line in detail */
 
 import { attachSheet } from "../../ui/bottomSheet.js";
+import { outdoorNoteHtml } from "./outdoors.js";
 import { kBack, kBtn, kGrab, kPill, ICON, esc as escHtml } from "../../ui/kit.js";
 
 /** @param {Lang|string} lang @param {string} en @param {string} hi */
@@ -19,61 +20,69 @@ export const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const CHEV = `<span class="hp2-chev">${ICON.chevDown}</span>`;
 
 /**
- * The latest reading, which opens the earlier ones; nothing when there is none.
- * @param {{lang: Lang|string, latest: {value: string, no: number, band: "G"|"A", when: string}|null, earlier: Earlier[]}} d
- * @returns {string}
+ * One recorded attempt in the list. entry: its place in the history, by which the page opens its result; no: the number it is called by.
+ * @typedef {{entry: number, no: number, value: string|null, band: "G"|"A", kind: "counted"|"not_saved"|"set_aside"|"not_counted"|"replaced"|"earlier", when: string}} AttemptRow
  */
-export function readingsHtml(d) {
-  const { lang } = d;
-  const kindText = (/** @type {Earlier["kind"]} */ k) => k === "earlier" ? L(lang, "Earlier assessment", "पहले का मूल्यांकन") : k === "replaced" ? L(lang, "Replaced by a later reading", "बाद की रीडिंग से बदली गई")
-    : k === "set_aside" ? L(lang, "Set aside", "अलग रखी गई") : L(lang, "Not saved", "सहेजी नहीं गई");
-  const earlier = d.earlier.length ? `<ul class="hp2-earlier">${[...d.earlier].reverse().map(e =>
-    `<li><span class="hp2-ev">${e.value ? escHtml(e.value) : "–"}</span><span class="hp2-et">${e.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${e.no} · `}${kindText(e.kind)}${e.why ? ": " + escHtml(e.why) : ""}<br><span class="hp2-when">${escHtml(e.when)}</span></span></li>`).join("")}</ul>` : "";
-  const ruler = `<span class="k-ico" aria-hidden="true">${ICON.ruler}</span>`;
-  return d.latest
-    ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${escHtml(d.latest.value)}</b><small>${L(lang, "Latest reading", "नवीनतम रीडिंग")} · ${escHtml(d.latest.when)}</small></span>${kPill(d.latest.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"), d.latest.band === "G" ? "g" : "a")}${d.earlier.length ? CHEV : ""}</summary>${earlier ? `<p class="hp2-foot">${L(lang, "Earlier readings. The latest one counts.", "पहले की रीडिंग। नवीनतम गिनी जाती है।")}</p>${earlier}` : ""}</details>`
-    : (earlier ? `<details class="hp2-card"><summary>${ruler}<span class="hp2-lv"><b>${L(lang, "No reading yet", "अभी कोई रीडिंग नहीं")}</b><small>${L(lang, "Earlier attempts", "पहले के प्रयास")} (${d.earlier.length})</small></span>${CHEV}</summary>${earlier}</details>` : "");
-}
-
-/** @typedef {{no: number, value: string|null, band: "G"|"A"|null, kind: "counted"|"not_saved"|"set_aside"|"not_counted"|"earlier", why: string, when: string, retake: number|null}} AttemptRow  retake: its number for the page's retake button, null when it cannot be set aside */
+/** So many attempts are shown at once; the older ones open with one tap. Layout only. */
+export const ATTEMPTS_SHOWN = 3;
 
 /**
- * For a test with a fixed number of attempts: one box for each, the best one marked; under them the list of what was recorded, with Retake.
+ * The attempts, newest first: the value, green or orange, and when. A tap opens the result page of that attempt, where the reasons and Retake are.
+ * @param {string} lang @param {AttemptRow[]} rows @returns {string}
+ */
+export function attemptListHtml(lang, rows) {
+  if (!rows.length) return "";
+  const word = { counted: "", not_saved: "", replaced: L(lang, "Replaced", "बदली गई"), set_aside: L(lang, "Set aside", "अलग रखी गई"), not_counted: L(lang, "Not counted", "गिनी नहीं गई"), earlier: L(lang, "Earlier assessment", "पहले का मूल्यांकन") };
+  const row = (/** @type {AttemptRow} */ r) => `<button type="button" class="k-row" data-act="attempt" data-n="${r.entry}"><span class="k-ico">${r.kind === "earlier" ? "–" : r.no}</span><span class="k-tx"><b>${r.value ? escHtml(r.value) : L(lang, "No result", "कोई नतीजा नहीं")}</b><small>${[word[r.kind], escHtml(r.when)].filter(Boolean).join(" · ")}</small></span>${
+    r.value ? kPill(r.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"), r.band === "G" ? "g" : "a") : kPill(L(lang, "Not saved", "सहेजी नहीं गई"), "r")}${ICON.chevRight}</button>`;
+  const all = [...rows].sort((a, b) => b.entry - a.entry), old = all.slice(ATTEMPTS_SHOWN);
+  return `<div class="k-card k-lines" id="attemptsList">${all.slice(0, ATTEMPTS_SHOWN).map(row).join("")}${old.length ? `<details id="attemptsOther"><summary class="k-row"><span class="k-tx"><b>${L(lang, "Older", "पुराने")} (${old.length})</b></span>${ICON.chevDown}</summary>${old.map(row).join("")}</details>` : ""}</div>`;
+}
+
+/** @typedef {{value: string, no: number, entry: number, band: "G"|"A", when: string, lines?: string|null}} Latest */
+/**
+ * The readings of a test where the latest one counts (Height, Weight).
+ * @param {{lang: Lang|string, latest: Latest|null, earlier: Earlier[]}} d
+ * @returns {string}
+ */
+export const readingsHtml = d => attemptListHtml(d.lang, [...(d.latest ? [{ ...d.latest, kind: /** @type {const} */ ("counted") }] : []), ...d.earlier]);
+
+/**
+ * For a test with a fixed number of attempts: one box for each, the best one marked; under them the list of what was recorded.
  * @param {{lang: Lang|string, permitted: number, used: number, canRecord: boolean, slots: Array<{value: string|null, best: boolean}>, rows: AttemptRow[], awaiting: number|null}} d
  *   slots: the attempts used, in order (value null: not saved)
  * @returns {string}
  */
 export function attemptsHtml(d) {
-  const { lang } = d, kind = { counted: "", not_saved: L(lang, "Not saved", "सहेजी नहीं गई"), set_aside: L(lang, "Set aside", "अलग रखी गई"), not_counted: L(lang, "Not counted", "गिनी नहीं गई"), earlier: L(lang, "Earlier assessment", "पहले का मूल्यांकन") };
+  const { lang } = d;
   const box = Array.from({ length: d.permitted }, (_, i) => { const s = d.slots[i]; return `<li class="${s && s.best ? "best" : ""}"><b>${s ? (s.value ? escHtml(s.value) : L(lang, "Not saved", "सहेजी नहीं")) : "–"}</b><small>${s && s.best ? L(lang, "Best", "सर्वश्रेष्ठ") : `${L(lang, "Attempt", "प्रयास")} ${i + 1}`}</small></li>`; }).join("");
-  const row = (/** @type {AttemptRow} */ r) => `<li><span class="hp2-ev">${r.value ? escHtml(r.value) : "–"}</span><span class="hp2-et">${[r.kind === "earlier" ? "" : `${L(lang, "Attempt", "प्रयास")} ${r.no}`, r.kind === "counted" ? (r.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान")) : kind[r.kind]].filter(Boolean).join(" · ")}${r.why ? ": " + escHtml(r.why) : ""}<br><span class="hp2-when">${escHtml(r.when)}</span></span>${r.retake !== null ? `<button type="button" class="hp2-rt" data-act="retake" data-n="${r.retake}">${L(lang, "Retake", "दोबारा लें")}</button>` : ""}</li>`;
-  const note = !d.canRecord ? `<p class="hp2-foot" id="attemptsFull">${L(lang, d.permitted === 1 ? "The attempt is used. If it was not fair to the student, open the attempts and tap Retake." : `All ${d.permitted} attempts are used. If one was not fair to the student, open the attempts and tap Retake.`, d.permitted === 1 ? "प्रयास हो चुका है। यदि वह विद्यार्थी के लिए निष्पक्ष नहीं था, तो प्रयास खोलें और दोबारा लें पर टैप करें।" : `सभी ${d.permitted} प्रयास हो चुके हैं। यदि कोई विद्यार्थी के लिए निष्पक्ष नहीं था, तो प्रयास खोलें और दोबारा लें दबाएँ।`)}</p>`
+  const note = !d.canRecord ? `<p class="hp2-foot" id="attemptsFull">${L(lang, d.permitted === 1 ? "The attempt is used. If it was not fair to the student, tap that attempt, then Retake." : `All ${d.permitted} attempts are used. If one was not fair to the student, tap that attempt, then Retake.`, d.permitted === 1 ? "प्रयास हो चुका है। यदि वह विद्यार्थी के लिए निष्पक्ष नहीं था, तो उस प्रयास पर टैप करें, फिर दोबारा लें।" : `सभी ${d.permitted} प्रयास हो चुके हैं। यदि कोई विद्यार्थी के लिए निष्पक्ष नहीं था, तो उस प्रयास पर टैप करें, फिर दोबारा लें।`)}</p>`
     : d.awaiting !== null ? `<p class="hp2-foot" id="attemptsAwaiting">${L(lang, `Attempt ${d.awaiting} was set aside. Record a new one to replace it.`, `प्रयास ${d.awaiting} अलग रखा गया। उसकी जगह नया रिकॉर्ड करें।`)}</p>` : "";
-  return `<ol class="hp2-tries" style="--n:${d.permitted}">${box}</ol>${note}${d.rows.length ? `<details class="hp2-card" id="attemptsOther"><summary><span class="hp2-lv"><b class="hp2-ct">${L(lang, "Attempts recorded", "रिकॉर्ड किए प्रयास")} (${d.rows.length})</b></span>${CHEV}</summary><ul class="hp2-earlier hp2-rows">${d.rows.map(row).join("")}</ul></details>` : ""}`;
+  return `<ol class="hp2-tries" style="--n:${d.permitted}">${box}</ol>${note}${attemptListHtml(lang, d.rows)}`;
 }
 
 /**
  * The latest reading that counts and the others, from a test's attempts (src/measure/attempts.js attemptsView).
  * @template {{status: string, no: number, attempt: any}} E
  * @param {E[]} entries @param {number} before  how many belong to an earlier assessment (they are not numbered)
- * @param {{value: (v: number) => string, why: (attempt: any) => string, when: (ms: number) => string}} words
+ * @param {{value: (v: number) => string, when: (ms: number) => string}} words
  * @returns {{last: E|null, earlier: Earlier[]}}
  */
 export function readingsOf(entries, before, words) {
   const good = entries.filter(e => e.status === "counted" && e.attempt.valid && e.attempt.value !== null), last = good[good.length - 1] || null;
   return { last, earlier: entries.filter(e => e !== last).map(e => ({
-    no: e.no - before, kind: e.status === "earlier" ? "earlier" : e.status === "superseded" ? "replaced" : e.status === "retaken" ? "set_aside" : "not_saved",
+    entry: e.no, no: e.no - before, band: e.attempt.confidence === "GREEN" ? /** @type {const} */ ("G") : /** @type {const} */ ("A"), kind: e.status === "earlier" ? "earlier" : e.status === "superseded" ? "replaced" : e.status === "retaken" ? "set_aside" : "not_saved",
     value: e.attempt.valid && e.attempt.value !== null ? words.value(e.attempt.value) : null,
-    why: e.status === "superseded" || e.status === "retaken" || e.status === "earlier" ? "" : words.why(e.attempt), when: words.when(e.attempt.atMs),
+    when: words.when(e.attempt.atMs),
   })) };
 }
 
 /**
  * The test page: the drawing, a panel that slides down to show the whole drawing, the steps (each opens with its arrow),
  * the latest reading (it opens the earlier ones), and Start fixed at the bottom.
- * @param {{lang: Lang|string, title: string, who: string, hero: string, steps: Step[],
- *   latest: {value: string, no: number, band: "G"|"A", when: string, lines?: string|null}|null, earlier: Earlier[], canRecord: boolean, manual: string|null, extra?: string, start?: string}} d
- *   extra: more under the steps, such as the attempts (safe HTML); start: the words of the button, when not just Start
+ * @param {{key?: string, lang: Lang|string, title: string, who: string, hero: string, steps: Step[],
+ *   latest: Latest|null, earlier: Earlier[], canRecord: boolean, manual: string|null, extra?: string, start?: string}} d
+ *   key: the test, for its warning to go outside (outdoors.js); extra: more under the steps, such as the attempts (safe HTML); start: the words of the button, when not just Start
  *   hero: the drawing (SVG, class hp2-svg, already safe HTML); manual: the words of the "enter by hand" link, null when this test has none
  * @returns {string}
  */
@@ -89,9 +98,9 @@ export function testPageHtml(d) {
   ${kGrab(L(lang, "Show the drawing", "चित्र दिखाएँ"), { id: "hp2Grab" })}
   <div class="hp2-body">
    <h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
-   <ol class="hp2-steps">${steps}</ol>
+   ${outdoorNoteHtml(d.key || "", lang)}<ol class="hp2-steps">${steps}</ol>
    ${d.extra || ""}${latest}
-   ${d.latest && d.latest.lines ? kBtn(L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.latest.lines }) : ""}
+   ${d.latest && d.latest.lines ? kBtn(d.key === "sit_ups" ? L(lang, "See each sit-up", "हर सिट-अप देखें") : L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.latest.lines }) : ""}
   </div>
  </section>
  <div class="k-bar hp2-bar">
@@ -149,56 +158,47 @@ ${d.hints.map(x => `   <li>${escHtml(x)}</li>
 
 /** The layout of these two pages (the shared look is src/ui/kit.js KIT_CSS). Flat: no cards inside cards, no tinted info boxes. */
 export const TEST_PAGE_CSS = `
-.hp2{position:relative;height:100dvh;overflow:hidden;background:var(--hp-hero,#E9EAED);--hp-grey:#6B7079;--hp-chip:#F2F3F5;--hp-line:#DCDEE2}
-:root[data-theme=dark] .hp2{--hp-hero:#151A22;--hp-grey:#9DA6B5;--hp-chip:#28303E;--hp-line:#2C3442}
+.hp2{position:relative;height:100dvh;overflow:hidden;background:var(--k-page)}
 .hp2-topl{position:absolute;left:16px;top:calc(16px + var(--st,0px));z-index:3}
 .hp2-bar{position:absolute;left:0;right:0;bottom:0;z-index:4}
 .hp2-hero{position:absolute;left:0;right:0;top:0;height:236px;overflow:hidden;padding-top:calc(8px + var(--st,0px));box-sizing:border-box}
 .hp2-svg{width:100%;height:100%;display:block;overflow:visible}
-.hp2-svg .w{fill:var(--surface)}.hp2-svg .e{stroke:var(--hp-line);stroke-width:2}.hp2-svg .f{fill:var(--hp-line)}
-.hp2-svg .a4{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}.hp2-svg .hd{fill:var(--surface);stroke:var(--ink);stroke-width:2}
-.hp2-svg .ln{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}.hp2-svg .st{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
-.hp2-svg .ph{fill:var(--ink)}.hp2-svg .sl{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 5;opacity:.5}
-.hp2-svg .dm{fill:none;stroke:var(--ink);stroke-width:1.4}.hp2-svg .lb{fill:var(--surface)}.hp2-svg text{font-size:var(--t-xs);font-weight:600;fill:var(--ink)}
+.hp2-svg .w{fill:var(--k-card)}.hp2-svg .e{stroke:var(--k-line);stroke-width:2}.hp2-svg .f{fill:var(--k-line)}
+.hp2-svg .a4{fill:var(--k-card);stroke:var(--k-ink);stroke-width:1.6}.hp2-svg .hd{fill:var(--k-card);stroke:var(--k-ink);stroke-width:2}
+.hp2-svg .ln{fill:none;stroke:var(--k-ink);stroke-width:2.4;stroke-linecap:round}.hp2-svg .st{fill:none;stroke:var(--k-ink);stroke-width:2;stroke-linecap:round}
+.hp2-svg .ph{fill:var(--k-ink)}.hp2-svg .sl{fill:none;stroke:var(--k-ink);stroke-width:1.2;stroke-dasharray:3 5;opacity:.5}
+.hp2-svg .dm{fill:none;stroke:var(--k-ink);stroke-width:1.4}.hp2-svg .lb{fill:var(--k-card)}.hp2-svg text{font-size:var(--t-xs);font-weight:600;fill:var(--k-ink)}
 .hp2-panel{position:absolute;left:0;right:0;top:236px;bottom:0;display:flex;flex-direction:column;z-index:2}
 .hp2-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 150px;display:flex;flex-direction:column;gap:14px}
-.hp2-who{margin:-10px 0 0;font-size:var(--t-s);color:var(--hp-grey)}
+.hp2-who{margin:-10px 0 0;font-size:var(--t-s);color:var(--k-grey)}
+.hp2-warn{display:flex;gap:12px;align-items:flex-start;background:var(--amber-bg);color:var(--amber);border-radius:var(--r-3);padding:12px 16px;margin:0 0 12px}.hp2-warn svg{flex:none}.hp2-warn p{margin:0;line-height:1.45}.hp2-warn b{display:block}
 .hp2-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .hp2-step{position:relative;padding-left:26px}
-.hp2-step:not(:nth-last-child(-n+2))::before{content:"";position:absolute;left:3.25px;top:33px;bottom:-15px;width:1.5px;background:var(--hp-line)}
-.hp2-step summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:var(--t-m);font-weight:600;color:var(--ink)}
+.hp2-step:not(:nth-last-child(-n+2))::before{content:"";position:absolute;left:3.25px;top:33px;bottom:-15px;width:1.5px;background:var(--k-line)}
+.hp2-step summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:var(--t-m);font-weight:600;color:var(--k-ink)}
 .hp2-step summary::-webkit-details-marker{display:none}
-.hp2-dot{position:absolute;left:0;top:19px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
-.hp2-step.tips .hp2-dot{background:var(--hp-line)}
+.hp2-dot{position:absolute;left:0;top:19px;width:8px;height:8px;border-radius:50%;background:var(--k-ink)}
+.hp2-step.tips .hp2-dot{background:var(--k-line)}
 .hp2-t{flex:1}
-.hp2-chev{flex:none;color:var(--hp-grey);transition:transform .2s}
+.hp2-chev{flex:none;color:var(--k-grey);transition:transform .2s}
 details[open]>summary .hp2-chev{transform:rotate(180deg)}
-.hp2-d{margin:0 26px 10px 0;font-size:var(--t-s);line-height:1.45;color:var(--hp-grey)}
-.hp2-tips{margin:0 26px 10px 0;padding-left:18px;font-size:var(--t-s);line-height:1.45;color:var(--hp-grey);display:flex;flex-direction:column;gap:4px}
-.hp2-card{border-radius:16px;background:var(--surface);box-shadow:0 2px 14px rgba(17,19,24,.07);padding:0 14px}
-.hp2-card summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;cursor:pointer}
-.hp2-card summary::-webkit-details-marker{display:none}
-.hp2-lv{flex:1;display:flex;flex-direction:column}.hp2-lv b{font-size:var(--t-m);color:var(--ink)}.hp2-lv small{font-size:var(--t-xs);color:var(--hp-grey)}
-.hp2-foot{margin:0 0 6px;font-size:var(--t-s);color:var(--hp-grey)}
-.hp2-earlier{list-style:none;margin:0;padding:0 0 8px}
-.hp2-earlier li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--hp-line);font-size:var(--t-s)}
-.hp2-ev{font-weight:600;color:var(--ink)}.hp2-et{color:var(--hp-grey)}.hp2-when{font-size:var(--t-xs)}
+.hp2-d{margin:0 26px 10px 0;font-size:var(--t-s);line-height:1.45;color:var(--k-grey)}
+.hp2-tips{margin:0 26px 10px 0;padding-left:18px;font-size:var(--t-s);line-height:1.45;color:var(--k-grey);display:flex;flex-direction:column;gap:4px}
+.hp2-foot{margin:0 0 6px;font-size:var(--t-s);color:var(--k-grey)}
 .hp2-tries{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
-.hp2-tries li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:var(--hp-chip);text-align:center}
-.hp2-tries b{font-size:var(--t-m);color:var(--ink)}.hp2-tries small{font-size:var(--t-xs);color:var(--hp-grey)}
-.hp2-tries .best{box-shadow:inset 0 0 0 2px var(--k-accent)}.hp2-tries .best small{color:var(--k-accent);font-weight:600}
-.hp2-lv .hp2-ct{font-weight:600}.hp2-rows li{grid-template-columns:5.2em 1fr auto}
-.hp2-rt{align-self:center;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--hp-chip);color:var(--ink);font-family:inherit;font-weight:600;font-size:var(--t-s);cursor:pointer}
-.hpm{background:var(--surface)}
+.hp2-tries li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:var(--r-2);background:var(--k-chip);text-align:center}
+.hp2-tries b{font-size:var(--t-m);color:var(--k-ink)}.hp2-tries small{font-size:var(--t-xs);color:var(--k-grey)}
+.hp2-tries .best{box-shadow:var(--sh-on)}.hp2-tries .best small{color:var(--k-accent);font-weight:600}
+.hpm{background:var(--k-card)}
 .hpm-body{padding:calc(76px + var(--st,0px)) 20px 160px;display:flex;flex-direction:column;gap:14px}
 .hpm-field{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.hpm-k{font-size:var(--t-s);font-weight:600;color:var(--ink)}
-.hpm-in{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-radius:18px;background:var(--hp-chip)}
-.hpm-in:focus-within{box-shadow:0 0 0 2px var(--k-accent)}
-.hpm-in input{flex:1;min-width:0;border:0;background:none;outline:none;font-family:var(--font-num);font-size:var(--t-n);font-weight:600;color:var(--ink);padding:0}
-.hpm-u{font-size:var(--t-l);font-weight:600;color:var(--hp-grey)}
-.hpm-hints{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:var(--t-s);line-height:1.45;color:var(--hp-grey)}
-.hpm-d{background:var(--hp-hero,#E9EAED)}
+.hpm-k{font-size:var(--t-s);font-weight:600;color:var(--k-ink)}
+.hpm-in{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-radius:var(--r-3);background:var(--k-chip)}
+.hpm-in:focus-within{box-shadow:var(--sh-on)}
+.hpm-in input{flex:1;min-width:0;border:0;background:none;outline:none;font-family:var(--font-num);font-size:var(--t-n);font-weight:600;color:var(--k-ink);padding:0}
+.hpm-u{font-size:var(--t-l);font-weight:600;color:var(--k-grey)}
+.hpm-hints{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:var(--t-s);line-height:1.45;color:var(--k-grey)}
+.hpm-d{background:var(--k-page)}
 .hpm-d .hpm-body{position:absolute;left:0;right:0;top:236px;bottom:0;overflow-y:auto;padding:24px 20px 150px}
 /* little room (the keyboard is open): no drawing, the field at the top */
 @media (max-height:560px){.hpm-d .hp2-hero{display:none}.hpm-d .hpm-body{top:0;border-radius:0;box-shadow:none;padding-top:calc(72px + var(--st,0px))}}

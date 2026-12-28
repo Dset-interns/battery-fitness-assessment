@@ -10,7 +10,7 @@ Owner decision of 8 Dec: UI only, before 12 Dec: signature Clear/Redo; editable 
 5. `sw.js` cache v23 and the three new modules in `MODULES`.
 
 ## Tests
-- Unit: `tests/core/athleteEdit.test.js` (7), `liveCues.test.js` (5), `guideBullets.test.js` (5). The source-pattern test in `tests/consent_save.test.js` that `saveath` resets the form only after `registerAthlete` returned was made to look from the `registerAthlete(R)` call on (the edit branch of `saveath` comes before it).
+- Unit: `tests/core/athleteEdit.test.js` (7), `liveCues.test.js` (5), `guideBullets.test.js` (5). The source-pattern test in `tests/pages/consent_save.test.js` that `saveath` resets the form only after `registerAthlete` returned was made to look from the `registerAthlete(R)` call on (the edit branch of `saveath` comes before it).
 - e2e (private port): `athlete-edit.spec.mjs` (edit saved with assessor, time and old to new and the consent kept; no change gives no entry and Back leaves the athlete; storage full rolls back with a message and saves when the storage works again), `ux-minimum.spec.mjs` (three bullets, More detail hidden until opened, en and hi). Also run and green: consent-save-failed (6), main-path (6), coach-order (2), pose-situps (3).
 - `npm run verify`: exit 0, 83 files, 1445 tests, hygiene and matrix checks passed.
 

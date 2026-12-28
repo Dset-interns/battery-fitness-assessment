@@ -4,13 +4,15 @@ import { bjumpSetupHtml } from "@src/tests/bjump/bjumpSetup.js";
 import { reachSetupHtml, reachSetupWords } from "@src/tests/reach/reachSetup.js";
 
 describe("the controls", () => {
-  it("broad jump: the lines, the scale choice, the A4 sheet, the check and the reset", () => { const h = bjumpSetupHtml("en", "a4"); for (const id of ["bjLines", "btnCalTap", "bjScaleSum", "bjScaleSeg", "bjScaleLong", "btnCalCheck", "btnSprintReset", "hsDone"]) expect(h).toContain(`id="${id}"`); expect(h).toMatch(/data-bjs="a4" aria-pressed="true"/); });
-  it("sit and reach: the scale, the tape mark, the V position box and the check", () => { const h = reachSetupHtml("en", { heelLineCm: 23, boxZeroCm: 22.5 }); for (const id of ["btnCalTap", "inpBoxZero", "chkSrSetup", "btnCalCheck", "hsDone"]) expect(h).toContain(`id="${id}"`); expect(h).toContain('value="22.5"'); expect(h).toMatch(/V position.*30 cm apart.*shoes off/); });
+  it("broad jump: the room and the height; no line, sheet or scale choice any more (user, 28 Dec 2026)", () => { const h = bjumpSetupHtml("en"); for (const id of ["bjView", "bjHeight", "hsDone"]) expect(h).toContain(`id="${id}"`); expect(h).not.toMatch(/bjLines|btnCalTap|bjScale|btnCalCheck|btnSprintReset/); });
+  it("sit and reach: the view, the height and the position box; no tape, box or sheet any more (user, 27 Dec 2026)", () => {
+    const h = reachSetupHtml("en"); for (const id of ["srView", "srHeight", "chkSrSetup", "hsDone"]) expect(h, id).toContain(`id="${id}"`); expect(h).not.toMatch(/tape|the box|inpBoxZero|btnCalTap/i);
+  });
 });
-describe("sit and reach: the scale", () => {
-  const st = (/** @type {any} */ o) => /** @type {any} */ ({ rows: {}, old: false, heightCm: null, declNeeded: false, ready: true, ...o });
-  it("says what is used instead when it is missing or old, and nothing when it is set", () => {
-    expect(reachSetupWords(st({}), "en").need).toMatch(/estimate from the athlete's body.*amber at best/); expect(reachSetupWords(st({ heightCm: 150 }), "en").need).toMatch(/saved height \(150 cm\)/); expect(reachSetupWords(st({ old: true }), "hi").need).toMatch(/दोबारा तय करें/);
-    expect(reachSetupWords(st({ rows: { btnCalTap: true } }), "en")).toMatchObject({ need: "", good: true, done: true });
+describe("sit and reach: the height", () => {
+  const st = (/** @type {any} */ o) => /** @type {any} */ ({ rows: {}, heightCm: null, declNeeded: false, ready: true, ...o });
+  it("says so when the height is not measured, and nothing when it is", () => {
+    expect(reachSetupWords(st({}), "en")).toMatchObject({ good: false, done: true }); expect(reachSetupWords(st({}), "en").need).toMatch(/not measured.*amber at best/);
+    expect(reachSetupWords(st({ heightCm: 153 }), "en")).toMatchObject({ need: "", good: true, done: true }); expect(reachSetupWords(st({ heightCm: 153 }), "en").rows?.srHeight).toBe("153 cm");
   });
 });

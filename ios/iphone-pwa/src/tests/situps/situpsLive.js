@@ -7,9 +7,12 @@ import { L } from "../shared/testPage.js";
 export const FLASH_MS = 1100;
 
 /**
- * @typedef {{lang: string, phase: string, counting: boolean, done: boolean, reps: number, fouls: number, leftSec: number, flash: {ok: boolean, why?: string}|null, flashAgeMs: number}} LiveState
- *   phase: lead, ready or go; counting: "go" was given; leftSec: what is left of the window
+ * @typedef {{lang: string, phase: string, why?: string|null, counting: boolean, done: boolean, reps: number, fouls: number, leftSec: number, flash: {ok: boolean, why?: string}|null, flashAgeMs: number}} LiveState
+ *   phase: lie, ready or go; why: what is still missing before "ready" (src/core/situpGuide.js); counting: "go" was given; leftSec: what is left of the window
  */
+
+/** @param {string|null|undefined} why @param {string} lang */
+const missing = (why, lang) => (why === "seen" ? L(lang, "Whole body in the picture, side-on", "पूरा शरीर तस्वीर में, बगल से") : why === "knees" ? L(lang, "Bend the knees more", "घुटने और मोड़ें") : why === "hands" ? L(lang, "Hands behind the neck", "हाथ गर्दन के पीछे") : why === "flat" ? L(lang, "Lie flat on the back", "पीठ के बल सीधे लेटें") : L(lang, "Stay like this", "ऐसे ही रहें"));
 
 /** @param {LiveState} s @returns {{count: string, big: string, small: string, last: string, bad: boolean}}  count: the line a screen reader hears */
 export function situpsLiveWords(s) {
@@ -17,7 +20,7 @@ export function situpsLiveWords(s) {
   return {
     count: `${L(lang, "REPS", "सिट-अप")} ${s.reps} · ${fouls}`,
     big: s.counting ? String(s.reps) : s.phase === "ready" ? L(lang, "Ready", "तैयार") : s.phase === "go" ? L(lang, "Go", "शुरू") : "",
-    small: s.counting ? `${s.done ? L(lang, "Time up", "समय पूरा") : `${Math.ceil(s.leftSec)} s`} · ${L(lang, "Fouls", "फाउल")} ${s.fouls}` : s.phase === "lead" ? L(lang, "Lie flat, hands behind the neck", "सीधे लेटें, हाथ गर्दन के पीछे") : "",
+    small: s.counting ? `${s.done ? L(lang, "Time up", "समय पूरा") : `${Math.ceil(s.leftSec)} s`} · ${L(lang, "Fouls", "फाउल")} ${s.fouls}` : s.phase === "lie" ? missing(s.why, lang) : "",
     last: !on || !s.flash ? "" : s.flash.ok ? "+1" : `${L(lang, "Not counted", "गिना नहीं गया")}: ${s.flash.why || ""}`,
     bad: on && !!s.flash && !s.flash.ok,
   };
@@ -40,7 +43,7 @@ export const SITUPS_CSS = `
 .su-live{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .su-live b{font-family:var(--font-num);font-size:var(--t-n);font-weight:700;line-height:1}.su-live span{font-size:var(--t-l);font-weight:600;font-variant-numeric:tabular-nums}
 .su-live em{min-height:24px;font-style:normal;font-size:var(--t-m);font-weight:600}
-.su-live em.bad{padding:6px 12px;border-radius:12px;background:var(--k-card);color:var(--k-ink);text-shadow:none}
+.su-live em.bad{padding:6px 12px;border-radius:var(--r-2);background:var(--k-card);color:var(--k-ink);text-shadow:none}
 .jgmid:has(.su-live) .jgtimer{display:none}
 .hs-extra summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;color:var(--k-ink)}
 `;

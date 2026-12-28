@@ -1,6 +1,6 @@
 # Senior review: field day runbook, sheets, field_ids.mjs (commit ee23046)
 
-Scope: docs/FIELD_DAY_RUNBOOK.md, docs/field/*, tools/validation/field_ids.mjs, tests/field_ids.test.js. Sources checked: freeze1/2/3 briefs, PILOT.md, USER_GUIDE.md (attempt counts, weight, ball, 800 m), FIELD_BUILDS.md, reasons.js (VJ_HEELS_RAISED text), pilotCsv.js, index.html registerAthlete/removeAthlete. verify not re-run (green, 1523). No video or photo opened. The PDF was read as text only.
+Scope: docs/FIELD_DAY_RUNBOOK.md, docs/field/*, tools/validation/field_ids.mjs, tests/project/field_ids.test.js. Sources checked: freeze1/2/3 briefs, PILOT.md, USER_GUIDE.md (attempt counts, weight, ball, 800 m), FIELD_BUILDS.md, reasons.js (VJ_HEELS_RAISED text), pilotCsv.js, index.html registerAthlete/removeAthlete. verify not re-run (green, 1523). No video or photo opened. The PDF was read as text only.
 
 ## BLOCKER
 
@@ -92,7 +92,7 @@ verify not re-run (coordinator: green, 1531). No footage opened. The new tests w
 
 ## New code
 
-**finish_source (pilotCsv.js:56-60, column appended last, tests/pilot_csv.test.js).** Correct and pure: reads `at.method.code`; the codes `METHOD_SPRINT_TORSO/MOTION` and `METHOD_SHUTTLE_TORSO/MOTION` exist and are produced at index.html:2531 and :2558 and in migrate.js. A missing or other method gives "". Appended at the end, so earlier column positions stay; the test updates the two column-position assertions correctly (`slice(-11,-1)`, `length - 12`). `parseCsv` and `agreement.mjs` read by header name, so they are unaffected. PILOT.md now says "last eleven columns". No finding.
+**finish_source (pilotCsv.js:56-60, column appended last, tests/project/pilot_csv.test.js).** Correct and pure: reads `at.method.code`; the codes `METHOD_SPRINT_TORSO/MOTION` and `METHOD_SHUTTLE_TORSO/MOTION` exist and are produced at index.html:2531 and :2558 and in migrate.js. A missing or other method gives "". Appended at the end, so earlier column positions stay; the test updates the two column-position assertions correctly (`slice(-11,-1)`, `length - 12`). `parseCsv` and `agreement.mjs` read by header name, so they are unaffected. PILOT.md now says "last eleven columns". No finding.
 
 **UI (index.html, 3 edits plus the 2 consent headers).** Escapes unchanged (`esc(a.name)`), no new personal data on screen (the code is derived from the id; the externalId is not shown). Test `participant_code_ui.test.js` reads the page as text and checks the import and the patterns; it asserts only the first consent `barH` pattern, so the second one (resign path) is not proved. NIT.
 

@@ -12,8 +12,6 @@ const att = (v, x = {}) => (v === null
 const tech = (x = {}) => att(null, { rejectKind: "nothing", reasons: [{ code: "PHONE_NOT_STEADY" }], audit: [{ code: "PHONE_NOT_STEADY", valid: false }], ...x });
 /** @param {Array<Record<string, unknown>>} hist */
 const cell = hist => ({ ...hist[hist.length - 1], attemptsHistory: hist });
-/** The attempts are in a folded list: open it. @param {import("@playwright/test").Page} page */
-const unfold = page => page.locator("#attemptsOther > summary").click();
 
 test('KHOJ Test 9: "Only one trial shall be allowed": an athlete foul uses the trial, so Start capture is off and says why', async ({ page }) => {
   await loadState(page, seedState({ lang: "en", testKey: "sit_ups", results: { "1:sit_ups": cell([att(null)]) } }));
@@ -25,15 +23,14 @@ test('KHOJ Test 9: "Only one trial shall be allowed": an athlete foul uses the t
 
 test('ruling C23: the assessor sets a fouled/failed attempt aside with a reason, and the slot is free again; the audit names the attempt', async ({ page }) => {
   await loadState(page, seedState({ lang: "en", testKey: "sit_ups", results: { "1:sit_ups": cell([att(null)]) } }));
-  await unfold(page);
-  await page.locator('[data-act="retake"][data-n="1"]').click();
+  await page.locator('[data-act="attempt"][data-n="1"]').click(); await page.locator("#btnRetakeLast").click();
   await expect(page.locator('[data-act="retakeConfirm"]')).toBeDisabled();                  // no reason chosen yet
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_INTERRUPTED"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();
   await expect(page.locator("#btnOpenCamera")).toBeEnabled();
   await expect(page.locator("#attemptsAwaiting")).toContainText("Attempt 1 was set aside");
-  await unfold(page);
-  await expect(page.getByText(/Attempt 1 set aside by the assessor: retake, not a fair opportunity \(Interrupted/)).toBeVisible();
+  await page.locator('[data-act="attempt"][data-n="1"]').click();                              // the reason stands on the result page of that attempt
+  await expect(page.getByText(/Attempt 1 set aside by the assessor: retake, not a fair opportunity \(Interrupted/)).toBeVisible(); await page.locator("#savedAll").click();
   const st = await readState(page), c = st.results["1:sit_ups"];
   expect(c.attemptsHistory).toHaveLength(1);                                                 // nothing is deleted
   expect(c.attemptsHistory[0].retake).toMatchObject({ code: "RETAKE_INTERRUPTED", by: "Test Assessor" });
@@ -44,8 +41,7 @@ test("a set-aside attempt never counts: the score stays the best of the attempts
   const hist = [att(5.9), att(4.1)];                                                          // 30 m: two attempts allowed, the faster one is the score
   await loadState(page, seedState({ lang: "en", testKey: "sprint_30m", results: { "1:sprint_30m": cell(hist) } }));
   await expect(page.locator("#btnOpenCamera")).toBeDisabled();
-  await unfold(page);
-  await page.locator('[data-act="retake"][data-n="2"]').click();
+  await page.locator('[data-act="attempt"][data-n="2"]').click(); await page.locator("#btnRetakeLast").click();
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_EQUIPMENT"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();
   const c = (await readState(page)).results["1:sprint_30m"];
@@ -57,8 +53,7 @@ test("a set-aside attempt never counts: the score stays the best of the attempts
 test("the retake screen is in Hindi when the app is in Hindi", async ({ page }) => {
   await loadState(page, seedState({ lang: "hi", testKey: "sit_ups", results: { "1:sit_ups": cell([att(null)]) } }));
   await expect(page.locator("#attemptsFull")).toContainText(/[ऀ-ॿ]/);
-  await unfold(page);
-  await page.locator('[data-act="retake"][data-n="1"]').click();
+  await page.locator('[data-act="attempt"][data-n="1"]').click(); await page.locator("#btnRetakeLast").click();
   await expect(page.locator("#retakePicker")).toContainText("निष्पक्ष अवसर");
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_OTHER"]').click();
   await page.locator('[data-act="retakeConfirm"]').click();
@@ -84,20 +79,17 @@ test('owner decision 8 Dec: a technical rejection (the phone moved) does not use
   await expect(page.locator("#attemptsFull")).toHaveCount(0);
   await expect(page.locator(".hp2-tries li")).toHaveCount(1);
   await expect(page.locator(".hp2-tries li"), "the one attempt is still free").toContainText("–");
-  await unfold(page);
-  await expect(page.locator(".hp2-rows li").first()).toContainText("Technical problem: not counted as an attempt");
+  await expect(page.locator("#attemptsList .k-row").first()).toContainText("Not saved");
 });
 
 test('owner decision 8 Dec: Height has no limit and the LATEST reading stands; the earlier ones stay, with their time, and there is no retake button', async ({ page }) => {
   const h = (/** @type {number} */ v, /** @type {number} */ at) => ({ valid: true, value: v, unit: "cm", confidence: "AMBER", reasons: [{ code: "MANUAL_OVERRIDE" }], method: { code: "METHOD_MANUAL_ENTRY" }, audit: [], atMs: at });
   const hist = [h(171.2, Date.UTC(2026, 11, 8, 10, 0)), h(170.4, Date.UTC(2026, 11, 8, 10, 5)), h(172.0, Date.UTC(2026, 11, 8, 10, 9))];
   await loadState(page, seedState({ lang: "en", testKey: "height", results: { "1:height": { ...hist[2], attemptsHistory: hist } } }));
-  await expect(page.locator(".hp2-card summary")).toContainText("172.0 cm");
-  await page.locator(".hp2-card summary").click();
-  await expect(page.locator(".hp2-foot")).toContainText("The latest one counts");
+  await expect(page.locator("#attemptsList .k-row").first()).toContainText("172.0 cm");
   await expect(page.locator('[data-act="retake"]')).toHaveCount(0);
   await expect(page.locator("#btnOpenCamera")).toBeEnabled();
-  await expect(page.locator(".hp2-earlier li").last()).toContainText(/171\.2 cm.*Attempt 1 · Replaced by a later reading.*2026/);
+  await expect(page.locator("#attemptsList .k-row").last()).toContainText(/171\.2 cm.*Replaced.*2026/);
   expect((await readState(page)).results["1:height"].value).toBe(172.0);
 });
 

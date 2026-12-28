@@ -29,7 +29,7 @@ The rest of the branch does not depend on the choice: with `LANDMARK_SMOOTHING_E
 
 ## Conditions
 1. Merge into dev-hemanth with `LANDMARK_SMOOTHING_ENABLED = false` (or the owner's written choice of A/B/off in the daily report), tests adjusted, verify green.
-2. Resolve the `pilotCsv.js` / `tests/pilot_csv.test.js` conflict as in senior round 2 (`reason_params` keeps its position, the four continuity columns after it), reword `docs/PILOT.md`, check `meta.take` and the camera fields land in the same `meta`, run `npm run matrix`, bump `sw.js` CACHE above dev-hemanth's.
+2. Resolve the `pilotCsv.js` / `tests/project/pilot_csv.test.js` conflict as in senior round 2 (`reason_params` keeps its position, the four continuity columns after it), reword `docs/PILOT.md`, check `meta.take` and the camera fields land in the same `meta`, run `npm run matrix`, bump `sw.js` CACHE above dev-hemanth's.
 3. Full Playwright set once on the merged tree.
 4. This enters the 14 to 16 Dec field build only if, before the 13 Dec freeze, the FIELD_TEST_BRIEF phone checks 1, 5 and 6 pass on the Narzo and one iPhone and the SHA is recorded in `docs/FIELD_BUILDS.md`; otherwise the field days run the recorded calibration build and this merges after 16 Dec.
 

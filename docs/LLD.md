@@ -49,7 +49,7 @@ loop, recorder, overlay), the router (`nav`, history), the pose evaluators of th
 `evalJump`, `evalBroadJump`) and their scorer `computeAttemptResultCore`, the ball analyser `ballAnalyze`, the calibration panels, the
 report and PDF builders (`recordBody`, `pdfAthlete`) and the sync button. They are still there because they are entangled with the
 canvas and the page state. Moving them is **planned** and follows the rule above: each is moved together with its tests, never
-without. `ios/iphone-pwa/sw.js` lists the modules for the offline cache, and `tests/build_files.test.js` fails when a module the page
+without. `ios/iphone-pwa/sw.js` lists the modules for the offline cache, and `tests/project/build_files.test.js` fails when a module the page
 imports is missing from that list.
 
 **The protocol profile switch.** Rules that differ between the SAI handbook (KHOJ, October 2026) and the Concept Note v3.0 live only in
@@ -124,7 +124,7 @@ stateDiagram-v2
 The checks that gate **Ready** are in `readyOk()`: both confirmations and the assessor's name (`declOk`), the lines for the timed and ball
 tests (`linesOk`), `videoAction(vq) !== "block"` (D), and `storageSt.state !== "full"`. **Recording** ends at the first of: the Stop
 button (enabled after 2 s); the test's maximum from `limits.js` (`durationState` is `at_max`); the Height hold being met
-(`holdProgress(...).done`); the Sit & Reach auto-stop, which applies only after a steady 2 s hold with straight knees has been seen live (live steadiness tolerance 4.5 cm, 1 cm looser than the 3.5 cm of the final scoring, because live values are not smoothed), the recording has reached the test's minimum (`minSec`), and ends at the first of two conditions: (a) the athlete has not been "reaching" for 600 ms (`satBack`; reaching means the posture is accepted, the reach pose is held and the reach is within 10 cm of the best hold so far), or (b) 4 s have passed since the best hold was last improved by more than 1 cm while the athlete is still holding within 1.5 cm of it (`stillHolding`); while the athlete is moving, only (a) can stop the recording;
+(`holdProgress(...).done`); the Sit & Reach guide (`src/tests/reach/reachRun.js`): stand, sit with the hands on the thighs, reach, each ended by 2 s of stillness (`stepGuide`); the third ends the recording;
 the sit-up window ending (`time_up`); or, for the timed and ball tests, 1.5 s (ball 3 s, endurance 2.5 s) after the analyser has found
 the finish or the landing. A recording shorter than the test's minimum is still analysed, and the result is capped at amber with the
 reason (ruling C27). An attempt that the analysis rejects (`valid: false`) is still stored with its video; it counts as one of the
@@ -151,8 +151,8 @@ stateDiagram-v2
 Rise tracking starts when the torso passes 32 degrees; an elbow driven back down by more than 0.25 of the torso length marks a 2b
 push-off. A frame before "go" is never counted, and a rep begun before "go" is ignored.
 
-**The clock** is the frame time, not a timer. `goMs` is set by the page when it plays "go" (`startSitUpCues`: "ready" at `READY_AT_MS` =
-1.5 s and "go" at `GO_AT_MS` = 3.5 s after Start, both own design); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
+**The clock** is the frame time, not a timer. `goMs` is set by the page when it plays "go" (`src/core/situpGuide.js`: only when
+the athlete lies flat, knees bent, hands behind the neck; the final count is read again from the recording, `src/tests/situps/situpsRead.js` and `situpsJudge.js`); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
 first frame later than `goMs + window` ends the set (`time_up`) even if no pose is visible; the page then plays "stop" and finishes the
 recording 0.7 s later. **`judgeRep`** decides a finished rep (flat, curl, flat) from its frames:
 
@@ -230,7 +230,7 @@ scale with a photo of the display.
 |---|---|---|---|---|---|
 | 1 | Height | pose landmarks and segmentation mask; the A4 sheet on the wall (the only scale, 23 Dec 2026) | `src/tests/height/heightFrame.js` (one frame), `src/tests/height/heightResult.js` (the recording), wired by `evalHeight` and `computeAttemptResultCore` in `index.html`; the hold in `limits.js` (`HOLD_REQUIRED.height`) | cm; a wall-mark reading outside 85 to 215 cm is refused as implausible | green needs all four: a measured reference method (tape, person, wall mark, 150 cm note or A4 marker, not the assumed camera distance), a spread of the middle 60 percent of the readings of the steadiest window of at most 3.5 cm, a median head roll of at most 10 degrees, and the standing posture verified in at least 80 percent of the frames; otherwise amber. A spread over 5 cm rejects the attempt (red, no number). That the reference is fresh and for this picture is decided before the analysis by `calibrationState` (`calibration.js`) |
 | 2 | Weight | typed value, photo of the display | `index.html`: `saveManual` (typed, no analysis) | kg | no analysis, so no band from analysis |
-| 3 | Sit & Reach | pose landmarks, 2 people allowed | `index.html`: `evalSitReach`, `sitReachBestHold`; the athlete chosen by `pickAthlete` | cm read from the heel line (tape zero at 23 cm) | knees straight (165 deg or more) and hands within 5 cm, else foul; score is the farthest steady 2 s hold; green needs a reference, otherwise amber |
+| 3 | Sit & Reach | three kinds of still pictures (standing, sitting, reaching) from a phone in front of the feet; the athlete's measured height; the phone's tilt | `src/tests/reach/reachRun.js` (live guide), `reachRead.js` (`readReach`, after the recording), `src/measure/reachPicture.js` (`floorFrom`, `heelsIn`, `tipIn`, `reachCm`), `scoreReachPicture`. The older reading of single video frames (`evalSitReach`, `sitReachBestHold`) is no longer used by the camera screen | cm read from the heel line (23 cm) | heels over 60 cm apart: foul; unread pictures or a moved phone: technical, no attempt used; amber without a measured height, a tilt, or the assessor's word on straight knees, when the feet moved over 3 cm or one hand is over 3 cm ahead |
 | 4 | Vertical jump | pose landmarks | `index.html`: `evalJump`; named thresholds in `verticalJump.js` (`STANDING_REACH_HOLD_MS` 1000, `STANDING_REACH_MAX_DRIFT_CM` 3, side-on check) | cm (3.5 to 130): jump reach minus standing reach | green needs a scale reference (`calib`), a fingertip-versus-ankle cross-check inside the guard (`crossOk`: the fingertip rise may exceed the ankle lift by at most 25 cm and fall short of it by at most 12 cm), and side-on posture in at least 70 percent of frames (`sideOnShare`; a recording with no shoulder reading at all is not held against the athlete); otherwise amber. Also amber on a low frame rate or a CPU-only phone (`confidence.js`) |
 | 5 | Broad jump | pose landmarks | `index.html`: `evalBroadJump` | cm: take-off line to rear-most heel | green needs a scale reference (`calib`) and `travelAgrees`: the toe-to-heel distance must be between 0.65 and 1.05 times the travel of the body centre; otherwise amber |
 | 6 | Medicine ball | motion frames at 512 px; throw line and marker tapped | `index.html`: `ballAnalyze` (background model, blobs, path, first ground contact) | cm (1.2 to 25 m) | amber if the landing is beyond 1.6 times the marker distance, tracking is sparse, or the phone moved |

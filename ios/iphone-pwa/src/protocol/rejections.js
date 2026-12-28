@@ -19,7 +19,7 @@ export const UNKNOWN_REJECTION_CLASS = /** @type {RejectionClass} */ ("athlete_f
 
 /** @type {Record<string, RejectionClass>} */
 const TABLE = {
-  // ---- Athlete fouls (11): the athlete broke a rule of the handbook. These are the codes marked `foul` in core/reasons.js (a test keeps the two in step). ----
+  // ---- Athlete fouls: the athlete broke a rule of the handbook. These are the codes marked `foul` in core/reasons.js (a test keeps the two in step). ----
   SITREACH_HOLD_NOT_HELD: "athlete_foul",   // Test 3: hold the farthest reach steady for 2 s
   SITREACH_KNEES: "athlete_foul",           // Test 3: knees flat
   SITREACH_UNEVEN_REACH: "athlete_foul",    // Test 3: hands one over the other or side by side
@@ -30,17 +30,15 @@ const TABLE = {
   SITREACH_BOUNCING: "athlete_foul",        // Test 3 step 6: no bouncing
   SITREACH_JERKY: "athlete_foul",           // Test 3 step 6: no sudden forward movement
   VJ_RUNUP: "athlete_foul",                 // Test 4: from the spot, no approach steps
-  VJ_NO_STANDING_REACH: "athlete_foul",     // Test 4: the standing reach is recorded first
   BJ_WALKUP: "athlete_foul",                // Test 5: from behind the line, no run-up
   BJ_TWO_FOOT: "athlete_foul",              // Test 5: two-foot take-off and landing
   BJ_STEPPED_BACK: "athlete_foul",          // Test 5: no falling or stepping backward
   BJ_TOE_OVER_LINE: "athlete_foul",         // Test 5: the lead toe over the take-off line by more than 3 cm (invented tolerance, TUNABLES)
-  VJ_MOVED_TOWARD_CAMERA: "athlete_foul",   // Test 4: from the spot: the athlete walked toward or away from the camera instead (senior review, MINOR 1)
   SITUP_NEVER_FLAT: "athlete_foul",         // Test 9, rule 2c
   SITUP_ALL_FOULED: "athlete_foul",
   SITUP_ALL_INCOMPLETE: "athlete_foul",         // Test 9, rule 2: every sit-up broke a rule
 
-  // ---- Technical (64): the phone, the camera set-up, the lines, the lighting, the recording, the model. No attempt is used. ----
+  // ---- Technical: the phone, the camera set-up, the lines, the lighting, the recording, the model. No attempt is used. ----
   RETAKE_PENDING: "technical",              // not the code of an attempt: the cell's own mark that every attempt was set aside. Listed only so that every rejecting code of the catalogue is in the table
   // framing and the athlete's place in the picture (athlete not in frame, others in frame)
   TOO_CLOSE: "technical", TOO_FAR: "technical", POSTURE_NOT_DETECTED: "technical",
@@ -54,18 +52,19 @@ const TABLE = {
   SCENE_CHANGED: "technical",               // the phone or the lighting changed
   GATE_NOT_UPRIGHT: "technical", GATE_HOLD_STILL: "technical", GATE_STAND_AT_MARK: "technical", GATE_LEANING: "technical", GATE_LOOK_AHEAD: "technical", GATE_NOT_SEATED: "technical",
   GATE_LYING_FLAT: "technical", GATE_BJ_NOT_UPRIGHT: "technical", GATE_SITUP_STANDING: "technical",
-  HEIGHT_UNSTEADY: "technical", HEIGHT_NO_READING: "technical",      // no cm reading in any usable frame (reject audit, 11 Dec): never a valid NaN
+  HEIGHT_UNSTEADY: "technical", HEIGHT_NO_READING: "technical", HEIGHT_SHEET_WRONG: "technical", HEIGHT_REREAD_MISMATCH: "technical", HEIGHT_PHONE_TURNED: "technical",      // no cm reading in any usable frame (reject audit, 11 Dec): never a valid NaN
   // lines not set, recording too short or without usable frames, age missing
   LINES_NOT_SET_SPRINT: "technical", LINES_NOT_SET_SHUTTLE: "technical", LINES_NOT_SET_BALL: "technical", LINES_NOT_SET_RUN: "technical",
   RECORDING_TOO_SHORT_SPRINT: "technical", RECORDING_TOO_SHORT_SHUTTLE: "technical", RECORDING_TOO_SHORT_BALL: "technical", RECORDING_TOO_SHORT_RUN: "technical",
-  SITUP_NO_FRAMES: "technical", SITUP_AGE_NEEDED: "technical",
+  SITUP_NO_FRAMES: "technical", SITUP_NOT_READY: "technical", SITUP_NONE_SEEN: "technical", SITUP_AGE_NEEDED: "technical",
   // The app could not read the attempt, or nothing measurable happened: it cannot tell the athlete's non-performance from a tracking failure, so it does
   // not take an attempt from the athlete. Owner decision pending (docs/reviews/attempts/01-developer.md): the alternative is "athlete_foul".
   NO_START: "technical", NO_FINISH: "technical", SHUTTLE_TURNS: "technical", RUN_LAPS_SEEN: "technical",
   TIME_NOT_REALISTIC: "technical", TIME_NOT_REALISTIC_RUN: "technical", BALL_NOT_SEEN: "technical", BALL_NO_LANDING: "technical", BALL_DISTANCE_NOT_REALISTIC: "technical",
   VJ_NO_TAKEOFF: "technical", VJ_TIP_NOT_VISIBLE: "technical", VJ_REACH_NOT_ABOVE: "technical", VJ_NO_JUMP: "technical",
-  VJ_NOT_A_JUMP: "technical", VJ_ARM_BENT: "technical", BJ_LEFT_PICTURE: "technical", CONFIDENCE_LOW: "technical",      // 27 Dec 2026: the athlete may record again, like VJ_HEELS_RAISED
-  BJ_NO_HORIZONTAL: "technical", SITREACH_NO_REACH: "technical", SITREACH_SITTING_STILL: "technical", SITUP_NO_CYCLE: "technical",
+  VJ_NO_STANDING_REACH: "technical", VJ_MOVED_TOWARD_CAMERA: "technical",      // owner decision 27 Dec 2026: the app's own reading of the video, not a foul somebody saw, so no attempt is taken. The run-up (VJ_RUNUP) stays a foul
+  VJ_NOT_A_JUMP: "technical", VJ_ARM_BENT: "technical", BJ_LEFT_PICTURE: "technical", BJ_FEET_NOT_READ: "technical", BJ_STILL_NOT_READ: "technical", BJ_SIZE_NOT_READ: "technical", BJ_ROOM_NOT_READ: "technical", BJ_CLIP_NOT_READ: "technical", BALL_CLIP_NOT_READ: "technical", BALL_THROW_NOT_SEEN: "technical", BALL_STAND_NOT_READ: "technical", BALL_FLIGHT_NOT_READ: "technical", BALL_LEFT_PICTURE: "technical", BALL_LANDING_NOT_READ: "technical", CONFIDENCE_LOW: "technical",      // 27 Dec 2026: the athlete may record again, like VJ_HEELS_RAISED
+  BJ_NO_HORIZONTAL: "technical", SITREACH_NO_REACH: "technical", SITREACH_STAND_NOT_READ: "technical", SITREACH_SIT_NOT_READ: "technical", SITREACH_HEELS_NOT_READ: "technical", SITREACH_HAND_NOT_READ: "technical", SITREACH_PHONE_MOVED: "technical", SITREACH_TURNED: "technical", SITREACH_SITTING_STILL: "technical", SITUP_NO_CYCLE: "technical",
 };
 
 /** The class of every rejecting reason code that has been classified (frozen). */

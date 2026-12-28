@@ -29,8 +29,8 @@ async function mainPath(page, lang, order) {
   expect(ath.consent, "consent saved").toMatchObject({ signer: NAME, rel: "self", minor: false, items: { assess: true, video: true, data: true } });
   expect(ath.consent.sigKey, "the signature image is kept").toBeTruthy();
   expect(s.lang).toBe(lang);
-  await expect(page.locator(`.sn-l [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(`.sn-l [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0);   // no "Sign consent" button
+  await expect(page.locator(`.k-lines [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(`.k-lines [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0);   // no "Sign consent" button
 
   await startCoachSession(page, order);
   await enterTyped(page, "weight", "58");

@@ -67,7 +67,7 @@ test("a scripted 35 cm jump, from the test page to the result sheet: the app fin
   expect(r.valid).toBe(true); expect(Math.abs(r.value - RISE_CM)).toBeLessThanOrEqual(TOL_CM);
   expect(r.video.sizeBytes).toBeGreaterThan(10_000);
   await expect(page.locator("#savedSheet")).toContainText(r.value.toFixed(1)); await expect(page.locator(".jgrp")).toHaveCount(0);      // no page between the recording and its result
-  await expect(page.locator("#savedChecks")).toContainText("What was checked"); await shot(page, "saved");
+  await expect(page.locator("#savedChecks")).toContainText("Checks of the jump"); await shot(page, "saved");
   await page.locator("#savedChecks > summary").click(); await expect(page.locator("#savedChecks .jgr").first()).toBeVisible(); await shot(page, "saved-open"); await expectSharedSizes(page, ".ks-wrap");
   expect(watch.errors).toEqual([]);
 });
@@ -81,13 +81,13 @@ test("without an A4 sheet Done says once what that means, and the second press g
 });
 
 /** @param {number|null} v @param {string} [code] */
-const att = (v, code = "VJ_NO_STANDING_REACH") => v === null ? { valid: false, value: null, unit: "cm", confidence: "RED", rejectKind: "foul", reasons: [{ code }], method: null, audit: [{ code, valid: false }], atMs: Date.UTC(2026, 11, 25, 5, 0) }
+const att = (v, code = "VJ_RUNUP") => v === null ? { valid: false, value: null, unit: "cm", confidence: "RED", rejectKind: "foul", reasons: [{ code }], method: null, audit: [{ code, valid: false }], atMs: Date.UTC(2026, 11, 25, 5, 0) }
   : { valid: true, value: v, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_VJUMP" }, audit: [], atMs: Date.UTC(2026, 11, 25, 5, 5) };
 test("the test page: the best of the attempts is marked; when all are used Start is off, and Retake with a reason frees one", async ({ page, watch }) => {
   const hist = [att(31.5), att(null), att(34.2)];
   await loadState(page, seedState({ lang: "en", testKey: "vertical_jump", results: { "1:vertical_jump": { ...att(34.2), attemptsHistory: hist } } }));
   await expect(page.locator(".hp2-tries .best")).toContainText("34.2"); await expect(page.locator("#btnOpenCamera")).toBeDisabled(); await expect(page.locator("#attemptsFull")).toBeVisible(); await shot(page, "page-full");
-  await page.locator("#attemptsOther > summary").click(); await shot(page, "page-list"); await page.locator('[data-act="retake"][data-n="2"]').click();
+  await shot(page, "page-list"); await page.locator('[data-act="attempt"][data-n="2"]').click(); await page.locator("#btnRetakeLast").click();
   await page.locator('[data-act="retakeReason"][data-c="RETAKE_INTERRUPTED"]').click(); await page.locator('[data-act="retakeConfirm"]').click();
   await expect(page.locator("#btnOpenCamera")).toBeEnabled(); await expect(page.locator("#btnOpenCamera")).toContainText("Start attempt 3"); await expect(page.locator("#attemptsAwaiting")).toContainText("Attempt 2");
   expect(watch.errors).toEqual([]);

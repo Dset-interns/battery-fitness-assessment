@@ -5,7 +5,6 @@
 // are named here and marked provisional (docs/TUNABLES.md): they are not validated against a tape measure yet.
 import { STANDING_REACH_MAX_DRIFT_CM, STANDING_REACH_MAX_BEFORE_JUMP_MS, VJ_HEEL_RAISE_MAX_CM, MIN_SIDE_ON_SHARE } from "../measure/verticalJump.js";
 import { median, pct, medianFilter } from "./numeric.js";
-import { crossCheckAgrees, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM } from "../measure/bands.js";
 
 /** Both feet must be off the floor at least this long to count as a jump (handbook audit V4.6: 0.06 s). */
 export const JA_MIN_AIR_MS = 60;
@@ -58,6 +57,11 @@ export const JA_BODY_SHARE = 0.78, JA_BODY_BIGGER_MAX = 0.05, JA_BODY_SMALLER_MA
 export const JA_ARM_STRETCH_CM = 5;
 /** The phone may be tilted this far (degrees) for green: at 5 degrees the virtual tests read 1.3 cm wrong, at 10 degrees 2.7 cm (target 2 cm). Own design. */
 export const JA_TILT_MAX_DEG = 6;
+/** A landing nearer to or further from the phone is not the feet on another level (a box) when the feet's row and the body's size say the same distance, within this share. A 10 cm box differs by about 0.08; a
+ * landing 16 cm nearer, from a real recording (27 Dec 2026), by about 0.01. Own design. Only then the drift is judged in cm on the floor, with the same limits as sideways (JA_STEP_*), and taken out of the height. */
+export const JA_DEPTH_AGREE = 0.04;
+/** The body's size after the landing is read as its upright size over this long (ms), because it is still bent just after it. */
+export const JA_UPRIGHT_MS = 1500;
 const G = 9.81;
 
 /**
@@ -68,13 +72,13 @@ const G = 9.81;
 
 /**
  * @param {Frame[]} frames
- * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, heightMeasured?: boolean, tiltDeg?: number|null}} ctx  tiltDeg: how far the phone was tilted, null when it did not say;  heightMeasured: refHeightCm was measured by the camera, so it can check the sheet
- * @returns {{ok: true, value: number, reasons: Reason[], method: Reason, proof: Array<{row: "rules"|"second", used: number}>, numbers: Record<string, number|null>} | {ok: false, code: string, params?: Record<string, unknown>, numbers: Record<string, number|null>}}
+ * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, heightMeasured?: boolean, tiltDeg?: number|null, byHeight?: boolean, size?: {sure: boolean, gapCm: (lowY: number, highY: number, handNear: boolean|null) => number}|null, lens?: {focalPx: number, horizonY: number}|null}} ctx  lens: the focal length and the row of the horizon in the picture, null when the phone gave no tilt; tiltDeg: how far the phone was tilted, null when it did not say;  heightMeasured: refHeightCm was measured by the camera, so it can check the sheet
+ * @returns {{ok: true, value: number, reasons: Reason[], method: Reason, proof: Array<{row: "rules"|"second", used: number, why: {code: string, params?: Record<string, unknown>}}>, numbers: Record<string, number|null>} | {ok: false, code: string, params?: Record<string, unknown>, numbers: Record<string, number|null>}}
  */
 export function analyzeJump(frames, ctx) {
   const cm = ctx.cmPerPx;
   const rows = frames.filter(f => f.s.present && f.s.footY !== null).map(f => ({
-    t: f.t, hipX: f.s.hipX ?? null, elbow: f.s.elbowDeg ?? null, arm: f.s.armPx ?? null, tip: f.s.armUp && f.s.tipY !== null ? f.s.tipY - (f.camY || 0) : null, foot: /** @type {number} */ (f.s.footY) - (f.camY || 0),
+    t: f.t, hipX: f.s.hipX ?? null, elbow: f.s.elbowDeg ?? null, near: f.s.handNear ?? null, arm: f.s.armPx ?? null, tip: f.s.armUp && f.s.tipY !== null ? f.s.tipY - (f.camY || 0) : null, foot: /** @type {number} */ (f.s.footY) - (f.camY || 0),
     heel: f.s.heelRaisePx, side: f.s.sideOn, body: f.s.bodyPx || 0, cam: f.camY || 0, camOk: f.camOk !== false,
   }));
   /** @type {Record<string, number|null>} */
@@ -104,7 +108,9 @@ export function analyzeJump(frames, ctx) {
   // only makes the result amber.
   numbers.airRuns = runs.length;
   if (!runs.length) return fail(rows.some(r => r.tip !== null) ? "VJ_NO_JUMP" : "VJ_NO_STANDING_REACH");
-  const jump = runs.reduce((p, r) => (r.lift > p.lift ? r : p));
+  // Walking in from the phone moves the feet up the picture like a jump: a jump with a raised arm before it goes first
+  const reached = runs.filter(r => rows.filter(x => x.tip !== null && x.t < rows[r.a].t && rows[r.a].t - x.t <= JA_REACH_LOOKBACK_MS).length >= JA_REACH_MIN_FRAMES);
+  const jump = (reached.length ? reached : runs).reduce((p, r) => (r.lift > p.lift ? r : p));
   const takeT = rows[jump.a].t, landT = rows[jump.b].t;
   numbers.liftCm = Math.round(jump.lift * cm * 10) / 10; numbers.flightMs = Math.round(landT - takeT);
 
@@ -169,8 +175,19 @@ export function analyzeJump(frames, ctx) {
   const r1 = (/** @type {number|null} */ v) => (v === null ? null : Math.round(v * 10) / 10);
   numbers.floorCm = r1(floorCm); numbers.stepCm = r1(stepCm);
   if (stepCm !== null && stepCm > JA_STEP_REJECT_CM) return fail("VJ_RUNUP");
-  if (floorCm !== null && floorCm > JA_FLOOR_REJECT_CM) return fail("VJ_MOVED_TOWARD_CAMERA");
-  if ((floorCm !== null && floorCm > JA_FLOOR_AMBER_CM) || (stepCm !== null && stepCm > JA_STEP_AMBER_CM)) reasons.push({ code: "VJ_MOVED_UNSURE", params: { cm: r1(Math.max(floorCm ?? 0, stepCm ?? 0)) } });
+  // Toward or away from the phone: a foot on the floor stands lower in the picture the nearer it is, and the whole body is bigger by the same share. When both say the same, it is a drift and not a box.
+  const drift = (() => {
+    if (!ctx.lens || !atReach || !before || !after) return null;
+    const lens = ctx.lens, down = (/** @type {number} */ y) => y - lens.horizonY, base = down(atReach.foot); if (!(base > 0) || !(down(after.foot) > 0) || !(down(before.foot) > 0)) return null;
+    const size0 = median(bestSet.map(k => rows[k].body)), late = rows.filter(r => r.t >= landT + JA_STAND_TO_MS && r.t <= landT + JA_UPRIGHT_MS).map(r => r.body);
+    if (!(size0 > 0) || late.length < JA_REACH_MIN_FRAMES) return null;
+    const byFeet = down(after.foot) / base, bySize = pct(late, 0.75) / size0, wall = cm * lens.focalPx;      // how much nearer after than at the standing reach; how far the sheet is (cm)
+    if (Math.abs(byFeet - bySize) > JA_DEPTH_AGREE || Math.abs(before.foot - atReach.foot) * cm > JA_FLOOR_AMBER_CM) return null;      // a step before the take-off is not a drift in the air
+    return { cm: Math.abs(1 - 1 / byFeet) * wall, apexNear: 2 / (1 + 1 / byFeet), horizonY: lens.horizonY };      // in the air the distance changes evenly: at the top half of it is done
+  })();
+  if (drift) numbers.depthCm = r1(drift.cm);
+  if (drift ? drift.cm > JA_STEP_REJECT_CM : floorCm !== null && floorCm > JA_FLOOR_REJECT_CM) return fail("VJ_MOVED_TOWARD_CAMERA");
+  if ((floorCm !== null && floorCm > JA_FLOOR_AMBER_CM) || (stepCm !== null && stepCm > JA_STEP_AMBER_CM)) reasons.push({ code: "VJ_MOVED_UNSURE", params: { cm: r1(Math.max((drift ? drift.cm : floorCm) ?? 0, stepCm ?? 0)) } });
 
   // The arm stretched at the standing reach: a bent arm makes the standing reach too low and the jump too high by the same amount
   const elbows = bestSet.map(k => rows[k].elbow).filter(/** @returns {x is number} */ x => x !== null), armDeg = elbows.length >= JA_ELBOW_MIN_SHARE * bestSet.length ? median(elbows) : null;
@@ -184,16 +201,20 @@ export function analyzeJump(frames, ctx) {
   const apexSet = aroundAir.length ? aroundAir : air;
   if (!apexSet.length) return fail("VJ_TIP_NOT_VISIBLE");
   const top3 = [...apexSet].sort((x, y) => x - y).slice(0, 3), apex = top3.length >= 3 ? top3[1] : top3[0];      // the middle of the three highest readings: one spike frame cannot set the reach
-  const jumpCm = (best.tip - apex) * cm;
+  // Nearer to the phone everything is further from the horizon in the picture: the fingertip at the top is put back to the distance of the standing reach
+  const fix = drift && floorCm !== null && floorCm > JA_FLOOR_AMBER_CM ? drift : null, apexThere = fix ? fix.horizonY + (apex - fix.horizonY) / fix.apexNear : apex;
+  if (fix) numbers.depthFixCm = r1((apexThere - apex) * cm);
+  // With the size from the athlete's height the two lines are put at the distance of the raised hand, with the phone's tilt (src/core/jumpSize.js)
+  const sides = bestSet.map(k => rows[k].near).filter(v => v !== null), handNear = sides.length ? sides.filter(v => v).length * 2 >= sides.length : null;
+  const jumpCm = ctx.size ? ctx.size.gapCm(best.tip, apexThere, handNear) : (best.tip - apexThere) * cm;
+  numbers.reachY = Math.round(best.tip * 10) / 10; numbers.topY = Math.round(apex * 10) / 10; numbers.handNear = handNear === null ? null : handNear ? 1 : 0;
+  { const top = rows.filter(r => r.tip !== null && r.t >= takeT - 150 && r.t <= landT + 50).reduce((p, r) => (Math.abs(/** @type {number} */ (r.tip) - apex) < Math.abs(/** @type {number} */ (p.tip) - apex) ? r : p)); numbers.topMs = top.t; numbers.topCamY = top.cam; numbers.holdFromMs = rows[best.i].t; numbers.holdToMs = rows[best.j].t; }
   numbers.jumpCm = Math.round(jumpCm * 10) / 10;
   if (!(jumpCm > 0)) return fail("VJ_REACH_NOT_ABOVE");
 
   const flightMs = landT - takeT, flightCm = G * (flightMs / 1000) ** 2 / 8 * 100;
   numbers.ankleCm = Math.round(jump.lift * cm * 10) / 10; numbers.flightCm = Math.round(flightCm * 10) / 10;
 
-  // Two ways of reading the same jump: how far the fingertip rose, and how far the ankles did
-  const crossCm = jumpCm - jump.lift * cm;
-  if (!crossCheckAgrees(crossCm)) reasons.push({ code: "CROSS_CHECK_DISAGREE" });
   // The arm as long at the standing reach as in the jump? Shorter there says it was not fully stretched, and the jump reads too high by the difference
   const armAt = (/** @type {typeof rows} */ list) => { const v = list.map(r => r.arm).filter(/** @returns {x is number} */ x => x !== null); return v.length ? median(v) : null; };
   const armReach = armAt(bestSet.map(k => rows[k])), armAir = armAt(rows.filter(r => r.tip !== null && r.tip <= apex + bandPx && r.t >= takeT - 150 && r.t <= landT + 50)), armCm = armReach !== null && armAir !== null ? (armAir - armReach) * cm : null;
@@ -210,10 +231,14 @@ export function analyzeJump(frames, ctx) {
   const share = span.length ? span.filter(r => r.side === true).length / span.length : null;
   numbers.sideShare = share === null ? null : Math.round(share * 100) / 100;
   if (share !== null && share < MIN_SIDE_ON_SHARE) reasons.push({ code: "NOT_SIDE_ON", params: { share } });
-  if (!ctx.scaleTapped) reasons.push({ code: "NO_TAPE_REFERENCE", params: { cm: Math.round(ctx.refHeightCm * 10) / 10 } });
+  if (ctx.byHeight) {      // the measured height is the ruler; amber only when it was not measured, or the standing pictures do not give a sure size
+    if (!ctx.heightMeasured) reasons.push({ code: "NO_TAPE_REFERENCE_AGE", params: { cm: Math.round(ctx.refHeightCm) } });
+    if (!ctx.size || !ctx.size.sure) reasons.push({ code: "VJ_SIZE_UNSURE" });
+  } else if (!ctx.scaleTapped) reasons.push({ code: "NO_TAPE_REFERENCE", params: { cm: Math.round(ctx.refHeightCm * 10) / 10 } });
 
-  /** @type {Array<{row: "rules"|"second", used: number}>} */ const proof = [{ row: "second", used: crossCm > 0 ? crossCm / VJ_CROSS_MAX_CM : crossCm / VJ_CROSS_MIN_CM }];
-  if (armCm !== null) proof.push({ row: "second", used: armCm / JA_ARM_STRETCH_CM });
-  if (floorCm !== null && stepCm !== null) proof.push({ row: "rules", used: Math.max(floorCm / JA_FLOOR_AMBER_CM, stepCm / JA_STEP_AMBER_CM) });
+  // Each proof brings the words for an instructor, used when it comes close to its limit and costs points (src/measure/confidenceMeter.js)
+  /** @type {Array<{row: "rules"|"second", used: number, why: {code: string, params?: Record<string, unknown>}}>} */ const proof = [];      // the second check, the time in the air, is added by src/tests/vjump/jumpClip.js: it needs the whole body
+  if (armCm !== null) proof.push({ row: "second", used: armCm / JA_ARM_STRETCH_CM, why: { code: "VJ_NEAR_ARM", params: { cm: Math.abs(armCm), maxCm: JA_ARM_STRETCH_CM } } });
+  if (floorCm !== null && stepCm !== null) { const floorMore = floorCm / JA_FLOOR_AMBER_CM > stepCm / JA_STEP_AMBER_CM; proof.push({ row: "rules", used: Math.max(floorCm / JA_FLOOR_AMBER_CM, stepCm / JA_STEP_AMBER_CM), why: { code: "VJ_NEAR_SPOT", params: floorMore ? { cm: floorCm, maxCm: JA_FLOOR_AMBER_CM } : { cm: stepCm, maxCm: JA_STEP_AMBER_CM } } }); }
   return { ok: true, value: Math.round(jumpCm * 10) / 10, reasons, proof, method: { code: "METHOD_VJUMP", params: { jumpCm: Math.round(jumpCm * 10) / 10, ankleCm: Math.round(jump.lift * cm * 10) / 10, flightMs: Math.round(flightMs) } }, numbers };
 }

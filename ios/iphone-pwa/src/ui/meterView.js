@@ -20,10 +20,10 @@ const ROW = {
 /** What the second check is, per test. @type {Record<string, [string, string]>} */
 const SECOND = {
   height: ["All pictures agree, and two ways of finding the top of the head agree", "सभी तस्वीरें और सिर का ऊपरी सिरा खोजने के दो तरीके मेल खाते हैं"],
-  sit_and_reach: ["Both hands reached equally far", "दोनों हाथ बराबर दूर पहुँचे"],
-  vertical_jump: ["Reach and time in the air give the same jump", "पहुँच और हवा में रहने का समय एक ही कूद बताते हैं"],
-  broad_jump: ["The feet and the hips travelled a matching distance", "पैर और कूल्हे मेल खाती दूरी चले"],
-  medicine_ball_throw: ["The fall of the ball gives the same metre as the tape", "गेंद का गिरना टेप जितना ही मीटर बताता है"],
+  sit_and_reach: ["All pictures of the hold agree, and the feet did not move", "रुकने की सभी तस्वीरें मेल खाती हैं और पैर नहीं हिले"],
+  vertical_jump: ["The time in the air gives the same jump", "हवा में रहने का समय वही कूद बताता है"],
+  broad_jump: ["Both lines lie where the body model sees the toes and the heels", "दोनों रेखाएँ वहीं हैं जहाँ बॉडी मॉडल को पंजे और एड़ियाँ दिखती हैं"],
+  medicine_ball_throw: ["The fall of the ball gives the same size as the athlete's height", "गेंद का गिरना वही आकार बताता है जो एथलीट की ऊँचाई"],
   sprint_30m: ["Two ways of seeing the finish agree", "फ़िनिश देखने के दो तरीके मेल खाते हैं"],
   shuttle_run: ["Two ways of seeing the finish agree", "फ़िनिश देखने के दो तरीके मेल खाते हैं"],
   sit_ups: ["Every counted sit-up could be checked fully", "गिने गए हर सिट-अप की पूरी जाँच हो सकी"],
@@ -40,20 +40,22 @@ export function rowSays(testKey, row, reasons, lang) {
   if (row.codes.length) return { state, says: row.codes.map(c => renderReason(reasons.find(r => r.code === c) || { code: c }, /** @type {any} */ (lang))) };
   if (state === "ok") return { state, says: [L(lang, "No problem found", "कोई समस्या नहीं मिली")] };
   if (state === "none" && (NEEDS[testKey] || []).includes(row.id)) return { state, says: [L(lang, "Could not be checked, so no points", "जाँच नहीं हो सकी, इसलिए कोई अंक नहीं")] };
+  if (row.near) return { state, says: [renderReason(row.near, /** @type {any} */ (lang))] };
   return { state, says: [L(lang, "Close to the limit", "सीमा के पास")] };
 }
 
 /**
- * @param {{lang: string, testKey: string, meter: Meter|null|undefined, confidence: string, reasons?: Array<import("../core/reasons.js").Reason>, id?: string}} d
+ * @param {{lang: string, testKey: string, meter: Meter|null|undefined, confidence: string, reasons?: Array<import("../core/reasons.js").Reason>, id?: string, saidAbove?: boolean}} d  saidAbove: the page already lists the reasons right above
  * @returns {string} empty for a result without a meter (typed in, refused by a rule, or older than the meter)
  */
-export function meterHtml({ lang, testKey, meter, confidence, reasons = [], id = "" }) {
+export function meterHtml({ lang, testKey, meter, confidence, reasons = [], id = "", saidAbove = false }) {
   if (!meter || !Array.isArray(meter.rows)) return "";
   const low = meter.score < METER_AMBER_MIN, band = low ? "r" : confidence === "GREEN" ? "g" : "a";
   const say = low ? L(lang, `Under ${METER_AMBER_MIN} points nothing is saved.`, `${METER_AMBER_MIN} अंक से कम पर कुछ सहेजा नहीं जाता।`)
-    : band === "g" ? L(lang, `Green: ${METER_GREEN_MIN} points or more, and nothing speaks against it.`, `हरा: ${METER_GREEN_MIN} या अधिक अंक, और कुछ भी इसके ख़िलाफ़ नहीं।`)
+    : band === "g" ? ""
       : meter.score < METER_GREEN_MIN ? L(lang, `Amber: green needs ${METER_GREEN_MIN} points.`, `एम्बर: हरे के लिए ${METER_GREEN_MIN} अंक चाहिए।`)
-        : L(lang, "Amber: enough points, but something below speaks against green.", "एम्बर: अंक काफ़ी हैं, पर नीचे की कोई बात हरे के ख़िलाफ़ है।");
+        : L(lang, "Amber: enough points, but this speaks against green.", "एम्बर: अंक काफ़ी हैं, पर यह बात हरे के ख़िलाफ़ है।");
+  const whys = band === "g" || saidAbove ? [] : [...new Set(reasons.map(r => renderReason(r, /** @type {any} */ (lang))))];      // said at once, not only in the folded list (user, 27 Dec 2026: the reasons for amber were not clear)
   const rows = meter.rows.map(r => {
     const q = rowSays(testKey, r, reasons, lang), w = ROW[r.id]; if (!w) return "";
     const what = r.id === "second" && SECOND[testKey] ? SECOND[testKey] : w.what;
@@ -63,7 +65,8 @@ export function meterHtml({ lang, testKey, meter, confidence, reasons = [], id =
   return `<div class="km km-${band}"${id ? ` id="${id}"` : ""}>
  <div class="km-top"><b>${title}</b><span class="km-pts">${L(lang, `${meter.score} of 100 points`, `100 में से ${meter.score} अंक`)}</span></div>
  <div class="km-bar" role="img" aria-label="${title}: ${meter.score} / 100"><i style="width:${meter.score}%"></i><u style="left:${METER_AMBER_MIN}%"></u><u style="left:${METER_GREEN_MIN}%"></u></div>
- <p class="km-say">${say}</p>
+ ${say ? `<p class="km-say">${say}</p>` : ""}
+ ${whys.length ? `<ul class="km-whys">${whys.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
  <details class="ks-checks"><summary><span>${L(lang, "What was checked", "क्या जाँचा गया")}</span><span class="hp2-chev">${ICON.chevDown}</span></summary>
   <ul class="km-rows">${rows}</ul>
   <p class="km-what">${L(lang, "The points show how much was checked. They do not say how many centimetres or seconds it may be off.", "अंक बताते हैं कि कितनी जाँच हुई। वे यह नहीं बताते कि नतीजा कितने सेंटीमीटर या सेकंड ग़लत हो सकता है।")}</p>

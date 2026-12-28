@@ -1,5 +1,5 @@
 // The 800 m run's camera set-up screen: the line is tapped in the picture, the lap length is chosen, both are saved, and Reset takes both back, also on the
-// screen. Chrome's fake camera; nothing here is a person. (The timing itself is tested on synthetic frames in tests/result_reasons_page.test.js.)
+// screen. Chrome's fake camera; nothing here is a person. (The timing itself is tested on synthetic frames in tests/pages/result_reasons_page.test.js.)
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";

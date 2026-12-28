@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS, BG_JUMP_MS } from "@src/core/broadGuide.js";
+import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS, BG_JUMP_MS, BG_LATE_JUMP_MS, BG_AIR_MOST_MS } from "@src/core/broadGuide.js";
 
 const W = 1280, H = 720, CM = 0.3;
 /** a body side-on at x px: shoulders close together (side-on), hips, ankles, toes */
@@ -34,9 +34,9 @@ describe("the broad jump guide", () => {
   /** stand ready: side-on then still for the hold */
   const ready = () => run(newBroadGuide(), ticks(0, BG_STABLE_MS + BG_READY_MS + 400, () => lm(400)));
   it("standing still for the time moves it to the jump step", () => { expect(ready().phase).toBe("jump"); });
-  it("the jump step counts down 5 s; not jumping in time goes back to standing still with the reason 'late'", () => {
+  it("the jump step counts down 10 s; not jumping in time goes back to standing still with the reason 'late'", () => {
     const base = ready(), t0 = base.state.since;
-    const mid = run(base.state, ticks(t0 + 33, t0 + 2000, () => lm(400))); expect(mid.phase).toBe("jump"); expect(Number(broadOverlayText("jump", null, mid.readyLeftMs, "en").timer)).toBeGreaterThanOrEqual(3); expect(Number(broadOverlayText("jump", null, mid.readyLeftMs, "en").timer)).toBeLessThanOrEqual(4);
+    const mid = run(base.state, ticks(t0 + 33, t0 + 2000, () => lm(400))); expect(mid.phase).toBe("jump"); expect(Number(broadOverlayText("jump", null, mid.readyLeftMs, "en").timer)).toBeGreaterThanOrEqual(8); expect(BG_JUMP_MS).toBe(10000);
     const late = run(mid.state, ticks(t0 + 2033, t0 + BG_JUMP_MS + 100, () => lm(400))); expect(late.phase).toBe("ready"); expect(late.why).toBe("late");
     expect(broadOverlayText("ready", "late", null, "hi").sub).toMatch(/[ऀ-ॿ]/);
   });
@@ -49,6 +49,16 @@ describe("the broad jump guide", () => {
     expect(air.phase).toBe("air");
     const landX = 400 + 400 * 2, landed = run(air.state, ticks(t0 + 433, t0 + 1100, () => lm(landX))); expect(landed.phase).toBe("landed");
     const done = run(landed.state, ticks(t0 + 1133, t0 + 2800, () => lm(landX))); expect(done.phase).toBe("done");
+  });
+  it("a jump that starts just after the time ran out still counts; later the new stand is done, and the jump follows that", () => {
+    const base = ready(), t0 = base.state.since, late = run(base.state, ticks(t0 + 33, t0 + BG_JUMP_MS + 60, () => lm(400))); expect(late.why).toBe("late"); const t1 = late.state.since;
+    expect(run(late.state, ticks(t1 + 33, t1 + 400, t => lm(400 + (t - t1) * 2))).phase).toBe("air");
+    const calm = run(late.state, ticks(t1 + 33, t1 + Math.max(BG_READY_MS, BG_LATE_JUMP_MS) + 60, () => lm(400))); expect(calm.phase).toBe("jump"); 
+  });
+  it("the flight cannot last for ever: a short jump that settled is a landing, a return to the start is a new stand", () => {
+    const base = ready(), t0 = base.state.since, air = run(base.state, ticks(t0 + 33, t0 + 100, t => lm(400 + (t - t0) * 1.5))); expect(air.phase).toBe("air"); const t1 = air.state.since;
+    expect(run(air.state, ticks(t1 + 33, t1 + BG_AIR_MOST_MS + 700, () => lm(400 + 150))).phase).toBe("landed");
+    expect(run(air.state, ticks(t1 + 33, t1 + BG_AIR_MOST_MS + 100, () => lm(400))).phase).toBe("ready");
   });
   it("a small shuffle of 10 cm in the jump step is not take-off", () => {
     const base = ready(), t0 = base.state.since; expect(run(base.state, ticks(t0 + 33, t0 + 600, () => lm(400 + 30))).phase).toBe("jump");

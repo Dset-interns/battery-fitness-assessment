@@ -16,4 +16,7 @@ describe("Back goes to the previous page", () => {
   it("no page has a fixed way back: the session goes back to where it was started", () => { expect(back("home", "session")).toBe("home"); expect(back("home", "athletes", "session")).toBe("athletes"); expect(walk("home", "athletes", "session", "cell", "capture", "saved", "session")).toEqual(["home", "athletes", "session"]); expect(back("home", "athletes", "reports", "settings")).toBe("reports"); });
   it("a form is not returned to", () => { expect(back("home", "athletes", "register", "consent")).toBe("athletes"); expect(back("home", "setup", "consent", "setup")).toBe("home"); });
   it("the app opened again on a deep page goes up the usual way", () => { expect(walk("capture")).toEqual(["home", "session", "cell", "capture"]); expect(walk("login")).toEqual(["home", "settings", "login"]); });
+  it("a result opened from the list of attempts goes back to that list, one just recorded does not", () => {
+    const at = walk("home", "session", "cell"); expect(stepTrail(at, "saved", up, true)).toEqual(["home", "session", "cell", "saved"]); expect(stepTrail(at, "saved", up)).toEqual(["home", "session", "saved"]);
+  });
 });

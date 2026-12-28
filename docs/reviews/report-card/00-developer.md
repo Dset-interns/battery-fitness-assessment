@@ -4,7 +4,7 @@ Branch `job/report-card` from `dev-hemanth` 937fe13. Developer hand-over. The se
 
 ## Task, requirement IDs, acceptance tests
 
-Save the report card (Hindi and English) as a real PDF file on the device, with the shuttle legs and the BMI scale for all ages, in a pure-JS PDF (no library, no native change). Rows: **R-C44** (now Done), **CN-6.1.RC-1** (10 s, Partly), **CN-6.1.RC-2** (PDF offline, Partly), **CN-6.1.RC-3** (Hindi and English, evidence updated), **CN-5.8-SPLITS** (legs, evidence and a test added). Acceptance tests as ordered: `tests/export/pdf.test.js`, `tests/core/bmiScale.test.js`, `tests/report_card_page.test.js` (markup for ages 5, 17, 18, 25), `e2e/tests/report-pdf.spec.mjs` (timing, not blank).
+Save the report card (Hindi and English) as a real PDF file on the device, with the shuttle legs and the BMI scale for all ages, in a pure-JS PDF (no library, no native change). Rows: **R-C44** (now Done), **CN-6.1.RC-1** (10 s, Partly), **CN-6.1.RC-2** (PDF offline, Partly), **CN-6.1.RC-3** (Hindi and English, evidence updated), **CN-5.8-SPLITS** (legs, evidence and a test added). Acceptance tests as ordered: `tests/export/pdf.test.js`, `tests/core/bmiScale.test.js`, `tests/pages/report_card_page.test.js` (markup for ages 5, 17, 18, 25), `e2e/tests/report-pdf.spec.mjs` (timing, not blank).
 
 ## What changed
 
@@ -25,7 +25,7 @@ How it works: `exportPdf(k)` builds the page markup (`pdfAthlete` / `pdfRoster`,
 
 `npm run verify`: **green** (91 test files, 1621 tests, coverage gate, hygiene, matrix 622 rows with 128 Done, backend 160 passed). Full Playwright set on private port 47420: **66 passed** (9.7 min), including the existing sit-up and main-path tests after I changed how they read the PDF content. The new e2e spec is not part of `verify`.
 
-New tests: `tests/export/pdf.test.js` (23: header, A4 box, xref offsets parsed back by an independent parser, one Page object per page, `/Count`, Kids, JPEG stream lengths and bytes unchanged, Info has only the title and no name even if one is passed, Hindi title as UTF-16BE, refusals with reason codes, page count property test 1 to 12, determinism), `tests/export/pageSvg.test.js` (15, incl. `pageFitScale` property test), `tests/core/bmiScale.test.js` (15: boundaries 18.5, 25, 30, ages 5, 17, 18, 25, properties), `tests/report_card_page.test.js` (33: `bmiH` and `shuttleLegsBox` taken from the real page, en and hi, ages 5, 17, 18, 25; the wiring), `e2e/tests/report-pdf.spec.mjs` (10).
+New tests: `tests/export/pdf.test.js` (23: header, A4 box, xref offsets parsed back by an independent parser, one Page object per page, `/Count`, Kids, JPEG stream lengths and bytes unchanged, Info has only the title and no name even if one is passed, Hindi title as UTF-16BE, refusals with reason codes, page count property test 1 to 12, determinism), `tests/export/pageSvg.test.js` (15, incl. `pageFitScale` property test), `tests/core/bmiScale.test.js` (15: boundaries 18.5, 25, 30, ages 5, 17, 18, 25, properties), `tests/pages/report_card_page.test.js` (33: `bmiH` and `shuttleLegsBox` taken from the real page, en and hi, ages 5, 17, 18, 25; the wiring), `e2e/tests/report-pdf.spec.mjs` (10).
 
 Also checked by hand: `pdfinfo` (poppler) reads the file: 1 page, A4, title only, PDF 1.4; `pdftoppm` renders it; I looked at the rendered synthetic pages (English age 18, English age 5, Hindi age 5): Devanagari is drawn, the legs box, rule audit, signature lines and footer are all on the page.
 

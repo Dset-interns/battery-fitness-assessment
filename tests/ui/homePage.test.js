@@ -19,28 +19,27 @@ describe("home page", () => {
   });
   it("the open assessment: how far it is and its results; nothing of it when none is open", () => {
     expect(homeHtml(base)).not.toMatch(/startflow|Results so far/);
-    const h = homeHtml({ ...base, session: open }); expect(h).toContain("Continue assessment"); expect(h).toContain("3 of 20 tests done"); expect(h).toContain("width:15%"); expect(h).toContain("Results so far"); expect(h).toContain("<b>2</b><small>Measured</small>");
+    const h = homeHtml({ ...base, session: open }); expect(h).toContain("Continue assessment"); expect(h).toContain("3 / 20"); expect(h).toContain("width:15%"); expect(h).toContain("Results so far"); expect(h).toContain("<b>2</b><small>Measured</small>");
     expect(homeHtml({ ...base, session: { ...open, done: 20 } })).toContain("Open the last assessment"); expect(homeHtml({ ...base, session: { ...open, done: 0, total: 0 } })).toContain("width:0%");
   });
-  it("what is waiting is listed with its number, or it says that nothing is", () => {
-    expect(homeHtml(base)).toContain("Nothing is waiting."); const h = homeHtml({ ...base, noConsent: 2, retests: 3 }); expect(h).toContain("Consent to sign: 2"); expect(h).toContain("Tests to repeat: 3"); expect(h).not.toContain("Nothing is waiting.");
+  it("what is waiting is listed with its number, or nothing is shown (owner, 27 Dec 2026: no explaining lines)", () => {
+    expect(homeHtml(base)).not.toContain("hm-todo"); const h = homeHtml({ ...base, noConsent: 2, retests: 3 }); expect(h).toContain("Consent to sign: 2"); expect(h).toContain("Tests to repeat: 3");
   });
-  it("greets by the hour; the assessor's name cannot bring markup in", () => { for (const [hour, w] of /** @type {[number, string][]} */ ([[9, "morning"], [12, "afternoon"], [17, "evening"]])) expect(homeHtml({ ...base, hour })).toContain(`Good ${w}`); expect(homeHtml({ ...base, assessor: "<i>Meera" })).toContain("&lt;i&gt;Meera"); });
-  it("says openly when the app is not yet ready for offline use", () => { expect(homeHtml(base)).not.toContain("offline"); expect(homeHtml({ ...base, offlineReady: false })).toContain("Keep the app open with internet once"); });
+  it("says openly when the app is not yet ready for offline use", () => { expect(homeHtml(base)).not.toContain("offline"); expect(homeHtml({ ...base, offlineReady: false })).toContain("Connect to the internet once"); });
   it("is in Hindi when the app is", () => { const h = homeHtml({ ...base, lang: "hi", session: open, noConsent: 1, retests: 1 }); expect(h).toContain("मूल्यांकन जारी रखें"); expect(h).not.toMatch(/Continue|Athletes|Reports|Settings|Consent|repeat|Measured|Good /); });
 });
 describe("settings and athletes", () => {
   it("settings has the assessor, the theme, about, the ten tests and the video note; a name cannot bring markup in", () => {
-    const h = settingsHtml(settings); for (const a of ['data-s="login"', 'data-act="theme"', 'data-s="about"', "The ten tests", "Works offline."]) expect(h).toContain(a); expect(h).toContain("&lt;i&gt;Meera"); expect(settingsHtml({ ...settings, offlineReady: false })).toContain("not ready for offline use yet");
+    const h = settingsHtml(settings); for (const a of ['data-s="login"', 'data-act="theme"', 'data-s="about"', "The ten tests", "Works offline."]) expect(h).toContain(a); expect(h).toContain("&lt;i&gt;Meera"); expect(settingsHtml({ ...settings, offlineReady: false })).toContain("Not ready offline yet");
   });
   const asha = { id: 1, name: "Asha <b>", line: "P1", consent: true, picked: true }, ravi = { id: 2, name: "Ravi", line: "P2", consent: false, picked: true };
-  const page = (/** @type {any} */ o = {}) => athletesHtml({ lang: "en", trash: "", one: true, open: false, byTest: true, athletes: [asha, ravi], ...o });
-  it("one person: a tap on the name edits, Start is on the row, and Sign consent in its place when it is not signed", () => {
+  const page = (/** @type {any} */ o = {}) => athletesHtml({ lang: "en", trash: "", one: true, byTest: true, athletes: [asha, ravi], ...o });
+  it("one person: a tap on the person starts, edit and remove are icons beside it; without consent the tap asks for it (owner, 27 Dec 2026)", () => {
     const h = page(); expect(h).toContain('data-act="editath" data-a="1"'); expect(h).toContain('data-act="startone" data-a="1"'); expect(h).not.toContain('data-act="startone" data-a="2"'); expect(h).toContain('data-act="consentath" data-a="2"'); expect(h.match(/Sign consent/g)).toHaveLength(1); expect(h).toContain("Asha &lt;b&gt;"); expect(h).not.toContain('data-act="startsession"');
   });
   it("a group: only athletes with consent can be ticked and are counted; Start waits for one", () => {
     const h = page({ one: false }); expect(h).toContain('data-act="pick" data-a="1"'); expect(h).not.toContain('data-act="pick" data-a="2"'); expect(h).toContain("1 selected"); expect(h).toMatch(/data-act="startsession" >/);
     const none = page({ one: false, athletes: [{ ...asha, picked: false }, ravi] }); expect(none).toContain("0 selected"); expect(none).toContain('data-act="startsession" disabled');
   });
-  it("says that a new assessment closes the open one, and that there is nobody yet", () => { expect(page()).not.toContain("closes the open one"); expect(page({ open: true })).toContain("closes the open one"); const h = page({ one: false, athletes: [] }); expect(h).toContain("No athletes on this phone yet."); expect(h).not.toContain("startsession"); });
+  it("says that there is nobody yet", () => { const h = page({ one: false, athletes: [] }); expect(h).toContain("No athletes on this phone yet."); expect(h).not.toContain("startsession"); });
 });

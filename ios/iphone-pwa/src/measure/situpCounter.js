@@ -397,11 +397,11 @@ const CHECK_CODE = Object.freeze({ "2a": "SITUP_CHECK_2A", "2b": "SITUP_CHECK_2B
 /**
  * The heel check at the start: the distance of the heel from the buttocks (the rear of the body outline) along the floor, in cm. Amber, never a foul, never
  * a cancelled rep. Each thing that cannot be found or scaled is its own reason; the hip is never used in place of the buttocks.
- * @param {SitUpState} S
+ * @param {Pick<SitUpState, "th"|"start">} S
  * @param {SitUpScale|null|undefined} scale
  * @returns {{reason: import("../core/reasons.js").Reason|null}}
  */
-function heelCheck(S, scale) {
+export function heelCheck(S, scale) {
   const th = S.th, samples = S.start.samples, seen = samples.filter(x => x.seen);
   if (!samples.length || seen.length / samples.length < th.MIN_LANDMARK_SHARE) return { reason: reason("SITUP_HEEL_GAP_UNVERIFIED", { why: "SITUP_WHY_HEEL_HIDDEN" }) };
   const legs = seen.map(x => x.leg).filter(finite);

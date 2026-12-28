@@ -2,9 +2,10 @@
 <resources>
     <!-- The same blue as the page's own title screen (#splash in index.html), so opening the app shows one title screen. -->
     <color name="splash">#5265A0</color>
+    <color name="splash_low">#36457A</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:windowBackground">@drawable/start_window</item>
         <item name="android:statusBarColor">@color/splash</item>
-        <item name="android:navigationBarColor">@color/splash</item>
+        <item name="android:navigationBarColor">@color/splash_low</item>
     </style>
 </resources>

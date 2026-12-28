@@ -22,4 +22,4 @@ Start button text: "▶ Start sit-ups (ready… go)". No page errors. All checks
 - The cues are issued at the right times and the set ends on the frame clock 45 s after "go" (48.57 − 3.5 = 45.07 s; the "go" time used for counting is the first video frame after the cue).
 - The set ends even though the fake camera never shows a person: the window ends on time, not on whether a pose was found.
 - **Not shown:** that sound comes out of a real phone speaker, and that the phone has a Hindi voice installed. The beeps work without a voice. Human task: press Start on the Narzo once with the sound on and listen (owner: team).
-- Counting itself is checked by `tests/measure/situpCounter.test.js` (synthetic angle traces with known answers) and `tests/situps_page_wiring.test.js`.
+- Counting itself is checked by `tests/measure/situpCounter.test.js` (synthetic angle traces with known answers) and `tests/situps/situps_page_wiring.test.js`.

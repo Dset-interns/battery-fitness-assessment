@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes ios/iphone-pwa/src/models/manifest.js from ios/iphone-pwa/models/SHA256SUMS, so the page knows the SHA-256 and size of each
-// model it may load. tests/models.test.js fails if the two differ. Run:  npm run models:manifest
+// model it may load. tests/project/models.test.js fails if the two differ. Run:  npm run models:manifest
 //
 // Also exports verifySums(dir): recomputes every hash listed in a SHA256SUMS file and returns the problems (used by the tests).
 import fs from "node:fs";

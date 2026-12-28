@@ -10,7 +10,7 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   await installFakePose(page, /** @type {any} */ ({ frames: [] }));
   await page.addInitScript(() => {
     const W = 720, H = 1280, TOP = 250, HEEL = 1026, X = 470, w = /** @type {any} */ (window), g = (/** @type {number} */ y) => TOP + (y - 370) * (HEEL - TOP) / (953.5 - 370);
-    const draw = (/** @type {CanvasRenderingContext2D} */ x) => { x.fillStyle = "#8a8f96"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.fillRect(120, 560, 106, 150); x.fillStyle = "#333a44"; x.fillRect(X - 28, TOP, 56, 100); x.fillRect(X - 70, 350, 140, 330); x.fillRect(X - 50, 680, 100, HEEL - 680); x.fillStyle = "#5f646b"; x.fillRect(0, 1034, W, H - 1034); };
+    const draw = (/** @type {CanvasRenderingContext2D} */ x) => { x.fillStyle = "#8a8f96"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.fillRect(120, 560, 106, 150); x.fillStyle = "#333a44"; x.fillRect(X - 28, TOP, 56, 100); x.fillRect(X - 70, 350, 140, 330); x.fillRect(X - 50, 680, 100, HEEL - 680); x.fillStyle = "#5f646b"; x.fillRect(0, 1034, W, H - 1034); x.fillRect(0, 120, W, 12); };      // the grey rail high on the wall shows, with the floor line, that the camera looks straight at the wall
     navigator.mediaDevices.getUserMedia = async () => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); draw(x); setInterval(() => draw(x), 33); return cv.captureStream(30); };
     const m = new Uint8Array(W * H); for (let r = TOP; r < HEEL + 30; r++) m.fill(255, r * W + X - 28, r * W + X + 28);
     const row = /** @type {Record<number, number[]>} */ ({ 0: [460, 0], 1: [450, 8], 2: [450, 10], 3: [452, 14], 4: [452, -8], 5: [452, -10], 6: [452, -14], 7: [455, 26], 8: [455, -26], 11: [527, 55], 12: [527, -55], 23: [697, 33], 24: [697, -33], 25: [831, 33], 26: [831, -33], 27: [945, 33], 28: [945, -33], 29: [953.5, 33], 30: [953.5, -33], 31: [972, 36], 32: [972, -36] });
@@ -31,6 +31,9 @@ test("Height: sheet, ground line to head line, and the picture with the lines", 
   const open = page.getByRole("button", { name: "Check the lines" }); await expect(open).toBeVisible({ timeout: 45000 });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-saved.png" });
   const seen = (await page.evaluate(() => /** @type {any} */ (window).__seen)).join(" "); console.log(seen); expect(seen).toMatch(/3 2 1 0 s 1 s 2 s 3 s/);      // the countdown, then the seconds measured
+  const saved = await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("sai_ios_state_v5") || "{}"), r = /** @type {any} */ (Object.entries(st.results).find(([k]) => k.endsWith(":height")) || [])[1]; return { band: r.confidence, reasons: r.reasons, again: r.meta.analysis }; });
+  console.log(JSON.stringify(saved));
+  expect(saved.again.ok, "the recording was read a second time").toBe(true); expect(saved.again.diffCm).toBeLessThan(1); expect(Math.abs(saved.again.turnDeg)).toBeLessThan(0.5);
   await open.click();
   const sum = await page.locator(".shot-sum").innerText(); console.log(sum);
   const cm = Number((/Height in this picture: ([\d.]+)/.exec(sum) || [])[1]);

@@ -16,7 +16,7 @@ Mutants (both restored with `git checkout`, tree clean):
 - V5 `findStandingReach`: windows, bridging, `last` for takeIdx 0 (returns none, no NaN access), share and p10 to p90 range all correct. A hole at the very start or end of a window is not checked for length (only counted in the share); acceptable.
 - Sit and Reach: share limits correct, no divide by zero (MIN_REACH_FRAMES guard). See finding S1.
 
-(b) No new rule that fouls can be triggered by one noisy frame. Fouls kept: BJ_STEPPED_BACK, BJ_WALKUP, BJ_TOE_OVER_LINE, VJ_MOVED_TOWARD_CAMERA, VJ_NO_STANDING_REACH, SITREACH_KNEES: all already `athlete_foul` in `rejections.js`; no new foul code. Technical: HEIGHT_NO_READING, VJ_PHONE_MOVED (classified). VJ_NO_TAKEOFF kept in the table and migrate for old results. All new reasons are in the catalogue with English and Hindi; the catalogue-wide test in `tests/core_reasons.test.js` renders every code; per-code render checks exist for the BJ and VJ ones.
+(b) No new rule that fouls can be triggered by one noisy frame. Fouls kept: BJ_STEPPED_BACK, BJ_WALKUP, BJ_TOE_OVER_LINE, VJ_MOVED_TOWARD_CAMERA, VJ_NO_STANDING_REACH, SITREACH_KNEES: all already `athlete_foul` in `rejections.js`; no new foul code. Technical: HEIGHT_NO_READING, VJ_PHONE_MOVED (classified). VJ_NO_TAKEOFF kept in the table and migrate for old results. All new reasons are in the catalogue with English and Hindi; the catalogue-wide test in `tests/core/core_reasons.test.js` renders every code; per-code render checks exist for the BJ and VJ ones.
 
 (c) Tests fail on the old behaviour: yes for B4 and V5 (mutants); the page tests run the real scorer on synthetic frames.
 

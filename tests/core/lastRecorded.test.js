@@ -45,4 +45,9 @@ describe("lastRecorded: what the sheet after a recording shows", () => {
   it("no history gives null", () => {
     expect(lastRecorded("height", [], Infinity)).toBeNull();
   });
+  it("another attempt, opened from the list, is shown as itself; a set-aside one keeps its value", () => {
+    const val = (/** @type {number} */ v) => ({ valid: true, value: v, unit: "cm", confidence: "GREEN", reasons: [] }), list = /** @type {any[]} */ ([val(35), val(30)]);
+    const x = present(lastRecorded("vertical_jump", list, 3, 1)); expect([x.no, x.saved, x.stillCounts]).toEqual([1, true, null]);
+    const y = present(lastRecorded("vertical_jump", [{ ...list[0], retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }, list[1]], 3, 1)); expect([y.status, y.saved, y.stillCountsNo]).toEqual(["retaken", true, 2]);
+  });
 });

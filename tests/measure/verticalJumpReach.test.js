@@ -65,7 +65,7 @@ describe("what is not a hold", () => {
   it("a flicker of every second frame is 50 percent, under the share: no hold, however short each dropout", () => {
     expect(find(clip({ n: 31, up: k => k % 2 === 0 })).status).not.toBe("found");
   });
-  it("the arm never up: none (the athlete foul VJ_NO_STANDING_REACH)", () => {
+  it("the arm never up: none (VJ_NO_STANDING_REACH)", () => {
     const r = find(clip({ up: () => false }));
     expect([r.status, r.reach]).toEqual(["none", null]);
   });

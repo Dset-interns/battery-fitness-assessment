@@ -17,7 +17,7 @@ Reviewer: senior developer (Sonnet). Scope: `git diff dev-hemanth..job/report-ca
 10. **Consent PDF** is still on `printPage` (`consentpdf`), as stated.
 
 ### Mutants (2 tried, both caught, files restored with `git checkout`, `git status` clean)
-- Mutant A: file name `report_${(a.name)}_...` instead of the participant code: `tests/report_card_page.test.js` FAILED ("the file is named report_<participantCode>_<date>.pdf, with no athlete name"). Note: that test is a source-text regex, so it is as strong as its exact pattern (it caught this one; a differently written name would need the e2e file-name assertion, which also exists).
+- Mutant A: file name `report_${(a.name)}_...` instead of the participant code: `tests/pages/report_card_page.test.js` FAILED ("the file is named report_<participantCode>_<date>.pdf, with no athlete name"). Note: that test is a source-text regex, so it is as strong as its exact pattern (it caught this one; a differently written name would need the e2e file-name assertion, which also exists).
 - Mutant B: drop the last page in `buildPdf` (`pages.slice(0,-1).forEach`): `tests/export/pdf.test.js` 8 tests FAILED (A4 box, xref, page objects, Kids).
 
 ## Findings
@@ -38,7 +38,7 @@ Fix expected: add a pure function in `src/export/pageSvg.js`, e.g. `inkFraction(
 
 **m4. Matrix row U-AI.9 (`docs/matrix/requirements.json`) was not updated and now contradicts the code.** Its evidence still says "adult bands from age 18; under 18 only the number is shown ... The universal scale of C44 is not implemented; no test." Same commit rule (CLAUDE.md). CN-5.HEIGHT says "BMI card exists, no test yet" (now false). Fix: update U-AI.9 evidence (universal scale shown for every age, indicative, tests named; stays Partly for "using age and gender", question c / KI-022) and the CN-5.HEIGHT sentence; regenerate `docs/REQUIREMENTS_MATRIX.md`.
 
-**m5. Several page-wiring tests are source-text regexes (`tests/report_card_page.test.js` lines about 80-127).** They cannot fail on a behaviour change that keeps the text (for instance moving `logEvent` out of the catch). They did catch my mutant, so they are useful as guards, but the claim "on any failure: a bilingual message, a structured log entry ... and then the print screen" is only proved at run time by the single e2e case (stage `draw`). Fix: add e2e cases for the `save` stage (bridge refuses) and the `markup` stage (see m1), or extract the failure handling into a small pure function (`pdfFailureReport(stage, error)` returning the log data and message keys) and unit-test it.
+**m5. Several page-wiring tests are source-text regexes (`tests/pages/report_card_page.test.js` lines about 80-127).** They cannot fail on a behaviour change that keeps the text (for instance moving `logEvent` out of the catch). They did catch my mutant, so they are useful as guards, but the claim "on any failure: a bilingual message, a structured log entry ... and then the print screen" is only proved at run time by the single e2e case (stage `draw`). Fix: add e2e cases for the `save` stage (bridge refuses) and the `markup` stage (see m1), or extract the failure handling into a small pure function (`pdfFailureReport(stage, error)` returning the log data and message keys) and unit-test it.
 
 ### NIT
 

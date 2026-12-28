@@ -124,3 +124,25 @@ describe("analyzeJump", () => {
     });
   });
 });
+
+// A jump that landed a little nearer to the phone was refused as "moved toward the camera" (real recording, 27 Dec 2026: feet 1066 -> 1097 px, body 524 -> 560 px, about 18 cm). The scene here is a pinhole
+// camera 1 m high, level: every point is put into the picture from its height and its distance, so the true jump (40 cm) is known.
+describe("a landing nearer to or further from the phone", () => {
+  const F = 939, HY = 640, CAM = 100, Z0 = 264, cmPerPx = Z0 / F, lens = { focalPx: F, horizonY: HY };
+  const scene = (/** @type {{to?: number, box?: number, bent?: number}} */ { to = 0, box = 0 } = {}) => {
+    const frames = [], T0 = 2000, AIR = 570;
+    for (let t = 0; t < T0 + AIR + 1600; t += 1000 / 30) {
+      const q = Math.max(0, Math.min(1, (t - T0) / AIR)), up = 40 * 4 * q * (1 - q) + box * q, z = Z0 - to * q, y = (/** @type {number} */ h) => HY + F * (CAM - h - up) / z;
+      const bent = t > T0 + AIR && t < T0 + AIR + 400 ? 25 : 0;
+      frames.push({ t, s: sample({ footY: y(8), tipY: y(205), bodyPx: F * (127 - bent) / z, heelRaisePx: 2 }) });
+    }
+    return analyzeJump(frames, { cmPerPx, scaleTapped: true, refHeightCm: 163, lens });
+  };
+  it("about 18 cm nearer is an honest jump: scored amber, with the true height", () => {
+    for (const to of [18, -18]) { const r = scene({ to }); expect(r.ok).toBe(true); if (r.ok) { expect(Math.abs(r.value - 40)).toBeLessThan(1); expect(r.reasons.map(x => x.code)).toContain("VJ_MOVED_UNSURE"); } }
+  });
+  it("on the spot nothing changes", () => { const r = scene(); expect(r.ok).toBe(true); if (r.ok) { expect(Math.abs(r.value - 40)).toBeLessThan(1); expect(r.reasons).toEqual([]); } });
+  it("a real step of more than 30 cm is still refused, and so is a box", () => {
+    for (const o of [{ to: 45 }, { to: -45 }, { box: 12 }]) { const r = scene(o); expect(r.ok).toBe(false); if (!r.ok) expect(r.code).toBe("VJ_MOVED_TOWARD_CAMERA"); }
+  });
+});

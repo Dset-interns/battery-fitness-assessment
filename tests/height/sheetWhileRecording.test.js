@@ -18,6 +18,6 @@ describe("the sheet while recording", () => {
     st = { ...st, lock: { ...st.lock, pinned: false } }; for (let k = 0; k < 6; k++) st = liveStep(st, [sheet(260, 500)], ctx).st; expect(st.lock.mid.x).toBe(200);
   });
   it("the page does this for Height only, and makes no new lock while recording", () => {
-    expect(page).toMatch(/isRecording && \(test\.key !== "height" \|\| !liveSt\.lock \|\| liveSt\.lock\.pinned\)/); expect(page).toMatch(/locking: !isRecording/); expect(page).toMatch(/if \(!isRecording\) calibMoved\[test\.key\] = false;/);
+    expect(page).toMatch(/if \(test\.key !== "height" \|\| \(isRecording && \(!liveSt\.lock \|\| liveSt\.lock\.pinned\)\)/); expect(page).toMatch(/locking: !isRecording/); expect(page).toMatch(/if \(!isRecording\) calibMoved\[test\.key\] = false;/);
   });
 });

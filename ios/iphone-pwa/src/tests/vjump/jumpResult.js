@@ -213,7 +213,7 @@ export function jumpAttemptResult(ok, { calib, refHeightCm, refHeightReason, hee
   }
 
   if (!candidates.length) {
-    // Not the athlete's fault, so VJ_PHONE_MOVED is technical and use no attempt; VJ_MOVED_TOWARD_CAMERA, VJ_RUNUP and VJ_NO_STANDING_REACH are rule fouls and do (src/protocol/rejections.js)
+    // Not the athlete's fault, so VJ_PHONE_MOVED is technical and uses no attempt, like VJ_MOVED_TOWARD_CAMERA and VJ_NO_STANDING_REACH; VJ_RUNUP is a rule foul and does (src/protocol/rejections.js)
     if (cameraMoved) return { reject: "VJ_PHONE_MOVED" };
     if (scaleChanged) return { reject: "VJ_MOVED_TOWARD_CAMERA" };
     if (horizontalRunupFoul) return { reject: "VJ_RUNUP" };

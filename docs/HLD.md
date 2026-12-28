@@ -114,7 +114,7 @@ All ten tests, the recording, the measurement, the report card and the PDF work 
 - **Android app:** the page, the pose runtime and both pose models are inside the APK; the shell answers the page's requests from its assets.
 - **Browser:** a service worker (`ios/iphone-pwa/sw.js`) caches the page shell (network first, so a new version appears when online), the
   modules and the pose files (cache first). It needs HTTPS or localhost with a certificate the browser trusts, which is one reason the Android
-  app is the shipping build. `tests/build_files.test.js` fails when a module the page imports is missing from the cache list.
+  app is the shipping build. `tests/project/build_files.test.js` fails when a module the page imports is missing from the cache list.
 - **Checksums:** each pose model is checked against its pinned SHA-256 and size (`src/models/manifest.js`, generated from
   `models/SHA256SUMS`; `src/models/verify.js: fetchVerified`) before it is used. A missing or altered file stops the pose tests with a message
   in both languages; there is no fallback to a remote copy. The page's Content Security Policy allows its own files and `https:` connections
@@ -136,7 +136,7 @@ centre for the runs, a background model and a blob track for the ball.
 |---|---|---|
 | 1 Height | Pose model with segmentation: pixel-to-cm from a wall reference (sticky note, photo or taps), head top from the mask | wall reference, athlete against the wall |
 | 2 Weight | Typed from the scale, with a photo of the display | the scale |
-| 3 Sit & Reach | Pose model: fingertip against the heel line, tape zero at 23 cm, knees straight, best steady 2 s hold | tape on the floor, side view |
+| 3 Sit & Reach | Still pictures after the recording: the size from the athlete's height and the phone's tilt, the heels and the fingertips from the outline of the skin, 23 cm at the heel line | none; the phone in front of the feet, about 1 m high, 2.5 m away |
 | 4 Vertical jump | Pose model: fingertip at standing reach and at the top of the jump | wall scale, side on |
 | 5 Broad jump | Pose model: take-off line to the back of the heels, cross-checked by body travel | floor tape, side view |
 | 6 Ball throw | Video: background model, ball flight, first ground contact against a marker of known distance | stand or steady hands, tape, marker |

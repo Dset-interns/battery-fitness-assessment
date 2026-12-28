@@ -9,7 +9,7 @@ Branch `job/jumps`, worktree `/Users/harshitharp/bfa-jumps`, from `dev-hemanth` 
 | 3 Broad jump | Measure from the TAKE-OFF LINE (tapped on the screen like the sprint lines) to the rear heel, not from the athlete's toe. Line not set: AMBER with a reason. Reject a toe over the line at take-off. | K-5.2, K-5.7 (HANDBOOK_AUDIT B5.3, B5.7) | Test 5: "The athlete stands behind a line marked on the ground"; "The measurement is taken from take- off line to the nearest point of contact on the landing (back of the heels)" |
 | 6 Vertical jump | Check the heels stay down during the standing reach (AMBER with a reason if not). The audit also gave this job the hidden-elbow silent pass, which is done too (AMBER). | K-4.2, K-4.3, K-4.4 (V4.3, V4.4) | Test 4: "dominant arm raised and stretched completely above the head"; "touch the marked scale ... without raising heels" |
 
-Acceptance tests (all written first, from the handbook text, clause in the name): `tests/measure/broadJump.test.js`, `tests/protocol/jumpRules.test.js`, `tests/measure/verticalJumpHeels.test.js`, `tests/broad_jump_page.test.js`, `tests/vertical_jump_heels.test.js`, `e2e/tests/camera-takeoff-line.spec.mjs`.
+Acceptance tests (all written first, from the handbook text, clause in the name): `tests/measure/broadJump.test.js`, `tests/protocol/jumpRules.test.js`, `tests/measure/verticalJumpHeels.test.js`, `tests/jumps/broad_jump_page.test.js`, `tests/jumps/vertical_jump_heels.test.js`, `e2e/tests/camera-takeoff-line.spec.mjs`.
 
 ## Tests first, and how they failed before the change
 
@@ -17,13 +17,13 @@ Run before any production code (new files only, the existing ones untouched):
 
 | File | Tests | Before the change |
 |---|---|---|
-| `tests/broad_jump_page.test.js` | 17 | 16 failed, 1 passed |
-| `tests/vertical_jump_heels.test.js` | 13 | 10 failed, 3 passed (the 3 are "flat heels are green" cases that were already true) |
+| `tests/jumps/broad_jump_page.test.js` | 17 | 16 failed, 1 passed |
+| `tests/jumps/vertical_jump_heels.test.js` | 13 | 10 failed, 3 passed (the 3 are "flat heels are green" cases that were already true) |
 | `tests/measure/verticalJumpHeels.test.js` | 11 | 11 failed (the functions did not exist) |
 | `tests/measure/broadJump.test.js` | 23 | suite could not load (module `broadJump.js` did not exist) |
 | `tests/protocol/jumpRules.test.js` | 6 | suite could not load (module `jumpRules.js` did not exist) |
 
-So 37 failing tests plus 29 that could not run; afterwards 70 of 70 pass. Existing tests changed because behaviour deliberately changed (not weakened, made stricter): `tests/result_reasons_page.test.js` (the two broad-jump blocks now supply `hasToes/hasHeels` and a take-off line, since without them the result is correctly amber), `tests/calibration_page.test.js` (the pinned green rule for the broad jump now also requires no other amber reason), `tests/core_reasons.test.js` (the list of foul codes gains `BJ_TOE_OVER_LINE`), `tests/helpers/gen.js` (`jumpFrames` gains `heelRaisePx`, `elbowSeen` and the options `heelRaiseCm`, `heelsSeen`, `elbowSeen`).
+So 37 failing tests plus 29 that could not run; afterwards 70 of 70 pass. Existing tests changed because behaviour deliberately changed (not weakened, made stricter): `tests/pages/result_reasons_page.test.js` (the two broad-jump blocks now supply `hasToes/hasHeels` and a take-off line, since without them the result is correctly amber), `tests/pages/calibration_page.test.js` (the pinned green rule for the broad jump now also requires no other amber reason), `tests/core/core_reasons.test.js` (the list of foul codes gains `BJ_TOE_OVER_LINE`), `tests/helpers/gen.js` (`jumpFrames` gains `heelRaisePx`, `elbowSeen` and the options `heelRaiseCm`, `heelsSeen`, `elbowSeen`).
 
 ## What changed and why
 
@@ -117,7 +117,7 @@ Where it does **not** apply yet (outside items 3 and 6, left as found): the broa
 - The first recorded frame's shift against the saved picture is used for the whole attempt; a phone nudged during the jump is handled by the existing frame alignment (`alignPose`), not by the line.
 - No end-to-end test of a full scored broad jump through the scripted skeleton: the fake pose only has a vertical-jump scenario. The scoring is tested through the page's scorer on synthetic frames, and the tap through the browser.
 - Hindi strings are new and unreviewed by a native speaker (NEW-HI, KI-005).
-- Merge notes: expect small conflicts in `index.html` (the import block near `verticalJump.js`, the capture screen), `sw.js` (`MODULES` line and the `CACHE` version: take the highest and add one), `tests/helpers/legacy.js` (the import line), `tests/core_reasons.test.js` (the foul list: keep every code), `tests/helpers/gen.js` and `reasons.js`.
+- Merge notes: expect small conflicts in `index.html` (the import block near `verticalJump.js`, the capture screen), `sw.js` (`MODULES` line and the `CACHE` version: take the highest and add one), `tests/helpers/legacy.js` (the import line), `tests/core/core_reasons.test.js` (the foul list: keep every code), `tests/helpers/gen.js` and `reasons.js`.
 
 ## What is not done
 

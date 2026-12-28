@@ -6,6 +6,9 @@
 // No name, no id, no image, no landmark coordinates of the person. Pure: no DOM, no clock; the page gives it the frames.
 import { SITUP_THRESHOLDS, LEG_SEGMENT_SHARE } from "../src/measure/situpCounter.js";
 
+// The button that deletes the old trials comes in through this module, so the page keeps its one guarded import of the debug folder.
+export { addClearTrials } from "./clearTrials.js";
+
 /** The marker that starts every trace file. It appears nowhere in shipped code: the hygiene check looks for it. */
 export const TRACE_MAGIC = "SITUP_TRACE_V1";
 

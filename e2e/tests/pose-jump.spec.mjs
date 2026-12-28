@@ -23,24 +23,33 @@ const scenario = o => jumpScenario({
   riseCm: o.riseCm ?? 38, absorbDepthCm: 8, absorbDur: 0.5, jitterPx: o.jitterPx ?? 0,
 });
 
+/** The camera shows a wall with an A4 sheet of the figure's scale. @param {import("@playwright/test").Page} page */
+const drawSheet = page => page.addInitScript(k => {
+  const W = 1280, H = 720;
+  HTMLVideoElement.prototype.getVideoPlaybackQuality = () => /** @type {any} */ ({ totalVideoFrames: Math.round(performance.now() * 0.03), droppedVideoFrames: 0 });      // a busy test PC draws fewer than 30; the camera check is not what is tested here (as in jump-recording.spec.mjs)
+  navigator.mediaDevices.getUserMedia = async () => {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); let n = 0;
+    const draw = () => { x.fillStyle = "#8a8f96"; x.fillRect(0, 0, W, H); for (let i = 0; i < 420; i++) { x.fillStyle = ["#23272d", "#4a4f57", "#6b7078", "#9aa0a8"][i % 4]; x.fillRect((i * 197) % 1270 - 10, (i * 331) % 710 - 10, 10 + (i * 7) % 26, 8 + (i * 11) % 22); } x.fillStyle = "#8a8f96"; x.fillRect(260, 280, 21 * k + 60, 29.7 * k + 60); x.fillStyle = "#fff"; x.fillRect(290, 310, 21 * k, 29.7 * k); x.fillStyle = n++ % 2 ? "#000" : "#111"; x.fillRect(0, H - 8, 8, 8); };
+    draw(); setInterval(draw, 33); setInterval(() => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: 90, gamma: 0 })), 100); return cv.captureStream(30);
+  };
+}, PX_PER_CM);
+
 /**
  * Plays one attempt: test page, camera set-up, round record button, the scripted standing reach and jump, until the result is there.
  * @param {import("@playwright/test").Page} page
  * @param {"en"|"hi"} lang
  * @param {import("../helpers/fakePose.mjs").JumpScenario} sc
- * @param {{sheet: boolean, guided?: boolean}} o  guided: the guide sees every step done and ends the recording itself; sheet: the A4 sheet on the wall was marked and saved (as the app saves it; the only reference it takes), otherwise the scale comes from the Height result
+ * @param {{sheet: boolean, guided?: boolean}} o  guided: the guide sees every step done and ends the recording itself; sheet: an A4 sheet of the figure's scale is on the wall in the picture and the app finds it, otherwise the scale comes from the Height result
  */
 async function playJump(page, lang, sc, o) {
   await installFakePose(page, sc);
-  const now = Date.now();
-  /** @type {Record<string, object>} */
-  const calib = o.sheet ? { vertical_jump: { cmPerPx: 1 / PX_PER_CM, refCm: 29.7, refPx: 29.7 * PX_PER_CM, method: "tape", frameW: 1280, frameH: 720, at: now, live: true, pinned: true, a4Kind: "upright" } } : {};
-  const state = seedState({ lang, testKey: "vertical_jump", results: heightResult(STATURE_CM), calib });
-  if (o.sheet) /** @type {any} */ (state.calib).vertical_jump.session = String(state.session.startedAt);      // a reference belongs to the session it was set in
+  if (o.sheet) await drawSheet(page);
+  const state = seedState({ lang, testKey: "vertical_jump", results: heightResult(STATURE_CM), calib: {} });
   await loadState(page, state);
   await page.locator("#btnOpenCamera").click();
   await expectCameraGoodEnough(page);
   await page.waitForFunction(() => /** @type {any} */ (window).__e2e.calls > 5, null, { timeout: 30_000 });
+  if (o.sheet) await expect(page.locator("#hsPill")).toContainText(lang === "hi" ? "A4 शीट मिल गई" : "A4 sheet found", { timeout: 20_000 });      // the app finds the sheet itself; a saved scale alone is not enough any more (user, 27 Dec 2026)
   await expect(page.locator("#hsDone"), "no recording before the declaration").toBeDisabled();
   await tickDeclaration(page);
   await page.locator("#hsDone").click();
@@ -107,12 +116,13 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
 
     const text = await page.evaluate(() => document.body.innerText);
     expect(text, "the attempt must be accepted, not rejected").not.toMatch(/ATTEMPT REJECTED|अस्वीकृत/i);
-    expect(text).toContain(r.value.toFixed(1));
+    const shown = r.value.toFixed(1).replace(/\.0$/, "(\\.0)?").replace(/(\d)\.(\d)/, "$1\\.$2");      // a whole number is shown without ".0"
+    expect(text).toMatch(new RegExp(`\\b${shown}\\b`));
     await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || "{}"); s.route = "report"; localStorage.setItem(k, JSON.stringify(s)); }, STATE_KEY);
     await page.reload();
     await expect(page.locator(".recsheet")).toBeVisible();
     const row = await page.locator(".recsheet .rec-r", { hasText: lang === "hi" ? /वर्टिकल/ : /Vertical Jump/i }).first().innerText();
-    expect(row, "the report row shows the height with its unit").toMatch(new RegExp(`${r.value.toFixed(1).replace(".", "\\.")}\\s*cm`));
+    expect(row, "the report row shows the height with its unit").toMatch(new RegExp(`${shown}\\s*cm`));
     expect(watch.errors).toEqual([]);
   });
 }
@@ -150,7 +160,7 @@ test("vertical jump: a small deterministic jitter of the landmarks (1.5 px) is r
   expect(watch.errors).toEqual([]);
 });
 
-test("vertical jump: no standing reach before the jump is a foul and gives no number (en)", async ({ page, watch }) => {
+test("vertical jump: no standing reach before the jump is refused, gives no number and uses no attempt (en)", async ({ page, watch }) => {
   const sc = scenario({ riseCm: 38 });
   sc.armAt = 12;      // the arm only goes up after the jump
   await playJump(page, "en", sc, { sheet: true });
@@ -158,7 +168,7 @@ test("vertical jump: no standing reach before the jump is a foul and gives no nu
   expect(r.valid).toBe(false);
   expect(r.value).toBeNull();
   expect(codesOf(r)).toEqual(["VJ_NO_STANDING_REACH"]);
-  expect(r.rejectKind, "a rule foul uses up an attempt").toBe("foul");
+  expect(r.rejectKind, "the app's own reading, not a foul somebody saw: no attempt is used (owner decision 27 Dec 2026)").toBe("nothing");
   expect(r.method).toBeNull();
   expect(watch.errors).toEqual([]);
 });

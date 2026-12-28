@@ -40,11 +40,11 @@ Fix: correct the three rows to the rules above, name the constants or the code l
 **m1. Matrix: FSR-4.2.API and FSR-4.2.8 are marked Done on tests that do not prove the claim.**
 `docs/matrix/requirements.json` (ids FSR-4.2.API, FSR-4.2.8; the generated `docs/REQUIREMENTS_MATRIX.md`).
 - `test_lld_names_every_route_of_the_api` (`backend/tests/test_er_diagram.py:77`) searches the whole LLD for each path string. It does not check the method, the scope or that the path sits in section H, so a wrong scope passes. (I checked the table against `openapi.json` by hand: it is correct today.)
-- The FSR-4.2.8 test (`tests/docs_lld.test.js`) checks that a row exists and that two cells are not empty. It does not judge the content, and the LLD has the errors in M1 and M2. Both rows rest on an FSR that is not on this machine ("SECOND-HAND" in the evidence) and the parent rows FSR-4.1, FSR-4.2 are Partly "review pending".
+- The FSR-4.2.8 test (`tests/project/docs_lld.test.js`) checks that a row exists and that two cells are not empty. It does not judge the content, and the LLD has the errors in M1 and M2. Both rows rest on an FSR that is not on this machine ("SECOND-HAND" in the evidence) and the parent rows FSR-4.1, FSR-4.2 are Partly "review pending".
 - FSR-4.2.ER is fairly marked Done: the diagram is compared with `Base.metadata` for tables, columns, types, keys, nullability and cascades, and a mutation test shows the comparison can fail.
 Fix: set FSR-4.2.API and FSR-4.2.8 to Partly (evidence: "the document lists them; contents not yet reviewed against the FSR"), or strengthen the route test to compare method and scope with `openapi.json` and keep Done only after the FSR wording is confirmed. Regenerate the matrix.
 
-**m2. `tests/docs_lld.test.js`: the "name exists in the code" check can pass on a name that exists only in another document.**
+**m2. `tests/project/docs_lld.test.js`: the "name exists in the code" check can pass on a name that exists only in another document.**
 Line 20-21: `CODE` includes `md`, `json` and `yml`, and the corpus excludes only LLD, HLD, reviews and the matrix. A function the LLD cites that exists only in `docs/TUNABLES.md` or `docs/Known_Issues.md` passes. The test header says it checks only existence, which is honest, but the matrix lists it as evidence for several "Partly" rows.
 Fix: build the corpus from `.js`, `.mjs`, `.html`, `.py`, `.kt` (no `.md`, `.json`, `.yml`), and re-run; add a case to the self-test with a name that appears only in a `.md` file.
 
@@ -72,7 +72,7 @@ Fix: have `/healthz` also confirm the schema (for example `select 1 from alembic
 
 **m8. `sw.js` conflicts with `job/structured-results` and `job/measurement-guide`.**
 `git merge-tree` of this branch with either shows one conflict, in `ios/iphone-pwa/sw.js` (the `MODULES` line and `CACHE`). Both other branches already contain `src/storage/stateStore.js` and also set `bfa-shell-v16`. The edit here is out of the scope of a documents and deployment job.
-Fix: drop the `sw.js` change from this branch (rebase it away) and merge after the other branch, or resolve by taking the other branch's line and keep `tests/build_files.test.js` green. Do not merge two different `bfa-shell-v16` lists; whichever merges last must raise the cache to v17 if the file list differs from what was already deployed.
+Fix: drop the `sw.js` change from this branch (rebase it away) and merge after the other branch, or resolve by taking the other branch's line and keep `tests/project/build_files.test.js` green. Do not merge two different `bfa-shell-v16` lists; whichever merges last must raise the cache to v17 if the file list differs from what was already deployed.
 
 **m9. HLD wording that says built what is not, and one licence statement.**
 - `docs/HLD.md` section 2, decision table: "Pure measurement modules, the page only wires them". The LLD (section A) says the four pose evaluators, the ball analyser and the scorer are still in `index.html`. State "most measurement rules" and refer to LLD section A.
@@ -88,7 +88,7 @@ Fix: drop the `sw.js` change from this branch (rebase it away) and merge after t
 - n2. `backend/Dockerfile`: the `migrate` service inherits the image `HEALTHCHECK` for a one-off container that never serves; harmless, but a `healthcheck: {disable: true}` on `migrate` avoids a pointless "unhealthy" line in `docker compose ps` if the migration takes more than the start period.
 - n3. The Dockerfile and compose both define the health check (identical); keep one place to change.
 - n4. `docs/LLD.md` I: the "built" label on the camera-permission row has a gap in the same cell ("built; **gap**: no log entry"); use one status word per row so a reader (and the test) can count gaps.
-- n5. `tests/docs_lld.test.js` uses `import.meta.dirname`, which needs Node 20.11 or later; state the minimum Node version in the file or use `fileURLToPath`.
+- n5. `tests/project/docs_lld.test.js` uses `import.meta.dirname`, which needs Node 20.11 or later; state the minimum Node version in the file or use `fileURLToPath`.
 
 ## Checks asked for, answered
 

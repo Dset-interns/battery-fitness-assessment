@@ -1,35 +1,38 @@
-// Vertical jump: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js) with the room above the hand as its second row.
-// A jump may be recorded without the A4 sheet, as before: the result is then an estimate at best, so Done asks once before it goes on.
+// Vertical jump: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, and the athlete's height, which gives the size (no sheet, no wall, no tape).
+// Page wiring only: nothing here measures.
 
 import { ICON } from "../../ui/kit.js";
+import { JA_TILT_MAX_DEG } from "../../core/jumpAnalysis.js";
 import { setupSheetHtml, bindSetupSheet } from "../shared/setupSheet.js";
 
 /** @param {string} lang @param {string} en @param {string} hi */
 const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 
-/** @param {string} lang */
-export const jumpSetupHtml = lang => setupSheetHtml(lang, { icon: ICON.ruler, title: L(lang, "Room to jump", "कूदने की जगह"), fixed: true });
+/** The phone leans more than a jump may be filmed with: the same limit the result is judged by. @param {number|null} pitchUp */
+export const jumpLeans = pitchUp => pitchUp !== null && Math.abs(pitchUp) > JA_TILT_MAX_DEG;
 
-/**
- * @param {import("../shared/setupSheet.js").SetupState & {asked?: boolean}} s  asked: Done was pressed once without a sheet
- * @param {string} lang
- * @returns {import("../shared/setupSheet.js").SetupWords}
- */
+/** @param {string} lang */
+export const jumpSetupHtml = lang => setupSheetHtml(lang, null, { rows: [
+  { id: "vjView", icon: ICON.camera, title: L(lang, "Room to jump", "कूदने की जगह"), fixed: true },
+  { id: "vjHeight", icon: ICON.ruler, title: L(lang, "Height", "ऊँचाई"), fixed: true },
+] });
+
+/** @typedef {import("../shared/setupSheet.js").SetupState & {heightCm: number|null}} JumpState  heightCm: the athlete's measured height */
+
+/** @param {JumpState} s @param {string} lang @returns {import("../shared/setupSheet.js").SetupWords} */
 export function jumpSetupWords(s, lang) {
-  const found = s.a4 === "found", tick = s.declNeeded ? L(lang, "Before Done: tick both statements.", "हो गया से पहले: दोनों कथनों पर टिक करें।") : "";
-  const noSheet = found ? "" : s.asked ? L(lang, "Tap Done again to go on without the sheet. The result will be an estimate.", "बिना शीट के आगे बढ़ने के लिए फिर हो गया दबाएँ। नतीजा अनुमान होगा।") : "";
+  const has = s.heightCm !== null, leans = s.problem === "phone", tick = s.declNeeded ? L(lang, "Before Done: tick both statements.", "हो गया से पहले: दोनों कथनों पर टिक करें।") : "";
+  const warn = has ? "" : L(lang, "The height is not measured yet: the result is amber at best. Do the Height test first.", "ऊँचाई अभी नापी नहीं गई: नतीजा अधिकतम एम्बर होगा। पहले ऊँचाई टेस्ट करें।");
   return {
-    pill: found ? L(lang, "A4 sheet found", "A4 शीट मिल गई") : s.a4 === "lost" ? L(lang, "A4 sheet not in view", "A4 शीट नहीं दिख रही") : L(lang, "Finding the A4 sheet", "A4 शीट खोज रहे हैं"),
-    a4: found ? L(lang, "Found. Tap here to fix it by hand.", "मिल गई। हाथ से ठीक करने के लिए यहाँ टैप करें।")
-      : L(lang, "Flat on the wall, whole sheet in view. Tap here to mark it by hand.", "दीवार पर सपाट, पूरी शीट दिखे। हाथ से चिह्नित करने के लिए यहाँ टैप करें।"),
-    ground: L(lang, "Leave space above the raised hand.", "उठे हुए हाथ के ऊपर जगह छोड़ें।"),
-    problem: "", need: [tick, noSheet].filter(Boolean).join("\n"), done: s.ready,
+    pill: leans ? L(lang, "Stand the phone up straight", "फ़ोन को सीधा खड़ा करें") : has ? L(lang, "Ready", "तैयार") : L(lang, "Height missing", "ऊँचाई नहीं है"), good: has && !leans, a4: "", ground: "",
+    problem: leans ? L(lang, "The phone is leaning. Stand it up straight.", "फ़ोन झुका है। इसे सीधा खड़ा करें।") : "",
+    rows: {
+      vjView: L(lang, "Phone upright on a stand, about 1 m high, 3 m away. Space above the raised hand.", "फ़ोन स्टैंड पर सीधा, लगभग 1 मीटर ऊँचा, 3 मीटर दूर। उठे हाथ के ऊपर जगह।"),
+      vjHeight: has ? `${s.heightCm} cm` : L(lang, "Not measured", "नापी नहीं गई"),
+    },
+    need: [warn, tick].filter(Boolean).join("\n"), done: s.ready && !leans,
   };
 }
 
-/**
- * Wires the overlay with the jump's words.
- * @param {Document} doc
- * @param {Omit<Parameters<typeof bindSetupSheet>[1], "words">} o
- */
-export const bindJumpSetup = (doc, o) => bindSetupSheet(doc, { ...o, words: jumpSetupWords });
+/** @param {Document} doc @param {Omit<Parameters<typeof bindSetupSheet>[1], "words"|"rows">} o */
+export const bindJumpSetup = (doc, o) => bindSetupSheet(doc, { ...o, words: jumpSetupWords, rows: ["vjView", "vjHeight"] });

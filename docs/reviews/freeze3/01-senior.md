@@ -7,14 +7,14 @@ Round 1. Scope: the diff only. `npm run verify` green per orchestrator (not re-r
 ## Findings
 
 ### MAJOR
-- M1 tests/vertical_jump_heels.test.js (no test) vs ios/iphone-pwa/index.html:2843-2850. The two new branches of the vertical-jump change are unproven.
+- M1 tests/jumps/vertical_jump_heels.test.js (no test) vs ios/iphone-pwa/index.html:2843-2850. The two new branches of the vertical-jump change are unproven.
   (a) "A candidate with raised heels is skipped when another candidate has heels down" has no test: every heel test uses one jump. Mutant: `best` taken from `candidates` instead of `eligible`: all 17 tests in vertical_jump_heels pass.
   (b) The `verticalHeelsDownChecked` gate has no test with the flag off. Mutant: `const heelsChecked = true;`: the whole suite (1503 tests) passes. The "checked under the profile flag only" requirement can therefore regress silently.
   Fix: add (1) a two-candidate case (one raised heels with the higher jump, one heels down with the lower jump): expect valid, value = the lower jump, no VJ_HEELS_RAISED; (2) all candidates raised: expect the rejection with the cm of the worst candidate; (3) a profile with verticalHeelsDownChecked false (stub jumpRules in the legacy loader) and heels 10 cm raised: expect no rejection, no heel reason.
 
 ### MINOR
 - m1 ios/iphone-pwa/src/export/pilotCsv.js:143 (`toe_over_line_cm`) is read only from AUDIT_BJUMP_LINE, which exists only on a valid jump. A foul (rejection BJ_TOE_OVER_LINE, params.cm) therefore has an empty `toe_over_line_cm`, and the far-toe cm of BJ_FAR_TOE_OVER_LINE is not exported at all, yet the stated purpose is false-foul and amber rates. Fix: when no audit entry exists, fall back to the `cm` param of the BJ_TOE_OVER_LINE reason (same way `heelRaiseCm` reads reasons); add a column or document that the far toe is only in reason_labels. Add a test for a foul row.
-- m2 tests/pilot_csv.test.js:209: the heel-raise test uses an amber valid attempt only, which is no longer what the app writes (a rejection with `valid:false`, `reasons:[VJ_HEELS_RAISED]`). Fix: add a rejected attempt case (`attempt_status` technical, `vj_heel_raise_cm` = cm).
+- m2 tests/project/pilot_csv.test.js:209: the heel-raise test uses an amber valid attempt only, which is no longer what the app writes (a rejection with `valid:false`, `reasons:[VJ_HEELS_RAISED]`). Fix: add a rejected attempt case (`attempt_status` technical, `vj_heel_raise_cm` = cm).
 - m3 docs/PILOT.md ~96: "The columns of the results file are, in order" lists the old order (attempt_status etc. are not in it) and omits the nine new columns, so the doc contradicts RESULT_COLUMNS. Fix: replace the list with the real order from RESULT_COLUMNS (new nine last).
 - m4 ios/iphone-pwa/index.html (bindAbout, `() => { /* a release build ... */ }`): an empty rejection handler with only a comment; CLAUDE.md says no empty catch blocks. It is the normal release path, but make it explicit: `() => { card hidden stays }` is not code either, so either log once at "info" level via logOnce, or note the exception in the standards test list.
 - m5 Old stored results: attempts saved before this commit with an AMBER `VJ_HEELS_RAISED` (valid, value) still use a slot and render (renderReason works on the code), but reasons.js now lists the code as kind "reject". Harmless for the pilot; note it in Known_Issues so nobody reads the old rows as rejections.
@@ -39,7 +39,7 @@ Round 1. Scope: the diff only. `npm run verify` green per orchestrator (not re-r
 
 ## Round 2 (reviewed the diff of e491c1f only; verify not re-run)
 
-- M1 FIXED. tests/vertical_jump_heels.test.js adds: two jumps, the raised-heel one skipped and the heels-down one scored (value equals the single-jump base); two jumps both raised, rejected with the larger raise (cm 12, maxCm 4); profile-off (`verticalHeelsDownChecked:false` via `jumpRules` override) neither rejected nor amber. Both round-1 mutants (best from `candidates`; `heelsChecked = true`) are the cases these assert on; orchestrator reports they now fail (2 tests). Accepted.
+- M1 FIXED. tests/jumps/vertical_jump_heels.test.js adds: two jumps, the raised-heel one skipped and the heels-down one scored (value equals the single-jump base); two jumps both raised, rejected with the larger raise (cm 12, maxCm 4); profile-off (`verticalHeelsDownChecked:false` via `jumpRules` override) neither rejected nor amber. Both round-1 mutants (best from `candidates`; `heelsChecked = true`) are the cases these assert on; orchestrator reports they now fail (2 tests). Accepted.
 - m1 FIXED. `toeOverLineCm()` falls back to the BJ_TOE_OVER_LINE reason cm; `far_toe_over_line_cm` appended as the last column (earlier columns keep place; test also pins `session_date` at length-11); tests cover foul, far-toe and none.
 - m2 FIXED. Rejected VJ_HEELS_RAISED row test: attempt_status technical, vj_heel_raise_cm 10, valid "no".
 - m4 FIXED. The rejection handler now calls `logOnce("info","SITUP_TRACE_SWITCH_HIDDEN", ...)`.

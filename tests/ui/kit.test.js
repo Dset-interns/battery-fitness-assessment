@@ -34,8 +34,8 @@ describe("the Height screens and the result sheet use the kit, not their own cop
     expect(sheet).toMatch(/return resultSheetHtml\(/); expect(html).toMatch(/class="k-sheet ks-sheet" id="savedSheet"/); expect(html).toMatch(/kGrab\(/); expect(sheet).toMatch(/attachSheet\(\{ sheet: sh/);
     expect(sheet + html).not.toMatch(/class="note am"|class="eyebrow"/);
   });
-  it("text sizes: one list of six in the kit, and no new screen sets a size of its own", () => {
-    expect([...src("src/ui/kit.js").matchAll(/--t-(\w+):(\d+)px/g)].map(m => `${m[1]} ${m[2]}`)).toEqual(["n 48", "xl 30", "l 20", "m 16", "s 14", "xs 12"]);
+  it("text sizes: one list of six at the top of the page, and no new screen sets a size of its own", () => {
+    expect([...src("index.html").matchAll(/--t-(\w+):(\d+)px/g)].map(m => `${m[1]} ${m[2]}`)).toEqual(["xs 12", "s 14", "m 16", "l 20", "xl 30", "n 48"]);
     const dir = path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests"), files = ["shared", "height", "weight", "vjump"].flatMap(d => fs.readdirSync(path.join(dir, d)).map(n => `src/tests/${d}/${n}`));
     for (const f of ["src/ui/kit.js", "src/ui/resultSheet.js", ...files]) {
       const css = src(f).replace(/font-size:0;/g, "");      // 0 hides the text of a button that shows a picture

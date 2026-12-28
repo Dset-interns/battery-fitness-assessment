@@ -3,6 +3,7 @@
 // threw frames away. It does not change or replace the result: the scoring's own reason codes are shown next to it.
 import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, VJ_HEEL_RAISE_MAX_CM, MIN_SIDE_ON_SHARE } from "../measure/verticalJump.js";
 import { jumpTrace } from "./jumpTrace.js";
+import { AIR_AGREE_CM } from "./jumpGravity.js";
 
 /** @typedef {{t: number, present: boolean, sideOn: boolean|null, armUp: boolean, tipY: number|null, heelRaisePx: number|null, footY: number|null, bodyPx: number|null}} LogRow */
 /** @typedef {{id: string, en: string, hi: string, ok: boolean|null, value: string, need: string, hint: string, hintHi: string}} Rule  ok null: not measurable */
@@ -11,7 +12,7 @@ const r1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
 
 /**
  * @param {LogRow[]} log one row per analysed frame while recording
- * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, camShiftMaxPx?: number|null, analysis?: {armFrames?: number, holdMs?: number, driftCm?: number, reachShare?: number, heelCm?: number, heelBaseCm?: number}|null}} ctx
+ * @param {{cmPerPx: number, scaleTapped: boolean, refHeightCm: number, camShiftMaxPx?: number|null, byHeight?: boolean, analysis?: {gravity?: {ok: boolean, jumpCm: number|null, handCm?: number}|null, size?: {sure: boolean, distCm: number, n: number}|null, armFrames?: number, holdMs?: number, driftCm?: number, reachShare?: number, heelCm?: number, heelBaseCm?: number}|null}} ctx
  * @returns {Rule[]}
  */
 export function jumpChecklist(log, ctx) {
@@ -19,7 +20,10 @@ export function jumpChecklist(log, ctx) {
   const rules = /** @type {Rule[]} */ ([]);
   const add = (/** @type {Rule} */ r) => rules.push(r);
 
-  add({ id: "scale", en: "Scale from a measured reference", hi: "मापे हुए संदर्भ से स्केल", ok: ctx.scaleTapped, value: ctx.scaleTapped ? "A4 / tape tapped" : `guessed from height ${Math.round(ctx.refHeightCm)} cm`, need: "A4 or tape set on the Scale step",
+  const sz = ctx.analysis ? ctx.analysis.size : null;
+  if (ctx.byHeight) add({ id: "scale", en: "Size from the measured height", hi: "नापी हुई ऊँचाई से आकार", ok: !!sz && sz.sure, value: sz ? `${Math.round(ctx.refHeightCm * 10) / 10} cm, ${r1(sz.distCm / 100)} m from the phone, ${sz.n} pictures` : "not read", need: "standing straight on the spot, arms down",
+    hint: "Stand straight and still for a second on the jump spot before raising the arm.", hintHi: "हाथ उठाने से पहले कूदने की जगह पर एक सेकंड सीधे और स्थिर खड़े रहें।" });
+  else add({ id: "scale", en: "Scale from a measured reference", hi: "मापे हुए संदर्भ से स्केल", ok: ctx.scaleTapped, value: ctx.scaleTapped ? "A4 / tape tapped" : `guessed from height ${Math.round(ctx.refHeightCm)} cm`, need: "A4 or tape set on the Scale step",
     hint: "Without it the result can only be amber. Set the scale on the Scale step.", hintHi: "इसके बिना नतीजा सिर्फ़ एम्बर हो सकता है। स्केल वाला चरण पूरा करें।" });
 
   add({ id: "inview", en: "Body in view", hi: "शरीर फ़्रेम में", ok: log.length ? rows.length / log.length >= 0.7 : false, value: `${rows.length} of ${log.length} frames`, need: "at least 70 % of frames",
@@ -27,8 +31,8 @@ export function jumpChecklist(log, ctx) {
 
   const read = rows.filter(r => r.sideOn !== null);
   const share = read.length ? read.filter(r => r.sideOn === true).length / read.length : null;
-  add({ id: "side", en: "Side-on to the wall", hi: "दीवार के बगल में", ok: share === null ? null : share >= MIN_SIDE_ON_SHARE, value: share === null ? "not seen" : `${Math.round(share * 100)} % of frames`, need: `at least ${Math.round(MIN_SIDE_ON_SHARE * 100)} %`,
-    hint: "Stand sideways: one shoulder towards the camera, the other towards the wall.", hintHi: "बगल में खड़े हों: एक कंधा कैमरे की ओर, दूसरा दीवार की ओर।" });
+  add({ id: "side", en: "Side-on to the phone", hi: "फ़ोन के बगल से", ok: share === null ? null : share >= MIN_SIDE_ON_SHARE, value: share === null ? "not seen" : `${Math.round(share * 100)} % of frames`, need: `at least ${Math.round(MIN_SIDE_ON_SHARE * 100)} %`,
+    hint: "Stand sideways: one shoulder towards the camera.", hintHi: "बगल में खड़े हों: एक कंधा कैमरे की ओर।" });
 
   // The longest stretch with the arm up, side-on, heels down: the standing reach
   /** @type {LogRow[]} */ let best = [], cur = [];
@@ -60,5 +64,8 @@ export function jumpChecklist(log, ctx) {
   const cam = ctx.camShiftMaxPx ?? null;
   add({ id: "camera", en: "Camera stayed still", hi: "कैमरा स्थिर रहा", ok: cam === null ? null : cam <= 30, value: cam === null ? "not measured" : `${r1(cam)} px shift`, need: "at most 30 px (provisional)",
     hint: "Put the phone on a heavy, steady surface away from the jump spot.", hintHi: "फ़ोन को भारी, स्थिर सतह पर कूदने की जगह से दूर रखें।" });
+  const gv = ctx.analysis ? ctx.analysis.gravity : null;
+  if (gv) add({ id: "gravity", en: "Checked by the time in the air", hi: "हवा में रहने के समय से जाँच", ok: gv.ok && gv.jumpCm !== null && gv.handCm !== undefined ? Math.abs(gv.jumpCm - gv.handCm) <= AIR_AGREE_CM : null, value: gv.ok && gv.jumpCm !== null ? `${gv.jumpCm} cm` : "not read", need: `within ${AIR_AGREE_CM} cm of the hand lines`,
+    hint: "Stretch the arm fully at line 1 and again at the top.", hintHi: "रेखा 1 पर और शिखर पर हाथ पूरा तानें।" });
   return rules;
 }

@@ -12,14 +12,15 @@ import { bestAttempt } from "../measure/best.js";
  * @param {string} testKey
  * @param {Attempt[]} history
  * @param {number} permitted
+ * @param {number|null} [no]  another attempt than the last one, opened from the list: a set-aside one then shows its own value
  * @returns {{no: number, attempt: Attempt, status: AttemptStatus, saved: boolean, stillCounts: Attempt|null, stillCountsNo: number|null}|null}
  */
-export function lastRecorded(testKey, history, permitted) {
+export function lastRecorded(testKey, history, permitted, no = null) {
   const list = Array.isArray(history) ? history : [];
   if (!list.length) return null;
   const view = attemptsView(list, permitted);
-  const last = view.entries[view.entries.length - 1];
-  const saved = last.status !== "technical" && last.status !== "retaken" && !!last.attempt.valid && typeof last.attempt.value === "number";
+  const last = (no && view.entries[no - 1]) || view.entries[view.entries.length - 1];
+  const saved = last.status !== "technical" && (no !== null || last.status !== "retaken") && !!last.attempt.valid && typeof last.attempt.value === "number";
   const best = bestAttempt(testKey, view.counted);
   const bestNo = best ? list.indexOf(best) + 1 : 0;
   const other = best && bestNo !== last.no;

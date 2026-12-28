@@ -1,4 +1,4 @@
-// The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still behind the line -> jump -> landing -> hold still -> done.
+// The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still -> jump -> landing -> hold still -> done.
 // Pure: the page feeds one sample per analysed frame and shows the phase, the message and the timer. Nothing here scores a jump (the scoring is in src/measure and the page); this only tells
 // the athlete what to do next and when. Thresholds are provisional and listed in docs/TUNABLES.md.
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "../measure/verticalJump.js";
@@ -6,11 +6,15 @@ import { BODY_STILL_MS } from "../measure/bodyScale.js";
 
 /** A condition (side-on, still) must hold this long before the guide moves on. Provisional. */
 export const BG_STABLE_MS = 400;
-/** The athlete must stand still behind the line this long (the timer shown), the hips drifting no more than BG_STILL_CM in that time: the stand the body scale is read from
+/** The athlete must stand still this long (the timer shown), the hips drifting no more than BG_STILL_CM in that time: the stand the body scale is read from
  *  (BODY_STILL_MS, src/measure/bodyScale.js; 16 Dec: was 1000 ms). Provisional. */
 export const BG_READY_MS = BODY_STILL_MS, BG_STILL_CM = 6;
 /** After the stand, the athlete has this long to jump (a countdown on the screen); later, the guide asks for the stand again, so the jump always follows a stand. Provisional. */
-export const BG_JUMP_MS = 5000;
+export const BG_JUMP_MS = 10000;      // was 5000: on 28 Dec 2026 two of five real attempts came later than that, one 0.1 s later
+/** A jump that starts this soon after the time ran out still counts: the athlete was already on the way. Own design. */
+export const BG_LATE_JUMP_MS = 1500;
+/** In the air for longer than this (ms) is no flight: a short jump that has settled is a landing, anything else goes back to the stand. Own design. */
+export const BG_AIR_MOST_MS = 3000;
 /** The hips moving this far (cm) from where the athlete stood is take-off; this much, then slowing, is landing. Provisional. */
 export const BG_TAKEOFF_CM = 30, BG_LAND_MIN_CM = 60;
 /** The hips slower than this (cm/s) for BG_SETTLE_MS after travelling are landed. Provisional. */
@@ -64,6 +68,7 @@ export function stepBroad(g, s, now, cfg) {
     else { st.okSince = st.okSince ?? now; if (now - st.okSince >= BG_STABLE_MS) go("ready"); }
   } else if (st.phase === "ready") {
     if (lostLong) { go("side"); why = "body"; }
+    else if (!lost && st.late && st.baseX !== null && now - st.since <= BG_LATE_JUMP_MS && Math.abs(/** @type {number} */ (s.hipX) - st.baseX) * cfg.cmPerPx >= BG_TAKEOFF_CM) st = { ...st, phase: "air", since: now, late: false, xs: [], lastX: s.hipX, lastT: now };
     else if (!lost) {
       if (s.sideOn === false) { st.okSince = null; hint = "side"; }
       st.xs = [...st.xs, { t: now, x: /** @type {number} */ (s.hipX) }].filter(p => now - p.t <= BG_READY_MS);
@@ -88,7 +93,9 @@ export function stepBroad(g, s, now, cfg) {
       const travel = Math.abs(/** @type {number} */ (s.hipX) - /** @type {number} */ (st.baseX)) * cfg.cmPerPx;
       const speed = st.lastT !== null && now > st.lastT ? Math.abs(/** @type {number} */ (s.hipX) - /** @type {number} */ (st.lastX)) * cfg.cmPerPx / ((now - st.lastT) / 1000) : 999;
       st.lastX = s.hipX; st.lastT = now;
-      if (travel >= BG_LAND_MIN_CM && speed < BG_LAND_SPEED) { st.settleSince = st.settleSince ?? now; if (now - st.settleSince >= BG_SETTLE_MS) st = { ...st, phase: "landed", since: now, landedAt: now }; }
+      const long = now - st.since > BG_AIR_MOST_MS;
+      if (long && travel < BG_TAKEOFF_CM) { go("ready"); why = "still"; }
+      else if ((travel >= BG_LAND_MIN_CM || long) && speed < BG_LAND_SPEED) { st.settleSince = st.settleSince ?? now; if (now - st.settleSince >= BG_SETTLE_MS) st = { ...st, phase: "landed", since: now, landedAt: now }; }
       else st.settleSince = null;
     }
   } else if (st.phase === "landed") {
@@ -100,10 +107,10 @@ export function stepBroad(g, s, now, cfg) {
 /** @type {Record<string, [string, string][]>} */
 const PHASE = {
   side: [["Stand side-on to the camera", "Show the whole body, head to feet, with your side to the camera"], ["कैमरे की ओर बगल से खड़े हों", "पूरा शरीर, सिर से पैर तक, बगल से कैमरे को दिखाएँ"]],
-  ready: [["Stand tall and still behind the line", "Toes at the line, knees straight, hold still"], ["रेखा के पीछे सीधे और स्थिर खड़े रहें", "पंजे रेखा पर, घुटने सीधे, स्थिर रहें"]],
+  ready: [["Stand tall and still", "Feet side by side, knees straight. Line 1 is drawn at your toes"], ["सीधे और स्थिर खड़े रहें", "दोनों पैर बराबर, घुटने सीधे। रेखा 1 आपके पंजों पर बनती है"]],
   jump: [["Jump now", "Both feet together, swing the arms, jump forward"], ["अब कूदें", "दोनों पैर साथ, बाँहें झुलाएँ, आगे कूदें"]],
   air: [["Land on both feet", "Do not fall backward"], ["दोनों पैरों पर उतरें", "पीछे न गिरें"]],
-  landed: [["Stay still", "Hold still until the result"], ["स्थिर रहें", "नतीजा आने तक स्थिर रहें"]],
+  landed: [["Stay where you landed", "No step, hold still"], ["जहाँ उतरे वहीं रहें", "कदम न बढ़ाएँ, स्थिर रहें"]],
   done: [["Done", "Reading the jump"], ["हो गया", "कूद पढ़ी जा रही है"]],
 };
 /** @type {Record<string, [string, string]>} */

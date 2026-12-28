@@ -42,7 +42,7 @@ export const groundShown = (line, nowMs) => (line && (line.manual || nowMs - lin
 export const groundRowAt = (l, x) => l.y + l.slope * (x - l.x);
 
 /** @param {CanvasRenderingContext2D} ctx */
-const white = ctx => { ctx.strokeStyle = "#FFFFFF"; ctx.fillStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; };
+const white = ctx => { ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff"; ctx.lineWidth = 3; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 3; };
 
 /** Draws the ground line across the picture, dashed unless set by hand. @param {CanvasRenderingContext2D} ctx @param {GroundLine} l @param {number} W */
 export function drawGround(ctx, l, W) {

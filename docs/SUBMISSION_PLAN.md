@@ -78,7 +78,7 @@ Statuses are the matrix's reading unless the row cites a file; none was checked 
 | FSR-2.1, 2.1-NAME | Signed release APK, named `DSeT_BatteryTest_vX.Y.apk`; a debug build is not accepted | Owner, Maushmi | Build 16 Dec, rebuilt 17 Dec (DOCUMENT_SCHEDULE.md); keystore Mon 14 Dec (proposed) | MISSING | See item 17. The Gradle build refuses an unsigned release and names an unapproved key `NOT-FOR-SUBMISSION`. |
 | FSR-2.4 | Two test accounts if login is required | Owner | Fri 11 Dec (question) | MISSING | See item 19. |
 | FSR-2.5 | iOS build | Owner | Fri 11 Dec | PARTLY | See the iOS row of Part A. |
-| FSR-2.ABOUT | About screen with the version, the build date and the team name | Hemanth | Wed 16 Dec (check version and date at the freeze) | MATCH | `ios/iphone-pwa/src/about/about.js`, `tests/about.test.js`; `version.json` is edited by hand when a build is cut. |
+| FSR-2.ABOUT | About screen with the version, the build date and the team name | Hemanth | Wed 16 Dec (check version and date at the freeze) | MATCH | `ios/iphone-pwa/src/about/about.js`, `tests/pages/about.test.js`; `version.json` is edited by hand when a build is cut. |
 | FSR-3.1 | Repository with its git history | Hemanth | 18 Dec (proposed) | PARTLY | See item 21. |
 | FSR-3.4 | A model card for each model | Hemanth | Final 12 Dec (DOCUMENT_SCHEDULE.md) | PARTLY | See item 3. |
 | FSR-3.6 | No debug logging or dead code in the release | Hemanth | Wed 16 Dec (code freeze; proposed) | PARTLY | `tools/release/hygiene.mjs` checks secrets, remote URLs, permissions, pinned tools, model checksums and test hooks. No dead-code check. |
@@ -116,7 +116,7 @@ The **mandatory** rulings (the owner's list of 2 Dec: C01, C02, C03, C04, C06, C
 | C16 | Reported figures must come from Indian footage | Owner, computer-vision teammate | 12 to 15 Dec | MISSING | No figure is reported. |
 | C18 | No live login | Hemanth | - | PARTLY | No account; an assessor name only. |
 | C19 | The endurance run timed and distance-tracked with no device on the athlete | Hemanth | Fri 11 Dec (shuttle800 feasibility) | PARTLY | From video; lap length on trust. |
-| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/vertical_jump.test.js`. |
+| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/jumps/vertical_jump.test.js`. |
 | C22, C23 | Shuttle: one attempt; the assessor may retake, a video per attempt | Hemanth, Owner (D2) | Fri 11 Dec | PARTLY | Job `attempts`. |
 | C24 | The Concept Note prevails over the handbook | Owner | Question sent Fri 11 Dec | PARTLY | The app follows KHOJ; one-line switch (D1). |
 | **C26**, C28, **C52** | Coach batch mode with both sequencing options; both mode options; all tests mandatory | Hemanth | Individual-mode end-to-end test by Fri 11 Dec | MATCH (C26, C28); PARTLY (C52) | `e2e/tests/coach-order.spec.mjs`; no end-to-end test of individual mode. |

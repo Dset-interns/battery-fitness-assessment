@@ -8,7 +8,7 @@ Task (STEP2 brief, J-D, plus the owner decisions of 8 Dec): make every KHOJ Test
 
 Requirement rows touched (`docs/matrix/requirements.json`, regenerated with `npm run matrix`): K-3.3, K-3.4, K-3.7, K-3.8, K-3.9, K-3.11, K-3.12, K-3.13 (code pointer only), K-3.14, K-3.18, K-3.19, K-3.20, R-C31. All stay **Partly**: the rules are now checked, but only on synthetic frames, with invented limits, nothing validated on athletes.
 
-Acceptance tests (written from the handbook text, clause in the test name): `tests/sitreach_khoj_page.test.js` (33, through the page's `computeAttemptResult`), `tests/measure/sitReach.test.js` (22, incl. property tests), `tests/protocol/sitReach.test.js` (11), `tests/sitreach_eval_page.test.js` (8, the page's `evalSitReach` on a stick figure).
+Acceptance tests (written from the handbook text, clause in the test name): `tests/sitreach/sitreach_khoj_page.test.js` (33, through the page's `computeAttemptResult`), `tests/measure/sitReach.test.js` (22, incl. property tests), `tests/protocol/sitReach.test.js` (11), `tests/sitreach/sitreach_eval_page.test.js` (8, the page's `evalSitReach` on a stick figure).
 
 ## What was wrong (from `docs/HANDBOOK_AUDIT.md`, confirmed in the code) and what changed
 
@@ -43,14 +43,14 @@ Run before any change to the code:
 
 | File | Before | After |
 |---|---|---|
-| `tests/sitreach_khoj_page.test.js` | 22 failed, 11 passed (the 11 are the rules the old code already enforced: baseline green, knees, wrist offset, ...) | 33 passed |
+| `tests/sitreach/sitreach_khoj_page.test.js` | 22 failed, 11 passed (the 11 are the rules the old code already enforced: baseline green, knees, wrist offset, ...) | 33 passed |
 | `tests/protocol/sitReach.test.js` | 2 failed (the page hard-codes 23 beside `boxZeroCm`; the page keeps its own `sitReachBestHold`), 9 passed | 11 passed |
 | `tests/measure/sitReach.test.js` | file failed to load (module did not exist) | 22 passed |
-| `tests/sitreach_eval_page.test.js` | 8 failed with the old `index.html` (fields undefined) | 8 passed |
+| `tests/sitreach/sitreach_eval_page.test.js` | 8 failed with the old `index.html` (fields undefined) | 8 passed |
 
 Existing tests I had to change, and why (none weakened; each now demands more):
-- `tests/result_reasons_page.test.js`: its Sit and Reach fixtures assert GREEN from frames that carry no reading of the new checks. Green now needs those readings, so the fixtures spread `CHECKS_READ` and pass `sitReachSetupConfirmed`; the count of "result paths that set a confidence in the page" went from 7 to 6 because Sit and Reach moved to `src/`; the "scorers in src add no text" list gained `measure/sitReach.js`.
-- `tests/core_reasons.test.js`: the exact list of foul codes now has the six new ones.
+- `tests/pages/result_reasons_page.test.js`: its Sit and Reach fixtures assert GREEN from frames that carry no reading of the new checks. Green now needs those readings, so the fixtures spread `CHECKS_READ` and pass `sitReachSetupConfirmed`; the count of "result paths that set a confidence in the page" went from 7 to 6 because Sit and Reach moved to `src/`; the "scorers in src add no text" list gained `measure/sitReach.js`.
+- `tests/core/core_reasons.test.js`: the exact list of foul codes now has the six new ones.
 - `tests/characterisation/sitreach_hold.test.js`: imports `sitReachBestHold` from the module instead of the page; expected values unchanged.
 
 Result: `npm run verify` exit 0: 62 files, 983 tests; coverage lines 97.41%, branches 90.61%; `matrix check passed`; backend 106 passed. Playwright: only `main-path.spec.mjs` run (the page imports changed, and it covers the offline service-worker module list), `E2E_PORT=47491`: 6 passed. No other e2e spec touches Sit and Reach. The full e2e set is for the orchestrator.
@@ -92,7 +92,7 @@ Every "verified" needs at least 3 readings and at least 50% of the hold's frames
 - Bounce and jerk are read from the reach series after the 5-frame median filter, from the first reaching frame to the end of the hold; a bounce before the athlete first gets the hands past 68% of the leg is not seen.
 - If a bouncing attempt has no 2 s hold at all, the old reason `SITREACH_HOLD_NOT_HELD` still wins (it is checked first, so the old test and message stay as they were); `SITREACH_BOUNCING` appears when a hold exists after the bounces.
 - The reject order is: NO_REACH, SITTING_STILL, HOLD_NOT_HELD, KNEES, UNEVEN_REACH (wrists), FINGERTIPS, PALMS, TOES, HEELS, BOUNCING, JERKY.
-- `sw.js` `CACHE` bump (v17), `tests/helpers/legacy.js` and the foul list in `tests/core_reasons.test.js` are lines other jobs also edit; expect a trivial merge conflict. `index.html` regions I touched are small and listed above; the attempts job's region (5199, `computeAttemptResult(...)` call) is untouched.
+- `sw.js` `CACHE` bump (v17), `tests/helpers/legacy.js` and the foul list in `tests/core/core_reasons.test.js` are lines other jobs also edit; expect a trivial merge conflict. `index.html` regions I touched are small and listed above; the attempts job's region (5199, `computeAttemptResult(...)` call) is untouched.
 - The matrix line citations of rows K-3.1, K-3.2, K-3.10, K-3.15, K-3.16, K-3.17 into `index.html` were not re-pointed (brief rule 4: only if cheap); the rows I changed cite files, not lines.
 - Not done: the assessor's tick box (decision 1); removing the 23 cm field (decision 4); a Known_Issues entry (to avoid a number clash with other jobs: the content is decision 1 above); the Concept Note profile values (second-hand, inherited); "Shoes off" and barefoot text (4e).
 

@@ -26,7 +26,8 @@ describe("the set-up screen", () => {
 
 describe("the recording screen", () => {
   it("says ready and go before the count, then the count, the time left and the fouls", () => {
-    expect(situpsLiveWords(live({ phase: "lead", counting: false }))).toMatchObject({ big: "", small: "Lie flat, hands behind the neck" });
+    expect(situpsLiveWords(live({ phase: "lie", why: "hands", counting: false }))).toMatchObject({ big: "", small: "Hands behind the neck" });
+    expect(situpsLiveWords(live({ phase: "lie", why: "flat", counting: false })).small).toBe("Lie flat on the back");
     expect(situpsLiveWords(live({ phase: "ready", counting: false })).big).toBe("Ready");
     expect(situpsLiveWords(live({ phase: "go", counting: false, lang: "hi" })).big).toBe("शुरू");
     expect(situpsLiveWords(live())).toMatchObject({ count: "REPS 3 · FOULS 1", big: "3", small: "32 s · Fouls 1", last: "" });

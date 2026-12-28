@@ -6,10 +6,6 @@
 // Not pure by nature (it makes sound), so it takes its environment as a parameter and is tested with fakes.
 import { logEvent } from "./log.js";
 
-/** Time from pressing Start to the spoken "ready", and to "go": own design. The handbook fixes no timing; the lead-in lets the athlete lie down. */
-export const READY_AT_MS = 1500;
-export const GO_AT_MS = 3500;
-
 /** @type {Record<string, {en: string, hi: string, beeps: Array<[number, number, number]>}>} beeps: [frequency Hz, start s, length s] */
 export const CUES = {
   ready: { en: "Ready", hi: "तैयार", beeps: [[660, 0, 0.12], [660, 0.22, 0.12]] },

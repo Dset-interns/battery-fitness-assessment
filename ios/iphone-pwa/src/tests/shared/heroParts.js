@@ -12,6 +12,9 @@ export const ground = y => `<rect class="f" x="-800" y="${y}" width="2000" heigh
 /** The phone sideways on its stand; x, y: the middle of the phone. @param {number} x @param {number} y @param {number} [leg]  the stand's height */
 export const phoneFlat = (x, y, leg = 30) => `<path class="st" d="M${x} ${y + 10}V${y + leg}M${x} ${y + 16}L${x - 14} ${y + leg}M${x} ${y + 16}L${x + 14} ${y + leg}"/><rect class="ph" x="${x - 17}" y="${y - 10}" width="34" height="20" rx="4"/>`;
 
+/** The phone upright on its stand, seen from its edge, the camera to the left; x, y: the middle of the phone. @param {number} x @param {number} y @param {number} leg  the stand's height */
+export const phoneUp = (x, y, leg) => `<path class="st" d="M${x} ${y + 17}V${y + leg}M${x} ${y + leg - 26}L${x - 14} ${y + leg}M${x} ${y + leg - 26}L${x + 14} ${y + leg}"/><rect class="ph" x="${x - 4}" y="${y - 17}" width="8" height="34" rx="3"/>`;
+
 /** What the phone sees: a dashed line to each place. @param {number} x @param {number} y @param {ReadonlyArray<readonly [number, number]>} to */
 export const sight = (x, y, to) => `<path class="sl" d="${to.map(([a, b]) => `M${x} ${y}L${a} ${b}`).join("")}"/>`;
 

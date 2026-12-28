@@ -10,6 +10,9 @@ export const DRAG_SLOP_PX = 6;
 /** How long the sheet takes to snap, and how long after the last touch it still counts as moving (ms), so a touch that never ends cannot block anything. Own design. */
 export const SNAP_MS = 300, TOUCH_HOLD_MS = 400;
 
+/** Room under the end of a list (px). Layout only. */
+const LIST_END_PX = 24;
+
 const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 let busyUntil = 0;
 /** True while a finger moves a sheet or it snaps: the camera page leaves out its picture analysis then, so the sheet follows the finger (owner, 25 Dec 2026: it lagged). @returns {boolean} */
@@ -29,6 +32,17 @@ export function snapTarget(offset, velocity, closed) {
 }
 
 /**
+ * The same with a resting place in between: a slow release goes to the nearest place, a flick to the next one the way it was flicked.
+ * @param {number} offset @param {number} velocity @param {number[]} stops  every place it can rest, in px @returns {number}
+ */
+export function nearestStop(offset, velocity, stops) {
+  const s = [...stops].sort((a, b) => a - b), near = s.reduce((a, b) => (Math.abs(b - offset) < Math.abs(a - offset) ? b : a));
+  if (velocity > FLICK_PX_PER_MS) return s.find(x => x > offset) ?? s[s.length - 1];
+  if (velocity < -FLICK_PX_PER_MS) return s.reverse().find(x => x < offset) ?? s[s.length - 1];
+  return near;
+}
+
+/**
  * Who moves for a vertical drag: the sheet or the list inside it.
  * @param {number} dy        the finger's move so far (px, positive down)
  * @param {number} offset    the sheet's offset at the start
@@ -41,9 +55,10 @@ export function dragOwner(dy, offset, scrollTop) {
 }
 
 /**
- * @param {{sheet: HTMLElement, scroller?: HTMLElement|null, handle?: HTMLElement|null, closed: () => number, start?: "open"|"closed",
+ * @param {{sheet: HTMLElement, scroller?: HTMLElement|null, handle?: HTMLElement|null, closed: () => number, start?: "open"|"closed"|"mid", mid?: () => number,
  *   onMove?: (offset: number, closed: number, animated: boolean) => void}} o
  *   closed(): the closed offset, read when needed (it can change with the sheet's content);
+ *   mid(): a resting place between open and closed; a list inside can then be scrolled to its end there too;
  *   handle: tapped or Enter/Space toggles open and closed.
  * @returns {{set: (open: boolean) => void, isOpen: () => boolean, offset: () => number}}
  */
@@ -58,6 +73,7 @@ export function attachSheet(o) {
     sheet.style.transition = anim ? `transform ${SNAP_MS}ms ${ease}` : "none";
     sheet.style.transform = `translateY(${offset}px)`;
     if (anim) busyUntil = clock() + SNAP_MS;
+    if (o.mid && scroller && !tracking) scroller.style.paddingBottom = `${offset + LIST_END_PX}px`;      // at rest the end of the list is not left under the edge of the screen
     if (o.onMove) o.onMove(offset, c, anim);
   };
   const begin = (/** @type {number} */ y, /** @type {number} */ t) => { tracking = true; dragged = false; mode = null; startY = y; startOff = offset; startScroll = scroller ? scroller.scrollTop : 0; trail = [{ y, t }]; limit = Math.max(0, o.closed()); busyUntil = clock() + TOUCH_HOLD_MS; };
@@ -79,7 +95,7 @@ export function attachSheet(o) {
     if (mode !== "sheet") { mode = null; return; }
     mode = null;
     const a = trail[0], b = trail[trail.length - 1], v = b && a && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
-    place(snapTarget(offset, v, Math.max(0, o.closed())), true);
+    const c = Math.max(0, o.closed()); place(o.mid ? nearestStop(offset, v, [0, o.mid(), c]) : snapTarget(offset, v, c), true);
   };
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   sheet.addEventListener("touchstart", e => { const p = e.touches[0]; if (p) begin(p.clientY, now()); }, { passive: true });
@@ -87,15 +103,16 @@ export function attachSheet(o) {
   sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
   if (handle) {      // mouse (a desktop check) on the handle, and the keyboard
     handle.addEventListener("mousedown", e => { begin(e.clientY, now()); const mm = (/** @type {MouseEvent} */ ev) => move(ev.clientY, now()); const mu = () => { end(); removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); }; addEventListener("mousemove", mm); addEventListener("mouseup", mu); });
-    handle.addEventListener("click", () => { if (!dragged) api.set(offset > o.closed() / 2); dragged = false; });      // a tap toggles; the click that ends a drag does not
-    handle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.set(offset > o.closed() / 2); } });
+    handle.addEventListener("click", () => { if (!dragged) tap(); dragged = false; });      // a tap toggles; the click that ends a drag does not
+    handle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } });
   }
+  const tap = () => (o.mid ? place(offset < o.mid() - 1 ? o.mid() : offset > o.mid() + 1 ? o.mid() : 0, true) : api.set(offset > o.closed() / 2));      // with a middle place: open from there, and back to it
   const api = {
     set: (/** @type {boolean} */ open) => place(open ? 0 : o.closed(), true),
     isOpen: () => offset < o.closed() / 2,
     offset: () => offset,
   };
-  place(o.start === "closed" ? o.closed() : 0, false);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (!tracking && offset > 0) place(o.closed(), false); }).observe(sheet);      // a closed sheet stays closed when a line in it comes or goes
+  place(o.start === "closed" ? o.closed() : o.start === "mid" && o.mid ? o.mid() : 0, false);
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (!tracking && offset > 0 && !o.mid) place(o.closed(), false); }).observe(sheet);      // a closed sheet stays closed when a line in it comes or goes
   return api;
 }

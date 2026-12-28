@@ -24,7 +24,7 @@ test("the weight is typed, rounded, saved with its photo, and shown the next tim
   const r = (await readState(page)).results["1:weight"];
   expect(r).toMatchObject({ valid: true, value: 46, unit: "kg", confidence: "GREEN" }); expect(r.photo.key).toBe("p:1:weight:1");
   await page.locator('[data-act="open"][data-t="weight"]').first().click();
-  await expect(page.locator(".hp2-card")).toContainText("46 kg");
+  await expect(page.locator("#attemptsList")).toContainText("46 kg");
 });
 test("Cancel leaves without saving, and with the keyboard open the field and Save are both on the screen (Hindi)", async ({ page }) => {
   await open(page, "hi"); await page.setViewportSize({ width: 412, height: 520 });

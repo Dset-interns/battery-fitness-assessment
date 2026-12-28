@@ -1,13 +1,13 @@
-// The vertical jump's test page and camera set-up (src/tests/vjump/jumpPage.js, jumpSetup.js): words that match the code, the attempts with Retake, and Done without a sheet.
+// The vertical jump's test page and camera set-up (src/tests/vjump/jumpPage.js, jumpSetup.js): words that match the code, the attempts with Retake, and the set-up without a sheet.
 import { describe, it, expect } from "vitest";
 import { jumpPageHtml, jumpSteps } from "@src/tests/vjump/jumpPage.js";
-import { jumpSetupHtml, jumpSetupWords } from "@src/tests/vjump/jumpSetup.js";
+import { jumpSetupHtml, jumpLeans, jumpSetupWords } from "@src/tests/vjump/jumpSetup.js";
 import { GUIDE_HOLD_MS, GUIDE_JUMP_WINDOW_MS } from "@src/core/jumpGuide.js";
 
 /** @param {Record<string, any>} [a] @param {string} [lang] */
 const page = (a = {}, lang = "en") => jumpPageHtml({ lang, who: "<Asha>", attempts: { lang, permitted: 3, used: 0, canRecord: true, slots: [], rows: [], awaiting: null, ...a } });
 /** @param {Record<string, any>} [x] @returns {any} */
-const row = (x = {}) => ({ no: 1, value: "31.5 cm", band: "G", kind: "counted", why: "", when: "10:05", retake: 1, ...x });
+const row = (x = {}) => ({ entry: 1, no: 1, value: "31.5 cm", band: "G", kind: "counted", when: "10:05", ...x });
 
 describe("the page", () => {
   it("four steps and the tips; the hold and the time to jump are the code's own numbers, in both languages", () => {
@@ -18,29 +18,25 @@ describe("the page", () => {
     expect(jumpSteps("hi").every(x => /[\u0900-\u097F]/.test(x.title + x.detail))).toBe(true);
   });
   it("new: three empty boxes, Start attempt 1, no list, no way to type a result, names escaped", () => {
-    const h = page(); expect(h.match(/<small>Attempt \d/g)).toHaveLength(3); expect(h).toContain("Start attempt 1"); expect(h).not.toContain("attemptsOther");
+    const h = page(); expect(h.match(/<small>Attempt \d/g)).toHaveLength(3); expect(h).toContain("Start attempt 1"); expect(h).not.toContain("attemptsList");
     expect(h).not.toContain("manualfromcell"); expect(h).toContain("&lt;Asha&gt;"); expect(h).not.toMatch(/id="btnOpenCamera"[^>]* disabled/);
   });
-  it("two used: the best one is marked, a rejected one says why, and each can be retaken", () => {
-    const h = page({ used: 2, slots: [{ value: "31.5 cm", best: true }, { value: null, best: false }], rows: [row(), row({ no: 2, value: null, kind: "not_saved", why: "Heels <up>", retake: 2 })] });
-    expect(h).toMatch(/class="best"><b>31\.5 cm<\/b><small>Best/); expect(h).toContain("Start attempt 3"); expect(h).toContain("Heels &lt;up&gt;");
-    expect(h.match(/data-act="retake" data-n="\d"/g)).toEqual(['data-act="retake" data-n="1"', 'data-act="retake" data-n="2"']); expect(h).toContain("Attempt 1 · Measured"); expect(h).toContain("Attempt 2 · Not saved: Heels");
+  it("two used: the best one is marked, and each opens its own result page", () => {
+    const h = page({ used: 2, slots: [{ value: "31.5 cm", best: true }, { value: null, best: false }], rows: [row(), row({ entry: 2, no: 2, value: null, kind: "not_saved", when: "<now>" })] });
+    expect(h).toMatch(/class="best"><b>31\.5 cm<\/b><small>Best/); expect(h).toContain("Start attempt 3"); expect(h).toContain("&lt;now&gt;");
+    expect(h.match(/data-act="attempt" data-n="\d"/g)).toEqual(['data-act="attempt" data-n="2"', 'data-act="attempt" data-n="1"']); expect(h).toMatch(/k-g">Measured/); expect(h).toMatch(/k-r">Not saved/);
   });
-  it("all used: Start is off and the page says how to go on; set aside: it says so; a set-aside one has no Retake", () => {
+  it("all used: Start is off and the page says how to go on; set aside: it says so", () => {
     const full = page({ used: 3, canRecord: false }); expect(full).toMatch(/id="btnOpenCamera"[^>]* disabled/); expect(full).toContain('id="attemptsFull"'); expect(full).toContain("No attempt left");
-    const wait = page({ used: 2, awaiting: 2, rows: [row({ kind: "set_aside", retake: null })] }); expect(wait).toContain("Attempt 2 was set aside"); expect(wait).not.toContain('data-act="retake"');
+    const wait = page({ used: 2, awaiting: 2, rows: [row({ kind: "set_aside" })] }); expect(wait).toContain("Attempt 2 was set aside"); expect(wait).toContain("Set aside · 10:05");
   });
 });
 
 describe("the camera set-up", () => {
-  const w = (/** @type {Record<string, any>} */ s, lang = "en") => jumpSetupWords(/** @type {any} */ ({ a4: "finding", ground: "none", declNeeded: false, ready: true, ...s }), lang);
-  it("the second row is a reminder, not a button", () => { const h = jumpSetupHtml("en"); expect(h).toContain("Room to jump"); expect(h).toMatch(/<div class="k-row" id="hsGrRow"/); });
-  it("without a sheet Done may go on, and after the first press it says what that means", () => {
-    expect(w({}).done).toBe(true); expect(w({}).need).toBe(""); expect(w({ asked: true }).need).toMatch(/Tap Done again.*estimate/); expect(w({ asked: true, a4: "found" }).need).toBe("");
-  });
+  const w = (/** @type {Record<string, any>} */ s, lang = "en") => jumpSetupWords(/** @type {any} */ ({ a4: "finding", ground: "none", declNeeded: false, ready: true, heightCm: 164, ...s }), lang);
+  it("asks for room and shows the height that gives the size; no sheet", () => { const h = jumpSetupHtml("en"); expect(h).toContain("Room to jump"); expect(h).not.toContain("A4"); expect(w({}).rows).toMatchObject({ vjHeight: "164 cm" }); expect(w({})).toMatchObject({ pill: "Ready", good: true, done: true, need: "" }); });
+  it("no measured height: it may go on, and it says that the result is amber at best", () => { const x = w({ heightCm: null }); expect(x.done).toBe(true); expect(x.good).toBe(false); expect(x.need).toMatch(/amber at best.*Height test first/); });
+  it("a leaning phone stops Done", () => { expect(jumpLeans(7)).toBe(true); expect(jumpLeans(-3)).toBe(false); expect(jumpLeans(null)).toBe(false); const x = w({ problem: "phone" }); expect(x.done).toBe(false); expect(x.problem).toMatch(/leaning/); });
   it("the statements are asked for first, and Done follows the page's own rule", () => { const x = w({ declNeeded: true, ready: false }); expect(x.done).toBe(false); expect(x.need).toMatch(/tick both/); });
-  it("says found, finding and not in view, also in Hindi", () => {
-    expect([w({ a4: "found" }).pill, w({}).pill, w({ a4: "lost" }).pill]).toEqual(["A4 sheet found", "Finding the A4 sheet", "A4 sheet not in view"]);
-    for (const a4 of ["found", "finding", "lost"]) for (const v of [w({ a4 }, "hi").pill, w({ a4 }, "hi").a4, w({ a4 }, "hi").ground]) expect(v).toMatch(/[\u0900-\u097F]/);
-  });
+  it("also in Hindi", () => { for (const o of [{}, { heightCm: null }, { problem: "phone" }]) { const x = w(o, "hi"); expect(x.pill).toMatch(/[\u0900-\u097F]/); expect(/** @type {any} */ (x.rows).vjView).toMatch(/[\u0900-\u097F]/); } });
 });

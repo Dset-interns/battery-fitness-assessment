@@ -15,11 +15,11 @@ export function drawShot(ctx, W, s, words) {
   const line = (/** @type {string} */ c, /** @type {number[]} */ p) => { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke(); };
   const tag = (/** @type {string} */ c, /** @type {string} */ w, /** @type {number} */ x, /** @type {number} */ y) => { ctx.fillStyle = c; ctx.fillText(w, x, y); };
   ctx.save(); ctx.font = "600 20px sans-serif"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
-  line("#FF3B30", [0, s.topY, W, s.topY]); tag("#FF3B30", words.head, 10, s.topY - 8);
+  line("#FF5A4E", [0, s.topY, W, s.topY]); tag("#FF5A4E", words.head, 10, s.topY - 8);
   const gy = (/** @type {number} */ x) => s.groundY + s.slope * (x - s.bodyX);
-  line("#34C759", [0, gy(0), W, gy(W)]); tag("#34C759", words.ground, 10, gy(0) + 24);
-  for (const h of s.heels) { ctx.strokeStyle = "#34C759"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y, 6, 0, Math.PI * 2); ctx.stroke(); }
-  if (s.corners && s.corners.length === 4) { const c = s.corners; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; line("#0A84FF", [a.x, a.y, b.x, b.y]); } tag("#0A84FF", "A4", Math.min(...c.map(p => p.x)), Math.min(...c.map(p => p.y)) - 8); }
+  line("#3BE08A", [0, gy(0), W, gy(W)]); tag("#3BE08A", words.ground, 10, gy(0) + 24);
+  for (const h of s.heels) { ctx.strokeStyle = "#3BE08A"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y, 6, 0, Math.PI * 2); ctx.stroke(); }
+  if (s.corners && s.corners.length === 4) { const c = s.corners; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; line("#00E5FF", [a.x, a.y, b.x, b.y]); } tag("#00E5FF", "A4", Math.min(...c.map(p => p.x)), Math.min(...c.map(p => p.y)) - 8); }
   ctx.restore();
 }
 
@@ -61,4 +61,5 @@ export const SHOT_CSS = `.shot{position:fixed;inset:0;z-index:200;background:#11
 .shot-bar{display:flex;justify-content:space-between;gap:10px;padding:10px 16px}.shot-bar{align-items:center}.shot-bar .k-btn{height:44px}
 .shot-pic{flex:1;min-height:0;overflow:auto;text-align:center}.shot-pic img{height:100%;max-width:100%;object-fit:contain}
 .shot-pic.big{text-align:left}.shot-pic.big img{height:auto;width:300%;max-width:none}
-.shot-sum{padding:12px 16px;font-size:var(--t-s);line-height:1.45}.shot-sum p{margin:0}.shot-hint{color:#A5AAB3;margin-top:6px!important;font-size:var(--t-s)}`;
+.shot-pic.tall img{height:auto;width:100%}.shot-pic.tall.big img{width:200%}
+.shot-sum{padding:12px 16px;font-size:var(--t-s);line-height:1.45}.shot-sum p{margin:0}.shot-hint{color:#E3E5E8;margin-top:6px!important;font-size:var(--t-s)}`;

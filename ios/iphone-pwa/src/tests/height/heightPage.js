@@ -26,12 +26,12 @@ function heroSvg(lang) {
 /**
  * The Height test page.
  * @param {{lang: Lang|string, who: string, steps: Array<{title: string, detail: string, tips: boolean}>,
- *   latest: {value: string, no: number, band: "G"|"A", when: string, lines?: string|null}|null, earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
+ *   latest: import("../shared/testPage.js").Latest|null, earlier: Earlier[], canRecord: boolean, canManual: boolean}} d
  * @returns {string}
  */
 export function heightPageHtml(d) {
   const { lang, who, steps, latest, earlier, canRecord } = d;
-  return testPageHtml({ lang, title: L(lang, "Height", "ऊँचाई"), who, hero: heroSvg(lang), steps, latest, earlier, canRecord, manual: d.canManual ? L(lang, "Enter height", "ऊँचाई दर्ज करें") : null });
+  return testPageHtml({ key: "height", lang, title: L(lang, "Height", "ऊँचाई"), who, hero: heroSvg(lang), steps, latest, earlier, canRecord, manual: d.canManual ? L(lang, "Enter height", "ऊँचाई दर्ज करें") : null });
 }
 
 /**

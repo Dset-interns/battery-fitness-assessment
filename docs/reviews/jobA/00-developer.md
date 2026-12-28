@@ -14,10 +14,10 @@ All new numbers are own design ("invented, tune from calibration, Sat 12 Dec tab
 Rejecting codes are unchanged (`BJ_STEPPED_BACK`, `BJ_WALKUP`, `BJ_TWO_FOOT`, `BJ_TOE_OVER_LINE`), so `REJECTION_CLASS` needs no new entry; the four new codes are `"reason"` kind in `src/core/reasons.js` with English and Hindi (`// NEW-HI`), and tests assert they are not foul codes and not in the rejection table.
 
 ## Tests
-New: `tests/measure/broadJumpRules.test.js` (pure, per rule), `tests/broad_jump_rules_page.test.js` (through `computeAttemptResult`, synthetic frames, both-language checks). Written before the code each time. Cases include: a walk back 2 s after landing is green; a one-frame or three-frame spike is no foul; 20 cm held is the foul; 10 cm is amber; the edges of each limit; mirrored direction; too few frames is not judged.
+New: `tests/measure/broadJumpRules.test.js` (pure, per rule), `tests/jumps/broad_jump_rules_page.test.js` (through `computeAttemptResult`, synthetic frames, both-language checks). Written before the code each time. Cases include: a walk back 2 s after landing is green; a one-frame or three-frame spike is no foul; 20 cm held is the foul; 10 cm is amber; the edges of each limit; mirrored direction; too few frames is not judged.
 Existing tests changed (each encoded the old behaviour):
 - `tests/measure/broadJump.test.js`: `nearToeAtTakeOff` results compared with `toMatchObject` (the result gained `xs`, `frames`; the values are unchanged).
-- `tests/result_reasons_page.test.js`: the walk-up fixture walked in the first 1.2 s of the clip (old start-of-clip rule); it now walks 200 cm up to the jump (`walk: 800`, ramp to 2.4 s) so it is a real walk-up in the new window.
+- `tests/pages/result_reasons_page.test.js`: the walk-up fixture walked in the first 1.2 s of the clip (old start-of-clip rule); it now walks 200 cm up to the jump (`walk: 800`, ramp to 2.4 s) so it is a real walk-up in the new window.
 Verify: `npm run verify` green after each commit (vitest 1990+ passed; pytest 206 passed). No Playwright run (the page change is inside the scorer only; no wiring or UI change).
 
 ## Decisions and doubts

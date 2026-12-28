@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -133,7 +132,7 @@ class WebAppActivity : Activity() {
 
     /**
      * Android 15 and later draw apps edge to edge, so without this the page runs under the status bar, the navigation bar and
-     * the keyboard. The page is inset by the size of each, and the bars take the page's own background (Bridge.setBars).
+     * the keyboard. The page is inset by the size of each, and the bars take the page's own background (Bridge.setEdges).
      */
     private fun fitSystemBars(frame: FrameLayout) {
         if (Build.VERSION.SDK_INT < 30) return          // before Android 11 the system already keeps apps clear of the bars
@@ -168,14 +167,16 @@ class WebAppActivity : Activity() {
 
     /** What the page can ask the phone to do. The page checks that this object exists before it uses it. */
     inner class Bridge {
-        /** The page's colour behind the status and navigation bars, and whether their icons are light. Called when the title screen goes and when the theme changes. */
-        @JavascriptInterface fun setBars(color: String?, dark: Boolean) {
-            val rgb = try { android.graphics.Color.parseColor(color) } catch (e: IllegalArgumentException) { return }
+        /** The page's colours at its top and bottom edge, for the strips behind the status and navigation bars, and whether the signs on them are light (src/ui/edgeColours.js). */
+        @JavascriptInterface fun setEdges(top: String?, topDark: Boolean, bottom: String?, bottomDark: Boolean) {
+            val (t, b) = try { android.graphics.Color.parseColor(top) to android.graphics.Color.parseColor(bottom) } catch (e: IllegalArgumentException) {
+                android.util.Log.w("WebApp", "setEdges: not a colour: $top $bottom"); return
+            }
             runOnUiThread {
-                window.setBackgroundDrawable(ColorDrawable(rgb)); window.statusBarColor = rgb; window.navigationBarColor = rgb
+                window.setBackgroundDrawable(TwoColours(t, b)); window.statusBarColor = t; window.navigationBarColor = b
                 if (Build.VERSION.SDK_INT < 30) return@runOnUiThread
-                val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+                val status = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS; val nav = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance((if (topDark) 0 else status) or (if (bottomDark) 0 else nav), status or nav)
             }
         }
 
@@ -299,4 +300,17 @@ class WebAppActivity : Activity() {
         const val REQ_FILE = 2
         const val REQ_LOCATION = 3
     }
+}
+
+/** The window behind the page: one colour behind the status bar, the other behind the navigation bar. From Android 15 the bars have no colour of their own and show this. */
+private class TwoColours(private val top: Int, private val bottom: Int) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint()
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds; val middle = b.exactCenterY()
+        paint.color = top; canvas.drawRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), middle, paint)
+        paint.color = bottom; canvas.drawRect(b.left.toFloat(), middle, b.right.toFloat(), b.bottom.toFloat(), paint)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
+    @Deprecated("Deprecated in Java") override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
 }

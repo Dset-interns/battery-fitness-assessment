@@ -7,7 +7,7 @@ Reviewed: `git diff 8979507..HEAD` on `job/height` (6ededb8, 90725bd), against S
 ## What I ran
 
 - `npm run verify` on the branch: green (944 vitest tests, lint, types, hygiene, matrix check, 106 backend tests).
-- Four mutants in a scratch copy (`.../scratchpad/m`), each run against the two new test files plus `tests/result_reasons_page.test.js`:
+- Four mutants in a scratch copy (`.../scratchpad/m`), each run against the two new test files plus `tests/pages/result_reasons_page.test.js`:
 
 | Mutant | Result |
 |---|---|
@@ -48,13 +48,13 @@ The developer disclosed this and chose not to rewrite stored data. I agree that 
 
 ### F-3 MINOR: the mask search wiring in the page is not exercised by any test (mutant M5 survives)
 
-`index.html:1704-1705` (`vertexSearchWindow` then `maskTopInBand`); `tests/height_vertex_page.test.js` "the vertex is chosen by the pure selectVertex...".
+`index.html:1704-1705` (`vertexSearchWindow` then `maskTopInBand`); `tests/height/height_vertex_page.test.js` "the vertex is chosen by the pure selectVertex...".
 
 The test pins that `selectVertex(...)` and `vertexSearchWindow(...)` appear in the page, but not that the window is the one passed to `maskTopInBand`. Swapping the arguments (M5) leaves every test green and would silently make every attempt "estimated". The developer states the page-side frame analysis cannot run without a pose model, which is true for `maskTopInBand` itself, but `maskTopInBand` is a plain function (mask array in, row out) and it could be extracted to `heightVertex.js` as a pure function and tested with a synthetic Float32 mask. Fix expected: either move `maskTopInBand` into `src/measure/heightVertex.js` (pure, exported) and test it on a synthetic mask (top found, nothing in window gives null, narrow band, threshold `minHits`), or tighten the source check to the full call `maskTopInBand(mask, W, H, cx, halfBand, win.yStart, win.yEnd)`. The first is better and fits the "measurement functions are pure" rule.
 
 ### F-4 MINOR: the audit `vertex:` value is not tested against the attempt verdict (mutant M6 survives)
 
-`index.html:2445` (`vertex: vtx.source`); `tests/height_vertex_page.test.js` uses uniform frames, so the last frame's source and the attempt's source are always equal.
+`index.html:2445` (`vertex: vtx.source`); `tests/height/height_vertex_page.test.js` uses uniform frames, so the last frame's source and the attempt's source are always equal.
 
 The developer's report says the audit now carries the attempt's verdict and not the last frame's. No test shows that. Fix expected: one page test with 30 frames of which the first 10 are `joint_ratio_regression` and the last 20 `segmentation_mask` (67 %, under 0.8): expect `audit[0].params.vertex === "joint_ratio_regression"` and `HEIGHT_VERTEX_ESTIMATED`. Add the mirror case at exactly 80 %.
 
@@ -68,7 +68,7 @@ The height is the median of the steadiest 55 % window, but the mask share, the m
 
 `src/measure/heightVertex.js` `headVerdict`: `frames.filter(f => f && f.eyesSeen !== false)`.
 
-`vertexVerdict` and `rollKnown` treat a missing field as "not verified"; `eyesSeen` treats it as "seen". A frame builder that forgets the field passes the eyes check silently (the comment says "like the posture flag", but the posture flag is an old pattern the brief is trying to remove). The page always sets it, so this is latent. Fix expected: `f.eyesSeen === true`; update any fixture that lacks it (the two builders in `tests/result_reasons_page.test.js` already carry it); add a unit test that a frame without the flag is not counted as seen.
+`vertexVerdict` and `rollKnown` treat a missing field as "not verified"; `eyesSeen` treats it as "seen". A frame builder that forgets the field passes the eyes check silently (the comment says "like the posture flag", but the posture flag is an old pattern the brief is trying to remove). The page always sets it, so this is latent. Fix expected: `f.eyesSeen === true`; update any fixture that lacks it (the two builders in `tests/pages/result_reasons_page.test.js` already carry it); add a unit test that a frame without the flag is not counted as seen.
 
 ### F-7 MINOR: the motion gate is now fed by an unclamped vertex
 
@@ -95,7 +95,7 @@ The proposal is honest: it says the statistic is repeatability and not accuracy,
 - Constants: all four named, each with a source comment and a TUNABLES.md row "invented, tune from validation", status `tune from validation`. `HEIGHT_GREEN_SPREAD_CM` untouched at 3.5.
 - Test provenance: describes quote the clauses ("touches the vertex of the head", "the vertex of the head", "tape measure placed against a wall"). The handbook gives no numbers, so the thresholds in the tests come from the named constants, not from the code's behaviour; the rule "estimate never green" comes from the brief, not the handbook, and the file header says so. The existing green test and the no-reference test were already passing before the change, as the developer reports.
 - AMBER-with-reason coverage (the developer's table is right for this job). Gaps outside it, listed so nothing is silent: heel, buttock and upper-back contact, feet together, arms at sides, heels not raised, bare feet (K-1.3 to K-1.6) are not checked at all and cannot cause AMBER; a GREEN height therefore says nothing about them. The floor-zone mode estimates the leg length from the torso when the legs are out of view, but the mode itself requires hips and ankles at 0.40, so the fallback only applies to the wall-mark mode, where `HEIGHT_POSTURE_UNVERIFIED` fires. `calibMethod` is read from the last frame only (`sample`), as before.
-- `sw.js`: `heightVertex.js` added to MODULES, CACHE raised to v17; `tests/build_files.test.js` requires the entry. The merge note about shared edits is right.
+- `sw.js`: `heightVertex.js` added to MODULES, CACHE raised to v17; `tests/project/build_files.test.js` requires the entry. The merge note about shared edits is right.
 - Standards: no empty catch, no debug output, no network, no secrets; the changed test helper and fixtures change no assertion, and the fixture value `"mask"` that the page never wrote is corrected to `segmentation_mask`.
 
 ## Required before round 2
@@ -169,7 +169,7 @@ The phone shows AMBER and the CSV and the server record say GREEN for the same a
 
 ### R2-2 MINOR: the "head checks on the window frames" test cannot fail (mutant M8 survives)
 
-`tests/height_vertex_page.test.js`, test "ears and eyes seen only outside the plateau do not count".
+`tests/height/height_vertex_page.test.js`, test "ears and eyes seen only outside the plateau do not count".
 
 With the fixture (`headRoll: i < 55 ? null : 2`, `eyesSeen: i >= 55`) the share of seen frames over all 100 is 45 %, below `HEAD_LANDMARK_MIN_SHARE` (0.8), so the verdict is "unverified" whether the frames passed are the window or all frames. Swapping `headVerdict(windowFrames)` for `headVerdict(ok)` leaves every test green. The wiring is correct today (I confirmed that a stronger fixture passes on the real code and fails on the mutant), so this is a test-strength problem. Fix expected: use `headRoll: i >= 12 ? 2 : null` and `eyesSeen: i >= 12` (88 of 100 seen over all frames, 43 of 55 = 78 % in the plateau, so only a window-based verdict says unverified), expecting `["HEIGHT_HEAD_ROLL_UNVERIFIED"]` and `["HEIGHT_EYES_NOT_SEEN"]`; add the mirror (seen in the plateau, not outside: GREEN). Not blocking since the code is right.
 

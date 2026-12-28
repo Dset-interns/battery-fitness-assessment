@@ -1,6 +1,6 @@
 // The Standing Broad Jump take-off line (KHOJ Test 5) on the capture screen: the assessor drags the line onto the tape, it is saved with the picture it was
 // set on, the status says so, and Reset removes it. Chrome's fake camera and a scripted skeleton; nothing here is a person. (The scoring of the line is
-// tested on synthetic frames in tests/broad_jump_page.test.js and tests/measure/broadJump.test.js.)
+// tested on synthetic frames in tests/jumps/broad_jump_page.test.js and tests/measure/broadJump.test.js.)
 import { test, expect } from "../helpers/fixtures.mjs";
 import { ensureFakeCameras } from "../../tools/fixtures/fake_camera.mjs";
 import { STATE_KEY } from "../helpers/app.mjs";

@@ -9,7 +9,6 @@ import { median, medianFilter, pct, ceilTo, floorTo } from "../core/numeric.js";
 import { reason } from "../core/reasons.js";
 import { sitReachRules } from "../protocol/sitReach.js";
 import { SITREACH_MIN_EXCURSION_CM } from "./bands.js";
-import { MIN_FPS_FOR_GREEN } from "./confidence.js";
 
 /**
  * One analysed frame, as evalSitReach in the page makes it. A reading that is `null` (or missing) could not be read in that frame: a landmark
@@ -96,12 +95,12 @@ export const BOUNCE_MIN_CYCLES = 2;
 export const SUDDEN_MAX_SPEED_CM_S = 75;
 /** Sudden movement: the speed is measured over at least this many ms. */
 export const SUDDEN_WINDOW_MS = 250;
-/** Bounce and jerk can only be told apart at this frame rate or above. Taken from MIN_FPS_FOR_GREEN for Sit and Reach (src/measure/confidence.js) so the two cannot drift. */
+/** Bounce and jerk can only be told apart at this frame rate or above. For the older reading from the side only; the reading from pictures measures no motion. */
 /** With more than this between two pictures (ms) the reach is smoothed over 3 of them, not 5, so that a bounce is not smoothed away (virtual tests, 27 Dec 2026). Own design. */
 export const SITREACH_SMOOTH_SLOW_MS = 45;
 /** The fingertip must be seen (not estimated) in this share of the hold for green. Own design. */
 export const SITREACH_TIP_MIN_SHARE = 0.5;
-export const MOTION_MIN_FPS = MIN_FPS_FOR_GREEN.sit_and_reach;
+export const MOTION_MIN_FPS = 8;
 
 // ---- Geometry of one frame (px, y down; u = unit vector of the leg from the hip to the ankle) ----
 
@@ -391,4 +390,39 @@ export function scoreSitReach(ok, ctx) {
     method: reason(held[0].scaleMode === "Rung 1/2 Ruler" ? "METHOD_SIT_REACH_RULER" : "METHOD_SIT_REACH_SEGMENT", { score: rounded }),
     proof, audit,
   };
+}
+
+// ---- The reading from the pictures (src/measure/reachPicture.js), 27 Dec 2026: no tape, no scale. ----
+
+/** Heels wider apart than this (cm) are said, wider than the second is a foul: a wide margin round the handbook's "about 30". Own design. */
+export const PICTURE_GAP_WIDE_CM = 45, PICTURE_GAP_FOUL_CM = 60;
+/** The pictures of the hold may differ by this much, the feet may move by this much from sitting to reaching, one hand may be ahead of the other by this much (cm). The feet: read 0.6 to 3.2 cm apart in five holds in which they stayed (28 Dec 2026, one person), and the score uses their place during the hold, not before. Own design. */
+export const PICTURE_SPREAD_CM = 2, PICTURE_FEET_CM = 5, PICTURE_HANDS_CM = 3;
+
+/** Why nothing could be read, as the reason code of the rejection. */
+const UNREAD = Object.freeze({ size: "SITREACH_STAND_NOT_READ", sit: "SITREACH_SIT_NOT_READ", heels: "SITREACH_HEELS_NOT_READ", hand: "SITREACH_HAND_NOT_READ", turned: "SITREACH_TURNED", moved: "SITREACH_PHONE_MOVED" });
+
+/**
+ * Score an attempt read from the pictures. The phone faces the soles: bent knees cannot be told from there, so the assessor watches them and says so (setupConfirmed); without it the result is amber.
+ * @param {{ok: true, cm: number, spreadCm: number, gapCm: number, unevenCm: number, feetMovedCm: number|null, seen: number, of: number}|{ok: false, why: keyof typeof UNREAD}} pic
+ * @param {{rules: import("../protocol/sitReach.js").SitReachRules, heightMeasured: boolean, tiltKnown: boolean, setupConfirmed?: boolean, holdMs: number}} ctx
+ * @returns {SitReachRejected | SitReachScored}
+ */
+export function scoreReachPicture(pic, { rules, heightMeasured, tiltKnown, setupConfirmed, holdMs }) {
+  if (!pic.ok) return { reject: { code: UNREAD[pic.why] } };
+  if (pic.gapCm > PICTURE_GAP_FOUL_CM) return { reject: { code: "SITREACH_HEELS_TOO_WIDE", params: { gapCm: floorTo(pic.gapCm, 0), maxCm: PICTURE_GAP_FOUL_CM } } };
+  const raw = rules.heelLineCm + pic.cm, value = Number(Math.min(rules.scaleEndCm, raw).toFixed(1)) + 0, reasons = /** @type {import("../core/reasons.js").Reason[]} */ ([]), say = (/** @type {string} */ c, /** @type {Record<string, unknown>} */ q = {}) => { reasons.push(reason(c, q)); };
+  if (!heightMeasured) say("SITREACH_NO_REFERENCE");
+  if (!tiltKnown) say("PHONE_TILT_UNKNOWN");
+  if (pic.spreadCm > PICTURE_SPREAD_CM) say("SITREACH_PICTURES_DIFFER", { cm: ceilTo(pic.spreadCm, 1), maxCm: PICTURE_SPREAD_CM });
+  if (pic.feetMovedCm !== null && pic.feetMovedCm > PICTURE_FEET_CM) say("SITREACH_FEET_MOVED", { cm: ceilTo(pic.feetMovedCm, 1), maxCm: PICTURE_FEET_CM });
+  if (pic.unevenCm > PICTURE_HANDS_CM) say("SITREACH_HANDS_UNEVEN", { cm: ceilTo(pic.unevenCm, 1), maxCm: PICTURE_HANDS_CM });
+  if (pic.gapCm > PICTURE_GAP_WIDE_CM) say("SITREACH_HEELS_WIDE", { gapCm: Math.round(pic.gapCm), targetCm: rules.heelGapCm });
+  if (raw > rules.scaleEndCm) say("SITREACH_ABOVE_TAPE_END", { cm: ceilTo(raw, 1), maxCm: rules.scaleEndCm });
+  if (raw < rules.scaleStartCm) say("SITREACH_BELOW_TAPE_START", { cm: floorTo(raw, 1), minCm: rules.scaleStartCm });
+  if (!setupConfirmed) say("SITREACH_NOT_WATCHED");
+  const audit = /** @type {SitReachScored["audit"]} */ ([{ code: "AUDIT_SITREACH_PICTURE", valid: true, params: { score: value, cm: Number(pic.cm.toFixed(1)) + 0, gapCm: Math.round(pic.gapCm), holdSec: Number((holdMs / 1000).toFixed(1)) } }]);
+  if (setupConfirmed) audit.push({ code: "AUDIT_SITREACH_WATCHED", valid: true });
+  return { value, confidence: reasons.length ? "AMBER" : "GREEN", reasons, method: reason("METHOD_SIT_REACH_PICTURE", { score: value }), audit,
+    proof: [{ row: "seen", used: 1 - pic.seen / Math.max(1, pic.of) }, { row: "second", used: Math.max(pic.spreadCm / PICTURE_SPREAD_CM, (pic.feetMovedCm ?? 0) / PICTURE_FEET_CM) }] };
 }

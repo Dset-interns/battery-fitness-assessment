@@ -1,6 +1,6 @@
 // The bottom sheet (src/ui/bottomSheet.js): drag anywhere, flick to snap, the list inside scrolls first. Synthetic touch events only.
 import { describe, it, expect } from "vitest";
-import { snapTarget, dragOwner, attachSheet, FLICK_PX_PER_MS } from "@src/ui/bottomSheet.js";
+import { snapTarget, dragOwner, attachSheet, nearestStop, FLICK_PX_PER_MS } from "@src/ui/bottomSheet.js";
 
 describe("snapTarget", () => {
   it("a slow release goes to the nearer end", () => { expect(snapTarget(100, 0, 300)).toBe(0); expect(snapTarget(200, 0, 300)).toBe(300); });
@@ -50,4 +50,15 @@ describe("attachSheet", () => {
     expect(e.prevented).toBe(false); expect(s.offset()).toBe(0);
   });
   it("starts closed when asked", () => { expect(attachSheet(/** @type {any} */ ({ sheet: el(), closed: () => 200, start: "closed" })).offset()).toBe(200); });
+});
+
+describe("a sheet with a middle place", () => {
+  it("rests at the nearest of the three; a flick goes one place on", () => {
+    expect(nearestStop(130, 0, [0, 120, 400])).toBe(120); expect(nearestStop(20, 0, [0, 120, 400])).toBe(0); expect(nearestStop(390, 0, [0, 120, 400])).toBe(400);
+    expect(nearestStop(130, 1, [0, 120, 400])).toBe(400); expect(nearestStop(300, -1, [0, 120, 400])).toBe(120); expect(nearestStop(0, -1, [0, 120, 400])).toBe(0);
+  });
+  it("starts there, and a tap on the handle opens it and brings it back", () => {
+    const handle = el(), s = attachSheet(/** @type {any} */ ({ sheet: el(), handle, closed: () => 400, mid: () => 120, start: "mid" }));
+    expect(s.offset()).toBe(120); handle.ls.click(); expect(s.offset()).toBe(0); handle.ls.click(); expect(s.offset()).toBe(120);
+  });
 });

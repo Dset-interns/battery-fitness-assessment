@@ -41,6 +41,13 @@ describe("green has to be earned", () => {
     expect(r.meter.score).toBeLessThan(METER_GREEN_MIN); expect(r.confidence).toBe("AMBER");
     expect(r.reasons.map((/** @type {any} */ x) => x.code)).toEqual(["CONFIDENCE_SCORE"]);
   });
+  it("a jump close to its limits says what happened and what to do next time, the biggest loss first, then the points (Sinan's jump of 28 Dec 2026: 23.2 cm, 80 points)", () => {
+    const feet = { code: "VJ_NEAR_FEET_MORE", params: { handCm: 23.2, feetCm: 34.4 } }, spot = { code: "VJ_NEAR_SPOT", params: { cm: 1.7, maxCm: 2 } };
+    const proof = [{ row: "rules", used: 1.7 / 2, why: spot }, { row: "second", used: 0.93, why: feet }, { row: "second", used: 0, why: { code: "VJ_NEAR_ARM" } }], r = applyMeter(green("vertical_jump", { proof }), "vertical_jump");
+    expect(r.meter.score).toBe(80); expect(r.confidence).toBe("AMBER"); expect(r.reasons.map((/** @type {any} */ x) => x.code)).toEqual(["VJ_NEAR_FEET_MORE", "VJ_NEAR_SPOT", "CONFIDENCE_SCORE"]);
+    for (const lang of ["en", "hi"]) { const h = meterHtml({ lang, testKey: "vertical_jump", meter: r.meter, confidence: r.confidence, reasons: r.reasons, saidAbove: true }); expect(h).toMatch(lang === "en" ? /feet rose 34 cm but the hand only 23 cm.*Next time/ : /अगली बार/); expect(h).not.toMatch(/Close to the limit|सीमा के पास|km-whys/); }
+    expect(applyMeter(green("vertical_jump", { proof: [{ row: "rules", used: 0.7, why: spot }, { row: "second", used: 0, why: feet }] }), "vertical_jump")).toMatchObject({ confidence: "GREEN", reasons: [] });      // green stays green, without a complaint
+  });
   it("it never lifts an amber result to green, whatever the points", () => {
     expect(applyMeter(green("sprint_30m", { confidence: "AMBER", reasons: [{ code: "SHORT_CLIP" }] }), "sprint_30m").confidence).toBe("AMBER");
   });
@@ -68,7 +75,7 @@ describe("the words on the screen", () => {
   const show = (/** @type {any} */ r, lang = "en") => meterHtml({ lang, testKey: "vertical_jump", meter: r.meter, confidence: r.confidence, reasons: r.reasons });
   it("green, amber and not saved each say why, in both languages, and that points are not accuracy", () => {
     const g = applyMeter(green("vertical_jump"), "vertical_jump"), a = applyMeter(green("vertical_jump", { confidence: "AMBER", reasons: [{ code: "VJ_ARM_LENGTH", params: { cm: 8 } }] }), "vertical_jump");
-    expect(show(g)).toContain("100 of 100 points"); expect(show(g)).toContain("Green:"); expect(show(g)).toContain("They do not say how many centimetres");
+    expect(show(g)).toContain("100 of 100 points"); expect(show(g)).toContain("km-g"); expect(show(g)).toContain("They do not say how many centimetres");
     expect(show(a)).toContain("Amber:"); expect(show(a)).toContain("8 cm longer or shorter");
     expect(show(a, "hi")).toContain("एम्बर"); expect(show(a, "hi")).not.toMatch(/Amber|Ruler|Second/);
   });

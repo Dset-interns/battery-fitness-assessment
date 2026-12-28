@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes ios/iphone-pwa/src/core/build-info.js from version.json, the ONE source of the version, the build date and the team name.
 // The Android versionName and versionCode, the iOS MARKETING_VERSION, the page's BUILD_ID, the version sent with every sync and the
-// About line all come from it (tests/version.test.js fails if any of them drifts).
+// About line all come from it (tests/project/version.test.js fails if any of them drifts).
 //
 //   node tools/version/make_build_info.mjs          (or: npm run build-info)
 //

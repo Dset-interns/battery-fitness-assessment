@@ -20,8 +20,8 @@ Exit code 0 means every check passed; the full output is printed by the script.
 
 ## Related automated tests
 
-- `tests/about.test.js` (the About model).
-- `tests/offline_static.test.js`, block "privacy statements match behaviour" (no wording promises more than the code does; consent version 2).
+- `tests/pages/about.test.js` (the About model).
+- `tests/project/offline_static.test.js`, block "privacy statements match behaviour" (no wording promises more than the code does; consent version 2).
 - `backend/tests/test_api.py::test_location_consent_is_optional_and_stored_as_given`.
 
 ## Not covered here

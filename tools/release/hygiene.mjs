@@ -3,7 +3,7 @@
 //
 //   node tools/release/hygiene.mjs            runs every check on the repository, prints one line each, exits 1 if any fails
 //
-// What it checks (each is a small pure function, tested in tests/hygiene.test.js):
+// What it checks (each is a small pure function, tested in tests/project/hygiene.test.js):
 //   - no secrets in tracked files (private keys, keystore passwords, API keys) and no tracked keystore or .env file;
 //   - .gitignore keeps keystores, passwords and athlete media out of the repository;
 //   - the web code that ships makes no request to a remote address (offline requirement; the CSP forbids it too);

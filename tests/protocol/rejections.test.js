@@ -19,7 +19,7 @@ describe('owner decision 8 Dec: "Athlete fouls (knees bent, stepped back, run-up
   it("the named fouls", () => {
     for (const c of ["SITREACH_KNEES", "BJ_STEPPED_BACK", "VJ_RUNUP", "SITREACH_HOLD_NOT_HELD"]) expect(rejectionClass(c).class, c).toBe("athlete_foul");
   });
-  it("walking toward or away from the camera instead of jumping on the spot is a foul, like the run-up (senior review MINOR 1)", () => { expect(rejectionClass("VJ_MOVED_TOWARD_CAMERA").class).toBe("athlete_foul"); });
+  it("a jump the app could not read (its own estimate of a step toward the camera, no standing reach seen) takes no attempt; the run-up does (owner decision 27 Dec 2026)", () => { for (const c of ["VJ_MOVED_TOWARD_CAMERA", "VJ_NO_STANDING_REACH"]) { expect(rejectionClass(c).class, c).toBe("technical"); expect(attemptUsesSlot({ valid: false, value: null, reasons: [{ code: c }] }), c).toBe(false); } expect(rejectionClass("VJ_RUNUP").class).toBe("athlete_foul"); });
   it("every rule foul the catalogue marks as a foul is an athlete foul, and nothing else is (one table, one meaning)", () => {
     for (const c of rejectCodes) expect(rejectionClass(c).class === "athlete_foul", c).toBe(isFoulCode(c));
   });

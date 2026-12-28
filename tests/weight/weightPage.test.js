@@ -21,22 +21,22 @@ describe("the Weight page", () => {
     const g = weightPageHtml({ ...base, photoUrl: "blob:x" });
     expect(g).toContain("Tap to take it again"); expect(g).toContain('src="blob:x"'); expect(g).toContain('class="k-tick on"');
   });
-  it("shows the latest reading, which opens the earlier ones and says the latest counts", () => {
+  it("shows the latest reading first and says that the earlier one was replaced", () => {
     const { last, earlier } = readingsOf([
-      { status: "superseded", no: 1, attempt: { valid: true, value: 45, atMs: 1 } }, { status: "counted", no: 2, attempt: { valid: true, value: 46, atMs: 2 } }], 0, { value: v => v + " kg", why: () => "", when: ms => "t" + ms });
-    expect(last && last.no).toBe(2); expect(earlier).toEqual([{ no: 1, kind: "replaced", value: "45 kg", why: "", when: "t1" }]);
-    const h = weightPageHtml({ ...base, latest: { value: "46 kg", no: 2, band: "G", when: "t2" }, earlier });
-    expect(h).toContain("The latest one counts"); expect(h).toContain("45 kg"); expect(weightPageHtml(base)).not.toContain("hp2-card");
+      { status: "superseded", no: 1, attempt: { valid: true, value: 45, atMs: 1 } }, { status: "counted", no: 2, attempt: { valid: true, value: 46, atMs: 2 } }], 0, { value: v => v + " kg", when: ms => "t" + ms });
+    expect(last && last.no).toBe(2); expect(earlier).toEqual([{ entry: 1, no: 1, band: "A", kind: "replaced", value: "45 kg", when: "t1" }]);
+    const h = weightPageHtml({ ...base, latest: { value: "46 kg", no: 2, entry: 2, band: "G", when: "t2" }, earlier });
+    expect(h.indexOf("46 kg")).toBeLessThan(h.indexOf("45 kg")); expect(h).toContain("Replaced · t1"); expect(weightPageHtml(base)).not.toContain("attemptsList");
   });
   it("is in Hindi too", () => { const h = weightPageHtml({ ...base, lang: "hi" }); expect(h).toContain("मशीन की रीडिंग"); expect(h).toContain("सहेजें"); expect(weightMissing("hi")).not.toBe(weightMissing("en")); });
 });
 
 describe("the readings of a test", () => {
-  it("name what happened to each: earlier assessment, set aside, not saved with the reason", () => {
+  it("name what happened to each: earlier assessment, set aside, not saved", () => {
     const { last, earlier } = readingsOf([
       { status: "earlier", no: 1, attempt: { valid: true, value: 1, atMs: 1 } }, { status: "retaken", no: 2, attempt: { valid: true, value: 2, atMs: 2 } },
-      { status: "counted", no: 3, attempt: { valid: false, value: null, atMs: 3 } }], 1, { value: String, why: () => "too close", when: String });
+      { status: "counted", no: 3, attempt: { valid: false, value: null, atMs: 3 } }], 1, { value: String, when: String });
     expect(last).toBeNull();
-    expect(earlier.map(e => [e.no, e.kind, e.value, e.why])).toEqual([[0, "earlier", "1", ""], [1, "set_aside", "2", ""], [2, "not_saved", null, "too close"]]);
+    expect(earlier.map(e => [e.no, e.kind, e.value])).toEqual([[0, "earlier", "1"], [1, "set_aside", "2"], [2, "not_saved", null]]);
   });
 });

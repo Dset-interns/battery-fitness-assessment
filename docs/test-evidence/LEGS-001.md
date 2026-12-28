@@ -10,6 +10,6 @@
 | The print screen is not used when the PDF is made (9 Dec: it used to be the way the PDF was made) | pass | pass |
 | Page errors | none | none |
 
-Also tested without a browser (`tests/legs.test.js`): the leg formatting, the total, the CSV cell `legs_s` in the pilot results file, and the page wiring.
+Also tested without a browser (`tests/pages/legs.test.js`): the leg formatting, the total, the CSV cell `legs_s` in the pilot results file, and the page wiring.
 
 The PDF file itself, its page count, size, time and that the page image is not blank, with the legs box in the markup for each age: `e2e/tests/report-pdf.spec.mjs` (9 Dec 2026). Not checked: the Hindi wording by a native speaker, and the file on a phone.

@@ -37,6 +37,6 @@ export function weightPageHtml(d) {
 export const weightMissing = lang => L(lang, "Type the weight shown on the scale first", "पहले मशीन पर दिख रहा वज़न लिखें");
 
 export const WEIGHT_CSS = `
-.wt-photo{display:block;cursor:pointer;border-top:1px solid var(--hp-line);border-bottom:1px solid var(--hp-line)}
-.wt-img{width:100%;max-height:180px;object-fit:contain;border-radius:16px;background:var(--hp-chip)}
+.wt-photo{display:block;cursor:pointer;border-top:1px solid var(--k-line);border-bottom:1px solid var(--k-line)}
+.wt-img{width:100%;max-height:180px;object-fit:contain;border-radius:var(--r-3);background:var(--k-chip)}
 `;

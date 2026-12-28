@@ -133,7 +133,7 @@ export async function enterTyped(page, key, value, o = {}) {
     await expect(next).toHaveAttribute("data-t", key);
     await next.click();
   } else {
-    await page.locator(`.sn-l [data-act="open"][data-t="${key}"]`).click();
+    await page.locator(`.k-lines [data-act="open"][data-t="${key}"]`).click();
   }
   if (key === "height") await page.locator('[data-act="manualfromcell"]').first().click();
   const field = page.locator('[data-f2="val"]');

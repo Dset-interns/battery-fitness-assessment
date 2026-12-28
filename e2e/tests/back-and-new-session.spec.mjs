@@ -30,6 +30,6 @@ test("New assessment: asks when there are results from today, can go on with the
   await open(); await page.locator('[data-act="freshsession"]').click();
   await expect(page.locator('[role="progressbar"]')).toHaveAttribute("aria-valuenow", "0");
   const h = (await readState(page)).results["1:height"].attemptsHistory; expect(h).toHaveLength(1); expect(h[0].value).toBe(148); expect(h[0].earlier.date).toBe(today());
-  await page.locator('main [data-t="height"]').first().click(); await expect(page.locator(".hp2-card")).toContainText("No reading yet"); await page.locator(".hp2-card summary").click(); await expect(page.locator(".hp2-earlier")).toContainText("Earlier assessment");
-  await page.reload(); await expect(page.locator(".hp2-card")).toContainText("No reading yet"); await back(page, "session"); await back(page, "home");      // the same after the app is opened again
+  await page.locator('main [data-t="height"]').first().click(); await expect(page.locator("#attemptsList")).toContainText("Earlier assessment");
+  await page.reload(); await expect(page.locator("#attemptsList")).toContainText("Earlier assessment"); await back(page, "session"); await back(page, "home");      // the same after the app is opened again
 });

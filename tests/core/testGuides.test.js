@@ -47,26 +47,24 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
     expect(all("height", "en")).toMatch(/A4 sheet/); expect(all("height", "en")).toMatch(/finds the A4 sheet by itself/); expect(all("height", "en")).toMatch(/red button/);
     expect(all("height", "hi")).toMatch(/A4 शीट/); expect(all("height", "hi")).toMatch(/लाल बटन/);
   });
-  it("Sit and Reach: the two heel marks 15 cm each side of the tape", () => {
-    expect(all("sit_and_reach", "en")).toMatch(/15 cm to each side/); expect(all("sit_and_reach", "hi")).toMatch(/15 cm/);
+  it("Sit and Reach (27 Dec 2026, no tape any more): the phone in front of the feet, heels about 30 cm apart, the knees watched by the tester", () => {
+    const en = all("sit_and_reach", "en"), hi = all("sit_and_reach", "hi"); expect(en).toMatch(/in front of the feet/); expect(en).toMatch(/heels about 30 cm apart/); expect(en).toMatch(/Watch that the knees stay straight/); expect(en).toMatch(/hold the farthest point still for 2 seconds/); expect(en).not.toMatch(/side-on|floor tape|box/);
+    expect(hi).toMatch(/पैरों के सामने/); expect(hi).toMatch(/30 cm/); expect(hi).toMatch(/घुटने सीधे/);
   });
-  it("vertical jump: plain words for a school teacher: the phone place, the A4 paper and the exact buttons to tap, and 'no step, no run' said BEFORE the jump (12 Dec rewrite)", () => {
+  it("vertical jump (28 Dec 2026, sized by the measured height): the phone place, standing straight first, the two lines, 'no step, no run' said BEFORE the jump, and no sheet or wall", () => {
     const en = guideSteps("vertical_jump", "en"), hi = guideSteps("vertical_jump", "hi");
     expect(en).toHaveLength(5); expect(hi).toHaveLength(5);
-    expect(en[0]).toMatch(/on a stand, a stool or a pile of books, facing the wall/); expect(en[0]).toMatch(/Do not hold it in your hand/);
-    expect(en[1]).toMatch(/A4 paper/); expect(en[1]).toMatch(/yellow line/); expect(en[1]).toMatch(/do not move the phone/);
-    expect(hi[1]).toMatch(/पीली रेखा/);
-    expect(en[2]).toMatch(/Point 1, the standing reach/); expect(en[3]).toMatch(/Point 2, the jump reach/); expect(en[3]).toMatch(/point 2 minus point 1/);
-    expect(en.findIndex(x => /Point 1/.test(x))).toBeLessThan(en.findIndex(x => /no step, no run/.test(x)));
-    expect(en[4]).toMatch(/heels came off the floor/);
-    expect(hi.join(" ")).toMatch(/कोई कदम नहीं, दौड़ नहीं/);
+    expect(en[0]).toMatch(/3 m from the student/); expect(en[0]).toMatch(/Do not hold it in your hand/);
+    expect(en[1]).toMatch(/arms down/); expect(en[1]).toMatch(/Height test first/); expect(hi[1]).toMatch(/ऊँचाई टेस्ट/);
+    expect(en[2]).toMatch(/Line 1, the standing reach/); expect(en[2]).toMatch(/3, 2, 1/); expect(en[3]).toMatch(/Line 2, the jump reach/); expect(en[3]).toMatch(/no step, no run/); expect(en[3]).toMatch(/line 2 minus line 1/);
+    expect(en.join(" ")).not.toMatch(/A4|yellow line|facing the wall/);
   });
-  it("broad jump: the camera distance, the take-off line marker, and the heels visible on landing", () => {
-    expect(guideSteps("broad_jump", "en")[0]).toMatch(/3 to 4 m/); expect(all("broad_jump", "en")).toMatch(/drag one line onto the tape and the other to the heels/); expect(all("broad_jump", "en")).toMatch(/A4 sheet/); expect(all("broad_jump", "en")).toMatch(/heels visible at landing/);
+  it("broad jump: where the phone stands, no tape and no sheet (the app draws both lines, user 28 Dec 2026), and the heels visible on landing", () => {
+    expect(guideSteps("broad_jump", "en")[0]).toMatch(/about 1 m high and 4 m from the lane/); expect(all("broad_jump", "en")).toMatch(/No tape line and no A4 sheet: the app draws both lines on the floor/); expect(all("broad_jump", "en")).toMatch(/do the Height test first/); expect(all("broad_jump", "en")).toMatch(/with the heels visible, and stays there without a step/);
     expect(all("broad_jump", "hi")).toMatch(/एड़ियाँ दिखें/);
   });
-  it("medicine ball: numbered steps, the throw line and the marker, the ball weights", () => {
-    expect(guideSteps("medicine_ball_throw", "en").length).toBe(5); expect(all("medicine_ball_throw", "en")).toMatch(/tap Throw line, then the line in the picture; the same for Marker/); expect(all("medicine_ball_throw", "en")).toMatch(/2 kg for males, 1 kg for females/);
+  it("medicine ball: numbered steps, no tape and no marker (read from the recording, user 28 Dec 2026), both distances, the ball weights", () => {
+    expect(guideSteps("medicine_ball_throw", "en").length).toBe(5); expect(all("medicine_ball_throw", "en")).toMatch(/No tape, no marker, nothing to tap/); expect(all("medicine_ball_throw", "en")).toMatch(/do the Height test first/); expect(all("medicine_ball_throw", "en")).toMatch(/from the heels, which is the score, and from the point of release/); expect(all("medicine_ball_throw", "hi")).toMatch(/न टेप, न मार्कर/); expect(all("medicine_ball_throw", "en")).toMatch(/2 kg for males, 1 kg for females/);
   });
   it("weight: the photo must be sharp and show the whole display", () => { expect(all("weight", "en")).toMatch(/whole display[^.]*sharp/); expect(all("weight", "hi")).toMatch(/पूरा डिस्प्ले/); });
   it("sit-ups: the phone and the partner position (this build keeps the fixed countdown: the Ready tap is not in it)", () => {

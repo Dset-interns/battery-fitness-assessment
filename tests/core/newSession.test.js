@@ -59,8 +59,7 @@ describe("asking first", () => {
     expect(assessedToday({ session: S, results }, [1, 2], S.date)).toEqual([1]); expect(assessedToday({ session: S, results }, [1], "2026-12-24")).toEqual([]);
     expect(assessedToday({ session: S, results: start(results) }, [1], S.date)).toEqual([]); expect(assessedToday({ session: null, results }, [1], S.date)).toEqual([]);
   });
-  it("the question names who, offers both, and escapes names", () => {
-    const h = sessionAskHtml({ lang: "en", names: ["<b>A"] }); expect(h).toContain("&lt;b&gt;A has results from today"); expect(h).toMatch(/k-main" data-act="continuesession"/); expect(h).toContain('data-act="freshsession"');
-    expect(sessionAskHtml({ lang: "en", names: ["A", "B"] })).toContain("A and B have"); expect(sessionAskHtml({ lang: "hi", names: ["A", "B", "C"] })).toContain("3 विद्यार्थी");
+  it("the question offers both, in one short line (no explanation, owner 27 Dec 2026)", () => {
+    for (const lang of ["en", "hi"]) { const h = sessionAskHtml({ lang }); expect(h).toMatch(/k-main" data-act="continuesession"/); expect(h).toContain('data-act="freshsession"'); expect(h).not.toContain("<p>"); }
   });
 });

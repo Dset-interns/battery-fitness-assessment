@@ -25,6 +25,6 @@ export function pageSteps(p, lang, rules) {
  */
 export function attemptsPageHtml(p, d) {
   const { lang, attempts: a } = d;
-  return testPageHtml({ lang, title: L(lang, ...p.title), who: d.who, hero: p.hero(lang), steps: pageSteps(p, lang, d.rules), latest: null, earlier: [], canRecord: a.canRecord, manual: null,
+  return testPageHtml({ key: p.key, lang, title: L(lang, ...p.title), who: d.who, hero: p.hero(lang), steps: pageSteps(p, lang, d.rules), latest: null, earlier: [], canRecord: a.canRecord, manual: null,
     extra: (d.extra || "") + attemptsHtml(a), start: a.canRecord ? L(lang, `Start attempt ${a.used + 1}`, `प्रयास ${a.used + 1} शुरू करें`) : L(lang, "No attempt left", "कोई प्रयास शेष नहीं") });
 }
