@@ -144,17 +144,15 @@ export const TEST_GUIDES = Object.freeze({
   endurance_run: {
     en: [
       "Put the phone on a stand or a fixed surface 5 to 10 m from the start and finish line, in landscape, with the line in view and the battery fully charged.",
-      "Tap Set start / finish line on the line and choose 400 m laps (2 laps) or 200 m laps (4 laps).",
+      "On the camera screen tap Start and finish line, then the line in the picture. Choose 2 laps of 400 m or 4 laps of 200 m.",
       "One athlete at a time stands still behind the line.",
-      "Press Start capture, then the red button, then give the start signal. The recording stops by itself after the finish, or 17 minutes after it starts.",
-      "One attempt.",
+      "Press Start, then the red button, then give the start signal. The recording stops by itself after the finish, or 17 minutes after it starts. One attempt.",
     ],
     hi: [
       "फ़ोन को स्टैंड या स्थिर सतह पर शुरुआती/फ़िनिश रेखा से 5 से 10 मीटर दूर रखें, लैंडस्केप में, रेखा दिखे और बैटरी पूरी चार्ज हो।",
-      "रेखा पर शुरुआती / फ़िनिश रेखा तय करें दबाएँ और 400 मीटर के चक्कर (2 चक्कर) या 200 मीटर के चक्कर (4 चक्कर) चुनें।",
+      "कैमरा स्क्रीन पर शुरू और फ़िनिश रेखा दबाएँ, फिर तस्वीर में रेखा पर टैप करें। 400 मीटर के 2 चक्कर या 200 मीटर के 4 चक्कर चुनें।",
       "एक समय में एक एथलीट रेखा के पीछे स्थिर खड़ा हो।",
-      "Start capture दबाएँ, फिर लाल बटन, फिर शुरू का संकेत दें। रिकॉर्डिंग फ़िनिश के बाद अपने आप रुकती है, या शुरू होने के 17 मिनट बाद।",
-      "एक प्रयास।",
+      "Start दबाएँ, फिर लाल बटन, फिर शुरू का संकेत दें। रिकॉर्डिंग फ़िनिश के बाद अपने आप रुकती है, या शुरू होने के 17 मिनट बाद। एक प्रयास।",
     ],
   },
 });

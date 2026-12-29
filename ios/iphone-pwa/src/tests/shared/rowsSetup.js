@@ -48,7 +48,7 @@ export const ROWS_SETUP_CSS = `
 .hs-extra{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--k-line);font-size:var(--t-s);color:var(--k-grey)}
 .hs-extra:empty{display:none}
 .hs-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:999px;background:var(--k-chip)}
-.hs-seg button{min-height:44px;border:0;border-radius:999px;background:none;color:var(--k-grey);font:inherit;font-size:var(--t-s);font-weight:600;cursor:pointer}
+.hs-seg button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:0;border-radius:999px;background:none;color:var(--k-grey);font:inherit;font-size:var(--t-s);font-weight:600;cursor:pointer}
 .hs-seg button[aria-pressed=true]{background:var(--k-card);color:var(--k-ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .hs-line{display:flex;align-items:center;gap:12px;font-size:var(--t-s);color:var(--k-ink)}.hs-line>:first-child{flex:1}
 .hs-line select,.hs-line input:not([type=checkbox]){flex:none;height:44px;min-width:88px;box-sizing:border-box;border:0;border-radius:12px;padding:0 12px;background:var(--k-chip);color:var(--k-ink);font:inherit;font-size:var(--t-m);font-weight:600}

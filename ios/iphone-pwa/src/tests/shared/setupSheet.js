@@ -12,7 +12,7 @@ const L = (lang, en, hi) => (lang === "hi" ? hi : en);
 const TICK = ICON.tick;
 
 /** The tests whose camera screens (set-up, marking the sheet by hand, recording) have the new look. The page gives their camera box the class "ht". A test is added here when its screens are built. */
-const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump", "sprint_30m", "shuttle_run"]);
+const NEW_CAMERA_SCREENS = Object.freeze(["height", "vertical_jump", "sprint_30m", "shuttle_run", "endurance_run"]);
 /** @param {string} testKey @returns {boolean} */
 export const hasNewCameraScreens = testKey => NEW_CAMERA_SCREENS.includes(testKey);
 

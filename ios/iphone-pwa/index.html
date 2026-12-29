@@ -3830,7 +3830,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
 
 
       function refreshSprintStatus() {
-        videoEl.closest(".cam-wrap")?.classList.toggle("tapping", !!sprintSet);
+        videoEl.closest(".cam-wrap")?.classList.toggle("tapping", !!sprintSet); document.querySelectorAll("[data-lap]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.lap === ((trackL() || {}).lapM || 400))));      // the lap buttons always show the length the run is timed with, also after Reset
         const el = document.getElementById("sprintStatus"); if (!el) return;
         const L = trackL() || {};
         const sum = document.getElementById("sprintSum"); if (sum) { const ok = isBroad ? L.startX != null : isEndurance ? L.lineX != null : isBall ? L.lineX != null && L.refX != null : L.startX != null && L.finishX != null; sum.textContent = ok ? t("Set", "तय है") : t("Not set", "तय नहीं"); sum.style.color = ok ? "var(--green)" : "var(--amber)"; }
@@ -3860,7 +3860,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const armSet = k => { sprintSet = k; canvasEl.style.pointerEvents = "auto"; refreshSprintStatus(); };
         { const b = document.getElementById("btnSetStart"); if (b) b.onclick = () => armSet("start"); }      // the broad jump has no button: its line is dragged in the picture
         const markSel = document.getElementById("markSel"); if (markSel) markSel.onchange = () => { setTrackL({ ...(trackL() || {}), refM: +markSel.value }); refreshSprintStatus(); syncDecl(); };
-        document.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { setTrackL({ lapM: 400, ...(trackL() || {}), lapM: +b.dataset.lap }); document.querySelectorAll("[data-lap]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); refreshSprintStatus(); });
+        document.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { setTrackL({ lapM: 400, ...(trackL() || {}), lapM: +b.dataset.lap }); refreshSprintStatus(); });
         const btnFinish = document.getElementById("btnSetFinish"); if (btnFinish) btnFinish.onclick = () => armSet("finish");
         document.getElementById("btnSprintReset").onclick = () => { if (state.trackLines) delete state.trackLines[test.key]; if (isBroad && state.groundLines) delete state.groundLines[test.key]; trackRefDrop(test.key); sprRef = sprLast; ballBg = null; lineMoved = false; takeOffAtStart = null; sprintSet = null; canvasEl.style.pointerEvents = "none"; persist(); refreshSprintStatus(); syncDecl(); };
         canvasEl.addEventListener("pointerdown", (e) => {
