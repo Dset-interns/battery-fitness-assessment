@@ -162,7 +162,7 @@ export const HEEL_BUTTOCK_MAX_CM = 30;
 
 /**
  * Hip-to-ankle (thigh plus shin) as a share of standing height, for a scale from the athlete's measured height:
- * the value the broad jump already uses in index.html (Winter 2009, as cited there).
+ * the value the broad jump already uses in the old page (Winter 2009, as cited there).
  */
 export const LEG_SEGMENT_SHARE = 0.475;
 

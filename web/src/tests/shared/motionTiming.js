@@ -5,7 +5,7 @@
 // assessor tapped on the picture, as fractions of the frame width. They are pure: no DOM, no clock, no global
 // state; the result is a plain object, or { err } when the recording cannot be read, with the reason.
 //
-// Moved unchanged from web/index.html (task A1).
+// Moved unchanged from the old page (task A1).
 import { median } from "../../shared/numeric.js";
 
 /** @typedef {import("../../shared/types.js").MotionFrame} MotionFrame */

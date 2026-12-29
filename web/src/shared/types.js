@@ -1,6 +1,6 @@
 // Shared JSDoc types for the modules under src/. Types only: nothing here runs. Import one with
 // /** @typedef {Frame} Frame */ or @param {Frame[]} fr The shapes were read from the code that builds them (the
-// capture loop in index.html and the functions in this folder).
+// capture loop in src/capture and the functions in this folder).
 
 /**
  * One pose landmark, normalised to the frame (0..1). MediaPipe also gives z; nothing here reads it.

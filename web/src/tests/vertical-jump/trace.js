@@ -1,5 +1,5 @@
 // The numbers behind a vertical jump result, kept with the attempt so a rejection can be traced (debug read-out,
-// numbers only). It repeats the first steps of the scoring in index.html (the scale, the running floor, the
+// numbers only). It repeats the first steps of the scoring in the old page (the scale, the running floor, the
 // airborne frames) WITHOUT changing them: the scoring functions are frozen against the measurement-freeze tag, so
 // this is a separate, read-only function.
 import { median, medianFilter, pct } from "../../shared/numeric.js";

@@ -640,7 +640,7 @@
   "secondHand": false,
   "code": [
    "web/src/capture/attemptResult.js",
-   "web/index.html",
+   "web/src/tests/sit-reach/score.js",
    "web/src/protocol/sitReach.js"
   ],
   "tests": [
@@ -767,7 +767,7 @@
   "text": "Size limits are not a rejection criterion; they exist to keep the load on the server minimal.",
   "secondHand": false,
   "code": [
-   "web/index.html",
+   "web/src/capture/scoreAndSave.js",
    "web/src/protocol/limits.js"
   ],
   "tests": [
@@ -2724,7 +2724,7 @@
   "text": "The athlete touches the line with one hand, turns and returns to the starting line.",
   "secondHand": false,
   "code": [
-   "web/index.html"
+   "web/src/tests/shuttle/result.js"
   ],
   "tests": [
    "shuttle: always amber, because the lines cannot be verified; the motion centre adds its reason"
@@ -4167,7 +4167,6 @@
   "text": "Calibration reference marker of known size (bonus)",
   "secondHand": true,
   "code": [
-   "web/index.html",
    "web/a4_marker.html"
   ],
   "tests": [],
@@ -4640,7 +4639,7 @@
   "text": "Sit and Reach: clip size 2 to 15 MB",
   "secondHand": true,
   "code": [
-   "web/index.html",
+   "web/src/tests/batteryTests.js",
    "web/src/protocol/limits.js"
   ],
   "tests": [],
@@ -4837,7 +4836,7 @@
   "secondHand": true,
   "code": [
    "web/src/sync/syncNow.js",
-   "web/index.html"
+   "web/src/storage/stateSave.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -5113,7 +5112,7 @@
   "text": "Partly completed batteries are resumable",
   "secondHand": true,
   "code": [
-   "web/index.html"
+   "web/src/storage/stateSave.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -5720,7 +5719,7 @@
   "text": "No debug logging or dead code in the release",
   "secondHand": true,
   "code": [
-   "web/index.html"
+   "web/src"
   ],
   "tests": [],
   "status": "Partly",
@@ -7290,7 +7289,7 @@
   "text": "The OCR is bundled locally or removed.",
   "secondHand": false,
   "code": [
-   "web/index.html"
+   "web/src"
   ],
   "tests": [
    "no CDN, no OCR engine and no remote model is mentioned in the page"
@@ -7430,7 +7429,7 @@
   "text": "Only reps after 'go' are counted.",
   "secondHand": false,
   "code": [
-   "web/index.html",
+   "web/src/tests/sit-ups/live.js",
    "web/src/tests/sit-ups/counter.js"
   ],
   "tests": [
@@ -7449,7 +7448,7 @@
   "text": "The set stops automatically at the end of the window.",
   "secondHand": false,
   "code": [
-   "web/index.html",
+   "web/src/tests/sit-ups/live.js",
    "web/src/tests/sit-ups/counter.js"
   ],
   "tests": [
@@ -7469,7 +7468,7 @@
   "text": "An audible cue sounds at the end of the window.",
   "secondHand": false,
   "code": [
-   "web/index.html",
+   "web/src/tests/sit-ups/live.js",
    "web/src/tests/shared/cues.js"
   ],
   "tests": [
@@ -8718,7 +8717,7 @@
   "text": "A partly completed battery can be resumed.",
   "secondHand": true,
   "code": [
-   "web/index.html"
+   "web/src/storage/stateSave.js"
   ],
   "tests": [],
   "status": "Partly",
@@ -9744,7 +9743,7 @@
   "text": "Per-test video size limits (6.3.1, 50 percent tolerance) are applied.",
   "secondHand": true,
   "code": [
-   "web/index.html",
+   "web/src/capture/scoreAndSave.js",
    "web/src/protocol/limits.js"
   ],
   "tests": [
@@ -10035,7 +10034,7 @@
   "text": "Measurement and protocol logic live in modules under src/, not in the page.",
   "secondHand": false,
   "code": [
-   "web/index.html",
+   "web/src/tests",
    "web/src/protocol/profiles.js"
   ],
   "tests": [
@@ -10212,7 +10211,7 @@
   "secondHand": false,
   "code": [
    "web/styles/base.css",
-   "web/index.html",
+   "web/src/app/main.js",
    "web/src/shared/log.js",
    "web/src/storage/stateSave.js"
   ],

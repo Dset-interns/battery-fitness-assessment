@@ -1,7 +1,7 @@
 // Standing vertical jump: the guide of one recording (src/tests/vertical-jump/guide.js) and what is remembered of it:
 // when
 // each step began, one row per frame for the checklist, and the phone's tilt. Moved from jgStart and jgTick in
-// web/index.html with nothing changed. No page in here; the page shows the step.
+// the old page with nothing changed. No page in here; the page shows the step.
 import { median } from "../../shared/numeric.js";
 import { newGuide, stepGuide } from "./guide.js";
 import { NOSE_TO_SOLE } from "./sample.js";

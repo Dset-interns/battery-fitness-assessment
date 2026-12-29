@@ -1,5 +1,5 @@
 // The vertical jump, measured from the saved clip, side-on (handbook Test 4: score = jump reach - standing reach,
-// ruling C21). This is NOT the live scoring in index.html (that one is frozen against the measurement tag and
+// ruling C21). This is NOT the live scoring in the old page (that one is frozen against the measurement tag and
 // wants both sides of the body in view, which a side-on athlete never gives). It reads the near side of the body
 // on every frame of the recording, after it, with the camera's own shake taken out, and it reuses the existing
 // reason codes so a result reads the same everywhere. Thresholds that exist already are imported from

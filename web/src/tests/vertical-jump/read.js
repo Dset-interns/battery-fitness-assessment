@@ -1,7 +1,7 @@
 // Standing vertical jump: the result from the saved clip, read again frame by frame after the recording
 // (src/camera/clipReader.js reads it, src/tests/vertical-jump/analysis.js measures it). Moved from
 // analyseVerticalJump in
-// web/index.html with nothing changed. Pure except for the phone's saved tilt fit, which the page's
+// the old page with nothing changed. Pure except for the phone's saved tilt fit, which the page's
 // storage gives.
 import { fitGyro, gyroShifts } from "../../camera/gyroShift.js";
 import { effectiveFps } from "../../scoring/confidence.js";

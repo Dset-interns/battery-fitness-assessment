@@ -3,7 +3,7 @@
 // sets the sheet, or enters the height by hand. The old ways (150 cm sticky note, wall mark, tape, a guess from a
 // fixed 2.5 m distance) are gone.
 //
-// Moved from evalHeight in web/index.html (its A4 path, "Mode B"), with the same checks and limits.
+// Moved from evalHeight in the old page (its A4 path, "Mode B"), with the same checks and limits.
 // Every limit below is the value that function used; none is measured (docs/TUNABLES.md, Height). Pure: landmarks,
 // mask and numbers in, a frame out. The page gives the previous frame (for "stand still") and the floor row;
 // nothing here reads a clock, a sensor or the page.

@@ -1,5 +1,5 @@
 // One look: how many different colours, text sizes, corners, shadows and icon sets the app has. A new one is a
-// decision, not an accident: use what is there (:root in index.html, src/ui/parts/kit.js).
+// decision, not an accident: use what is there (:root in styles/tokens.css, src/ui/parts/kit.js).
 import { appText, packedStyles } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";

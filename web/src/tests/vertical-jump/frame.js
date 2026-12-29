@@ -1,5 +1,5 @@
 // Standing vertical jump, one frame: what the pose gives (feet, hips, shoulders, the raised fingertip, side-on)
-// and the line shown on the screen. Moved from evalJump in web/index.html with nothing changed. Pure:
+// and the line shown on the screen. Moved from evalJump in the old page with nothing changed. Pure:
 // body points in, numbers and words out.
 import { P, angleDeg, dist2D, vis } from "../../shared/geometry.js";
 import { fail } from "../../shared/result.js";

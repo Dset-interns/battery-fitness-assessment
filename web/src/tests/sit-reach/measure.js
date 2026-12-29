@@ -36,7 +36,7 @@ import { SITREACH_HOLD_SPREAD_CM } from "./checks.js";
  *   ankle)
  */
 
-// ---- Limits of the existing checks, moved unchanged from index.html (they were inline numbers). All invented:
+// ---- Limits of the existing checks, moved unchanged from the old page (they were inline numbers). All invented:
 // TUNABLES.md "Sit and Reach". ----
 /** A frame counts as a reach when the fingertip is past this share of the hip-to-ankle line. */
 export const SITREACH_REACH_MIN_LEG_RATIO = 0.68;

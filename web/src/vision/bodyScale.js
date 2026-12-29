@@ -93,7 +93,7 @@ export function compareScales({ heightCm, stand, sheetCmPerPx, groundCmPerPx = n
 
 /**
  * The top of the head (y, px) when the segmentation mask does not give it: the eyes plus the crown offset, the
- * same estimate as the Height test (Joint-Ratio Keypoint Offset Correction, index.html evalHeight).
+ * same estimate as the Height test (Joint-Ratio Keypoint Offset Correction, the old page evalHeight).
  * @param {{eyeY: number, shY: number, ankY: number|null, torsoPx: number, H: number}} o
  */
 export function crownOffsetPx({ eyeY, shY, ankY, torsoPx, H }) {

@@ -6,7 +6,7 @@
 
 /**
  * A saved height outside 90 to 220 cm is a bad reading and would scale every other test wrongly: the same
- * limits the page already applies to Test 1 (refHeightInfo in index.html).
+ * limits the page already applies to Test 1 (refHeightInfo in the old page).
  */
 export const MIN_HEIGHT_CM = 90;
 export const MAX_HEIGHT_CM = 220;

@@ -1,5 +1,5 @@
 // Looking at what moves in the picture: the pure image functions behind the motion-timing tests (30 m, shuttle,
-// 800 m, ball) and the hand-held alignment of the jump tests. Moved unchanged from web/index.html; only
+// 800 m, ball) and the hand-held alignment of the jump tests. Moved unchanged from the old page; only
 // sprGray touches the DOM (it reads a video frame into a small gray picture), the rest are pure functions of gray
 // pictures { g (Uint8Array), w, h }.
 import { median } from "../shared/numeric.js";

@@ -1,6 +1,6 @@
 // Height, one recording: the number and its band from the frames that passed the checks
 // (src/tests/height/measure.js). Moved from the Height part of computeAttemptResultCore in
-// web/index.html, with the same window, trim, limits and reasons. A4 only (owner decision 23 Dec 2026):
+// the old page, with the same window, trim, limits and reasons. A4 only (owner decision 23 Dec 2026):
 // a frame with no A4 scale never gets this far, so the "no reference", "athlete's own height" and wall-mark
 // branches are gone. Pure: frames in, a result out.
 import { HEIGHT_GREEN_ROLL_DEG, HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "../../scoring/bands.js";

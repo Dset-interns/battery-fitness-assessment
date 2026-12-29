@@ -88,7 +88,7 @@ export function palmTiltRatio(thumb, pinky, wrist, indexTip, u) {
 /**
  * The farthest steady hold: a run of usable frames lasting at least holdMs whose 10th-to-90th percentile spread
  * is within tolCm and with no gap over SITREACH_HOLD_MAX_GAP_MS. Its value is the median reach of the run.
- * (Moved unchanged from index.html.)
+ * (Moved unchanged from the old page.)
  * @param {number[]} t ms @param {number[]} v reach in cm @param {boolean[]} use frames that may count
  * @param {number} [holdMs] @param {number} [tolCm]
  * @returns {{value: number, i0: number, i1: number, holdMs: number}|null}

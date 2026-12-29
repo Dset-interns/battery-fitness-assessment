@@ -1,6 +1,6 @@
 // Standing vertical jump, one recording: the number and its band from the frames that passed the checks
 // (src/tests/vertical-jump/frame.js). Moved from the vertical jump part of computeAttemptResultCore in
-// web/index.html with nothing changed: same thresholds, reasons and audit. This is the live scoring;
+// the old page with nothing changed: same thresholds, reasons and audit. This is the live scoring;
 // the clip that is read again after the recording (src/tests/vertical-jump/read.js) replaces it when that works. Score
 // = jump reach - standing reach (handbook Test 4, ruling C21), read at the raised fingertip. The jump
 // itself is found in src/tests/vertical-jump/jumpsInFrames.js.
