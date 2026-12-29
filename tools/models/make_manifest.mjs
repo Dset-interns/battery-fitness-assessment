@@ -2,7 +2,8 @@
 // Writes web/src/vision/modelManifest.js from web/models/SHA256SUMS, so the page knows the SHA-256 and size of each
 // model it may load. tests/project/models.test.js fails if the two differ. Run:  npm run models:manifest
 //
-// Also exports verifySums(dir): recomputes every hash listed in a SHA256SUMS file and returns the problems (used by the tests).
+// Also exports verifySums(dir): recomputes every hash listed in a SHA256SUMS file and returns the problems (used by
+// the tests).
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -12,19 +13,28 @@ const WEB = path.resolve(import.meta.dirname, "../../web");
 
 /** @param {string} text contents of a SHA256SUMS file */
 export function parseSums(text) {
-  return text.split("\n").filter(l => l.trim()).map(l => {
-    const m = l.match(/^([0-9a-f]{64})\s+\*?(.+)$/);
-    if (!m) throw new Error(`bad SHA256SUMS line: ${l}`);
-    return { sha256: m[1], file: m[2] };
-  });
+  return text
+    .split("\n")
+    .filter(l => l.trim())
+    .map(l => {
+      const m = l.match(/^([0-9a-f]{64})\s+\*?(.+)$/);
+      if (!m) throw new Error(`bad SHA256SUMS line: ${l}`);
+      return { sha256: m[1], file: m[2] };
+    });
 }
 
-/** @param {string} dir directory holding SHA256SUMS @returns {string[]} problems, empty when every listed file matches */
+/**
+ * @param {string} dir directory holding SHA256SUMS
+ * @returns {string[]} problems, empty when every listed file matches
+ */
 export function verifySums(dir) {
   const problems = [];
   for (const { sha256, file } of parseSums(fs.readFileSync(path.join(dir, "SHA256SUMS"), "utf8"))) {
     const p = path.join(dir, file);
-    if (!fs.existsSync(p)) { problems.push(`${file}: missing`); continue; }
+    if (!fs.existsSync(p)) {
+      problems.push(`${file}: missing`);
+      continue;
+    }
     const actual = crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
     if (actual !== sha256) problems.push(`${file}: SHA-256 is ${actual}, expected ${sha256}`);
   }

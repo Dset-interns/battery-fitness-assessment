@@ -1,4 +1,5 @@
-// Plain live cues on the sit-up screen (UX minimum, owner decision 8 Dec 2026): words instead of angles; the numbers in a panel.
+// Plain live cues on the sit-up screen (UX minimum, owner decision 8 Dec 2026): words instead of angles; the numbers
+// in a panel.
 import { describe, it, expect } from "vitest";
 import { situpLiveCue, situpNumbersText, SITUP_CUES } from "@src/tests/sit-ups/liveCues.js";
 
@@ -17,7 +18,11 @@ describe("sit-up live cue: one short plain word for the frame", () => {
     expect(situpLiveCue(/** @type {any} */ (null))).toBeNull();
   });
   it("every cue has English and Hindi text and shows no angle", () => {
-    for (const c of Object.values(SITUP_CUES)) { expect(c.en.length).toBeGreaterThan(2); expect(c.hi.length).toBeGreaterThan(2); expect(c.en + c.hi).not.toMatch(/[0-9°]/); }
+    for (const c of Object.values(SITUP_CUES)) {
+      expect(c.en.length).toBeGreaterThan(2);
+      expect(c.hi.length).toBeGreaterThan(2);
+      expect(c.en + c.hi).not.toMatch(/[0-9°]/);
+    }
   });
 });
 

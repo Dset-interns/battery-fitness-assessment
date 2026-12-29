@@ -1,4 +1,5 @@
-// The page wires the attempt rules; it keeps no count of its own. Pinned here because the page cannot be unit-tested as a whole; the
+// The page wires the attempt rules; it keeps no count of its own. Pinned here because the page cannot be unit-tested
+// as a whole; the
 // behaviour is run in a browser by e2e/tests/attempts.spec.mjs. Names quote the handbook clause or ruling.
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
@@ -6,12 +7,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "../../web");
-const resultSheet = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/ui/parts/resultSheet.js"), "utf8");      // the sheet after a recording
+const resultSheet = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/ui/parts/resultSheet.js"), "utf8"); // the sheet after a recording
 const page = appText();
 
 describe("the page keeps no attempt count of its own (never hard-code a protocol rule outside src/protocol)", () => {
-  it("the test table has no attempts number", () => { expect(page).not.toMatch(/^\s*attempts: \d, unit:/m); });
-  it("nothing reads a count from the test table", () => { expect(page).not.toMatch(/te\.b\.attempts|b\.attempts\b/); });
+  it("the test table has no attempts number", () => {
+    expect(page).not.toMatch(/^\s*attempts: \d, unit:/m);
+  });
+  it("nothing reads a count from the test table", () => {
+    expect(page).not.toMatch(/te\.b\.attempts|b\.attempts\b/);
+  });
 });
 
 describe('KHOJ "best of the permitted attempts": the screens follow the permitted number', () => {
@@ -25,7 +30,9 @@ describe('KHOJ "best of the permitted attempts": the screens follow the permitte
   it("recording is refused at the camera when no attempt is left (fail closed), before anything is recorded", () => {
     expect(page).toMatch(/btnRec\.onclick[\s\S]{0,200}startRecording\(\)/);
     expect(page).toMatch(/function cannotRecord[^{]*\{\s*if \(!attemptsView\([^;]{0,120}\.canRecord\) \{/);
-    expect(page).toMatch(/const why = cannotRecord\(\);\s*if \(why\) return capHint\(why\);[\s\S]*?isRecording = true;/);
+    expect(page).toMatch(
+      /const why = cannotRecord\(\);\s*if \(why\) return capHint\(why\);[\s\S]*?isRecording = true;/,
+    );
   });
   it("a finished recording joins the history only through appendAttempt, and the stored result comes from cellResult", () => {
     expect(page).toMatch(/appendAttempt\(prevHistory, attempt, permittedN\)/);
@@ -81,7 +88,9 @@ describe("owner decision 8 Dec: every retake and every replaced reading shows on
     expect(page).toMatch(/तकनीकी समस्या: प्रयास में नहीं गिना गया/);
   });
   it("Height and Weight show the readings so far and that the latest counts, with no retake button", () => {
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/shared/testPage.js"), "utf8")).toMatch(/replaced: L\(lang, "Replaced"/);      // the older ones say so
+    expect(
+      fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/shared/testPage.js"), "utf8"),
+    ).toMatch(/replaced: L\(lang, "Replaced"/); // the older ones say so
     expect(page).toMatch(/view\.latest/);
   });
   it("the page stamps the time on every attempt it records", () => {
@@ -91,13 +100,18 @@ describe("owner decision 8 Dec: every retake and every replaced reading shows on
 
 describe("senior review round 1", () => {
   it("logs ATTEMPTS_RECOUNTED once per change, not for every unchanged cell on every start (NIT 2)", () => {
-    expect(page).toMatch(/for \(const c of recounted\.changes\) if \(c\.changed\) logEvent\("warn", "ATTEMPTS_RECOUNTED"/);
+    expect(page).toMatch(
+      /for \(const c of recounted\.changes\) if \(c\.changed\) logEvent\("warn", "ATTEMPTS_RECOUNTED"/,
+    );
   });
   it("the sync batch logs a truncation (no silent drop of attempts)", () => {
-    expect(page).toMatch(/syncAttempts\(a\.id, te\.key, hist, permittedAttempts\(rules\(a\), te\.key\)\.count, e => logEvent\("warn", e\.code, e\)\)/);
+    expect(page).toMatch(
+      /syncAttempts\(a\.id, te\.key, hist, permittedAttempts\(rules\(a\), te\.key\)\.count, e => logEvent\("warn", e\.code, e\)\)/,
+    );
   });
   it("a new Weight reading inherits the earlier photo only when the number is the same (MINOR 6)", () => {
-    // the choice is made in src/tests/weight/entry.js (run in tests/weight/weightEntry.test.js); the page hands it the earlier photo and the earlier number
+    // the choice is made in src/tests/weight/entry.js (run in tests/weight/weightEntry.test.js); the page hands it
+    // the earlier photo and the earlier number
     expect(page).toMatch(/weightPhoto\(\{ [^}]*blob: E\.photoBlob, prevPhoto, prevValue, value: val \}\)/);
     expect(fs.readFileSync(path.join(WEB, "src/tests/weight/entry.js"), "utf8")).toMatch(/photoForReading\(/);
     expect(page).not.toMatch(/else if \(prevPhoto\) entry\.photo = prevPhoto;/);

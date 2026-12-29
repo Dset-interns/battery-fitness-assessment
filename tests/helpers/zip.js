@@ -1,10 +1,12 @@
-// A zip archive made in the test itself, so that a test which needs one does not depend on a `zip` program being installed
+// A zip archive made in the test itself, so that a test which needs one does not depend on a `zip` program being
+// installed
 // (there is none on Windows). Entries are stored as they are, or deflated when asked: the two forms an APK holds.
 import zlib from "node:zlib";
 
 /**
  * @param {Record<string, string|Buffer>} entries  name (with "/") to content
- * @param {{deflate?: boolean, method?: number}} [opt]  deflate: compress the entries; method: write this method number instead (for a test of an unreadable entry)
+ * @param {{deflate?: boolean, method?: number}} [opt]  deflate: compress the entries; method: write this method
+ * number instead (for a test of an unreadable entry)
  * @returns {Buffer} the bytes of the archive
  */
 export function makeZip(entries, { deflate = false, method } = {}) {
@@ -18,7 +20,8 @@ export function makeZip(entries, { deflate = false, method } = {}) {
       crc = zlib.crc32(plain);
     const data = deflate ? zlib.deflateRawSync(plain) : plain,
       how = method ?? (deflate ? 8 : 0);
-    // Local file header: signature, version needed 2.0, no flags, method (0 stored, 8 deflated), time 0, date 1 Jan 1980, crc, sizes, name length, no extra field.
+    // Local file header: signature, version needed 2.0, no flags, method (0 stored, 8 deflated), time 0, date 1 Jan
+    // 1980, crc, sizes, name length, no extra field.
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
@@ -51,7 +54,8 @@ export function makeZip(entries, { deflate = false, method } = {}) {
   }
   const centralBytes = Buffer.concat(central),
     count = Object.keys(entries).length;
-  // End of central directory: one disk, the entry count twice, the size and the start of the central directory, no comment.
+  // End of central directory: one disk, the entry count twice, the size and the start of the central directory, no
+  // comment.
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
   end.writeUInt16LE(count, 8);

@@ -4,11 +4,15 @@ import { guideSentences, guideBullets, GUIDE_LEAD_BULLETS } from "@src/tests/sha
 
 describe("guide bullets", () => {
   it("one bullet per sentence; a decimal number or a range does not end a sentence", () => {
-    expect(guideSentences("Hold the phone about 2.5 m from the wall. Floor tape 0–53 cm in the middle. Sit up straight.")).toEqual([
-      "Hold the phone about 2.5 m from the wall.", "Floor tape 0–53 cm in the middle.", "Sit up straight."]);
+    expect(
+      guideSentences("Hold the phone about 2.5 m from the wall. Floor tape 0–53 cm in the middle. Sit up straight."),
+    ).toEqual(["Hold the phone about 2.5 m from the wall.", "Floor tape 0–53 cm in the middle.", "Sit up straight."]);
   });
   it("an abbreviation (e.g.) does not end a sentence", () => {
-    expect(guideSentences("Use a marker (e.g. a tape strip) on the floor. Stand still.")).toEqual(["Use a marker (e.g. a tape strip) on the floor.", "Stand still."]);
+    expect(guideSentences("Use a marker (e.g. a tape strip) on the floor. Stand still.")).toEqual([
+      "Use a marker (e.g. a tape strip) on the floor.",
+      "Stand still.",
+    ]);
   });
   it("Hindi text is split at the danda", () => {
     expect(guideSentences("फ़ोन स्थिर पकड़ें। एथलीट सीधा खड़ा हो।")).toEqual(["फ़ोन स्थिर पकड़ें।", "एथलीट सीधा खड़ा हो।"]);

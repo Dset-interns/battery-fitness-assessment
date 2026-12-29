@@ -1,13 +1,19 @@
 import { test, expect } from "../helpers/fixtures.mjs";
 import { openApp } from "../helpers/app.mjs";
 
-// The guard itself: a request to another host is refused and recorded, so the other tests' "no external request" check means something.
+// The guard itself: a request to another host is refused and recorded, so the other tests' "no external request"
+// check means something.
 test("the network guard blocks and records a request to another host", async ({ page, watch }) => {
   await openApp(page);
-  const outcome = await page.evaluate(() => fetch("https://example.com/").then(() => "reached", () => "blocked"));
+  const outcome = await page.evaluate(() =>
+    fetch("https://example.com/").then(
+      () => "reached",
+      () => "blocked",
+    ),
+  );
   expect(outcome).toBe("blocked");
   expect(watch.external).toEqual(["GET https://example.com/"]);
-  watch.external.length = 0;          // expected here, so the fixture's own check passes
+  watch.external.length = 0; // expected here, so the fixture's own check passes
   watch.tolerate.push(/example\.com/); // Chrome logs the blocked fetch as a console error
 });
 

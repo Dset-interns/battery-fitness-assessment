@@ -1,4 +1,5 @@
-// Small helpers that narrow a value for the type check and fail the test with a clear message when the narrowing is wrong.
+// Small helpers that narrow a value for the type check and fail the test with a clear message when the narrowing is
+// wrong.
 // `expect(r.err).toBeUndefined()` checks at run time but does not tell tsc anything, so the tests call these instead.
 
 /**

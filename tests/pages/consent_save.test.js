@@ -1,6 +1,9 @@
-// Job consent-save (CTO re-gate R1 / T13): registering an athlete and recording a consent must check that the save worked.
-// When the storage is full (QuotaExceededError) nothing is half-stored: the athlete or the consent is put back as it was, no "Consent recorded"
-// message is shown, the assessor is told in both languages, and, because the in-memory consent is what lets an athlete be picked and recorded,
+// Job consent-save (CTO re-gate R1 / T13): registering an athlete and recording a consent must check that the save
+// worked.
+// When the storage is full (QuotaExceededError) nothing is half-stored: the athlete or the consent is put back as it
+// was, no "Consent recorded"
+// message is shown, the assessor is told in both languages, and, because the in-memory consent is what lets an
+// athlete be picked and recorded,
 // recording stays blocked until athlete and consent are saved. Synthetic data and a fake storage only.
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
@@ -12,29 +15,91 @@ const STATE_KEY = "sai_ios_state_v5";
 
 /** A localStorage that can be told to refuse every write. */
 class FakeStorage {
-  constructor() { /** @type {Map<string, string>} */ this.m = new Map(); this.failAll = false; }
-  /** @param {string} k */ getItem(k) { return this.m.has(k) ? /** @type {string} */ (this.m.get(k)) : null; }
+  constructor() {
+    /** @type {Map<string, string>} */ this.m = new Map();
+    this.failAll = false;
+  }
+  /** @param {string} k */ getItem(k) {
+    return this.m.has(k) ? /** @type {string} */ (this.m.get(k)) : null;
+  }
   /** @param {string} k @param {string} v */
-  setItem(k, v) { if (this.failAll) throw Object.assign(new Error("The quota has been exceeded."), { name: "QuotaExceededError" }); this.m.set(k, v); }
-  /** @param {string} k */ removeItem(k) { this.m.delete(k); }
+  setItem(k, v) {
+    if (this.failAll) throw Object.assign(new Error("The quota has been exceeded."), { name: "QuotaExceededError" });
+    this.m.set(k, v);
+  }
+  /** @param {string} k */ removeItem(k) {
+    this.m.delete(k);
+  }
 }
 
-const FORM = { name: "Test Adult", age: "30", g: "Female", school: "Synthetic School", idType: "none", idNo: "", date: "2026-12-05", motherCm: "", motherSrc: "", fatherCm: "", fatherSrc: "" };
-const CONSENT = { v: 1, at: 1, signer: "Test Adult", rel: "self", minor: false, items: { assess: true, video: true, data: true, parentHeight: false, location: false }, sigKey: "s:9:consent:x", sigBytes: 10, assessor: "A" };
+const FORM = {
+  name: "Test Adult",
+  age: "30",
+  g: "Female",
+  school: "Synthetic School",
+  idType: "none",
+  idNo: "",
+  date: "2026-12-05",
+  motherCm: "",
+  motherSrc: "",
+  fatherCm: "",
+  fatherSrc: "",
+};
+const CONSENT = {
+  v: 1,
+  at: 1,
+  signer: "Test Adult",
+  rel: "self",
+  minor: false,
+  items: { assess: true, video: true, data: true, parentHeight: false, location: false },
+  sigKey: "s:9:consent:x",
+  sigBytes: 10,
+  assessor: "A",
+};
 
 describe("consent-save: the page's own functions with a storage that is full", () => {
   /** @type {ReturnType<typeof loadLegacy>} */ let L;
   /** @type {any} */ let ctx = {};
   const load = async (/** @type {FakeStorage} */ storage, /** @type {any} */ over = {}) => {
     const mods = await moduleGlobals();
-    const navs = /** @type {string[]} */ ([]), entries = /** @type {any[]} */ ([]), toasts = /** @type {string[]} */ ([]);
-    const state = { lang: "en", route: "home", athletes: [{ id: 1, name: "Riya", age: 30, motherCm: 160, motherSrc: "self", fatherCm: 170, fatherSrc: "self" }], results: {}, selectedAthleteId: 1, session: null, sync: null };
+    const navs = /** @type {string[]} */ ([]),
+      entries = /** @type {any[]} */ ([]),
+      toasts = /** @type {string[]} */ ([]);
+    const state = {
+      lang: "en",
+      route: "home",
+      athletes: [{ id: 1, name: "Riya", age: 30, motherCm: 160, motherSrc: "self", fatherCm: 170, fatherSrc: "self" }],
+      results: {},
+      selectedAthleteId: 1,
+      session: null,
+      sync: null,
+    };
     const VW = { picked: {}, toast: null, saveFailed: false };
-    const g = { ...mods, createSaveWatch, IC: { info: "<svg></svg>" }, __replace: ["toast", "nav"], recoverRecordings: mods.recover, minSeconds: () => 10, nav: (/** @type {string} */ route) => { navs.push(route); }, t: tEn, localStorage: storage,
-      logEvent: (/** @type {string} */ level, /** @type {string} */ code, /** @type {any} */ data) => { entries.push({ level, code, data }); },
-      toast: (/** @type {string} */ m) => { toasts.push(m); },
-      todayISO: () => "2026-12-05", state, VW,
-      LEGACY_BACKUP_KEY, errText: (/** @type {any} */ e) => (e instanceof Error ? e.message : String(e)), ...over.globals };
+    const g = {
+      ...mods,
+      createSaveWatch,
+      IC: { info: "<svg></svg>" },
+      __replace: ["toast", "nav"],
+      recoverRecordings: mods.recover,
+      minSeconds: () => 10,
+      nav: (/** @type {string} */ route) => {
+        navs.push(route);
+      },
+      t: tEn,
+      localStorage: storage,
+      logEvent: (/** @type {string} */ level, /** @type {string} */ code, /** @type {any} */ data) => {
+        entries.push({ level, code, data });
+      },
+      toast: (/** @type {string} */ m) => {
+        toasts.push(m);
+      },
+      todayISO: () => "2026-12-05",
+      state,
+      VW,
+      LEGACY_BACKUP_KEY,
+      errText: (/** @type {any} */ e) => (e instanceof Error ? e.message : String(e)),
+      ...over.globals,
+    };
     L = loadLegacy(g);
     ctx = { state, VW, entries, toasts, storage, navs };
     return L;
@@ -43,7 +108,8 @@ describe("consent-save: the page's own functions with a storage that is full", (
 
   // ---- registering an athlete (saveath)
   it("registerAthlete: a full storage takes the athlete out again, leaves the selection and the pick list as they were, and says so", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s);
     ctx.VW.picked = { 1: true };
     expect(L.registerAthlete({ ...FORM })).toBeNull();
@@ -52,11 +118,13 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(ctx.toasts).toHaveLength(1);
     expect(ctx.toasts[0]).toMatch(/could not be saved on this phone/);
     expect(ctx.toasts[0]).toMatch(/Nothing was registered/);
-    s.failAll = false; L.persist();
-    expect(JSON.stringify(saved(s))).not.toContain("Test Adult");      // a later good save does not write the athlete either
+    s.failAll = false;
+    L.persist();
+    expect(JSON.stringify(saved(s))).not.toContain("Test Adult"); // a later good save does not write the athlete either
   });
   it("registerAthlete: the log entry has the code and no personal data", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s);
     L.registerAthlete({ ...FORM });
     const e = ctx.entries.find((/** @type {any} */ x) => x.code === "ATHLETE_NOT_SAVED");
@@ -68,11 +136,12 @@ describe("consent-save: the page's own functions with a storage that is full", (
     await load(s);
     const a = L.registerAthlete({ ...FORM });
     expect(a && a.name).toBe("Test Adult");
-    expect([ctx.state.selectedAthleteId, ctx.VW.picked[a.id], ctx.toasts]).toEqual([a.id, undefined, []]);      // not picked: it has no consent yet
+    expect([ctx.state.selectedAthleteId, ctx.VW.picked[a.id], ctx.toasts]).toEqual([a.id, undefined, []]); // not picked: it has no consent yet
     expect(saved(s).athletes.map((/** @type {any} */ x) => x.name)).toEqual(["Riya", "Test Adult"]);
   });
   it("registerAthlete: the message has Hindi", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s, { globals: { t: (/** @type {string} */ _en, /** @type {string} */ hi) => hi } });
     L.registerAthlete({ ...FORM });
     expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
@@ -80,7 +149,8 @@ describe("consent-save: the page's own functions with a storage that is full", (
 
   // ---- recording a consent (consentsave)
   it("recordConsent: a full storage puts the athlete back as it was (no consent, parents' heights kept), is not reported as recorded, and says so", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s);
     const a = ctx.state.athletes[0];
     expect(L.recordConsent(a, { ...CONSENT }, true)).toBe(false);
@@ -91,13 +161,16 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(ctx.toasts.join(" ")).not.toMatch(/Consent recorded/);
     expect(ctx.entries.some((/** @type {any} */ e) => e.code === "CONSENT_NOT_SAVED")).toBe(true);
     expect(JSON.stringify(ctx.entries)).not.toMatch(/Riya|Test Adult/);
-    s.failAll = false; L.persist();
-    expect(saved(s).athletes[0].consent).toBeUndefined();      // a later good save does not write it
+    s.failAll = false;
+    L.persist();
+    expect(saved(s).athletes[0].consent).toBeUndefined(); // a later good save does not write it
   });
   it("recordConsent: a re-signature that cannot be saved keeps the earlier consent (the same object)", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s);
-    const a = ctx.state.athletes[0], earlier = { ...CONSENT, signer: "Earlier" };
+    const a = ctx.state.athletes[0],
+      earlier = { ...CONSENT, signer: "Earlier" };
     a.consent = earlier;
     expect(L.recordConsent(a, { ...CONSENT, signer: "Later" }, false)).toBe(false);
     expect(a.consent).toBe(earlier);
@@ -111,21 +184,28 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(saved(s).athletes[0].consent.signer).toBe("Test Adult");
   });
   it("recordConsent: the message has Hindi", async () => {
-    const s = new FakeStorage(); s.failAll = true;
+    const s = new FakeStorage();
+    s.failAll = true;
     await load(s, { globals: { t: (/** @type {string} */ _en, /** @type {string} */ hi) => hi } });
     L.recordConsent(ctx.state.athletes[0], { ...CONSENT }, false);
     expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
   });
 
   // ---- an athlete with no saved consent cannot be picked, started or sent (round 2: senior MAJOR 1, MINOR 3)
-  // The page's own functions: pickedMap (the setup screen's pick list), eligibleAthletes (the setup count and the ids startsession stores),
-  // pickNeedsConsent (the pick handler), athletesToSync (the sync list), consentBlocks (the gate on the cell, manual and capture screens).
+  // The page's own functions: pickedMap (the setup screen's pick list), eligibleAthletes (the setup count and the ids
+  // startsession stores),
+  // pickNeedsConsent (the pick handler), athletesToSync (the sync list), consentBlocks (the gate on the cell, manual
+  // and capture screens).
   const ids = (/** @type {any[]} */ l) => l.map(a => a.id);
-  /** Registers a second athlete the way ACT.saveath does when the assessor is on the setup screen, with a working storage; the consent is not given. */
+  /**
+   * Registers a second athlete the way ACT.saveath does when the assessor is on the setup screen, with a working
+   * storage; the consent is not given.
+   */
   const registerSecondFromSetup = async (/** @type {FakeStorage} */ s) => {
     await load(s);
     ctx.state.athletes[0].consent = { ...CONSENT };
-    ctx.VW.picked = null; L.pickedMap();      // the setup screen has been drawn: athlete 1 is picked
+    ctx.VW.picked = null;
+    L.pickedMap(); // the setup screen has been drawn: athlete 1 is picked
     return L.registerAthlete({ ...FORM });
   };
   it("an athlete registered from the setup screen and not yet consented is not picked, not counted, not in the stored session ids", async () => {
@@ -148,7 +228,7 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const s = new FakeStorage();
     const a = await registerSecondFromSetup(s);
     expect(L.recordConsent(a, { ...CONSENT, sigKey: "s:2:consent:y" }, true)).toBe(true);
-    ctx.VW.picked = null;      // what ACT.consentsave does after a saved consent
+    ctx.VW.picked = null; // what ACT.consentsave does after a saved consent
     expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap()))).toEqual([1, a.id]);
   });
   it("after a consent that could not be saved: it cannot be picked, started, or sent to the server", async () => {
@@ -156,7 +236,7 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const a = await registerSecondFromSetup(s);
     s.failAll = true;
     expect(L.recordConsent(a, { ...CONSENT }, true)).toBe(false);
-    ctx.VW.picked = null;      // even when the list is rebuilt
+    ctx.VW.picked = null; // even when the list is rebuilt
     expect(L.pickNeedsConsent(ctx.state.athletes, a.id), "pick sends it to the consent screen").toBe(true);
     expect(L.pickNeedsConsent(ctx.state.athletes, 1), "an athlete with a consent is picked normally").toBe(false);
     expect(ids(L.eligibleAthletes(ctx.state.athletes, L.pickedMap())), "startsession ids and the count").toEqual([1]);
@@ -164,13 +244,18 @@ describe("consent-save: the page's own functions with a storage that is full", (
   });
   it("consentBlocks: the cell, manual and capture screens refuse an athlete without a consent, and no other screen is affected", async () => {
     await load(new FakeStorage());
-    const withC = { id: 1, consent: { ...CONSENT } }, without = { id: 2 };
+    const withC = { id: 1, consent: { ...CONSENT } },
+      without = { id: 2 };
     for (const route of ["cell", "manual", "capture"]) {
       expect(L.consentBlocks(route, [withC, without], 2), route).toBe(true);
       expect(L.consentBlocks(route, [withC, without], 1), route).toBe(false);
     }
-    for (const route of ["home", "setup", "consent", "register", "session", "reports", "report", "roster", "saved"]) expect(L.consentBlocks(route, [withC, without], 2), route).toBe(false);
-    expect(L.consentBlocks("cell", [without, withC], 99), "an unknown id falls back to the first athlete, as curA() does").toBe(true);
+    for (const route of ["home", "setup", "consent", "register", "session", "reports", "report", "roster", "saved"])
+      expect(L.consentBlocks(route, [withC, without], 2), route).toBe(false);
+    expect(
+      L.consentBlocks("cell", [without, withC], 99),
+      "an unknown id falls back to the first athlete, as curA() does",
+    ).toBe(true);
     expect(L.consentBlocks("cell", [], 1), "no athletes").toBe(false);
   });
   it("consentBlocks: the message is in both languages", async () => {
@@ -182,12 +267,28 @@ describe("consent-save: the page's own functions with a storage that is full", (
   // ---- the signature image of an unsaved consent (round 2: senior MINOR 4)
   it("discardUnsavedSignature: deletes the stored image by its key and logs nothing when that works", async () => {
     const deleted = /** @type {string[]} */ ([]);
-    await load(new FakeStorage(), { globals: { VDB: { del: async (/** @type {string} */ k) => { deleted.push(k); } } } });
+    await load(new FakeStorage(), {
+      globals: {
+        VDB: {
+          del: async (/** @type {string} */ k) => {
+            deleted.push(k);
+          },
+        },
+      },
+    });
     await L.discardUnsavedSignature("s:2:consent:z");
     expect([deleted, ctx.entries, ctx.toasts]).toEqual([["s:2:consent:z"], [], []]);
   });
   it("discardUnsavedSignature: a delete that fails is logged once as CONSENT_SIGNATURE_CLEANUP_FAILED (no personal data), does not throw, and changes no state", async () => {
-    await load(new FakeStorage(), { globals: { VDB: { del: async () => { throw new Error("the media store refused"); } } } });
+    await load(new FakeStorage(), {
+      globals: {
+        VDB: {
+          del: async () => {
+            throw new Error("the media store refused");
+          },
+        },
+      },
+    });
     const before = JSON.stringify(ctx.state);
     await expect(L.discardUnsavedSignature("s:2:consent:z")).resolves.toBeUndefined();
     const hits = ctx.entries.filter((/** @type {any} */ e) => e.code === "CONSENT_SIGNATURE_CLEANUP_FAILED");
@@ -204,8 +305,11 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const h = handler("saveath");
     expect(h).toContain("registerAthlete(R)");
     expect(h).toMatch(/if \(!athlete\) return;/);
-    // the form is reset only after registerAthlete returned an athlete (the edit branch of saveath, which has its own reset, comes before it and is tested in e2e/tests/athlete-edit.spec.mjs)
-    expect(h.indexOf("if (!athlete) return;")).toBeLessThan(h.indexOf("VW.reg = emptyForm()", h.indexOf("registerAthlete(R)")));
+    // the form is reset only after registerAthlete returned an athlete (the edit branch of saveath, which has its own
+    // reset, comes before it and is tested in e2e/tests/athlete-edit.spec.mjs)
+    expect(h.indexOf("if (!athlete) return;")).toBeLessThan(
+      h.indexOf("VW.reg = emptyForm()", h.indexOf("registerAthlete(R)")),
+    );
     expect(h.indexOf("if (!athlete) return;")).toBeLessThan(h.indexOf('nav("consent")'));
     expect(h).not.toMatch(/state\.athletes\.push/);
   });
@@ -213,7 +317,8 @@ describe("consent-save: the page's own functions with a storage that is full", (
     const h = handler("consentsave");
     expect(h).toContain("recordConsent(a,");
     expect(h).not.toMatch(/a\.consent = \{/);
-    const ok = h.indexOf("if (!recordConsent("), tick = h.indexOf("Consent recorded");
+    const ok = h.indexOf("if (!recordConsent("),
+      tick = h.indexOf("Consent recorded");
     expect(ok).toBeGreaterThan(0);
     expect(ok).toBeLessThan(tick);
     expect(h.slice(ok, tick)).toContain("await discardUnsavedSignature(sigKey);");
@@ -223,9 +328,12 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(handler("startsession")).toContain("eligibleAthletes(state.athletes, pickedMap())");
     expect(handler("pick")).toContain("pickNeedsConsent(state.athletes, id)");
     expect(handler("syncnow")).toContain("athletesToSync(state.athletes)");
-    // the count on the set-up page needs a tick and a consent (src/ui/screens/athletesPage.js, tests/ui/homePage.test.js); the page hands both over as they are
+    // the count on the set-up page needs a tick and a consent (src/ui/screens/athletesPage.js,
+    // tests/ui/homePage.test.js); the page hands both over as they are
     expect(page).toContain("consent: !!a.consent, picked: !!P[a.id]");
-    expect(page).toMatch(/function render\(\) \{\s*if \(consentBlocks\(state\.route, state\.athletes, state\.selectedAthleteId\)\)/);
+    expect(page).toMatch(
+      /function render\(\) \{\s*if \(consentBlocks\(state\.route, state\.athletes, state\.selectedAthleteId\)\)/,
+    );
     expect(handler("saveath")).not.toMatch(/picked/);
   });
 });

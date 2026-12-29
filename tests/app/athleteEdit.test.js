@@ -1,8 +1,26 @@
-// Editing an athlete's details with an audit trail (who, when, old to new). Owner decision 8 Dec 2026: never for recorded results.
+// Editing an athlete's details with an audit trail (who, when, old to new). Owner decision 8 Dec 2026: never for
+// recorded results.
 import { describe, it, expect } from "vitest";
-import { athleteChanges, applyAthleteEdit, EDITABLE_FIELDS, ageChangeNeedsNewConsent, externalIdFromForm } from "@src/app/athleteEdit.js";
+import {
+  athleteChanges,
+  applyAthleteEdit,
+  EDITABLE_FIELDS,
+  ageChangeNeedsNewConsent,
+  externalIdFromForm,
+} from "@src/app/athleteEdit.js";
 
-const ATH = { id: 7, name: "Test Adult", age: 20, gender: "F", school: "Synthetic School", idType: "LOCAL", externalId: "", date: "2026-12-05", consent: { v: 2 }, motherCm: 160 };
+const ATH = {
+  id: 7,
+  name: "Test Adult",
+  age: 20,
+  gender: "F",
+  school: "Synthetic School",
+  idType: "LOCAL",
+  externalId: "",
+  date: "2026-12-05",
+  consent: { v: 2 },
+  motherCm: 160,
+};
 
 describe("athlete edit: each change is recorded with who, when and old to new", () => {
   it("one entry per changed field, in the fixed order, with the time and the assessor", () => {
@@ -18,11 +36,22 @@ describe("athlete edit: each change is recorded with who, when and old to new", 
   it("earlier entries are kept and the new ones are added after them (the trail is never rewritten)", () => {
     const first = /** @type {any} */ (applyAthleteEdit(ATH, { age: 21 }, 1, "A"));
     const second = /** @type {any} */ (applyAthleteEdit(first, { age: 22 }, 2, "B"));
-    expect(second.edits.map((/** @type {any} */ e) => [e.at, e.by, e.from, e.to])).toEqual([[1, "A", 20, 21], [2, "B", 21, 22]]);
+    expect(second.edits.map((/** @type {any} */ e) => [e.at, e.by, e.from, e.to])).toEqual([
+      [1, "A", 20, 21],
+      [2, "B", 21, 22],
+    ]);
   });
   it("what is not an editable field (the id, the consent, the parents' heights, results) is never changed by an edit", () => {
-    const next = /** @type {any} */ (applyAthleteEdit(ATH, { id: 99, consent: null, motherCm: 1, results: { x: 1 }, school: "Other School" }, 1, "A"));
-    expect([next.id, next.consent, next.motherCm, next.results, next.school]).toEqual([7, { v: 2 }, 160, undefined, "Other School"]);
+    const next = /** @type {any} */ (
+      applyAthleteEdit(ATH, { id: 99, consent: null, motherCm: 1, results: { x: 1 }, school: "Other School" }, 1, "A")
+    );
+    expect([next.id, next.consent, next.motherCm, next.results, next.school]).toEqual([
+      7,
+      { v: 2 },
+      160,
+      undefined,
+      "Other School",
+    ]);
     expect(next.edits.map((/** @type {any} */ e) => e.field)).toEqual(["school"]);
   });
   it("the original record is not mutated", () => {
@@ -39,7 +68,8 @@ describe("athlete edit: each change is recorded with who, when and old to new", 
 });
 
 describe("an age edit across 18 would leave the wrong person's consent: not allowed", () => {
-  const adult = { consent: { minor: false } }, child = { consent: { minor: true } };
+  const adult = { consent: { minor: false } },
+    child = { consent: { minor: true } };
   it("adult to under 18 and under 18 to adult need a new consent; staying on the same side does not", () => {
     expect(ageChangeNeedsNewConsent(adult, 17)).toBe(true);
     expect(ageChangeNeedsNewConsent(adult, 18)).toBe(false);
@@ -47,7 +77,9 @@ describe("an age edit across 18 would leave the wrong person's consent: not allo
     expect(ageChangeNeedsNewConsent(child, 17)).toBe(false);
     expect(ageChangeNeedsNewConsent(child, 5)).toBe(false);
   });
-  it("an athlete without a consent has nothing to be wrong", () => { expect(ageChangeNeedsNewConsent({}, 16)).toBe(false); });
+  it("an athlete without a consent has nothing to be wrong", () => {
+    expect(ageChangeNeedsNewConsent({}, 16)).toBe(false);
+  });
 });
 
 describe("the ID number of the edit form", () => {
@@ -62,6 +94,8 @@ describe("the ID number of the edit form", () => {
     expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" })).toBe("XXXX XXXX ");
   });
   it("Aadhaar chosen for an athlete who had another type: an empty box does not keep the old number", () => {
-    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" }, { idType: "APAAR", externalId: "A1B2" })).toBe("XXXX XXXX ");
+    expect(externalIdFromForm({ idType: "Aadhaar", idNo: "" }, { idType: "APAAR", externalId: "A1B2" })).toBe(
+      "XXXX XXXX ",
+    );
   });
 });

@@ -1,5 +1,7 @@
-// Production accuracy targets, Concept Note v3.0 (Jul 2026), section 2. These are production goals: the hackathon is judged on
-// approach and honest evidence. The validation analysis (tools/validation) compares measured results against them and reports
+// Production accuracy targets, Concept Note v3.0 (Jul 2026), section 2. These are production goals: the hackathon is
+// judged on
+// approach and honest evidence. The validation analysis (tools/validation) compares measured results against them and
+// reports
 // pass or fail per test and per device. No result is ever reported as meeting a target without a measurement behind it.
 //
 // kind "abs": the app's value must be within `tolerance` of the reference, in `unit`.

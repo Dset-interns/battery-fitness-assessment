@@ -1,5 +1,7 @@
-// The debug-only sit-up angle trace and its replay tool (STEP2 J-E): "a per-frame angle trace CSV per sit-up attempt (numbers only: time, angles,
-// ratios, visibility flags, phase, rep events) plus tools/validation/situp_replay.mjs to re-score a trace with different thresholds".
+// The debug-only sit-up angle trace and its replay tool (STEP2 J-E): "a per-frame angle trace CSV per sit-up attempt
+// (numbers only: time, angles,
+// ratios, visibility flags, phase, rep events) plus tools/validation/situp_replay.mjs to re-score a trace with
+// different thresholds".
 // Synthetic frames only: the traces here are made from tests/helpers/gen.js, never from footage.
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
@@ -9,7 +11,15 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { newSitUpCount, stepSitUpCount } from "@src/tests/sit-ups/counter.js";
 import { sitUpResult } from "@src/tests/sit-ups/countResult.js";
-import { TRACE_MAGIC, TRACE_COLUMNS, traceRow, traceCsv, parseTraceCsv, eventLabel, scaleFromLegPx } from "../../web/debug/situpTrace.js";
+import {
+  TRACE_MAGIC,
+  TRACE_COLUMNS,
+  traceRow,
+  traceCsv,
+  parseTraceCsv,
+  eventLabel,
+  scaleFromLegPx,
+} from "../../web/debug/situpTrace.js";
 import { replay, parseSets } from "../../tools/validation/situp_replay.mjs";
 import { situpFrames } from "../helpers/gen.js";
 
@@ -28,7 +38,10 @@ function trace(frames, goMs = 0) {
     S = r.state;
     rows.push(traceRow(f, S.phase, eventLabel(r.event)));
   }
-  return { csv: traceCsv({ windowSec: 45, goMs, cmPerPx: SCALE.cmPerPx }, rows), live: sitUpResult(S, { scale: SCALE }) };
+  return {
+    csv: traceCsv({ windowSec: 45, goMs, cmPerPx: SCALE.cmPerPx }, rows),
+    live: sitUpResult(S, { scale: SCALE }),
+  };
 }
 /** @param {Parameters<typeof situpFrames>[0]} o @returns {SitUpFrame[]} */
 const gen = o => /** @type {SitUpFrame[]} */ (situpFrames(o));
@@ -42,15 +55,19 @@ describe("the trace file", () => {
     expect(csv, "the athlete's height is not in the file").not.toMatch(/height/i);
     expect(lines[2]).toBe(TRACE_COLUMNS.join(","));
   });
-  it("has one row per frame (600 frames of a 20 s set at 30 fps)", () => { expect(lines.length - 3).toBe(600); });
+  it("has one row per frame (600 frames of a 20 s set at 30 fps)", () => {
+    expect(lines.length - 3).toBe(600);
+  });
   it("holds numbers only: every cell is a number, empty (not seen) or one of the fixed words for the phase and the rep event", () => {
-    const phase = TRACE_COLUMNS.indexOf("phase"), event = TRACE_COLUMNS.indexOf("event");
+    const phase = TRACE_COLUMNS.indexOf("phase"),
+      event = TRACE_COLUMNS.indexOf("event");
     for (const l of lines.slice(3)) {
       const cells = l.split(",");
       expect(cells.length).toBe(TRACE_COLUMNS.length);
       cells.forEach((c, i) => {
         if (i === phase) expect(c).toMatch(/^(PRE|WAIT|DOWN|UP)$/);
-        else if (i === event) expect(c).toMatch(/^(|go|time_up|rep_ok|rep_incomplete|rep_foul:[0-9a-z-]+(\+[0-9a-z-]+)*)$/);
+        else if (i === event)
+          expect(c).toMatch(/^(|go|time_up|rep_ok|rep_incomplete|rep_foul:[0-9a-z-]+(\+[0-9a-z-]+)*)$/);
         else expect(c).toMatch(/^(-?\d+(\.\d+)?(e-?\d+)?)?$/);
       });
     }
@@ -64,10 +81,28 @@ describe("the trace file", () => {
     expect(row[TRACE_COLUMNS.indexOf("heel_seen")]).toBe("1");
     expect(row[TRACE_COLUMNS.indexOf("buttock_seen")]).toBe("1");
     const hidden = traceRow(gen({ seconds: 1, heelSeen: false })[5], "WAIT", "");
-    expect([hidden[TRACE_COLUMNS.indexOf("heel_seen")], hidden[TRACE_COLUMNS.indexOf("buttock_seen")], hidden[TRACE_COLUMNS.indexOf("heel_buttock_px")]]).toEqual(["0", "0", ""]);
+    expect([
+      hidden[TRACE_COLUMNS.indexOf("heel_seen")],
+      hidden[TRACE_COLUMNS.indexOf("buttock_seen")],
+      hidden[TRACE_COLUMNS.indexOf("heel_buttock_px")],
+    ]).toEqual(["0", "0", ""]);
   });
   it("names the columns the replay and the validation plan use", () => {
-    for (const c of ["t_ms", "torso_deg", "hip_deg", "elbow_knee", "wrist_ear", "elbow_y", "floor_y", "elbow_fwd", "heel_buttock_px", "leg_px", "heel_seen", "buttock_seen"]) expect(TRACE_COLUMNS, c).toContain(c);
+    for (const c of [
+      "t_ms",
+      "torso_deg",
+      "hip_deg",
+      "elbow_knee",
+      "wrist_ear",
+      "elbow_y",
+      "floor_y",
+      "elbow_fwd",
+      "heel_buttock_px",
+      "leg_px",
+      "heel_seen",
+      "buttock_seen",
+    ])
+      expect(TRACE_COLUMNS, c).toContain(c);
   });
   it("records the rep events: 22 finished reps, each with its verdict", () => {
     const { csv: full } = trace(gen({ seconds: 50 }));
@@ -87,7 +122,7 @@ describe("the trace file", () => {
 describe("the scale in the header is derived from the leg, not the height", () => {
   it("scaleFromLegPx gives cm per pixel from the measured height and the median leg length in pixels (rounded), and null with no height", () => {
     const rows = gen({ seconds: 1 }).map(f => traceRow(f, "WAIT", ""));
-    expect(scaleFromLegPx(rows, 170)).toBeCloseTo(0.475 * 170 / 400, 3);
+    expect(scaleFromLegPx(rows, 170)).toBeCloseTo((0.475 * 170) / 400, 3);
     expect(scaleFromLegPx(rows, null)).toBeNull();
     expect(scaleFromLegPx([], 170)).toBeNull();
     expect(String(scaleFromLegPx(rows, 170))).not.toContain("170");
@@ -117,7 +152,9 @@ describe("parsing a trace gives the frames back", () => {
   });
   it("refuses a file that is not a sit-up trace (fail closed)", () => {
     expect(() => parseTraceCsv("a,b\n1,2\n")).toThrow(/trace/i);
-    expect(() => parseTraceCsv("# " + TRACE_MAGIC + "\n# window_sec=45 go_ms=0 cm_per_px=\nwrong,columns\n1,2\n")).toThrow(/column/i);
+    expect(() =>
+      parseTraceCsv("# " + TRACE_MAGIC + "\n# window_sec=45 go_ms=0 cm_per_px=\nwrong,columns\n1,2\n"),
+    ).toThrow(/column/i);
   });
 });
 
@@ -144,7 +181,10 @@ describe("the replay tool re-scores a trace with other thresholds", () => {
     expect(() => replay(csv, { NOT_A_THRESHOLD: 1 })).toThrow(/NOT_A_THRESHOLD/);
   });
   it("reads --set NAME=value pairs", () => {
-    expect(parseSets(["WRIST_EAR_MAX_RATIO=0.6", "PUSHOFF_TORSO_RISE_DEG=20"])).toEqual({ WRIST_EAR_MAX_RATIO: 0.6, PUSHOFF_TORSO_RISE_DEG: 20 });
+    expect(parseSets(["WRIST_EAR_MAX_RATIO=0.6", "PUSHOFF_TORSO_RISE_DEG=20"])).toEqual({
+      WRIST_EAR_MAX_RATIO: 0.6,
+      PUSHOFF_TORSO_RISE_DEG: 20,
+    });
     expect(() => parseSets(["nope"])).toThrow(/NAME=value/);
     expect(() => parseSets(["A=x"])).toThrow(/number/);
   });
@@ -163,12 +203,14 @@ describe("the replay tool on the command line", () => {
   });
   it("exits 1 with a message for a bad threshold or a file that is not a trace", () => {
     expect(spawnSync("node", [TOOL, file, "--set", "X=1"], { encoding: "utf8" }).status).toBe(1);
-    const junk = path.join(dir, "junk.csv"); fs.writeFileSync(junk, "hello\n");
+    const junk = path.join(dir, "junk.csv");
+    fs.writeFileSync(junk, "hello\n");
     expect(spawnSync("node", [TOOL, junk], { encoding: "utf8" }).status).toBe(1);
   });
   it("never opens a video or a photo: it refuses by file type before reading anything", () => {
     for (const ext of [".mp4", ".mov", ".webm", ".jpg", ".png"]) {
-      const f = path.join(dir, "clip" + ext); fs.writeFileSync(f, "not a trace");
+      const f = path.join(dir, "clip" + ext);
+      fs.writeFileSync(f, "not a trace");
       const r = spawnSync("node", [TOOL, f], { encoding: "utf8" });
       expect(r.status, ext).toBe(1);
       expect(r.stderr, ext).toMatch(/trace CSV/i);
@@ -180,7 +222,7 @@ describe("the page reaches the trace only through the debug module", () => {
   const page = appText();
   it("loads it with a dynamic import that can fail (the module is not in a release build) and logs that, never an empty catch", () => {
     expect(page).toMatch(/import\("\.\.\/\.\.\/\.\.\/debug\/situpTrace\.js"\)/);
-    expect(page).toMatch(/openSitTrace\(/);      // the gate logs SITUP_TRACE_OFF when the import fails (tests/sit-ups/sitTraceGate.test.js)
+    expect(page).toMatch(/openSitTrace\(/); // the gate logs SITUP_TRACE_OFF when the import fails (tests/sit-ups/sitTraceGate.test.js)
     expect(page).not.toContain(TRACE_MAGIC);
   });
 });

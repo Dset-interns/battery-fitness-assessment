@@ -2,13 +2,36 @@ import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 
-// Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is tested in tests/report/bmiScale.test.js and tests/report/report_card_page.test.js.
-const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
+// Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is
+// tested in tests/report/bmiScale.test.js and tests/report/report_card_page.test.js.
+const KEYS = [
+  "height",
+  "weight",
+  "sit_and_reach",
+  "vertical_jump",
+  "broad_jump",
+  "medicine_ball_throw",
+  "sprint_30m",
+  "shuttle_run",
+  "sit_ups",
+  "endurance_run",
+];
 const BATTERY_TESTS = KEYS.map((key, i) => ({ number: i + 1, key }));
-const ATH = [{ id: "a1", age: 20 }, { id: "a2", age: 20 }, { id: "a3", age: 20 }];
+const ATH = [
+  { id: "a1", age: 20 },
+  { id: "a2", age: 20 },
+  { id: "a3", age: 20 },
+];
 
 /** @param {Record<string, unknown>} state */
-const make = async state => loadLegacy({ ...(await moduleGlobals()), t: tEn, BATTERY_TESTS, dT: () => ({ m: "ai" }), state: { lang: "en", athletes: ATH, results: {}, calib: {}, ...state } });
+const make = async state =>
+  loadLegacy({
+    ...(await moduleGlobals()),
+    t: tEn,
+    BATTERY_TESTS,
+    dT: () => ({ m: "ai" }),
+    state: { lang: "en", athletes: ATH, results: {}, calib: {}, ...state },
+  });
 
 /** @typedef {{ athleteId: string, testKey: string }} Cell */
 /** @param {Record<string, any>} L @returns {Cell[]} */
@@ -17,7 +40,10 @@ const cells = L => L.getTraversal();
 describe("sequencing: both orders cover every athlete and every test exactly once (C26, C28, C52)", () => {
   /** @type {Record<string, any>} */ let ath;
   /** @type {Record<string, any>} */ let tst;
-  beforeAll(async () => { ath = await make({ sequencing: "ATHLETE_WISE" }); tst = await make({ sequencing: "TEST_WISE" }); });
+  beforeAll(async () => {
+    ath = await make({ sequencing: "ATHLETE_WISE" });
+    tst = await make({ sequencing: "TEST_WISE" });
+  });
   it("athlete-wise: one athlete finishes all ten tests before the next starts", () => {
     const c = cells(ath);
     expect(c).toHaveLength(30);
@@ -47,9 +73,21 @@ describe("a part-finished battery resumes where it stopped (C26)", () => {
   const done = new Set(["a1|height", "a1|weight", "a2|height"]);
   /** @param {string} sequencing */
   const next = async sequencing => {
-    const bandOf = (/** @type {{ id: string }} */ a, /** @type {string} */ tid) => (done.has(a.id + "|" + tid) ? "G" : "P");
-    const L = loadLegacy({ ...(await moduleGlobals()), t: tEn, BATTERY_TESTS, TESTS, ATH, bandOf, __replace: ["bandOf"], state: { lang: "en", athletes: ATH, results: {}, calib: {}, sequencing } });
-    return L.pendingList().map((/** @type {{ a: { id: string }, te: { key: string } }} */ q) => q.a.id + "|" + q.te.key);
+    const bandOf = (/** @type {{ id: string }} */ a, /** @type {string} */ tid) =>
+      done.has(a.id + "|" + tid) ? "G" : "P";
+    const L = loadLegacy({
+      ...(await moduleGlobals()),
+      t: tEn,
+      BATTERY_TESTS,
+      TESTS,
+      ATH,
+      bandOf,
+      __replace: ["bandOf"],
+      state: { lang: "en", athletes: ATH, results: {}, calib: {}, sequencing },
+    });
+    return L.pendingList().map(
+      (/** @type {{ a: { id: string }, te: { key: string } }} */ q) => q.a.id + "|" + q.te.key,
+    );
   };
   it("athlete-wise carries on with the same athlete's next test, and leaves nothing out", async () => {
     const q = await next("ATHLETE_WISE");
@@ -69,7 +107,14 @@ describe("typed entry is for height and weight only (C39)", () => {
     const line = appText().match(/const canManual = (.*?);/);
     expect(line).not.toBeNull();
     const canManual = new Function("return (" + (line ? line[1] : "") + ")")();
-    for (const [id, m] of [["situps", "ai"], ["shuttle", "ai"], ["sprint", "ai"], ["vjump", "ai"], ["endurance", "ai"]]) expect(canManual({ id, m }), id).toBe(false);
+    for (const [id, m] of [
+      ["situps", "ai"],
+      ["shuttle", "ai"],
+      ["sprint", "ai"],
+      ["vjump", "ai"],
+      ["endurance", "ai"],
+    ])
+      expect(canManual({ id, m }), id).toBe(false);
     expect(canManual({ id: "height", m: "ai" })).toBe(true);
     expect(canManual({ id: "weight", m: "manual" })).toBe(true);
   });

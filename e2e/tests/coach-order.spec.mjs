@@ -3,10 +3,14 @@ import { openApp, registerAthlete, signConsent, startCoachSession, enterTyped, r
 
 /** @typedef {import("../helpers/app.mjs").Order} Order */
 
-// Two athletes in one coach session (an adult who signs as self, a minor whose parent signs). The two orders differ in what is "Next up"
-// once the first athlete's Height is saved: by athlete, that athlete's next test; by test, the next athlete at the same station.
+// Two athletes in one coach session (an adult who signs as self, a minor whose parent signs). The two orders differ
+// in what is "Next up"
+// once the first athlete's Height is saved: by athlete, that athlete's next test; by test, the next athlete at the
+// same station.
 for (const order of /** @type {Order[]} */ (["ATHLETE_WISE", "TEST_WISE"])) {
-  test(`coach session with two athletes, ${order}: the next-up follows the order, also after a reload`, async ({ page }) => {
+  test(`coach session with two athletes, ${order}: the next-up follows the order, also after a reload`, async ({
+    page,
+  }) => {
     await openApp(page);
     await registerAthlete(page, { name: "Asha Verma", age: 21, gender: "Female" }, "home");
     await signConsent(page);
@@ -17,7 +21,7 @@ for (const order of /** @type {Order[]} */ (["ATHLETE_WISE", "TEST_WISE"])) {
     const first = s.athletes.find((/** @type {any} */ a) => a.name === "Asha Verma");
     const second = s.athletes.find((/** @type {any} */ a) => a.name === "Kabir Rao");
     expect(second.consent).toMatchObject({ signer: "Meena Rao", rel: "parent", minor: true });
-    await expect(page.locator('.k-lines [role="checkbox"][aria-checked="true"]')).toHaveCount(2);   // both are on the roster
+    await expect(page.locator('.k-lines [role="checkbox"][aria-checked="true"]')).toHaveCount(2); // both are on the roster
 
     await startCoachSession(page, order);
     s = await readState(page);
@@ -40,6 +44,9 @@ for (const order of /** @type {Order[]} */ (["ATHLETE_WISE", "TEST_WISE"])) {
     await expect(next).toHaveAttribute("data-a", String(expected.a));
     await expect(next).toHaveAttribute("data-t", expected.t);
     // the order buttons of the setup screen are not on the session screen; the list tab follows the order
-    await expect(page.locator(`.seg [data-act="list"][aria-pressed="true"]`)).toHaveAttribute("data-v", order === "ATHLETE_WISE" ? "athletes" : "stations");
+    await expect(page.locator(`.seg [data-act="list"][aria-pressed="true"]`)).toHaveAttribute(
+      "data-v",
+      order === "ATHLETE_WISE" ? "athletes" : "stations",
+    );
   });
 }

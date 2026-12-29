@@ -9,9 +9,14 @@ describe("structured log", () => {
   });
   it("keeps only the newest 200 entries", () => {
     for (let i = 0; i < 250; i++) logEvent("info", "E" + i, {}, () => i);
-    const l = getLog(); expect(l).toHaveLength(200); expect(l[0].code).toBe("E50"); expect(l[199].code).toBe("E249");
+    const l = getLog();
+    expect(l).toHaveLength(200);
+    expect(l[0].code).toBe("E50");
+    expect(l[199].code).toBe("E249");
   });
   it("returns a copy, so a caller cannot change the log", () => {
-    logEvent("info", "A"); getLog().pop(); expect(getLog()).toHaveLength(1);
+    logEvent("info", "A");
+    getLog().pop();
+    expect(getLog()).toHaveLength(1);
   });
 });

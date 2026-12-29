@@ -15,7 +15,8 @@ describe("clasped fingers and held feet are not visible side-on: recorded as a k
     expect(t).toMatch(/wrist[\s\S]{0,120}(ear|head)/i);
   });
   it("docs/MODEL_CARDS.md says it in the rule-checks card", () => {
-    const t = read("docs/MODEL_CARDS.md"), card = t.slice(t.indexOf("## 4. Rule checks"), t.indexOf("## Confidence bands"));
+    const t = read("docs/MODEL_CARDS.md"),
+      card = t.slice(t.indexOf("## 4. Rule checks"), t.indexOf("## Confidence bands"));
     expect(card).toMatch(/clasped fingers/i);
     expect(card).toMatch(/held by the partner|feet held|held feet/i);
     expect(card).toMatch(/side-on/i);
@@ -40,7 +41,13 @@ describe("docs/validation/SITUP_TRACE_PLAN.md (owner records the traces, values 
     const t = plan();
     for (const v of [20, 24, 28]) expect(t).toContain(`--set FLAT_TORSO_MAX_DEG=${v}`);
     expect(t).toContain("tools/validation/situp_replay.mjs");
-    for (const name of ["WRIST_EAR_MAX_RATIO", "PUSHOFF_TORSO_RISE_DEG", "ELBOW_FLAT_TOLERANCE_RATIO", "TOP_HIP_MAX_DEG"]) expect(t, name).toContain(name);
+    for (const name of [
+      "WRIST_EAR_MAX_RATIO",
+      "PUSHOFF_TORSO_RISE_DEG",
+      "ELBOW_FLAT_TOLERANCE_RATIO",
+      "TOP_HIP_MAX_DEG",
+    ])
+      expect(t, name).toContain(name);
   });
   it("names the columns used, what to report (numbers only, sample size) and the 11 Dec decision", () => {
     const t = plan();
@@ -86,7 +93,9 @@ describe("senior review round 1: the plan can be followed exactly", () => {
 describe("the page applies the owner's reading", () => {
   const page = appText();
   it("scores with the measured height of this session as the only scale (measuredHeightCm), never the age table", () => {
-    expect(page).toMatch(/measuredHeightCm\(state\.results\[cellKey\(athlete\.id, "height"\)\], state\.session\?\.startedAt\)/);
+    expect(page).toMatch(
+      /measuredHeightCm\(state\.results\[cellKey\(athlete\.id, "height"\)\], state\.session\?\.startedAt\)/,
+    );
     expect(page).not.toMatch(/scoreSitUps\([^)]*refH\.fromTest1/);
   });
   it("counts only rule fouls as fouls on the live bar and says why an incomplete rep was not counted", () => {
@@ -97,6 +106,7 @@ describe("the page applies the owner's reading", () => {
     expect(page).toMatch(/x\.code === "REP_INCOMPLETE"/);
   });
   it("gives the body outline of the athlete (not the partner's) to the posture gate", () => {
-    expect(page).toMatch(/if \(sitUps && masks\.length > at\) masks\.unshift\(masks\.splice\(at, 1\)\[0\]\)/); expect(page).toMatch(/readAthlete\(people\[0\], maskReader\(masks\[0\]\), at\)/);
+    expect(page).toMatch(/if \(sitUps && masks\.length > at\) masks\.unshift\(masks\.splice\(at, 1\)\[0\]\)/);
+    expect(page).toMatch(/readAthlete\(people\[0\], maskReader\(masks\[0\]\), at\)/);
   });
 });

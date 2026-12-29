@@ -1,8 +1,15 @@
-// Synthetic data with a known true answer. No camera, no footage, no person: only numbers shaped like what the capture loop records.
+// Synthetic data with a known true answer. No camera, no footage, no person: only numbers shaped like what the
+// capture loop records.
 
 /** @typedef {import("@src/shared/types.js").MotionFrame} MotionFrame */
-/** @typedef {ReadonlyArray<readonly [number, number, number]>} PosePoints  [landmark index, x, y] for the visible points */
-/** @typedef {{ cx: number|null, active: boolean }} AthleteAt  where the athlete is at one moment, and whether they are moving */
+/**
+ * @typedef {ReadonlyArray<readonly [number, number, number]>} PosePoints  [landmark index, x, y] for the visible
+ *   points
+ */
+/**
+ * @typedef {{ cx: number|null, active: boolean }} AthleteAt  where the athlete is at one moment, and whether they
+ *   are moving
+ */
 /** @typedef {(tSec: number) => AthleteAt} AthleteTrack */
 
 // Small deterministic pseudo-random generator, so every run sees the same noise.
@@ -12,7 +19,8 @@ export function rng(seed = 7) {
 }
 
 /**
- * Frames as the motion analysers read them: { t (ms), e (motion energy), n (changed cells), cx (0..1 or null), gm (global motion) }.
+ * Frames as the motion analysers read them: { t (ms), e (motion energy), n (changed cells), cx (0..1 or null), gm
+ * (global motion) }.
  * `at(tSec)` returns { cx, active } for the athlete: active frames carry energy well above the noise floor.
  * @param {{ fps?: number, seconds: number, at: AthleteTrack, seed?: number }} o
  * @returns {MotionFrame[]}
@@ -50,8 +58,10 @@ export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
 }
 
 /**
- * Four runs of the shuttle: out to the far line, back, out, back. p=0 start line, p=1 far line. `leg` is the time of each run in seconds;
- * `legs` gives each run its own time. The athlete reverses at the line (a triangle wave), so the turns are at the exact leg boundaries.
+ * Four runs of the shuttle: out to the far line, back, out, back. p=0 start line, p=1 far line. `leg` is the time of
+ * each run in seconds;
+ * `legs` gives each run its own time. The athlete reverses at the line (a triangle wave), so the turns are at the
+ * exact leg boundaries.
  * @param {{ startX?: number, finishX?: number, t0?: number, leg?: number, legs?: number[]|null }} o
  * @returns {AthleteTrack}
  */
@@ -88,11 +98,17 @@ export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
 
 /**
  * Sit-up frames as the live loop records them (the result of evalSitUps plus a time). One rep every `period` s:
- * flat on the back, curl up, back down. A correct rep: the elbow leaves the floor with the torso (`elbowY` from `floorY` up to 250 px above it),
- * comes forward of the shoulder (`elbowFwd` -0.2 to 0.6 of the torso length), the wrist stays at `wrist` (share of the torso length from the ear),
- * the heel is `heelButtockPx` from the rear of the body (the buttocks, read from the body outline) on a leg of `legPx`. `wrist: null`, `floorY: null`, `heelButtockPx: null` (outline not found) and `heelSeen: false` give frames where that landmark is not seen.
- * @param {{ fps?: number, seconds?: number, period?: number, torsoLo?: number, torsoHi?: number, hipTop?: number, knee?: number, wrist?: number|null,
- *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null, floorY?: number|null,
+ * flat on the back, curl up, back down. A correct rep: the elbow leaves the floor with the torso (`elbowY` from
+ * `floorY` up to 250 px above it),
+ * comes forward of the shoulder (`elbowFwd` -0.2 to 0.6 of the torso length), the wrist stays at `wrist` (share of
+ * the torso length from the ear),
+ * the heel is `heelButtockPx` from the rear of the body (the buttocks, read from the body outline) on a leg of
+ * `legPx`. `wrist: null`, `floorY: null`, `heelButtockPx: null` (outline not found) and `heelSeen: false` give frames
+ * where that landmark is not seen.
+ * @param {{ fps?: number, seconds?: number, period?: number, torsoLo?: number, torsoHi?: number, hipTop?: number,
+ * knee?: number, wrist?: number|null,
+ *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null,
+ * floorY?: number|null,
  *   heelButtockPx?: number|null, heelSeen?: boolean, legPx?: number }} o
  */
 export function situpFrames({
@@ -228,15 +244,24 @@ export const LYING_PICTURE_ROTATED = [
 ];
 
 /**
- * Vertical jump frames as the live loop records them (the result of evalJump plus a time). The athlete stands, raises the arm, dips, jumps
- * straight up (flight `flightSec`, body rise from g t^2 / 8) and lands, then stands again. Scale: `cmPerPx`. `armUpSec` is how long the arm
- * is raised before take-off (the dip, 0.35 s, comes on top of it). `driftCm` moves the hips sideways at landing. `reachExtraCm` is extra
+ * Vertical jump frames as the live loop records them (the result of evalJump plus a time). The athlete stands, raises
+ * the arm, dips, jumps
+ * straight up (flight `flightSec`, body rise from g t^2 / 8) and lands, then stands again. Scale: `cmPerPx`.
+ * `armUpSec` is how long the arm
+ * is raised before take-off (the dip, 0.35 s, comes on top of it). `driftCm` moves the hips sideways at landing.
+ * `reachExtraCm` is extra
  * reach of the arm over the body's own rise. Image y grows downward.
- * `heelRaiseCm` is how far the heels are above the toes while the athlete stands (before take-off); in flight they are 12 cm up, as in a real jump.
- * `ankleLiftsWithHeels: true` lifts the ankle (footY) with the heels while the athlete holds the reach and lowers it to the floor during the dip, as a real tip-toe does (the ankle rises about as much as the heel); a number sets the ankle lift in cm instead.
- * `heelsSeen: false` leaves the heel reading out (null), `elbowSeen: false` marks the raised arm's elbow as not visible.
- * @param {{ fps?: number, cmPerPx?: number, standSec?: number, armUpSec?: number, dipSec?: number, flightSec?: number, dipCm?: number,
- *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number, heelRaiseCm?: number, ankleLiftsWithHeels?: boolean|number, heelsSeen?: boolean, elbowSeen?: boolean }} o
+ * `heelRaiseCm` is how far the heels are above the toes while the athlete stands (before take-off); in flight they
+ * are 12 cm up, as in a real jump.
+ * `ankleLiftsWithHeels: true` lifts the ankle (footY) with the heels while the athlete holds the reach and lowers it
+ * to the floor during the dip, as a real tip-toe does (the ankle rises about as much as the heel); a number sets the
+ * ankle lift in cm instead.
+ * `heelsSeen: false` leaves the heel reading out (null), `elbowSeen: false` marks the raised arm's elbow as not
+ * visible.
+ * @param {{ fps?: number, cmPerPx?: number, standSec?: number, armUpSec?: number, dipSec?: number, flightSec?:
+ * number, dipCm?: number,
+ *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number, heelRaiseCm?: number,
+ * ankleLiftsWithHeels?: boolean|number, heelsSeen?: boolean, elbowSeen?: boolean }} o
  */
 export function jumpFrames({
   fps = 30,
@@ -308,11 +333,14 @@ export function jumpFrames({
 }
 
 /**
- * Puts a torso position (`tx`, 0..1 across the frame) on the frames the live loop would have run the pose on: those between `from` and
- * `to` (ms), every `every`-th frame (the pose is slower than the camera). `torsoAt(tSec)` is the true torso x. `jitter` adds a small
+ * Puts a torso position (`tx`, 0..1 across the frame) on the frames the live loop would have run the pose on: those
+ * between `from` and
+ * `to` (ms), every `every`-th frame (the pose is slower than the camera). `torsoAt(tSec)` is the true torso x.
+ * `jitter` adds a small
  * deterministic error. The input frames are not changed.
  * @param {MotionFrame[]} frames
- * @param {{ torsoAt: (tSec: number) => number, from: number, to: number, every?: number, jitter?: number, seed?: number }} o
+ * @param {{ torsoAt: (tSec: number) => number, from: number, to: number, every?: number, jitter?: number, seed?:
+ * number }} o
  * @returns {MotionFrame[]}
  */
 export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, seed = 5 }) {
@@ -336,7 +364,8 @@ export const linearTorso =
     startX + (finishX - startX) * Math.max(0, (tSec - t0) / T);
 
 /**
- * Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping; `lead` shifts the motion centre ahead of the torso.
+ * Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping;
+ * `lead` shifts the motion centre ahead of the torso.
  * @param {{ startX?: number, finishX?: number, t0?: number, T?: number, overrun?: number, lead?: number }} o
  * @returns {AthleteTrack}
  */

@@ -8,7 +8,7 @@ const still = n => Array.from({ length: n }, () => frame(1000));
 
 describe("jumpTrace", () => {
   it("reports the lift and the longest airborne run of a clear jump, on a tapped scale", () => {
-    const air = Array.from({ length: 6 }, () => frame(900));      // 100 px up for 6 frames
+    const air = Array.from({ length: 6 }, () => frame(900)); // 100 px up for 6 frames
     const t = jumpTrace([...still(30), ...air, ...still(30)], { cmPerPx: 0.2 }, 170);
     expect(t.scale).toBe("tapped");
     expect(t.cmPerPx).toBe(0.2);

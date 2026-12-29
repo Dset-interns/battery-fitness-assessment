@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-// Pilot analysis, run by the team on a laptop: joins the app's results file with the filled-in reference file and prints, per test, how
+// Pilot analysis, run by the team on a laptop: joins the app's results file with the filled-in reference file and
+// prints, per test, how
 // well they agree. Prints numbers only. It reads two CSV files and nothing else; it never touches a video.
 //
 //   node tools/validation/agreement.mjs results.csv reference.csv [--json]
 //
-// Per test with an absolute target: n, bias (mean of app minus reference), standard deviation of the differences, limits of agreement
-// (bias +- 1.96 sd), the largest absolute error, and the share within the target tolerance (Concept Note section 2, second-hand; see
-// src/protocol/targets.js). By confidence band: the same share, so "is green really within tolerance" can be answered. Sit-ups: the
+// Per test with an absolute target: n, bias (mean of app minus reference), standard deviation of the differences,
+// limits of agreement
+// (bias +- 1.96 sd), the largest absolute error, and the share within the target tolerance (Concept Note section 2,
+// second-hand; see
+// src/protocol/targets.js). By confidence band: the same share, so "is green really within tolerance" can be
+// answered. Sit-ups: the
 // share of attempts whose count equals the reference count, against the 95 percent target.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -26,13 +30,17 @@ const LOA_Z = 1.96;
  * @property {number|null} app  the app's value
  * @property {number|null} ref  the reference value
  * @property {number|null} refB  the second assessor's value, when there is one
- * @property {string} reason  the app's reasons as short English labels (reason_labels; an earlier file has reject_reason)
+ * @property {string} reason  the app's reasons as short English labels (reason_labels; an earlier file has
+ * reject_reason)
  * @property {number|null} age
  * @property {string} gender
  * @property {string} device
  * @property {string} lighting
  */
-/** A pair with both values present (valid, app and ref not null). @typedef {Pair & {app: number, ref: number}} ComparablePair */
+/**
+ * A pair with both values present (valid, app and ref not null). @typedef {Pair & {app: number, ref: number}}
+ * ComparablePair
+ */
 /** @typedef {{kind: "abs", tolerance: number, unit: string} | {kind: "count", minAgreement: number}} AccuracyTarget */
 /** @typedef {{n: number, shareWithinTolerance: number|null}} ConfidenceBand */
 /**
@@ -59,7 +67,8 @@ const LOA_Z = 1.96;
  * @property {string} [note]
  */
 
-// ACCURACY_TARGETS is frozen with literal members; this is the same object viewed as a lookup by any test name (an unknown test gives undefined).
+// ACCURACY_TARGETS is frozen with literal members; this is the same object viewed as a lookup by any test name (an
+// unknown test gives undefined).
 const TARGETS = /** @type {Record<string, AccuracyTarget | undefined>} */ (ACCURACY_TARGETS);
 
 /** @param {string|null|undefined} s @returns {number|null} */
@@ -94,9 +103,28 @@ export function join(app, ref) {
     const k = `${a.participant_code}|${a.test_key}|${a.attempt_no}`;
     seen.add(k);
     const r = byKey.get(k);
-    if (!r) { problems.push(`no reference row for ${k}`); continue; }
-    if (r.unit && a.unit && r.unit !== a.unit) { problems.push(`unit differs for ${k}: app ${a.unit}, reference ${r.unit}`); continue; }
-    pairs.push({ key: k, test: a.test_key, valid: a.valid === "yes", confidence: a.confidence, app: num(a.app_value), ref: num(r.reference_value), refB: num(r.reference_value_b), reason: a.reason_labels ?? a.reject_reason ?? "", age: num(a.age_years), gender: a.gender, device: r.device_model, lighting: r.lighting });
+    if (!r) {
+      problems.push(`no reference row for ${k}`);
+      continue;
+    }
+    if (r.unit && a.unit && r.unit !== a.unit) {
+      problems.push(`unit differs for ${k}: app ${a.unit}, reference ${r.unit}`);
+      continue;
+    }
+    pairs.push({
+      key: k,
+      test: a.test_key,
+      valid: a.valid === "yes",
+      confidence: a.confidence,
+      app: num(a.app_value),
+      ref: num(r.reference_value),
+      refB: num(r.reference_value_b),
+      reason: a.reason_labels ?? a.reject_reason ?? "",
+      age: num(a.age_years),
+      gender: a.gender,
+      device: r.device_model,
+      lighting: r.lighting,
+    });
   }
   for (const k of byKey.keys()) if (!seen.has(k)) problems.push(`reference row without an app attempt: ${k}`);
   return { pairs, problems };
@@ -111,26 +139,51 @@ export function agreement(pairs) {
   const out = {};
   const tests = [...new Set(pairs.map(p => p.test))];
   for (const test of tests) {
-    const all = pairs.filter(p => p.test === test), target = TARGETS[test];
+    const all = pairs.filter(p => p.test === test),
+      target = TARGETS[test];
     const comparable = all.filter(isComparable);
     const rejected = all.filter(p => !p.valid);
     /** @type {AgreementEntry} */
-    const entry = { attempts: all.length, compared: comparable.length, rejected: rejected.length, rejectReasons: countBy(rejected.map(p => p.reason || "(none)")) };
+    const entry = {
+      attempts: all.length,
+      compared: comparable.length,
+      rejected: rejected.length,
+      rejectReasons: countBy(rejected.map(p => p.reason || "(none)")),
+    };
     if (target && target.kind === "count") {
-      // two assessors: the reference is their count when they agree; where they differ, the pair is reported and left out
+      // two assessors: the reference is their count when they agree; where they differ, the pair is reported and left
+      // out
       const usable = comparable.filter(p => p.refB === null || p.refB === p.ref);
       entry.disagreeingAssessors = comparable.length - usable.length;
       const exact = usable.filter(p => p.app === p.ref).length;
-      entry.compared = usable.length; entry.exactAgreement = usable.length ? round(exact / usable.length) : null;
-      entry.target = target.minAgreement; entry.meetsTarget = usable.length ? exact / usable.length >= target.minAgreement : null;
+      entry.compared = usable.length;
+      entry.exactAgreement = usable.length ? round(exact / usable.length) : null;
+      entry.target = target.minAgreement;
+      entry.meetsTarget = usable.length ? exact / usable.length >= target.minAgreement : null;
       entry.largestError = usable.length ? Math.max(...usable.map(p => Math.abs(p.app - p.ref))) : null;
     } else if (target) {
-      const d = comparable.map(p => p.app - p.ref), within = (/** @type {ComparablePair} */ p) => Math.abs(p.app - p.ref) <= target.tolerance;
-      const b = d.length ? mean(d) : null, s = sd(d);
+      const d = comparable.map(p => p.app - p.ref),
+        within = (/** @type {ComparablePair} */ p) => Math.abs(p.app - p.ref) <= target.tolerance;
+      const b = d.length ? mean(d) : null,
+        s = sd(d);
       Object.assign(entry, {
-        unit: target.unit, tolerance: target.tolerance, bias: round(b), sd: round(s), loaLow: s === null || b === null ? null : round(b - LOA_Z * s), loaHigh: s === null || b === null ? null : round(b + LOA_Z * s),
-        largestAbsError: d.length ? round(Math.max(...d.map(Math.abs))) : null, shareWithinTolerance: d.length ? round(comparable.filter(within).length / d.length) : null,
-        byConfidence: Object.fromEntries(["GREEN", "AMBER", "RED"].map(c => { const g = comparable.filter(p => p.confidence === c); return [c, { n: g.length, shareWithinTolerance: g.length ? round(g.filter(within).length / g.length) : null }]; })),
+        unit: target.unit,
+        tolerance: target.tolerance,
+        bias: round(b),
+        sd: round(s),
+        loaLow: s === null || b === null ? null : round(b - LOA_Z * s),
+        loaHigh: s === null || b === null ? null : round(b + LOA_Z * s),
+        largestAbsError: d.length ? round(Math.max(...d.map(Math.abs))) : null,
+        shareWithinTolerance: d.length ? round(comparable.filter(within).length / d.length) : null,
+        byConfidence: Object.fromEntries(
+          ["GREEN", "AMBER", "RED"].map(c => {
+            const g = comparable.filter(p => p.confidence === c);
+            return [
+              c,
+              { n: g.length, shareWithinTolerance: g.length ? round(g.filter(within).length / g.length) : null },
+            ];
+          }),
+        ),
       });
     } else entry.note = "no accuracy target for this test";
     out[test] = entry;
@@ -143,8 +196,14 @@ const countBy = a => a.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), /** @type
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [appPath, refPath] = process.argv.slice(2).filter(a => !a.startsWith("--"));
-  if (!appPath || !refPath) { console.error("usage: node tools/validation/agreement.mjs results.csv reference.csv [--json]"); process.exit(2); }
-  const { pairs, problems } = join(parseCsv(fs.readFileSync(appPath, "utf8")), parseCsv(fs.readFileSync(refPath, "utf8")));
+  if (!appPath || !refPath) {
+    console.error("usage: node tools/validation/agreement.mjs results.csv reference.csv [--json]");
+    process.exit(2);
+  }
+  const { pairs, problems } = join(
+    parseCsv(fs.readFileSync(appPath, "utf8")),
+    parseCsv(fs.readFileSync(refPath, "utf8")),
+  );
   console.log(JSON.stringify({ pairs: pairs.length, problems, perTest: agreement(pairs) }, null, 2));
   process.exit(problems.length ? 1 : 0);
 }

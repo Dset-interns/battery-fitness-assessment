@@ -5,7 +5,9 @@ import { angleDeg } from "@src/shared/geometry.js";
 
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-beforeAll(async () => { L = loadLegacy({ t: tEn, ...(await moduleGlobals()) }); });
+beforeAll(async () => {
+  L = loadLegacy({ t: tEn, ...(await moduleGlobals()) });
+});
 
 describe("numeric helpers (characterisation of the shipped code)", () => {
   it("median handles odd, even and empty input", () => {

@@ -1,5 +1,19 @@
 import { test, expect } from "../helpers/fixtures.mjs";
-import { WORDS, openApp, setLanguage, loginAssessor, registerAthlete, signConsent, startCoachSession, enterTyped, seedResult, readState, attempted, downloadPdfText, waitForServiceWorker } from "../helpers/app.mjs";
+import {
+  WORDS,
+  openApp,
+  setLanguage,
+  loginAssessor,
+  registerAthlete,
+  signConsent,
+  startCoachSession,
+  enterTyped,
+  seedResult,
+  readState,
+  attempted,
+  downloadPdfText,
+  waitForServiceWorker,
+} from "../helpers/app.mjs";
 
 /** @typedef {import("../helpers/app.mjs").Lang} Lang */
 /** @typedef {import("../helpers/app.mjs").Order} Order */
@@ -8,7 +22,8 @@ const NAME = "Asha Verma";
 const ASSESSOR = "Coach Meera";
 
 /**
- * The whole main path on one phone: register, consent, reload, session (coach), three results, reload, report card, PDF.
+ * The whole main path on one phone: register, consent, reload, session (coach), three results, reload, report card,
+ * PDF.
  * @param {import("@playwright/test").Page} page
  * @param {Lang} lang @param {Order} order
  */
@@ -18,7 +33,7 @@ async function mainPath(page, lang, order) {
 
   await registerAthlete(page, { name: NAME, age: 21, gender: "Female", school: "Test School" }, "home");
   await signConsent(page);
-  await expect(page.locator('.sn-new [data-act="startsession"]')).toBeVisible();   // back on the session setup screen
+  await expect(page.locator('.sn-new [data-act="startsession"]')).toBeVisible(); // back on the session setup screen
 
   // (1) forced reload after the consent: the athlete and the signed consent are still there
   await page.reload();
@@ -26,20 +41,27 @@ async function mainPath(page, lang, order) {
   let s = await readState(page);
   const ath = s.athletes.find((/** @type {any} */ a) => a.name === NAME);
   expect(ath, "athlete saved").toBeTruthy();
-  expect(ath.consent, "consent saved").toMatchObject({ signer: NAME, rel: "self", minor: false, items: { assess: true, video: true, data: true } });
+  expect(ath.consent, "consent saved").toMatchObject({
+    signer: NAME,
+    rel: "self",
+    minor: false,
+    items: { assess: true, video: true, data: true },
+  });
   expect(ath.consent.sigKey, "the signature image is kept").toBeTruthy();
   expect(s.lang).toBe(lang);
   await expect(page.locator(`.k-lines [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(`.k-lines [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0);   // no "Sign consent" button
+  await expect(page.locator(`.k-lines [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0); // no "Sign consent" button
 
   await startCoachSession(page, order);
   await enterTyped(page, "weight", "58");
   expect(await attempted(page)).toBe(1);
 
-  // third result: the 800 m run is camera only, so it is stored as the app stores an accepted recording (see seedResult)
+  // third result: the 800 m run is camera only, so it is stored as the app stores an accepted recording (see
+  // seedResult)
   await seedResult(page, "endurance_run", 215, "s");
 
-  // (1) forced reload in the middle of the session: athlete, consent, session, the first result and the order are still there
+  // (1) forced reload in the middle of the session: athlete, consent, session, the first result and the order are
+  // still there
   await page.reload();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
   s = await readState(page);
@@ -84,20 +106,32 @@ for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
 }
 
 for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
-  test(`main path, browser context offline after the service worker is ready, ${lang}`, async ({ page, context, watch }) => {
-    // Offline, the service worker still asks the network first for the page and for the app's own modules (src/...js), then answers from its cache: those tries of
-    // its own fail by design, and so does the browser's request for /favicon.ico (not in the cache). Nothing else may fail, and no request of the page itself for a module.
-    watch.tolerate.push(/\/(index\.html)? net::ERR_INTERNET_DISCONNECTED/, /\/src\/[^?]+\.js net::ERR_INTERNET_DISCONNECTED \[service worker\]$/, /favicon\.ico/);
+  test(`main path, browser context offline after the service worker is ready, ${lang}`, async ({
+    page,
+    context,
+    watch,
+  }) => {
+    // Offline, the service worker still asks the network first for the page and for the app's own modules
+    // (src/...js), then answers from its cache: those tries of
+    // its own fail by design, and so does the browser's request for /favicon.ico (not in the cache). Nothing else may
+    // fail, and no request of the page itself for a module.
+    watch.tolerate.push(
+      /\/(index\.html)? net::ERR_INTERNET_DISCONNECTED/,
+      /\/src\/[^?]+\.js net::ERR_INTERNET_DISCONNECTED \[service worker\]$/,
+      /favicon\.ico/,
+    );
     await openApp(page);
     await waitForServiceWorker(page);
-    const modules = /** @type {string[]} */ ([]), notFromCache = /** @type {string[]} */ ([]);      // what the page was given for its own modules while offline
+    const modules = /** @type {string[]} */ ([]),
+      notFromCache = /** @type {string[]} */ ([]); // what the page was given for its own modules while offline
     page.on("response", r => {
       if (!/\/src\/.+\.js$/.test(new URL(r.url()).pathname)) return;
       modules.push(r.url());
-      if (!r.ok() || !r.fromServiceWorker() || !/javascript/.test(r.headers()["content-type"] ?? "")) notFromCache.push(`${r.status()} ${r.url()}`);
+      if (!r.ok() || !r.fromServiceWorker() || !/javascript/.test(r.headers()["content-type"] ?? ""))
+        notFromCache.push(`${r.status()} ${r.url()}`);
     });
     await context.setOffline(true);
-    await page.reload();                 // the page itself now comes from the service worker's cache
+    await page.reload(); // the page itself now comes from the service worker's cache
     await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
     expect(modules.length, "the app's modules were asked for").toBeGreaterThan(50);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);

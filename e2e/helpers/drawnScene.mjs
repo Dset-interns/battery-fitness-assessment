@@ -49,7 +49,11 @@ function joints({ x, z, dir, lift = 0, hand = { x: 6, h: 0.45 * TALL } }) {
   pair(23, 0, 0.52 * TALL, 6);
   pair(25, 2, 0.28 * TALL, 5);
   // the far foot stands 20 cm behind the near one and 2 cm ahead of it
-  for (const [i, ahead, h] of [[27, 0, 0.05 * TALL], [29, -5, 3], [31, 17, 2]]) {
+  for (const [i, ahead, h] of [
+    [27, 0, 0.05 * TALL],
+    [29, -5, 3],
+    [31, 17, 2],
+  ]) {
     J[i] = at(ahead, h, -5);
     J[i + 1] = at(ahead + 2, h, 15);
   }

@@ -1,4 +1,5 @@
-// Drives the real UI of the app. Selectors are the page's own data-act / data-f / data-ck attributes and ids, which do not change with the language.
+// Drives the real UI of the app. Selectors are the page's own data-act / data-f / data-ck attributes and ids, which
+// do not change with the language.
 import { expect } from "@playwright/test";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -10,8 +11,26 @@ export const STATE_KEY = "sai_ios_state_v5";
 
 /** What the page is expected to print, per language. The unit labels and headings are the page's own words. */
 export const WORDS = {
-  en: { reportTitle: "Battery Fitness Report Card", heightName: "Height", weightName: "Weight", runName: "800 m Endurance Run", cm: "cm", kg: "kg", min: "min", assessor: "Assessor:" },
-  hi: { reportTitle: "बैटरी फिटनेस रिपोर्ट कार्ड", heightName: "ऊँचाई (Height)", weightName: "वज़न (Weight)", runName: "", cm: "cm", kg: "kg", min: "min", assessor: "" },
+  en: {
+    reportTitle: "Battery Fitness Report Card",
+    heightName: "Height",
+    weightName: "Weight",
+    runName: "800 m Endurance Run",
+    cm: "cm",
+    kg: "kg",
+    min: "min",
+    assessor: "Assessor:",
+  },
+  hi: {
+    reportTitle: "बैटरी फिटनेस रिपोर्ट कार्ड",
+    heightName: "ऊँचाई (Height)",
+    weightName: "वज़न (Weight)",
+    runName: "",
+    cm: "cm",
+    kg: "kg",
+    min: "min",
+    assessor: "",
+  },
 };
 
 /** @param {Page} page */
@@ -19,7 +38,10 @@ export async function readState(page) {
   return page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
 }
 
-/** Opens the app and waits for the home screen (the launch splash is tap-to-skip; Playwright waits for it to stop covering what it clicks). */
+/**
+ * Opens the app and waits for the home screen (the launch splash is tap-to-skip; Playwright waits for it to stop
+ * covering what it clicks).
+ */
 /** @param {Page} page */
 export async function openApp(page) {
   await page.goto("/index.html");
@@ -33,9 +55,14 @@ export async function setLanguage(page, lang) {
   await expect.poll(async () => (await readState(page))?.lang).toBe(lang);
 }
 
-/** Assessor sign-in (printed on the report's signature line); from home and back to home. @param {Page} page @param {string} name */
+/**
+ * Assessor sign-in (printed on the report's signature line); from home and back to home.
+ * @param {Page} page
+ * @param {string} name
+ */
 export async function loginAssessor(page, name) {
-  await page.locator('[data-act="go"][data-s="settings"]').click(); await page.locator('[data-act="go"][data-s="login"]').click();
+  await page.locator('[data-act="go"][data-s="settings"]').click();
+  await page.locator('[data-act="go"][data-s="login"]').click();
   await page.locator("#f-an").fill(name);
   await page.locator("#btnLogin").click();
   await expect.poll(async () => (await readState(page))?.assessor).toBe(name);
@@ -50,7 +77,7 @@ export async function loginAssessor(page, name) {
  * @param {"home"|"setup"} from  where the Register screen is opened from
  */
 export async function registerAthlete(page, a, from) {
-  if (from === "home") await page.locator('[data-act="newgroup"]').click();      // Group opens the choice of athletes, where one is added
+  if (from === "home") await page.locator('[data-act="newgroup"]').click(); // Group opens the choice of athletes, where one is added
   await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await expect(page.locator("#btnSaveAth")).toBeDisabled();
@@ -64,7 +91,8 @@ export async function registerAthlete(page, a, from) {
 }
 
 /**
- * Signs the consent: ticks the three required statements, draws a signature on the canvas with the mouse, and signs as self (adult)
+ * Signs the consent: ticks the three required statements, draws a signature on the canvas with the mouse, and signs
+ * as self (adult)
  * or as a parent (minor: the name of the parent is typed). The two optional statements are left unticked.
  * @param {Page} page
  * @param {{minor?: boolean, signer?: string}} [o]
@@ -113,15 +141,20 @@ export async function startCoachSession(page, order) {
   expect(s.sequencing).toBe(order);
 }
 
-/** Number of tests attempted so far, from the session screen's progress bar (language independent). @param {Page} page */
+/**
+ * Number of tests attempted so far, from the session screen's progress bar (language independent).
+ * @param {Page} page
+ */
 export async function attempted(page) {
   return Number(await page.locator('[role="progressbar"]').getAttribute("aria-valuenow"));
 }
 
 /**
  * Enters a typed value for Weight or Height and saves it.
- * Weight is a manual test (the form opens at once); Height is a camera test with a typed fallback ("Enter result manually").
- * The test is opened from its row in the session list (the station row, or the athlete row that opens that athlete's next test), or,
+ * Weight is a manual test (the form opens at once); Height is a camera test with a typed fallback ("Enter result
+ * manually").
+ * The test is opened from its row in the session list (the station row, or the athlete row that opens that athlete's
+ * next test), or,
  * with `via: "next"`, from Start on the "Next" card at the top.
  * @param {Page} page @param {"weight"|"height"} key @param {string} value
  * @param {{athleteId?: number, via?: "list"|"next"}} [o]
@@ -146,29 +179,44 @@ export async function enterTyped(page, key, value, o = {}) {
 }
 
 /**
- * Stores one finished result in the page's saved state. Only for a test that has no typed entry (the 800 m run is camera only);
+ * Stores one finished result in the page's saved state. Only for a test that has no typed entry (the 800 m run is
+ * camera only);
  * the real app writes exactly this when a recording is accepted. Call it, then reload the page so the app reads it.
  * @param {Page} page @param {string} testKey @param {number} value @param {string} unit
  */
 export async function seedResult(page, testKey, value, unit) {
   await page.evaluate(([k, tk, v, u]) => {
     const s = JSON.parse(localStorage.getItem(String(k)) || "null");
-    const entry = { valid: true, value: v, unit: u, confidence: "GREEN", reasons: [], method: { code: "METHOD_SPRINT_TORSO", params: { frameMs: 33 } }, audit: [] };
+    const entry = {
+      valid: true,
+      value: v,
+      unit: u,
+      confidence: "GREEN",
+      reasons: [],
+      method: { code: "METHOD_SPRINT_TORSO", params: { frameMs: 33 } },
+      audit: [],
+    };
     s.results[`${s.selectedAthleteId}:${tk}`] = { ...entry, attemptsHistory: [{ ...entry }] };
     localStorage.setItem(String(k), JSON.stringify(s));
   }, /** @type {[string, string, number, string]} */ ([STATE_KEY, testKey, value, unit]));
 }
 
 /**
- * The text of the report markup that was handed to the PDF maker (window.__markup, kept by fixtures.mjs), after the PDF was saved as a download.
+ * The text of the report markup that was handed to the PDF maker (window.__markup, kept by fixtures.mjs), after the
+ * PDF was saved as a download.
  * @param {Page} page @returns {Promise<string>}
  */
 export async function pdfMarkupText(page) {
-  return page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = /** @type {any} */ (window).__markup.slice(-1)[0] || ""; return d.textContent || ""; });
+  return page.evaluate(() => {
+    const d = document.createElement("div");
+    d.innerHTML = /** @type {any} */ (window).__markup.slice(-1)[0] || "";
+    return d.textContent || "";
+  });
 }
 
 /**
- * Report card then "Download PDF": waits for the PDF file and returns the text of the page that went into it. window.print is a stub (see fixtures.mjs): the PDF is
+ * Report card then "Download PDF": waits for the PDF file and returns the text of the page that went into it.
+ * window.print is a stub (see fixtures.mjs): the PDF is
  * made without the print screen, which is also checked here.
  * @param {Page} page @returns {Promise<string>}
  */
@@ -180,20 +228,32 @@ export async function downloadPdfText(page) {
   const dl = page.waitForEvent("download", { timeout: 30_000 });
   await page.locator('.sheet [data-act="print"]').click();
   expect((await dl).suggestedFilename()).toMatch(/^report_P\d{6}_\d{4}-\d{2}-\d{2}\.pdf$/);
-  expect(await page.evaluate(() => /** @type {any} */ (window).__printCalls), "the print screen is not used when the PDF is made").toBe(printsBefore);
+  expect(
+    await page.evaluate(() => /** @type {any} */ (window).__printCalls),
+    "the print screen is not used when the PDF is made",
+  ).toBe(printsBefore);
   return pdfMarkupText(page);
 }
 
 /**
- * Waits until the service worker controls the page and the app files are in its cache, so the page can then work with no network.
+ * Waits until the service worker controls the page and the app files are in its cache, so the page can then work with
+ * no network.
  * @param {Page} page
  */
 export async function waitForServiceWorker(page) {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await expect.poll(() => page.evaluate(async () => {
-    if (!navigator.serviceWorker.controller) return "no controller";
-    const want = ["index.html", "src/shared/i18n.js", "src/report/pilotCsv.js", "sai-logo.png", "manifest.json"];
-    for (const u of want) if (!(await caches.match(new URL(u, location.href).href, { ignoreSearch: true }))) return "not cached: " + u;
-    return "ready";
-  }), { timeout: 30_000 }).toBe("ready");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          if (!navigator.serviceWorker.controller) return "no controller";
+          const want = ["index.html", "src/shared/i18n.js", "src/report/pilotCsv.js", "sai-logo.png", "manifest.json"];
+          for (const u of want)
+            if (!(await caches.match(new URL(u, location.href).href, { ignoreSearch: true })))
+              return "not cached: " + u;
+          return "ready";
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe("ready");
 }

@@ -1,4 +1,5 @@
-// The page shows the ball weight, the sit-up window and the attempt count from the rules in force, not from a copy of its own.
+// The page shows the ball weight, the sit-up window and the attempt count from the rules in force, not from a copy of
+// its own.
 import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
@@ -6,7 +7,9 @@ import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 const page = appText();
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
-beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+beforeAll(async () => {
+  L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } });
+});
 /** @param {string} gender @param {number} [age] */
 const ath = (gender, age = 16) => ({ raw: { gender, age } });
 
@@ -21,11 +24,18 @@ describe("ball weight on the screen (KHOJ Test 6)", () => {
     expect(L.tsub(ath("O"), { id: "mball" })).toBe("");
     expect(L.ballWeightHtml(ath("O"))).toContain("gender needed");
   });
-  it("a boy under 12 still gets 2 kg under KHOJ (age changes nothing there)", () => { expect(L.tsub(ath("M", 10), { id: "mball" })).toBe("2 kg ball"); });
+  it("a boy under 12 still gets 2 kg under KHOJ (age changes nothing there)", () => {
+    expect(L.tsub(ath("M", 10), { id: "mball" })).toBe("2 kg ball");
+  });
 });
 
 describe("sit-up window on the screen", () => {
-  it("45 s for everyone under KHOJ", () => { expect([L.tsub(ath("M", 10), { id: "situps" }), L.tsub(ath("F", 20), { id: "situps" })]).toEqual(["45 s window", "45 s window"]); });
+  it("45 s for everyone under KHOJ", () => {
+    expect([L.tsub(ath("M", 10), { id: "situps" }), L.tsub(ath("F", 20), { id: "situps" })]).toEqual([
+      "45 s window",
+      "45 s window",
+    ]);
+  });
 });
 
 describe("attempts on the screen", () => {

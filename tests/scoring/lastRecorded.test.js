@@ -4,14 +4,32 @@ import { lastRecorded } from "@src/scoring/lastRecorded.js";
 import { present } from "../helpers/narrow.js";
 
 /** @param {number|null} value @param {Record<string, any>} [extra] */
-const a = (value, extra = {}) => ({ valid: value !== null, value, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "M" }, audit: [], ...extra });
+const a = (value, extra = {}) => ({
+  valid: value !== null,
+  value,
+  unit: "cm",
+  confidence: "GREEN",
+  reasons: [],
+  method: { code: "M" },
+  audit: [],
+  ...extra,
+});
 /** @param {Array<number|null>} vs */
 const hist = vs => vs.map(v => a(v));
 
-// Field test 23 Dec 2026: a rejected Height attempt (technical: too close) showed the sheet "Saved · Green · 148.0 cm", the value of the
-// earlier attempt that still counts. The sheet after a recording must describe the attempt just made, and name the counted result apart.
+// Field test 23 Dec 2026: a rejected Height attempt (technical: too close) showed the sheet "Saved · Green · 148.0
+// cm", the value of the
+// earlier attempt that still counts. The sheet after a recording must describe the attempt just made, and name the
+// counted result apart.
 describe("lastRecorded: what the sheet after a recording shows", () => {
-  const tech = { valid: false, value: null, unit: "cm", confidence: "RED", reasons: [{ code: "TOO_CLOSE" }], audit: [] };
+  const tech = {
+    valid: false,
+    value: null,
+    unit: "cm",
+    confidence: "RED",
+    reasons: [{ code: "TOO_CLOSE" }],
+    audit: [],
+  };
   it("a technical rejection after a counted Height reading is the one just recorded, not saved, and the earlier value still counts", () => {
     const r = lastRecorded("height", [a(148), tech], Infinity);
     expect(r).not.toBeNull();
@@ -46,8 +64,13 @@ describe("lastRecorded: what the sheet after a recording shows", () => {
     expect(lastRecorded("height", [], Infinity)).toBeNull();
   });
   it("another attempt, opened from the list, is shown as itself; a set-aside one keeps its value", () => {
-    const val = (/** @type {number} */ v) => ({ valid: true, value: v, unit: "cm", confidence: "GREEN", reasons: [] }), list = /** @type {any[]} */ ([val(35), val(30)]);
-    const x = present(lastRecorded("vertical_jump", list, 3, 1)); expect([x.no, x.saved, x.stillCounts]).toEqual([1, true, null]);
-    const y = present(lastRecorded("vertical_jump", [{ ...list[0], retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }, list[1]], 3, 1)); expect([y.status, y.saved, y.stillCountsNo]).toEqual(["retaken", true, 2]);
+    const val = (/** @type {number} */ v) => ({ valid: true, value: v, unit: "cm", confidence: "GREEN", reasons: [] }),
+      list = /** @type {any[]} */ ([val(35), val(30)]);
+    const x = present(lastRecorded("vertical_jump", list, 3, 1));
+    expect([x.no, x.saved, x.stillCounts]).toEqual([1, true, null]);
+    const y = present(
+      lastRecorded("vertical_jump", [{ ...list[0], retake: { code: "RETAKE_OTHER", atMs: 1, by: "" } }, list[1]], 3, 1),
+    );
+    expect([y.status, y.saved, y.stillCountsNo]).toEqual(["retaken", true, 2]);
   });
 });

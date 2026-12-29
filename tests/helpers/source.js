@@ -5,7 +5,10 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const WEB = path.join(ROOT, "web");
 
-/** The app does not change while the tests run: what was read or built once is kept. @template T @param {() => T} make */
+/**
+ * The app does not change while the tests run: what was read or built once is kept. @template T
+ * @param {() => T} make
+ */
 export const once = make => {
   /** @type {{value: T}|null} */
   let kept = null;

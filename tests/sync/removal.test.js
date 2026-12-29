@@ -1,17 +1,24 @@
-// What the page does with the queue and the sent-marks when an athlete is removed, as pure rules (src/sync/removal.js), so they are tested by behaviour and not by reading the page source.
+// What the page does with the queue and the sent-marks when an athlete is removed, as pure rules
+// (src/sync/removal.js), so they are tested by behaviour and not by reading the page source.
 import { describe, it, expect } from "vitest";
 import { removalBlocked, queueAfterRemoval, batchSentEffects } from "@src/sync/removal.js";
 
 /** @param {string} id @param {string|number} athleteId @param {string} kind */
-const item = (id, athleteId, kind = "video") => /** @type {any} */ ({ id, kind, athleteId, state: "pending", failures: 0 });
+const item = (id, athleteId, kind = "video") =>
+  /** @type {any} */ ({ id, kind, athleteId, state: "pending", failures: 0 });
 
 describe("removing an athlete while a sync run is in progress", () => {
   it("is refused, with a code and a message in both languages", () => {
     const b = removalBlocked({ syncing: true });
     expect(b).toMatchObject({ blocked: true, code: "REMOVE_WHILE_SYNCING" });
-    if (b.blocked) { expect(b.en.length).toBeGreaterThan(10); expect(b.hi).toMatch(/[ऀ-ॿ]/); }
+    if (b.blocked) {
+      expect(b.en.length).toBeGreaterThan(10);
+      expect(b.hi).toMatch(/[ऀ-ॿ]/);
+    }
   });
-  it("is allowed when no run is in progress", () => { expect(removalBlocked({ syncing: false })).toEqual({ blocked: false }); });
+  it("is allowed when no run is in progress", () => {
+    expect(removalBlocked({ syncing: false })).toEqual({ blocked: false });
+  });
 });
 
 describe("the queue after a removal", () => {
@@ -30,17 +37,17 @@ describe("the queue after a removal", () => {
 });
 
 describe("the server's answer to a batch for an athlete who was removed in the meantime", () => {
-  const sent = { ids: ["1", "2"], fps: { "1": "f1", "2": "f2" }, uids: { "1": "uid-1", "2": "uid-2" } };
+  const sent = { ids: ["1", "2"], fps: { 1: "f1", 2: "f2" }, uids: { 1: "uid-1", 2: "uid-2" } };
   it("marks only the athletes that still exist: the removed one gets no fingerprint and no server id back", () => {
     const e = batchSentEffects(sent, new Set(["1"]));
-    expect(e.fps).toEqual({ "1": "f1" });
-    expect(e.uids).toEqual({ "1": "uid-1" });
+    expect(e.fps).toEqual({ 1: "f1" });
+    expect(e.uids).toEqual({ 1: "uid-1" });
   });
   it("asks for the erase of a removed athlete the server now holds (its data arrived after the phone forgot it)", () => {
     expect(batchSentEffects(sent, new Set(["1"])).orphans).toEqual([{ athleteId: "2", uid: "uid-2" }]);
   });
   it("asks for nothing when the server gave no id for the removed athlete", () => {
-    expect(batchSentEffects({ ids: ["2"], fps: { "2": "f2" }, uids: {} }, new Set()).orphans).toEqual([]);
+    expect(batchSentEffects({ ids: ["2"], fps: { 2: "f2" }, uids: {} }, new Set()).orphans).toEqual([]);
   });
   it("marks everyone when nobody was removed", () => {
     const e = batchSentEffects(sent, new Set(["1", "2"]));

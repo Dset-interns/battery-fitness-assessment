@@ -13,7 +13,10 @@ async function served(file) {
   /** @type {Record<string, (e: any) => void>} */ const on = {};
   const old = { text: "old" };
   const fresh = { text: "new", ok: true, clone: () => fresh };
-  const self = { addEventListener: (/** @type {string} */ k, /** @type {any} */ f) => (on[k] = f), location: { origin: HOME } };
+  const self = {
+    addEventListener: (/** @type {string} */ k, /** @type {any} */ f) => (on[k] = f),
+    location: { origin: HOME },
+  };
   const caches = { match: async () => old, open: async () => ({ put: async () => {} }) };
   vm.runInNewContext(SW, { self, caches, fetch: async () => fresh, URL, console });
   let answer = /** @type {Promise<{text: string}>|null} */ (null);

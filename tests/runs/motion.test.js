@@ -14,7 +14,7 @@ describe("30 m run (sprintAnalyze) on a runner with a known time", () => {
       const fr = motionFrames({ seconds: 2 + T + 2, at: sprintAt({ T }) });
       const r = ok(sprintAnalyze(fr, L30));
       expect(r.err).toBeUndefined();
-      expect(Math.abs(r.time - T)).toBeLessThan(4 * FRAME / 1000);     // the shipped code is frame-limited; see pinned values below
+      expect(Math.abs(r.time - T)).toBeLessThan((4 * FRAME) / 1000); // the shipped code is frame-limited; see pinned values below
     });
   }
   it("pinned value for the 5.0 s case (characterisation of the shipped code)", () => {
@@ -24,7 +24,7 @@ describe("30 m run (sprintAnalyze) on a runner with a known time", () => {
   it("works when the runner goes right to left", () => {
     const fr = motionFrames({ seconds: 9, at: sprintAt({ startX: 0.9, finishX: 0.1, T: 5 }) });
     const r = ok(sprintAnalyze(fr, { startX: 0.9, finishX: 0.1 }));
-    expect(Math.abs(r.time - 5)).toBeLessThan(4 * FRAME / 1000);
+    expect(Math.abs(r.time - 5)).toBeLessThan((4 * FRAME) / 1000);
   });
   it("rejects lines that are not set or too close together", () => {
     const fr = motionFrames({ seconds: 9, at: sprintAt({ T: 5 }) });

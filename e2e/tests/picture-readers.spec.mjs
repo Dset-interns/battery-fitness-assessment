@@ -59,7 +59,8 @@ const jump = (page, { dir = 1, how = "", pitch = -6 } = {}) =>
   );
 
 /**
- * A ball let go at 3.0 s, 200 cm over the floor, at 380 cm/s sideways and 330 cm/s up, without drag. Its middle comes to
+ * A ball let go at 3.0 s, 200 cm over the floor, at 380 cm/s sideways and 330 cm/s up, without drag. Its middle comes
+ * to
  * 10 cm over the floor (its radius) after 1.044 s: 397 cm on, and 2 cm more from the rear heel: 399 cm.
  * @param {import("@playwright/test").Page} page @param {{dir?: 1|-1, how?: string}} [o]
  */

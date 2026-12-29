@@ -130,7 +130,9 @@ const code = walk("src").map(file => ({ file, text: fs.readFileSync(path.join(WE
 
 /** @param {string} file @param {string} text @returns {string[]} the files of web/ it imports */
 const imports = (file, text) =>
-  [...text.matchAll(/^(?:import|export)[^;]*?from "(\.[^"]+)"/gm)].map(m => path.posix.join(path.posix.dirname(file), m[1]));
+  [...text.matchAll(/^(?:import|export)[^;]*?from "(\.[^"]+)"/gm)].map(m =>
+    path.posix.join(path.posix.dirname(file), m[1]),
+  );
 
 /** Every function of a file with its length in lines. @param {string} text @returns {Array<[string, number]>} */
 function functions(text) {
@@ -193,7 +195,8 @@ describe("short files, short functions, short lines", () => {
       const name = file.slice(4);
       if (name.startsWith(TEXTS)) return [];
       const lines = text.split("\n").length - 1;
-      return lines > (/** @type {Record<string, number>} */ (LONG_FILES)[name] || MAX_FILE) ? [`${name}: ${lines}`] : [];
+      const allowed = /** @type {Record<string, number>} */ (LONG_FILES);
+      return lines > (allowed[name] || MAX_FILE) ? [`${name}: ${lines}`] : [];
     });
     expect(long).toEqual([]);
   });
@@ -209,7 +212,9 @@ describe("short files, short functions, short lines", () => {
   });
   it("no line of code is longer than 120 characters (texts, markup and patterns may be)", () => {
     const long = code.flatMap(({ file, text }) =>
-      text.split("\n").flatMap((l, i) => (l.length > MAX_LINE && !/["'`<>]|\/.+\//.test(l) ? [`${file}:${i + 1}`] : [])),
+      text
+        .split("\n")
+        .flatMap((l, i) => (l.length > MAX_LINE && !/["'`<>]|\/.+\//.test(l) ? [`${file}:${i + 1}`] : [])),
     );
     expect(long).toEqual([]);
   });

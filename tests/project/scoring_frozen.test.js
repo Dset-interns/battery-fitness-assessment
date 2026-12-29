@@ -1,6 +1,9 @@
-// The scoring is frozen against the tag measurement-freeze-2026-12-13 (owner decision 12 Dec): after the tag only text and
-// layout may change. The old measuring and protocol files and the scoring functions of the old page are compared with the
-// code of today, piece by piece and by what the code does (tests/helpers/sameCode.js): in which file a piece is now, and how
+// The scoring is frozen against the tag measurement-freeze-2026-12-13 (owner decision 12 Dec): after the tag only
+// text and
+// layout may change. The old measuring and protocol files and the scoring functions of the old page are compared with
+// the
+// code of today, piece by piece and by what the code does (tests/helpers/sameCode.js): in which file a piece is now,
+// and how
 // it is laid out, does not matter. A deliberate retag changes FROZEN_TAG below.
 // Needs the tag in the clone (git fetch --tags); without a git checkout (a packaged ZIP) the test is skipped.
 import { describe, it, expect } from "vitest";
@@ -22,7 +25,8 @@ const SCORING =
   /^(compute|eval|rejected|sprintAnalyze|shuttleAnalyze|enduranceAnalyze|ballAnalyze|alignPose|levelRow|refHeightReason|refHeightInfo|standingReachBefore|medianFilter|rsn|cellResult|best)/;
 
 /**
- * Files changed on purpose after the tag, by their name at the time (27 Dec 2026: faults found with virtual athletes, see
+ * Files changed on purpose after the tag, by their name at the time (27 Dec 2026: faults found with virtual athletes,
+ * see
  * tools/validation/virtual/findings.json, the confidence meter and the re-read recordings, asked for by the user).
  */
 const CHANGED_FILES = [

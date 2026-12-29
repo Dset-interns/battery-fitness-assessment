@@ -1,16 +1,28 @@
-// KHOJ Test 3 step 3: "Both knees must remain fully extended". The knee check rejects on SUSTAINED evidence: a bend that lasts, not one noisy frame (owner decision 11 Dec,
-// rule 2a: a straight leg read about 150 degrees once and the attempt was rejected). Pure scorer on synthetic frames; no footage.
+// KHOJ Test 3 step 3: "Both knees must remain fully extended". The knee check rejects on SUSTAINED evidence: a bend
+// that lasts, not one noisy frame (owner decision 11 Dec,
+// rule 2a: a straight leg read about 150 degrees once and the attempt was rejected). Pure scorer on synthetic frames;
+// no footage.
 import { describe, it, expect } from "vitest";
 import { scoreSitReach } from "@src/tests/sit-reach/score.js";
-import { SITREACH_KNEE_STRAIGHT_DEG, SITREACH_KNEE_REACH_MIN_DEG, SITREACH_KNEE_FOUL_SHARE, SITREACH_KNEE_REACH_FOUL_SHARE } from "@src/tests/sit-reach/measure.js";
+import {
+  SITREACH_KNEE_STRAIGHT_DEG,
+  SITREACH_KNEE_REACH_MIN_DEG,
+  SITREACH_KNEE_FOUL_SHARE,
+  SITREACH_KNEE_REACH_FOUL_SHARE,
+} from "@src/tests/sit-reach/measure.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 import { good } from "../helpers/sitreach_frames.js";
 
 const ctx = { hasReference: true, zeroMarkCm: 23, rules: sitReachRules(), setupConfirmed: true };
-const run = (/** @type {number|((i: number) => number)} */ knee) => /** @type {any} */ (scoreSitReach(good({ knee }), ctx));
+const run = (/** @type {number|((i: number) => number)} */ knee) =>
+  /** @type {any} */ (scoreSitReach(good({ knee }), ctx));
 /** the knee reads `bad` degrees in frames [from, from + len) and 175 otherwise */
-const dip = (/** @type {number} */ from, /** @type {number} */ len, bad = 150) => (/** @type {number} */ i) => (i >= from && i < from + len ? bad : 175);
-const codes = (/** @type {any} */ r) => (r.reject ? [r.reject.code] : (r.reasons || []).map((/** @type {{code: string}} */ x) => x.code));
+const dip =
+  (/** @type {number} */ from, /** @type {number} */ len, bad = 150) =>
+  (/** @type {number} */ i) =>
+    i >= from && i < from + len ? bad : 175;
+const codes = (/** @type {any} */ r) =>
+  r.reject ? [r.reject.code] : (r.reasons || []).map((/** @type {{code: string}} */ x) => x.code);
 
 describe('"Both knees must remain fully extended": one noisy frame is not a bent knee', () => {
   it("a single frame at 150 degrees in the middle of the reach does not reject the attempt", () => {
@@ -37,8 +49,12 @@ describe('"Both knees must remain fully extended": one noisy frame is not a bent
 });
 
 describe('"Both knees must remain fully extended": a bend that lasts is a foul', () => {
-  it("knees at 150 degrees the whole attempt: rejected SITREACH_KNEES", () => { expect(codes(run(150))).toEqual(["SITREACH_KNEES"]); });
-  it("a bend held for a quarter of the attempt (sustained) is rejected", () => { expect(codes(run(dip(100, 60, 150)))).toEqual(["SITREACH_KNEES"]); });
+  it("knees at 150 degrees the whole attempt: rejected SITREACH_KNEES", () => {
+    expect(codes(run(150))).toEqual(["SITREACH_KNEES"]);
+  });
+  it("a bend held for a quarter of the attempt (sustained) is rejected", () => {
+    expect(codes(run(dip(100, 60, 150)))).toEqual(["SITREACH_KNEES"]);
+  });
   it("the rejection carries a sustained angle, not the single lowest frame (a 10th percentile of the bent frames' neighbours)", () => {
     const r = run(150);
     expect(r.reject.params.kneeDeg).toBeCloseTo(150, 0);
@@ -66,7 +82,7 @@ describe("the hold trigger and the boundaries (senior review of 12 Dec, M5 and M
     expect(codes(run(164))).toEqual(["SITREACH_KNEES"]);
   });
   it("the reach limit: 162 is not under it; 161 for the whole attempt is a foul", () => {
-    expect(codes(run(162))).toEqual(["SITREACH_KNEES"]);      // 162 is still under the hold's 165, so the hold share rejects it
+    expect(codes(run(162))).toEqual(["SITREACH_KNEES"]); // 162 is still under the hold's 165, so the hold share rejects it
     expect(codes(run(161))).toEqual(["SITREACH_KNEES"]);
   });
 });

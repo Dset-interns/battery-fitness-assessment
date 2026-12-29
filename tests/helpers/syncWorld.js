@@ -1,5 +1,7 @@
-// A phone for the sync tests: athletes with a signed consent, results with signed videos, the stored files, the queue and the marks the server's answers leave. It wires
-// the real modules (runner, media items, fingerprints, attempt rows) to in-memory state exactly the way the page wires them to its own, so a test of a run is a test of the rules.
+// A phone for the sync tests: athletes with a signed consent, results with signed videos, the stored files, the queue
+// and the marks the server's answers leave. It wires
+// the real modules (runner, media items, fingerprints, attempt rows) to in-memory state exactly the way the page
+// wires them to its own, so a test of a run is a test of the rules.
 // Synthetic data only: the "videos" are bytes made up here.
 import { createHash, generateKeyPairSync, sign as nodeSign, webcrypto } from "node:crypto";
 import { signDeclaration } from "@src/integrity/signer.js";
@@ -11,7 +13,10 @@ import { runSync } from "@src/sync/runner.js";
 export const subtle = /** @type {SubtleCrypto} */ (/** @type {unknown} */ (webcrypto.subtle));
 export const sha256Hex = (/** @type {Uint8Array} */ b) => createHash("sha256").update(b).digest("hex");
 
-/** A software stand-in for the Android Keystore bridge: a P-256 key and DER signatures, the same answers the real bridge gives. */
+/**
+ * A software stand-in for the Android Keystore bridge: a P-256 key and DER signatures, the same answers the real
+ * bridge gives.
+ */
 export function makeBridge() {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = publicKey.export({ format: "jwk" });
@@ -42,7 +47,8 @@ export function makeBridge() {
 }
 
 /**
- * @param {{base: string, headers?: Record<string, string>, deviceId?: string, fetchFn: import("@src/sync/uploader.js").FetchFn, bridge?: ReturnType<typeof makeBridge>|null, startAt?: number}} o
+ * @param {{base: string, headers?: Record<string, string>, deviceId?: string, fetchFn:
+ * import("@src/sync/uploader.js").FetchFn, bridge?: ReturnType<typeof makeBridge>|null, startAt?: number}} o
  */
 export function makePhone(o) {
   const deviceId = o.deviceId ?? "device-e2e-0001",
@@ -85,8 +91,10 @@ export function makePhone(o) {
       });
     },
     /**
-     * A result of one test whose best attempt has a stored video and a declaration signed by the phone's key (or unsigned).
-     * @param {string} athleteId @param {string} testKey @param {Uint8Array} video @param {{signed?: boolean, value?: number}} [opt]
+     * A result of one test whose best attempt has a stored video and a declaration signed by the phone's key (or
+     * unsigned).
+     * @param {string} athleteId @param {string} testKey @param {Uint8Array} video @param {{signed?: boolean, value?:
+     * number}} [opt]
      */
     async addVideoResult(athleteId, testKey, video, { signed = true, value = 22 } = {}) {
       const key = `v:${athleteId}:${testKey}:1:abc`,
@@ -207,7 +215,11 @@ export function makePhone(o) {
         results,
       };
     },
-    /** The dependencies of a run, wired to this phone. @param {Partial<import("@src/sync/runner.js").SyncDeps>} [over] @returns {import("@src/sync/runner.js").SyncDeps} */
+    /**
+     * The dependencies of a run, wired to this phone.
+     * @param {Partial<import("@src/sync/runner.js").SyncDeps>} [over]
+     * @returns {import("@src/sync/runner.js").SyncDeps}
+     */
     deps(over = {}) {
       const headers = o.headers ?? { "x-api-key": "dk" };
       return {

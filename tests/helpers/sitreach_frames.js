@@ -1,6 +1,9 @@
-// Synthetic Sit and Reach frames (no footage of a person): the per-frame numbers evalSitReach would give, built by hand.
-// A frame carries the reach (cm past the toes), the knee and trunk angles and, for each rule check of KHOJ Test 3, the reading of that check
-// or null when it could not be read (a landmark not seen). `good()` is an attempt in which every check was read and was fine.
+// Synthetic Sit and Reach frames (no footage of a person): the per-frame numbers evalSitReach would give, built by
+// hand.
+// A frame carries the reach (cm past the toes), the knee and trunk angles and, for each rule check of KHOJ Test 3,
+// the reading of that check
+// or null when it could not be read (a landmark not seen). `good()` is an attempt in which every check was read and
+// was fine.
 
 /** @typedef {{t: number, reachCm: number}} Pt */
 
@@ -24,10 +27,12 @@ export const slowReach =
   };
 
 /**
- * Frames of one attempt. Every check reading defaults to a good one; pass `null` for "could not be read", or a number to break the rule.
+ * Frames of one attempt. Every check reading defaults to a good one; pass `null` for "could not be read", or a number
+ * to break the rule.
  * @param {{
  *   reach?: (s: number) => number, fps?: number, seconds?: number,
- *   knee?: number|((frameIndex: number) => number), asym?: number|null, tipOffset?: number|null, palm?: number|null, foot?: number|null, heelGap?: number|null,
+ *   knee?: number|((frameIndex: number) => number), asym?: number|null, tipOffset?: number|null, palm?: number|null,
+ * foot?: number|null, heelGap?: number|null,
  *   otherKnee?: boolean, heelLine?: boolean, heelOffset?: number
  * }} [o]
  */
@@ -70,7 +75,8 @@ export function good({
 }
 
 /**
- * A reach that goes up to `peak` and bounces `cycles` times (down by `depth`, up again) every `periodSec`, then settles and holds.
+ * A reach that goes up to `peak` and bounces `cycles` times (down by `depth`, up again) every `periodSec`, then
+ * settles and holds.
  * @param {{peak?: number, depth?: number, periodSec?: number, cycles?: number, startSec?: number}} [o]
  * @returns {(s: number) => number}
  */
@@ -101,7 +107,8 @@ export const lungeReach =
   };
 
 /**
- * The readings of the KHOJ Test 3 rule checks when every one of them was read and was fine. For hand-made frames that only describe the reach
+ * The readings of the KHOJ Test 3 rule checks when every one of them was read and was fine. For hand-made frames that
+ * only describe the reach
  * and the knees: spread it into the frame so that the checks the test is not about do not cap the result at amber.
  */
 export const CHECKS_READ = Object.freeze({

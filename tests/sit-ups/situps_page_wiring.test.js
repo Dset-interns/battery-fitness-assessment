@@ -1,5 +1,7 @@
-// The sit-up screen is driven by the page, which cannot be unit-tested as a whole. These checks pin the wiring that the measurement
-// rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in tests/sit-ups/situpCounter.test.js.
+// The sit-up screen is driven by the page, which cannot be unit-tested as a whole. These checks pin the wiring that
+// the measurement
+// rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in
+// tests/sit-ups/situpCounter.test.js.
 import { appText, notImported } from "../helpers/source.js";
 import { renderAudit } from "@src/scoring/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
@@ -19,8 +21,10 @@ describe("sit-up screen wiring", () => {
   it("gives 'ready' and 'go' from the guide, to an athlete who lies ready, and counts only from the frame at 'go'", () => {
     expect(page).toMatch(/startSitUpCues\(\)/);
     expect(page).toMatch(/if \(sitUi\.goMs === null\) sitGuideTick\(/);
-    expect(page).not.toMatch(/GO_AT_MS/);      // no fixed time any more: tests/sit-ups/situp_guide.test.js
-    expect(page).toMatch(/goPending[\s\S]{0,200}newSitUpCount\(\{ windowSec: sitUi\.windowSec, goMs: tFrame, thresholds/);
+    expect(page).not.toMatch(/GO_AT_MS/); // no fixed time any more: tests/sit-ups/situp_guide.test.js
+    expect(page).toMatch(
+      /goPending[\s\S]{0,200}newSitUpCount\(\{ windowSec: sitUi\.windowSec, goMs: tFrame, thresholds/,
+    );
   });
   it("sounds 'stop' and finishes the recording when the counter reports that time is up", () => {
     expect(page).toMatch(/ev\.type === "time_up"[\s\S]{0,200}playCue\("stop"[\s\S]{0,200}finishRecording\(\)/);
@@ -30,7 +34,7 @@ describe("sit-up screen wiring", () => {
   });
   it("shows the live rep count as text beside the canvas, in a polite status region, written only when it changes (KI-008)", () => {
     expect(page).toMatch(/id="liveRepCount" role="status" aria-live="polite"/);
-    expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);      // the words themselves: tests/sit-ups/situps_screens.test.js
+    expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/); // the words themselves: tests/sit-ups/situps_screens.test.js
   });
   it("no longer treats knees over 90 degrees as a foul on the screen", () => {
     expect(page).not.toMatch(/KNEES STRAIGHT|kneeBentOk/);
@@ -44,8 +48,11 @@ describe("sit-up screen wiring", () => {
 describe("the final score receives the 'go' time through computeAttemptResult", () => {
   /** @type {ReturnType<typeof loadLegacy>} */
   let L;
-  beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
-  const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" }, ATH = { id: 1, age: 16, gender: "M" };
+  beforeAll(async () => {
+    L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } });
+  });
+  const TEST = { key: "sit_ups", number: 9, attempts: 1, unit: "reps", mode: "AI" },
+    ATH = { id: 1, age: 16, gender: "M" };
   it("counts from 'go': reps before it are not counted", () => {
     const wOf = (/** @type {number} */ t) => (t < 10 ? 0.5 - 0.5 * Math.cos(Math.PI * t) : 0);
     const r = L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 30, wOf }), 30, null, { goMs: 10000 });
@@ -53,7 +60,12 @@ describe("the final score receives the 'go' time through computeAttemptResult", 
   });
   it("with 'go' never reached nothing counts, and it is a free retake, not a foul", () => {
     const r = L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 20 }), 30, null, { goMs: Infinity });
-    expect([r.valid, r.method, r.reasons, r.rejectKind]).toEqual([false, null, [{ code: "SITUP_NO_FRAMES" }], "nothing"]);
+    expect([r.valid, r.method, r.reasons, r.rejectKind]).toEqual([
+      false,
+      null,
+      [{ code: "SITUP_NO_FRAMES" }],
+      "nothing",
+    ]);
   });
   it("without a 'go' time the first usable frame starts the window (old recordings)", () => {
     expect(L.computeAttemptResult(TEST, ATH, situpFrames({ seconds: 50 }), 30, null).value).toBe(22);
@@ -62,8 +74,10 @@ describe("the final score receives the 'go' time through computeAttemptResult", 
 
 describe("pilot file buttons", () => {
   it("the roster screen has both export buttons and both actions are wired in the page", () => {
-    expect(page).toMatch(/data-act="csvresults"/); expect(page).toMatch(/data-act="csvreference"/);
-    expect(page).toMatch(/csvresults: \(\) =>/); expect(page).toMatch(/csvreference: \(\) =>/);
+    expect(page).toMatch(/data-act="csvresults"/);
+    expect(page).toMatch(/data-act="csvreference"/);
+    expect(page).toMatch(/csvresults: \(\) =>/);
+    expect(page).toMatch(/csvreference: \(\) =>/);
   });
   it("the export reads only the athlete's id, age and gender: no name, school or ID number is passed to it", () => {
     const src = fs.readFileSync(path.join(WEB, "src/report/pilotCsv.js"), "utf8");
@@ -74,30 +88,44 @@ describe("pilot file buttons", () => {
 describe("shuttle result", () => {
   /** @type {ReturnType<typeof loadLegacy>} */
   let L;
-  beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
+  beforeAll(async () => {
+    L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } });
+  });
   it("carries the four legs and the total to two decimals", () => {
-    const frames = motionFrames({ seconds: 16, at: shuttleAt({ legs: [2.4, 2.9, 2.6, 3.1] }) }).map(f => ({ ...f, postureOk: true }));
-    const r = L.computeAttemptResult({ key: "shuttle_run", number: 8, attempts: 1, unit: "s", mode: "AI" }, { id: 1, age: 16, gender: "M" }, frames, 30, { trackLines: { startX: 0.1, finishX: 0.9 } });
+    const frames = motionFrames({ seconds: 16, at: shuttleAt({ legs: [2.4, 2.9, 2.6, 3.1] }) }).map(f => ({
+      ...f,
+      postureOk: true,
+    }));
+    const r = L.computeAttemptResult(
+      { key: "shuttle_run", number: 8, attempts: 1, unit: "s", mode: "AI" },
+      { id: 1, age: 16, gender: "M" },
+      frames,
+      30,
+      { trackLines: { startX: 0.1, finishX: 0.9 } },
+    );
     expect(r.valid).toBe(true);
     expect(r.legs).toHaveLength(4);
     expect(r.legs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0)).toBeCloseTo(r.value, 1);
     expect(String(r.value)).toMatch(/^\d+(\.\d{1,2})?$/);
     expect(r.audit[0].code).toBe("AUDIT_TIMING_SHUTTLE");
-    expect(renderAudit(r.audit[0], "en")).toMatch(/^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/);
+    expect(renderAudit(r.audit[0], "en")).toMatch(
+      /^Total \d+\.\d{2} s · legs \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} \+ \d+\.\d{2} s/,
+    );
   });
 });
 
 describe("capture limits (rulings C27, C37, C38)", () => {
   it("the page keeps no limits of its own: the per-test minima and maxima come from limits.js", () => {
     expect(page).toMatch(/Object\.assign\(b, l\)/);
-    expect(page).not.toMatch(/minSec: [1-9]\d*, maxSec: [1-9]/);       // only weight keeps 0 and 0: it has no camera recording
+    expect(page).not.toMatch(/minSec: [1-9]\d*, maxSec: [1-9]/); // only weight keeps 0 and 0: it has no camera recording
   });
   it("the timed tests do not stop on a finish before the minimum length, so the clip is not short by design", () => {
     expect(page).toMatch(/if \(!doneT \|\| captureElapsed < test\.minSec\) return false;/);
   });
   it("a countdown warns before the stop and the recording stops at the maximum", () => {
     expect(page).toMatch(/limit === "near_max"[\s\S]{0,300}secondsLeft/);
-    expect(page).toMatch(/return limit === "at_max";/); expect(page).toMatch(/if \(recordingSecond\(\)\) finishRecording\(\);/);
+    expect(page).toMatch(/return limit === "at_max";/);
+    expect(page).toMatch(/if \(recordingSecond\(\)\) finishRecording\(\);/);
   });
   it("a short clip is capped through the pure rule, and the clip length is stored with the attempt", () => {
     expect(page).toMatch(/applyShortClip\(scored, test\.key, clipSec\)/);

@@ -4,9 +4,22 @@ import { present } from "../helpers/narrow.js";
 
 // The hold finder now lives in src/tests/sit-reach/measure.js (job sitreach); the expected values are unchanged.
 const L = { sitReachBestHold };
-// Sit and Reach hold finder: a hold is a run of frames at least 2 s long whose 10-90 percentile spread is within 3.5 cm.
+// Sit and Reach hold finder: a hold is a run of frames at least 2 s long whose 10-90 percentile spread is within 3.5
+// cm.
 /** @param {(s: number) => number|null} fn @param {number} seconds @param {number} [fps] */
-const series = (fn, seconds, fps = 30) => { const t = [], v = [], use = []; for (let i = 0; i < seconds * fps; i++) { const s = i / fps; t.push(s * 1000); const x = fn(s); v.push(x); use.push(x != null); } return { t, v: v.map(x => x ?? 0), use }; };
+const series = (fn, seconds, fps = 30) => {
+  const t = [],
+    v = [],
+    use = [];
+  for (let i = 0; i < seconds * fps; i++) {
+    const s = i / fps;
+    t.push(s * 1000);
+    const x = fn(s);
+    v.push(x);
+    use.push(x != null);
+  }
+  return { t, v: v.map(x => x ?? 0), use };
+};
 
 describe("Sit and Reach 2 s hold (sitReachBestHold)", () => {
   it("finds a steady 2.5 s hold and reports its median", () => {
@@ -20,7 +33,7 @@ describe("Sit and Reach 2 s hold (sitReachBestHold)", () => {
     expect(L.sitReachBestHold(t, v, use)).toBeNull();
   });
   it("does not count a slowly creeping reach (drift above 3.5 cm)", () => {
-    const { t, v, use } = series(s => 20 + 3 * s, 4);          // 6 cm of drift over 2 s
+    const { t, v, use } = series(s => 20 + 3 * s, 4); // 6 cm of drift over 2 s
     expect(L.sitReachBestHold(t, v, use)).toBeNull();
   });
   it("takes the farthest of two valid holds", () => {

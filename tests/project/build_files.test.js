@@ -4,9 +4,15 @@ import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "../../web");
 /** @param {string} d @returns {string[]} */
-const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-// src/shared/types.js holds only JSDoc type definitions for the type check; nothing imports it at run time, so it is not shipped.
-const srcFiles = walk(path.join(WEB, "src")).map(f => path.relative(WEB, f).split(path.sep).join("/")).filter(f => f !== "src/shared/types.js");
+const walk = d =>
+  fs
+    .readdirSync(d, { withFileTypes: true })
+    .flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+// src/shared/types.js holds only JSDoc type definitions for the type check; nothing imports it at run time, so it is
+// not shipped.
+const srcFiles = walk(path.join(WEB, "src"))
+  .map(f => path.relative(WEB, f).split(path.sep).join("/"))
+  .filter(f => f !== "src/shared/types.js");
 
 describe("every module the page can import is shipped", () => {
   it("is listed in the service worker, so the Home Screen app works offline", () => {
@@ -15,8 +21,10 @@ describe("every module the page can import is shipped", () => {
   });
   it("the models and the runtime are listed in the service worker as well", () => {
     const sw = fs.readFileSync(path.join(WEB, "sw.js"), "utf8");
-    const files = [...walk(path.join(WEB, "models")).filter(f => f.endsWith(".task")), ...walk(path.join(WEB, "vendor/mediapipe")).filter(f => /\.(mjs|js|wasm)$/.test(f))]
-      .map(f => path.relative(WEB, f).split(path.sep).join("/"));
+    const files = [
+      ...walk(path.join(WEB, "models")).filter(f => f.endsWith(".task")),
+      ...walk(path.join(WEB, "vendor/mediapipe")).filter(f => /\.(mjs|js|wasm)$/.test(f)),
+    ].map(f => path.relative(WEB, f).split(path.sep).join("/"));
     expect(files.length).toBeGreaterThanOrEqual(7);
     for (const f of files) expect(sw, `${f} missing from sw.js`).toContain(`"${f}"`);
   });

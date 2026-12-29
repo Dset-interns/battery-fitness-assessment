@@ -1,5 +1,7 @@
-// The laptop script that gives the printed participant IDs (P001...) to the app's codes and cross-checks the files against the participant log.
-// The map comes from the log (the code is shown on the phone); nothing is taken from the order. Pure parts on synthetic CSV text; no footage.
+// The laptop script that gives the printed participant IDs (P001...) to the app's codes and cross-checks the files
+// against the participant log.
+// The map comes from the log (the code is shown on the phone); nothing is taken from the order. Pure parts on
+// synthetic CSV text; no footage.
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +10,11 @@ import path from "node:path";
 import { parseMap, crossCheck, relabel } from "../../tools/validation/field_ids.mjs";
 
 const MAP = "participant_id,codes,age,sex\nP001,P482913;P120044,17,F\nP002,P900001,19,M\n";
-const row = (/** @type {string} */ code, age = "17", gender = "F") => ({ participant_code: code, age_years: age, gender });
+const row = (/** @type {string} */ code, age = "17", gender = "F") => ({
+  participant_code: code,
+  age_years: age,
+  gender,
+});
 
 describe("the map from the daily log", () => {
   it("reads an ID with the code on each phone, and age and sex", () => {
@@ -18,7 +24,9 @@ describe("the map from the daily log", () => {
   });
   it("refuses a code that is not P and six digits, a code given twice or to two IDs, a repeated ID, an ID with no code", () => {
     expect(parseMap("participant_id,codes\nP001,P12\n").problems.join("|")).toMatch(/not P and six digits/);
-    expect(parseMap("participant_id,codes\nP001,P000001\nP002,P000001\n").problems.join("|")).toMatch(/given to P001 and P002/);
+    expect(parseMap("participant_id,codes\nP001,P000001\nP002,P000001\n").problems.join("|")).toMatch(
+      /given to P001 and P002/,
+    );
     expect(parseMap("participant_id,codes\nP001,P000001\nP001,P000002\n").problems.join("|")).toMatch(/appears twice/);
     expect(parseMap("participant_id,codes\nP001,\n").problems.join("|")).toMatch(/no code/);
   });
@@ -59,14 +67,23 @@ describe("rewriting a file", () => {
   it("a blank participant_code cell is carried over, not an error", () => {
     expect(relabel("participant_code,x\n,1\nP000001,2\n", { P000001: "P001" })).toContain(",1");
   });
-  it("a code with no mapping is an error, not a silent pass", () => { expect(() => relabel("participant_code,x\nP000009,1\n", { P000001: "P001" })).toThrow(/P000009/); });
+  it("a code with no mapping is an error, not a silent pass", () => {
+    expect(() => relabel("participant_code,x\nP000009,1\n", { P000001: "P001" })).toThrow(/P000009/);
+  });
 });
 
 describe("the command line", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fids-")), tool = path.resolve(import.meta.dirname, "../../tools/validation/field_ids.mjs");
-  const w = (/** @type {string} */ n, /** @type {string} */ t) => { const p = path.join(dir, n); fs.writeFileSync(p, t); return p; };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fids-")),
+    tool = path.resolve(import.meta.dirname, "../../tools/validation/field_ids.mjs");
+  const w = (/** @type {string} */ n, /** @type {string} */ t) => {
+    const p = path.join(dir, n);
+    fs.writeFileSync(p, t);
+    return p;
+  };
   it("writes <name>_ids.csv for both files when the check passes, and writes nothing when it does not", () => {
-    const map = w("map.csv", MAP), res = w("results.csv", "participant_code,age_years,gender\nP482913,17,F\n"), ref = w("reference.csv", "participant_code,test_key\nP482913,height\n");
+    const map = w("map.csv", MAP),
+      res = w("results.csv", "participant_code,age_years,gender\nP482913,17,F\n"),
+      ref = w("reference.csv", "participant_code,test_key\nP482913,height\n");
     const ok = spawnSync("node", [tool, "--map", map, "--results", res, "--reference", ref], { encoding: "utf8" });
     expect(ok.status).toBe(0);
     expect(fs.readFileSync(path.join(dir, "results_ids.csv"), "utf8")).toContain("P001,17,F");
@@ -75,5 +92,7 @@ describe("the command line", () => {
     expect([r.status, fs.existsSync(path.join(dir, "bad_ids.csv"))]).toEqual([1, false]);
     expect(r.stderr).toMatch(/not in the map/);
   });
-  it("with missing arguments it prints the usage and exits 2", () => { expect(spawnSync("node", [tool], { encoding: "utf8" }).status).toBe(2); });
+  it("with missing arguments it prints the usage and exits 2", () => {
+    expect(spawnSync("node", [tool], { encoding: "utf8" }).status).toBe(2);
+  });
 });

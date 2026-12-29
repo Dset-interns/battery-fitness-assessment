@@ -1,14 +1,22 @@
-// The scale for the sit-up heel check: the athlete's MEASURED height from this session's Test 1 (STEP2 J-E2: "a typed height does not count").
+// The scale for the sit-up heel check: the athlete's MEASURED height from this session's Test 1 (STEP2 J-E2: "a typed
+// height does not count").
 import { describe, it, expect } from "vitest";
 import { measuredHeightCm } from "@src/tests/shared/measuredHeight.js";
 
 const SESSION = 1_000_000;
-const camera = (/** @type {object} */ o = {}) => ({ valid: true, value: 171.5, method: { code: "METHOD_HEIGHT_WALL" }, video: { decl: { at: SESSION + 60_000 } }, ...o });
+const camera = (/** @type {object} */ o = {}) => ({
+  valid: true,
+  value: 171.5,
+  method: { code: "METHOD_HEIGHT_WALL" },
+  video: { decl: { at: SESSION + 60_000 } },
+  ...o,
+});
 
 describe("measuredHeightCm", () => {
   it("accepts a height measured by the camera in this session", () => {
     expect(measuredHeightCm(camera(), SESSION)).toBe(171.5);
-    for (const code of ["METHOD_HEIGHT_A4", "METHOD_HEIGHT_TAPE", "METHOD_HEIGHT_DISTANCE"]) expect(measuredHeightCm(camera({ method: { code } }), SESSION), code).toBe(171.5);
+    for (const code of ["METHOD_HEIGHT_A4", "METHOD_HEIGHT_TAPE", "METHOD_HEIGHT_DISTANCE"])
+      expect(measuredHeightCm(camera({ method: { code } }), SESSION), code).toBe(171.5);
   });
   it("does not accept a typed height (manual entry or override), even in this session", () => {
     expect(measuredHeightCm(camera({ method: { code: "METHOD_MANUAL_ENTRY" } }), SESSION)).toBeNull();

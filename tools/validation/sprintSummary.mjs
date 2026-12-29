@@ -1,6 +1,7 @@
 // The numbers the sprint check prints, from the frame records of one clip. Pure: no browser, no file, no clock.
 //
-// A record is what the capture loop keeps for each frame: { t (ms), e, n, cx, gm, gx, gy } and, near the finish, tx (the torso x read with the
+// A record is what the capture loop keeps for each frame: { t (ms), e, n, cx, gm, gx, gy } and, near the finish, tx
+// (the torso x read with the
 // pose model). Nothing in a record is an image.
 import { camMove } from "../../web/src/tests/shared/motionTiming.js";
 import { sprintAnalyze } from "../../web/src/tests/sprint-30m/measure.js";
@@ -20,7 +21,10 @@ import { finishNote } from "../../web/src/tests/shared/runFinish.js";
  * @property {number|null} [gy]
  * @property {number|null} [tx]  the torso x read with the pose model, near the finish
  */
-/** What sprintAnalyze or shuttleAnalyze gives when the recording cannot be read. @typedef {{err: string}} AnalysisFailure */
+/**
+ * What sprintAnalyze or shuttleAnalyze gives when the recording cannot be read. @typedef {{err: string}}
+ * AnalysisFailure
+ */
 /**
  * What sprintAnalyze or shuttleAnalyze gives when it can (the fields this module reads).
  * @typedef {object} AnalysisSuccess
@@ -74,40 +78,61 @@ const r3 = x => (x == null || !isFinite(x) ? null : Math.round(x * 1000) / 1000)
  * @returns {SprintSummary}
  */
 export function summarise(records, lines, opt = {}) {
-  const shuttle = !!opt.shuttle, truth = opt.truth ?? null;
+  const shuttle = !!opt.shuttle,
+    truth = opt.truth ?? null;
   const analyse = shuttle ? shuttleAnalyze : sprintAnalyze;
   // the analysers return plain objects: { err } when the recording cannot be read, the timing fields otherwise
   const withPose = /** @type {Analysis} */ (analyse(records, lines));
-  const motionOnly = /** @type {Analysis} */ (analyse(records.map(({ tx, ...rest }) => rest), lines));       // the same frames without any pose reading: what the old method gives
+  const motionOnly = /** @type {Analysis} */ (
+    analyse(
+      records.map(({ tx, ...rest }) => rest),
+      lines,
+    )
+  ); // the same frames without any pose reading: what the old method gives
   const poseFrames = records.filter(f => f.tx != null).length;
   const out = {
     test: shuttle ? "shuttle_run" : "sprint_30m",
-    frames: records.length, fps_effective: r2(effectiveFps(records)), pose_frames: poseFrames, pose_ms: r2(opt.poseMs ?? null),
+    frames: records.length,
+    fps_effective: r2(effectiveFps(records)),
+    pose_frames: poseFrames,
+    pose_ms: r2(opt.poseMs ?? null),
     camera_move_pct: r3(camMove(records)),
   };
-  if (failed(withPose)) return { ...out, error: withPose.err, motion_only_error: failed(motionOnly) ? motionOnly.err || null : null, truth_s: truth };
+  if (failed(withPose))
+    return {
+      ...out,
+      error: withPose.err,
+      motion_only_error: failed(motionOnly) ? motionOnly.err || null : null,
+      truth_s: truth,
+    };
   /** @param {number|null|undefined} t */
   const err = t => (truth == null || t == null ? null : r3(t - truth));
   return {
     ...out,
     start_s: r3(withPose.startT / 1000),
-    finish_source: withPose.finishSource, finish_reason: withPose.finishReason, finish_note: finishNote(withPose),
-    time_s: r3(withPose.time),                                  // what the app reports
+    finish_source: withPose.finishSource,
+    finish_reason: withPose.finishReason,
+    finish_note: finishNote(withPose),
+    time_s: r3(withPose.time), // what the app reports
     time_motion_only_s: failed(motionOnly) ? null : r3(motionOnly.time),
     pose_minus_motion_ms: withPose.finishDeltaMs == null ? null : Math.round(withPose.finishDeltaMs),
-    ...(shuttle ? { legs_s: /** @type {number[]} */ (withPose.legs).map(r3) } : {}),   // a shuttle result always has its legs
-    truth_s: truth, error_s: err(withPose.time), error_motion_only_s: failed(motionOnly) ? null : err(motionOnly.time),
+    ...(shuttle ? { legs_s: /** @type {number[]} */ (withPose.legs).map(r3) } : {}), // a shuttle result always has its legs
+    truth_s: truth,
+    error_s: err(withPose.time),
+    error_motion_only_s: failed(motionOnly) ? null : err(motionOnly.time),
   };
 }
 
 /**
- * Several clips: the mean absolute error of the reported time and of the motion-only time, over the clips that have a truth.
+ * Several clips: the mean absolute error of the reported time and of the motion-only time, over the clips that have a
+ * truth.
  * @param {Array<{error_s?: number|null, error_motion_only_s?: number|null}>} rows
  */
 export function agreementOverClips(rows) {
   const have = rows.filter(r => r.error_s != null);
   if (!have.length) return null;
   /** @param {"error_s"|"error_motion_only_s"} k */
-  const mae = k => have.filter(r => r[k] != null).reduce((s, r, _, a) => s + Math.abs(/** @type {number} */ (r[k])) / a.length, 0);
+  const mae = k =>
+    have.filter(r => r[k] != null).reduce((s, r, _, a) => s + Math.abs(/** @type {number} */ (r[k])) / a.length, 0);
   return { clips: have.length, mae_s: r3(mae("error_s")), mae_motion_only_s: r3(mae("error_motion_only_s")) };
 }

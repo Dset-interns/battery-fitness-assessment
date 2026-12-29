@@ -11,7 +11,13 @@ export default defineConfig({
   reporter: "list",
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  webServer: { command: "node e2e/server.mjs", url: `http://127.0.0.1:${PORT}/index.html`, reuseExistingServer: false, timeout: 15_000, cwd: fileURLToPath(new URL("..", import.meta.url)) },
+  webServer: {
+    command: "node e2e/server.mjs",
+    url: `http://127.0.0.1:${PORT}/index.html`,
+    reuseExistingServer: false,
+    timeout: 15_000,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+  },
   use: {
     channel: "chrome",
     baseURL: `http://127.0.0.1:${PORT}`,

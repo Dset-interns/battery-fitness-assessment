@@ -5,10 +5,22 @@ import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/scoring/ban
 
 /** a frame that passed the checks: head top from the mask agreeing with the estimate, ears and eyes seen */
 const f = (/** @type {number} */ cm, /** @type {Record<string, any>} */ o = {}) => ({
-  postureOk: true, cm, cmPerPx: 0.25, bodyPx: Math.round(cm / 0.25), estDistM: 2.5, calibMethod: "a4",
-  vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 302, headRoll: 1, eyesSeen: true, postureVerified: true, ...o,
+  postureOk: true,
+  cm,
+  cmPerPx: 0.25,
+  bodyPx: Math.round(cm / 0.25),
+  estDistM: 2.5,
+  calibMethod: "a4",
+  vertexSource: "segmentation_mask",
+  vertexY: 300,
+  vertexEstimateY: 302,
+  headRoll: 1,
+  eyesSeen: true,
+  postureVerified: true,
+  ...o,
 });
-const R = (/** @type {any[]} */ frames) => /** @type {Record<string, any>} */ (heightAttemptResult(frames, { buildId: "t" }));
+const R = (/** @type {any[]} */ frames) =>
+  /** @type {Record<string, any>} */ (heightAttemptResult(frames, { buildId: "t" }));
 
 describe("Height result", () => {
   it("no frame with a reading is a rejection with HEIGHT_NO_READING", () => {
@@ -16,7 +28,8 @@ describe("Height result", () => {
   });
   it("steady frames, head measured and seen: green, A4 method, the median of the steadiest window", () => {
     const r = R(Array.from({ length: 20 }, (_, i) => f(148 + (i % 3) * 0.1)));
-    expect(r.valid).toBe(true); expect(r.confidence).toBe("GREEN");
+    expect(r.valid).toBe(true);
+    expect(r.confidence).toBe("GREEN");
     expect(r.value).toBeCloseTo(148.1, 1);
     expect(r.method.code).toBe("METHOD_HEIGHT_A4");
     expect(r.reasons).toEqual([]);
@@ -40,6 +53,8 @@ describe("Height result", () => {
     const amber = wide(HEIGHT_GREEN_SPREAD_CM + 0.5);
     expect(amber.confidence).toBe("AMBER");
     const bad = wide(HEIGHT_VALID_SPREAD_CM + 1);
-    expect(bad.valid).toBe(false); expect(bad.value).toBeNull(); expect(bad.reasons[0].code).toBe("HEIGHT_UNSTEADY");
+    expect(bad.valid).toBe(false);
+    expect(bad.value).toBeNull();
+    expect(bad.reasons[0].code).toBe("HEIGHT_UNSTEADY");
   });
 });
