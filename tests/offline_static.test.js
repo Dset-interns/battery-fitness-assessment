@@ -57,7 +57,8 @@ describe("privacy statements match behaviour (FSR 9, Concept Note 7.1)", () => {
     expect(html()).not.toMatch(/never uploaded|not uploaded|कभी अपलोड नहीं|अपलोड नहीं हुआ/);
   });
   it("the home note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload", () => {
-    const h = html();
+    const home = read("ios/iphone-pwa/src/ui/homePage.js"), h = html() + home;      // the home page has its own file
+    expect(home).toContain("stays on this phone unless you choose to upload it to the SAI or NeGD servers");
     expect((h.match(/stays on this phone unless you choose to upload it to the SAI or NeGD servers/g) || []).length).toBeGreaterThanOrEqual(3);
     expect(h).toContain("leaves the phone only if the assessor chooses to upload it to the SAI or NeGD servers");
     expect(h).toContain("It stays on that phone unless the assessor chooses to upload it to the SAI or NeGD servers. It is never sent to a commercial cloud service.");

@@ -687,6 +687,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
+    import { homeHtml, HOME_CSS } from "./src/ui/homePage.js";
     import { assessedToday, setAsideEarlier, earlierCount } from "./src/core/newSession.js";
     import { sheetShape, shapeOk, PLAIN_EDGE_MIN } from "./src/tests/height/sheetShape.js";
     import { linesHeight, tiltWords, tiltCmWords, wallCmWords, sumLines } from "./src/tests/height/heightLines.js";
@@ -704,7 +705,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { heightSetupHtml, bindHeightSetup } from "./src/tests/height/heightSetup.js";
     import { TEST_PAGE_CSS, readingsOf, bindTestPage } from "./src/tests/shared/testPage.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HOME_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -2676,35 +2677,14 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     const SCR = {};
 IC.trash = sv('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.9 12.2a1 1 0 001 .8h7.2a1 1 0 001-.8L17.5 7M10 11v6M14 11v6"/>', 22);
 IC.dl = sv('<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 22);
-    SCR.home = () => {
-      const s = sess(), has = !!state.session;
-      const signed = !!state.assessor.trim();
-      const status = !has ? t("No assessment running", "कोई मूल्यांकन नहीं चल रहा") : s.pe === 0 ? t("All tests attempted", "सभी टेस्ट हो गए") : t("Assessment in progress", "मूल्यांकन जारी");
-      const themeLabel = { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme];
-      const tagOf = te => te.m === "ai" ? `<span class="tag ai">AI</span>` : te.m === "manual" ? `<span class="tag">${t("Manual", "मैन्युअल")}</span>` : `<span class="tag">${t("Planned", "प्रस्तावित")}</span>`;
-      return `<div class="scr">
-<header class="bar" style="padding-left:16px;padding-right:8px;min-height:calc(var(--st) + 72px)"><div class="grow">${LOGO.sai()}</div>${triH}<button class="ib" data-act="theme" aria-label="${t("Theme", "थीम")}: ${themeLabel}" title="${themeLabel}">${IC.theme}</button><button class="lang-btn" data-act="lang" style="margin:0 4px">${state.lang === "en" ? "हिन्दी" : "English"}</button></header>
-<main class="main" style="gap:16px">
- <section class="hero dk">
-  <div class="stack" style="gap:6px;position:relative;z-index:1"><span class="eyebrow">${t("Battery Fitness Assessment", "बैटरी फिटनेस मूल्यांकन")}</span><h1 style="font-size:1.75rem;line-height:1.15;font-weight:700;letter-spacing:-.015em;text-wrap:balance">${t("Ten field tests, one phone.", "दस फ़ील्ड टेस्ट, एक फ़ोन।")}</h1><p class="sub">${t("Measure, record and report the SAI battery on this phone, even with no internet.", "इसी फ़ोन पर SAI बैटरी मापें, दर्ज करें और रिपोर्ट बनाएँ, बिना इंटरनेट के भी।")}</p></div>
-  <div class="row" style="justify-content:space-between;align-items:baseline;padding-top:12px;border-top:1px solid var(--hero-line);position:relative;z-index:1"><span style="font-weight:600">${status}</span>${has ? `<span class="num" style="font-size:1.0625rem;font-weight:700">${s.att}<span style="color:var(--on-hero-2);font-weight:500">/${s.tot}</span></span>` : `<span class="small">${state.athletes.length} ${t("athletes registered", "एथलीट पंजीकृत")}</span>`}</div>
- </section>
- <div class="stack" style="gap:10px">
-  <button class="btn p" data-act="startflow">${has ? t("Continue assessment", "मूल्यांकन जारी रखें") : t("Start assessment", "मूल्यांकन शुरू करें")}${IC.chev}</button>
-  ${has ? `<button class="btn s" data-act="newsession">${IC.flag}${t("New assessment", "नया मूल्यांकन")}</button>` : ""}
-  <button class="btn s" data-act="go" data-s="login">${IC.user}${signed ? `${t("Signed in", "साइन इन")}: ${esc(state.assessor)}` : t("Login", "लॉगिन")}</button>
- </div>
- <nav class="list">
-  <button class="li" data-act="go" data-s="register">${icoH(IC.plus)}<span class="grow"><span class="t">${t("New athlete? Register", "नया एथलीट? पंजीकरण करें")}</span><span class="d">${t("Name, age, school and ID", "नाम, आयु, स्कूल और ID")}</span></span><span class="chev">${IC.chev}</span></button>
-  <button class="li" data-act="viewreport">${icoH(IC.doc)}<span class="grow"><span class="t">${t("Report card", "रिपोर्ट कार्ड")}</span><span class="d">${has && s.att ? t("View and download the report", "रिपोर्ट देखें और डाउनलोड करें") : t("Available after you record a test", "टेस्ट दर्ज होने के बाद उपलब्ध")}</span></span><span class="chev">${IC.chev}</span></button>
- </nav>
- <section class="stack" style="gap:8px"><div class="sec-h"><span class="eyebrow">${t("The ten tests", "दस टेस्ट")}</span><span class="small num">${TESTS.filter(x => x.m === "ai").length} ${t("measured by AI", "AI से मापे")}</span></div>
-  <div class="list">${TESTS.map(te => `<div class="li" style="min-height:52px"><span class="num" style="font-weight:700;color:var(--muted);min-width:1.3em">${te.n}</span><span class="grow"><span class="t" ${te.m === "planned" ? 'style="color:var(--ink-2)"' : ""}>${tN(te)}</span></span>${tagOf(te)}</div>`).join("")}</div></section>
- ${VW.offlineReady
-  ? `<div class="note gr" style="align-items:flex-start"><span style="color:var(--green)">${IC.shield}</span><span><b style="color:var(--green)">${t("Works offline.", "ऑफ़लाइन काम करता है।")}</b> ${t("Video is processed on this phone. It stays on this phone unless you choose to upload it to the SAI or NeGD servers.", "वीडियो इसी फ़ोन पर प्रोसेस होता है। जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें, वह इसी फ़ोन पर रहता है।")}</span></div>`
-  : `<div class="note am" style="align-items:flex-start"><span style="color:var(--amber)">${IC.info}</span><span><b>${t("One-time setup for offline use.", "ऑफ़लाइन उपयोग के लिए एक बार का सेटअप।")}</b> ${t("Open the app once with internet so the app files, including the pose models, are saved on this phone. The 30 m, shuttle, endurance and ball tests already work without internet. Video is processed on this phone. It stays on this phone unless you choose to upload it to the SAI or NeGD servers.", "ऑफ़लाइन उपयोग के लिए एक बार इंटरनेट के साथ ऐप खोलें ताकि ऐप की फ़ाइलें, पोज़ मॉडल सहित, इस फ़ोन पर सहेजी जाएँ। 30 मी, शटल, सहनशक्ति और गेंद टेस्ट बिना इंटरनेट के पहले से चलते हैं। वीडियो इसी फ़ोन पर प्रोसेस होता है। जब तक आप उसे SAI या NeGD सर्वर पर अपलोड करना न चुनें, वह इसी फ़ोन पर रहता है।")}</span></div>`}
- <div class="stack" style="gap:8px;padding:4px 4px 0">${LOGO.dset()}<span class="small" style="font-size:.75rem;line-height:1.45">${t("National Hackathon on AI-Powered Battery Fitness Assessment · NeGD · MeitY · MYAS", "AI-संचालित बैटरी फिटनेस मूल्यांकन पर राष्ट्रीय हैकथॉन · NeGD · MeitY · MYAS")}</span><button class="lang-btn" data-act="go" data-s="about" style="align-self:flex-start;font-size:.75rem;line-height:1.45">${t("About", "ऐप के बारे में")} · ${t("Version", "संस्करण")} ${BUILD_INFO.version} · ${t("built", "निर्माण")} ${BUILD_INFO.buildDate} · ${BUILD_INFO.team} ›</button></div>
-</main></div>`;
+    SCR.home = () => {      // the page itself: src/ui/homePage.js
+      const s = sess(), nx = pendingList()[0], day = sessDate(), how = te => (te.m === "ai" ? "camera" : te.m === "manual" ? "hand" : "planned");
+      return homeHtml({
+        lang: state.lang, themeLabel: { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme], athletes: state.athletes.length, assessor: state.assessor.trim(), offlineReady: !!VW.offlineReady,
+        version: BUILD_INFO.version, built: BUILD_INFO.buildDate, team: BUILD_INFO.team,
+        session: state.session ? { date: day === todayISO() ? null : fmtDate(day), done: s.att, total: s.tot, next: nx ? { athleteId: nx.a.id, name: nx.a.name, testKey: nx.te.key, test: tname(nx.a, nx.te), how: how(nx.te) } : null } : null,
+        tests: TESTS.map(te => ({ no: te.n, name: tN(te), how: how(te) })),
+      });
     };
 
     SCR.login = () => {
@@ -5310,7 +5290,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       if (consentBlocks(state.route, state.athletes, state.selectedAthleteId)) {      // fail closed: no result is entered for an athlete without a saved consent
         logEvent("warn", "CONSENT_MISSING_BLOCKED", { message: "a result screen was refused: the athlete has no saved consent", route: state.route });
         state.route = "setup"; VW.sheet = VW.modal = null; VW.toast = consentBlockedMessage(t);
-        clearTimeout(toast.t); toast.t = setTimeout(() => { VW.toast = null; render(); }, 2200);
+        clearTimeout(toast.t); toast.t = setTimeout(hideToast, 2200);
       }
       persist();
       buildAth();
@@ -5374,7 +5354,9 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
  ${sent ? `<div class="note am">${IC.info}<span>${t("This athlete was already sent to the server. The server's copy is erased too, as soon as this phone is online and the server address and key are set under Server sync.", "यह एथलीट सर्वर पर भेजा जा चुका है। सर्वर की प्रति भी हटाई जाएगी, जैसे ही फ़ोन ऑनलाइन हो और सर्वर सिंक में सर्वर का पता और की भरी हो।")}</span></div>` : ""}
  <div class="row" style="gap:10px;margin-top:12px"><button class="btn q" data-act="rmcancel">${t("Cancel", "रद्द करें")}</button><button class="btn p" data-act="rmconfirm" style="background:var(--red);color:#fff">${t("Remove", "हटाएँ")}</button></div></div></div>`;
     }
-    function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { VW.toast = null; if (state.route !== "capture") render(); }, 2200); }
+    // Takes only the message away: drawing the whole page again wiped a signature being drawn.
+    function hideToast() { VW.toast = null; document.querySelector("#app .toast")?.remove(); }
+    function toast(msg) { VW.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(hideToast, 2200); }
     const ACT = {
       back: goBack,
       retake: el => { VW.retake = { no: Number(el.dataset.n), code: null }; render(); },
@@ -5487,7 +5469,7 @@ const vidStats = a => { let n = 0, d = 0; TESTS.forEach(te => (a.r[te.id].attemp
       sheet: el => overlay("sheet", el.dataset.t),
       modal: el => overlay("modal", el.dataset.v),
       retest: el => { const te = TESTS.find(x => x.key === el.dataset.t); VW.sheet = null; if (te.m === "manual") openManual(state.selectedAthleteId, te.key, "report"); else nav("cell", { aid: state.selectedAthleteId, key: te.key }); },
-      startflow: () => { if (state.session) return nav("session"); if (!state.athletes.length) { nav("register"); return toast(t("Register an athlete first", "पहले एथलीट पंजीकृत करें")); } VW.picked = null; nav("setup"); },
+      startflow: () => { if (state.session) return nav("session"); if (!state.athletes.length) return nav("register"); VW.picked = null; nav("setup"); },
       newsession: () => { VW.picked = null; nav("setup"); },
       viewreport: () => { if (!sess().att) return toast(t("Record at least one test to view the report", "रिपोर्ट देखने के लिए कम से कम एक टेस्ट दर्ज करें")); if (ATH.length === 1) nav("report", { aid: ATH[0].id }); else nav("reports"); },
       dologin: () => { if (!state.assessor.trim()) return; state.assessor = state.assessor.trim(); state.centre = (state.centre || "").trim(); nav("home"); toast(`${t("Signed in as", "साइन इन")} ${state.assessor}`); },
