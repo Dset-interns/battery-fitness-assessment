@@ -12,7 +12,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 | the result, green or amber | `result.js` there, then `src/scoring/` |
 | a sentence the user reads after a test | `src/scoring/texts/` (all languages of one text side by side) |
 | a page of the app | `src/ui/screens/` |
-| what a button does | `src/app/actions.js` (the button's `data-act`) |
+| what a button does | `src/app/actions/`, by the button's `data-act` |
 | what happens in every camera frame | `src/capture/onFrame.js` |
 | what happens after Stop | `src/capture/scoreAndSave.js` |
 | a limit or a rule of the SAI | `src/protocol/` |
@@ -30,6 +30,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `navigation.js`: Going from page to page, and the phone's Back.
 - `offline.js`: Is everything the app needs stored on the phone?
 - `recover.js`: After a crash: recordings that were not finished are kept and shown.
+- `removeAthlete.js`: Removing an athlete: the question, and everything of them that goes from this phone.
 - `render.js`: Draws the current page, and the short messages at the bottom.
 - `roster.js`: Who is tested, what is done, and who is next.
 - `save.js`: Saves the state, and counts an attempt only when it is saved.
@@ -38,6 +39,16 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `systemBars.js`: Tells Android the colours behind its status and navigation bars.
 - `tuning.js`: Field tuning for testing (owner request 23 Dec 2026): a few limits the assessor can change on the phone from the debug settings of the camera set-up, saved on the phone only.
 - `view.js`: What the pages remember while the app is open (not saved), and the list of athletes.
+
+## src/app/actions: what each button does, by subject
+
+- `athleteActions.js`: The buttons that register, change and remove athletes.
+- `consentActions.js`: The buttons of the consent form.
+- `pageActions.js`: The buttons that are on every page: back, language, colours, sheets, sign-in.
+- `reportActions.js`: The buttons of the reports and the files that are saved.
+- `resultActions.js`: The buttons at a result: attempts, retakes, typed values, videos.
+- `sessionActions.js`: The buttons that choose athletes and start a session.
+- `syncActions.js`: The buttons of the server sync.
 
 ## src/tests: the list of the ten tests and their guides
 
@@ -117,12 +128,14 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 
 ## src/tests/broad-jump: test 5
 
+- `align.js`: Broad jump, after the recording: the phone may have moved between the pictures, so everything is brought into the px of one of them, the last one before the take-off, and the ...
 - `evaluate.js`: Broad jump: one live camera frame.
 - `guide.js`: The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still -> jump -> landing -> hold still -> done.
 - `live.js`: Broad jump: the guided steps while the camera is open, and the reading after the recording.
 - `liveFouls.js`: Broad jump, live reading: the fouls (walk-up, one foot, a step back).
 - `liveResult.js`: Broad jump: the live reading.
 - `liveTracks.js`: Broad jump, live reading: the scale, the smoothed paths of the feet and hips, and where in the recording the jump is.
+- `look.js`: Broad jump, after the recording: the pose model looks along the film and says where the feet are in each picture.
 - `measure.js`: Standing Broad Jump, KHOJ Test 5: "The athlete stands behind a line marked on the ground with feet slightly apart." and "The measurement is taken from take- off line to the ...
 - `moments.js`: Broad jump, after the recording: when the athlete stands, jumps and lands, and which pictures to look at.
 - `page.js`: Broad jump: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
@@ -130,6 +143,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `read.js`: The broad jump, after the recording: a few sharp pictures are read (src/tests/shared/sidePicture.js): standing straight for the size, the feet just before the take-off for line 1 ...
 - `result.js`: Broad jump: from the pictures read after the recording (bjumpRead.js) to the result.
 - `setup.js`: Broad jump: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, and the athlete's height, which gives the size.
+- `shots.js`: Broad jump, after the recording: the few sharp pictures that are measured, each with the athlete's outline.
 - `takeOffLine.js`: Broad jump: the take-off line and the toe over it.
 
 ## src/tests/ball-throw: test 6
@@ -138,15 +152,19 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `flight3d.js`: The backward ball throw, read from the recording with no tape, no marker and nothing to tap (user, 28 Dec 2026).
 - `flightFit.js`: The path of a thrown ball with gravity and air, fitted to where it was seen.
 - `guide.js`: The guided steps of the backward ball throw: side-on -> stand still with the back to the throw -> throw -> the ball flies -> done.
+- `landing.js`: Ball throw, after the recording: the first touch of the ground.
 - `live.js`: Ball throw: the guided steps while the camera is open, and the reading after the recording.
 - `liveResult.js`: Ball throw: the result of the older reading (analyseLive.js), from the live frames.
 - `measure.js`: The flight of the medicine ball, read from the ball itself.
 - `movingSpots.js`: Finds small things that move in a picture: the ball in flight.
 - `page.js`: Ball throw: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
 - `pictures.js`: The picture kept with a ball throw: the moment of the landing with line 1 at the heels, line 2 where the ball touched the ground, its path through the air, and the place where it ...
-- `read.js`: The backward ball throw, after the recording: the athlete's size and heels from the still stand, the ball in every picture from the swing to the ground, its flight ...
+- `place.js`: Ball throw: a place in the world and where it is in the picture.
+- `read.js`: The backward ball throw, after the recording: the athlete's size and heels from the still stand (stand.js), the ball in every picture from the swing to the ground (watch.js), its ...
 - `result.js`: Ball throw: from what was read in the recording (throwRead.js) to the result.
 - `setup.js`: Ball throw: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, the athlete's height, which gives the size, and the ball.
+- `stand.js`: Ball throw, after the recording: the athlete's size, the floor and the heels, from the still stand.
+- `watch.js`: Ball throw, after the recording: from the swing to the ground, everything that moves in the picture, and the hands.
 
 ## src/tests/sprint-30m: test 7
 

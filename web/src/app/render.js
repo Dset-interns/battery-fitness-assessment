@@ -15,7 +15,7 @@ import { sheetHTML } from "../ui/screens/reportDetails.js";
 import { bindSaved } from "../ui/screens/saved.js";
 import { sessionAskHtml } from "../ui/screens/sessionAsk.js";
 import { bindCell, retakeSheetHtml } from "../ui/screens/testAttempts.js";
-import { removeModal } from "./actions.js";
+import { removeModal } from "./removeAthlete.js";
 import { navStack, trail } from "./navigation.js";
 import { consentBlockedMessage, consentBlocks } from "./roster.js";
 import { persist } from "./save.js";

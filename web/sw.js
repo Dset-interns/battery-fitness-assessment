@@ -44,6 +44,13 @@ const SHELL = [
 // The measurement modules the page imports (web/src). tests/project/build_files.test.js fails if one is missing here.
 const MODULES = [
   "src/app/actions.js",
+  "src/app/actions/athleteActions.js",
+  "src/app/actions/consentActions.js",
+  "src/app/actions/pageActions.js",
+  "src/app/actions/reportActions.js",
+  "src/app/actions/resultActions.js",
+  "src/app/actions/sessionActions.js",
+  "src/app/actions/syncActions.js",
   "src/app/athleteEdit.js",
   "src/app/buildId.js",
   "src/app/buildInfo.js",
@@ -53,6 +60,7 @@ const MODULES = [
   "src/app/navigation.js",
   "src/app/offline.js",
   "src/app/recover.js",
+  "src/app/removeAthlete.js",
   "src/app/render.js",
   "src/app/roster.js",
   "src/app/save.js",
@@ -192,22 +200,28 @@ const MODULES = [
   "src/tests/ball-throw/flight3d.js",
   "src/tests/ball-throw/flightFit.js",
   "src/tests/ball-throw/guide.js",
+  "src/tests/ball-throw/landing.js",
   "src/tests/ball-throw/live.js",
   "src/tests/ball-throw/liveResult.js",
   "src/tests/ball-throw/measure.js",
   "src/tests/ball-throw/movingSpots.js",
   "src/tests/ball-throw/page.js",
   "src/tests/ball-throw/pictures.js",
+  "src/tests/ball-throw/place.js",
   "src/tests/ball-throw/read.js",
   "src/tests/ball-throw/result.js",
   "src/tests/ball-throw/setup.js",
+  "src/tests/ball-throw/stand.js",
+  "src/tests/ball-throw/watch.js",
   "src/tests/batteryTests.js",
+  "src/tests/broad-jump/align.js",
   "src/tests/broad-jump/evaluate.js",
   "src/tests/broad-jump/guide.js",
   "src/tests/broad-jump/live.js",
   "src/tests/broad-jump/liveFouls.js",
   "src/tests/broad-jump/liveResult.js",
   "src/tests/broad-jump/liveTracks.js",
+  "src/tests/broad-jump/look.js",
   "src/tests/broad-jump/measure.js",
   "src/tests/broad-jump/moments.js",
   "src/tests/broad-jump/page.js",
@@ -215,6 +229,7 @@ const MODULES = [
   "src/tests/broad-jump/read.js",
   "src/tests/broad-jump/result.js",
   "src/tests/broad-jump/setup.js",
+  "src/tests/broad-jump/shots.js",
   "src/tests/broad-jump/takeOffLine.js",
   "src/tests/cameraTests.js",
   "src/tests/height/evaluate.js",
@@ -444,13 +459,13 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (req.method !== "GET") return;
-  // The page and the app's own modules (src/...js) are asked for first from the network (the app's own files, so it is instant) and kept as the offline copy: a changed
+  // The page, the app's own modules (src/...js) and its styles (styles/...css) are asked for first from the network (the app's own files, so it is instant) and kept as the offline copy: a changed
   // module is never hidden by an old cached one when the cache name was not raised. Large vendor files and models stay cache-first.
   const shell =
     req.mode === "navigate" ||
     url.pathname.endsWith("/index.html") ||
     url.pathname.endsWith("/") ||
-    /\/src\/.+\.js$/.test(url.pathname);
+    /\/(src\/.+\.js|styles\/.+\.css)$/.test(url.pathname);
   if (shell) {
     e.respondWith(
       fetch(req)

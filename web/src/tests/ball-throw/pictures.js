@@ -1,10 +1,10 @@
 // The picture kept with a ball throw: the moment of the landing with line 1 at the heels, line 2 where the ball
 // touched the ground, its path through the air, and the place where it left the hands.
 import { LINE_COLOURS, PICTURE_QUALITY } from "../shared/linePictures.js";
-import { pictureOf } from "./read.js";
+import { pictureOf } from "./place.js";
 
 /** @typedef {{x: number, d: number, z: number}} Place */
-/** @typedef {{cam: import("./read.js").Cam, heel: Place, land: Place, release: Place|null, arc: Place[]}} Drawing */
+/** @typedef {{cam: import("./place.js").Cam, heel: Place, land: Place, release: Place|null, arc: Place[]}} Drawing */
 const L = (/** @type {string} */ lang, /** @type {string} */ en, /** @type {string} */ hi) => (lang === "hi" ? hi : en);
 
 /** How far a line reaches towards the phone and away from it (cm). Own design. */

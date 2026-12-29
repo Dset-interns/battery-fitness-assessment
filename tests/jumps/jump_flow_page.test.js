@@ -65,7 +65,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(sw).toContain("src/vision/sheet/scalePick.js");
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
-    expect(sw).toMatch(/const shell =\s+req\.mode === "navigate"[^;]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
+    expect(sw).toMatch(/const shell =\s+req\.mode === "navigate"[^;]*\/\(src\\\/\.\+\\\.js\|styles\\\/\.\+\\\.css\)\$\/\.test\(url\.pathname\)/);
     expect(sw).toMatch(/const CACHE = "bfa-shell-v135"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {

@@ -76,8 +76,9 @@ describe("the sync the page runs", () => {
     expect(page).toMatch(/state\.sync = \{ url: "", key: "", media: false, last: null, uids: \{\} \}/);      // a new phone: nothing is sent until the assessor sets it up
   });
   it("removing an athlete drops what was queued for them and queues the withdrawal on the server (the athlete's server id is read BEFORE it is forgotten)", () => {
-    const r = codeOf("removeAthlete");
-    const read = r.indexOf("const serverUid = "), forget = r.indexOf("delete state.sync.uids[id];"), enq = r.indexOf("queueAfterRemoval(state.sync.queue || [], id, serverUid)");
+    const r = codeOf("removeAthlete"), f = codeOf("forgetAthlete");
+    expect(r).toMatch(/const serverUid = forgetAthlete\(id\);/); expect(f).toMatch(/return serverUid; \}$/);
+    const read = f.indexOf("const serverUid = "), forget = f.indexOf("delete state.sync.uids[id];"), enq = f.indexOf("queueAfterRemoval(state.sync.queue || [], id, serverUid)");
     expect(read).toBeGreaterThan(0);
     expect(forget).toBeGreaterThan(read);
     expect(enq).toBeGreaterThan(forget);

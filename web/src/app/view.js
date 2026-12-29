@@ -10,16 +10,9 @@ import { recountChanged, state } from "./state.js";
 // The Android and iPhone apps show this page in a WebView and hand it a bridge for printing and saving files.
 export const NB = window.NativeBridge || window.AndroidBridge;
 
-export const VW = {
-  offlineReady: !!NB, // the apps carry everything inside them
-  sheet: null,
-  modal: null,
-  toast: null,
-  genstep: 0,
-  list: state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations",
-  mode: state.session?.mode === "INDIVIDUAL" ? "indiv" : "coach",
-  picked: null,
-  reg: {
+/** The registration form with nothing in it. */
+export function emptyForm() {
+  return {
     name: "",
     age: "",
     g: "",
@@ -31,7 +24,19 @@ export const VW = {
     motherSrc: "",
     fatherCm: "",
     fatherSrc: "",
-  },
+  };
+}
+
+export const VW = {
+  offlineReady: !!NB, // the apps carry everything inside them
+  sheet: null,
+  modal: null,
+  toast: null,
+  genstep: 0,
+  list: state.sequencing === "ATHLETE_WISE" ? "athletes" : "stations",
+  mode: state.session?.mode === "INDIVIDUAL" ? "indiv" : "coach",
+  picked: null,
+  reg: emptyForm(),
   entry: { m: "", s: "", val: "" },
   manualFrom: "session",
   capFail: null,

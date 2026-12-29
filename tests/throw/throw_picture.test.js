@@ -1,7 +1,7 @@
-// The moving spots of a picture (src/tests/ball-throw/movingSpots.js) and a place in the world put into the picture and back (src/tests/ball-throw/read.js). Drawn pictures only.
+// The moving spots of a picture (src/tests/ball-throw/movingSpots.js) and a place in the world put into the picture and back (src/tests/ball-throw/place.js). Drawn pictures only.
 import { describe, it, expect } from "vitest";
 import { movingSpots } from "@src/tests/ball-throw/movingSpots.js";
-import { pictureOf } from "@src/tests/ball-throw/read.js";
+import { pictureOf } from "@src/tests/ball-throw/place.js";
 import { ray } from "@src/vision/ray.js";
 
 const W = 320, H = 180;

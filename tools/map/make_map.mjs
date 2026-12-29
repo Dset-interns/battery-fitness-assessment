@@ -11,6 +11,7 @@ const OUT = path.join(WEB, "MAP.md");
 /** What each folder is for, in the order of the map. @type {Array<[string, string]>} */
 export const FOLDERS = [
   ["src/app", "start, saved state, going from page to page, buttons"],
+  ["src/app/actions", "what each button does, by subject"],
   ["src/tests", "the list of the ten tests and their guides"],
   ["src/tests/height", "test 1"],
   ["src/tests/weight", "test 2"],
@@ -56,7 +57,7 @@ Made by \`npm run map\` from the first line of each file. Do not edit by hand.
 | the result, green or amber | \`result.js\` there, then \`src/scoring/\` |
 | a sentence the user reads after a test | \`src/scoring/texts/\` (all languages of one text side by side) |
 | a page of the app | \`src/ui/screens/\` |
-| what a button does | \`src/app/actions.js\` (the button's \`data-act\`) |
+| what a button does | \`src/app/actions/\`, by the button's \`data-act\` |
 | what happens in every camera frame | \`src/capture/onFrame.js\` |
 | what happens after Stop | \`src/capture/scoreAndSave.js\` |
 | a limit or a rule of the SAI | \`src/protocol/\` |

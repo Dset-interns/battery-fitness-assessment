@@ -1,8 +1,22 @@
 // Broad jump, after the recording: when the athlete stands, jumps and lands, and which pictures to look at.
 import { median } from "../../shared/numeric.js";
-import { MOVE_FROM, MOVE_MS, MOVE_TO, PICK_FROM, STAND_AFTER_MS, STAND_BEFORE_MS } from "./read.js";
 
 /** @typedef {import("../../vision/upright.js").Look} Look */
+
+/** The pictures are spread over so many looks next to the jump. Own design. */
+export const PICK_FROM = 8;
+
+/**
+ * Without the guide's word the jump is the longest way of the feet within this time (ms); it starts at the
+ * first share of the way and has landed at the second. Own design.
+ */
+export const MOVE_MS = 900;
+export const MOVE_FROM = 0.15;
+export const MOVE_TO = 0.9;
+
+/** The stand is looked at this long before and after the guide called it done (ms). Own design. */
+export const STAND_BEFORE_MS = 600;
+export const STAND_AFTER_MS = 200;
 
 /**
  * Which part of the recording is looked at (ms): before the take-off the guide saw, and after the landing it

@@ -35,7 +35,7 @@ type-checked and unit-tested with synthetic data only; `npm run verify` runs the
 
 | Folder | What is in it |
 |---|---|
-| `src/app` | start, the saved state (`state.js`, `save.js`), navigation between the pages, the buttons (`actions.js`) |
+| `src/app` | start, the saved state (`state.js`, `save.js`), navigation between the pages, the buttons (`actions/`) |
 | `src/tests` | one folder per fitness test; the same file names in each: `page.js`, `setup.js`, `guide.js`, `live.js`, `read.js` (the recording), `measure.js` (the maths), `result.js`, `pictures.js`. `src/tests/shared` holds what several tests use, such as `motionTiming.js` (`sprintAnalyze`, `shuttleAnalyze`, `enduranceAnalyze`) |
 | `src/capture` | the recording screen: `screen.js`, the camera stream, every frame (`onFrame.js`), the recorder, the scale, scoring and saving. One object, `cap`, holds everything one recording knows |
 | `src/camera` | reading clips and pictures, light, the phone's tilt and turn |

@@ -15,12 +15,9 @@ const MAX_LINE = 120;
 
 /** Files that are longer, with their length: a number here may only go down. */
 const LONG_FILES = {
-  "app/actions.js": 540,
   "scoring/texts/jumps.js": 406,
   "scoring/texts/sitReach.js": 401,
-  "tests/ball-throw/read.js": 440,
   "tests/broad-jump/measure.js": 362,
-  "tests/broad-jump/read.js": 317,
   "tests/sit-reach/guide.js": 343,
   "tests/sit-reach/handAndHeels.js": 342,
   "tests/sit-reach/read.js": 329,
@@ -32,7 +29,6 @@ const LONG_FILES = {
 
 /** Functions that are longer, with their length: a number here may only go down. */
 const LONG_FUNCTIONS = {
-  "app/actions.js#removeAthlete": 70,
   "app/render.js#render": 61,
   "camera/clipReader.js#?": 73,
   "camera/clipReader.js#readClip": 150,
@@ -65,12 +61,10 @@ const LONG_FUNCTIONS = {
   "tests/ball-throw/live.js#analyseThrow": 76,
   "tests/ball-throw/movingSpots.js#movingSpots": 68,
   "tests/ball-throw/pictures.js#drawThrow": 75,
-  "tests/ball-throw/read.js#readThrow": 316,
   "tests/broad-jump/evaluate.js#evalBroadJump": 158,
   "tests/broad-jump/guide.js#stepBroad": 101,
   "tests/broad-jump/live.js#analyseBroadJump": 87,
   "tests/broad-jump/pictures.js#drawBroadLines": 65,
-  "tests/broad-jump/read.js#readBroad": 257,
   "tests/broad-jump/takeOffLine.js#assessTakeOffLine": 70,
   "tests/height/liveSheet.js#liveA4Look": 188,
   "tests/height/measure.js#evalHeightFrame": 148,

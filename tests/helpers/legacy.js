@@ -1,6 +1,7 @@
 // Runs functions of the page code (web/src files without type checks) alone, in a closed box: the test gives them the
 // state, the clock and everything else they would find on the page. Nothing of the page itself starts.
 import fs from "node:fs";
+import path from "node:path";
 import vm from "node:vm";
 import { parse } from "acorn";
 import { appFiles, flat, once, read } from "./source.js";
@@ -143,15 +144,17 @@ const clean = (/** @type {string} */ s) =>
 /** One function of the page code, flat, without `cap.` and `rig.`. @param {string} name */
 export const codeOf = name => clean(functionText(name));
 
-/** What one button does: the entry of ACT (web/src/app/actions.js) with this name, flat. @param {string} name */
+/** What one button does: the entry with this name in the files of web/src/app/actions, flat. @param {string} name */
 export function actionOf(name) {
-  const src = read("web/src/app/actions.js");
-  const tree = /** @type {any} */ (parse(src, { ecmaVersion: 2022, sourceType: "module" }));
-  for (const node of tree.body) {
-    const d = (node.declaration || node).declarations?.[0];
-    if (d?.id.name !== "ACT") continue;
-    const p = d.init.properties.find((/** @type {any} */ x) => (x.key.name || x.key.value) === name);
-    if (p) return clean(src.slice(p.start, p.end));
+  for (const file of fs.readdirSync(path.resolve(import.meta.dirname, "../../web/src/app/actions"))) {
+    const src = read(`web/src/app/actions/${file}`);
+    const tree = /** @type {any} */ (parse(src, { ecmaVersion: 2022, sourceType: "module" }));
+    for (const node of tree.body) {
+      const d = (node.declaration || node).declarations?.[0];
+      if (`${d?.id.name}.js` !== file) continue;
+      const p = d.init.properties.find((/** @type {any} */ x) => (x.key.name || x.key.value) === name);
+      if (p) return clean(src.slice(p.start, p.end));
+    }
   }
   throw new Error(`no action ${name}`);
 }

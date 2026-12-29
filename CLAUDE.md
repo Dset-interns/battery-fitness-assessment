@@ -1,5 +1,13 @@
 # Project rules for Claude
 
+## Where things are
+- **Read `web/MAP.md` first.** It names every file of the app with one line each, by folder. Open only the file it points to.
+- The app is `web/`: `src/tests/<fitness test>/` holds everything about one test, `src/scoring/texts/` the sentences of the results,
+  `src/capture/` the camera screen, `src/ui/screens/` the pages, `src/app/actions/` what each button does.
+- A new file starts with one line that says what it is for; then run `npm run map`.
+- `tests/project/structure.test.js` keeps the order: rules never import screens or the camera, no fitness test imports another, files up to 300
+  lines, functions up to 60, lines up to 120. Its lists of older, longer files and functions may only get shorter.
+
 ## Subagent model policy
 - **Haiku** (pass `model: "haiku"`): mechanical jobs only. Type-error clean-ups with no logic change, regenerating
   files from a source (OpenAPI, schema dumps, matrix reports), formatting and lint fixes, renames, and doc formatting.
@@ -12,7 +20,7 @@
 
 ## Token hygiene
 - Run test suites directly with Bash, not through a subagent. Read only the summary and the failures.
-- Never read `web/index.html`, `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `src/scoring/reasons.js` whole. Use grep and
+- Never read `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `docs/TUNABLES.md` whole. Use grep and
   line ranges. Update matrix and audit rows with a small script that edits only the target rows.
 - **One agent at a time.** Never run two agents in parallel. Finish (or stop cleanly) before starting the next, so a usage cut-off never loses
   half-done work.
