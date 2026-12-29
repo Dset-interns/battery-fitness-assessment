@@ -38,5 +38,5 @@ describe("the camera set-up", () => {
     bindSetupSheet(/** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] || null }), { lang: "en", words, state: () => ({ a4: "finding", ground: "none", declNeeded: false, ready: false }), onBack() {}, onFind() {}, onAdjust() {}, onDone() {}, declNodes: [] });
     expect([els.hsA4Txt.textContent, els.hsGrTxt.textContent, els.hsNote.textContent, els.hsDone.disabled]).toEqual(["sheet words", "row words", "needed", true]);
   });
-  it("Height has the new camera screens", () => { expect(hasNewCameraScreens("height")).toBe(true); expect(hasNewCameraScreens("sit_ups")).toBe(false); });
+  it("Height has the new camera screens", () => { expect(hasNewCameraScreens("height")).toBe(true); expect(hasNewCameraScreens("endurance_run")).toBe(false); });
 });

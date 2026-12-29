@@ -29,7 +29,7 @@ describe("sit-up screen wiring", () => {
   });
   it("shows the live rep count as text beside the canvas, in a polite status region, written only when it changes (KI-008)", () => {
     expect(page).toMatch(/id="liveRepCount" role="status" aria-live="polite"/);
-    expect(page).toMatch(/lrc\.textContent !== lrcText\) lrc\.textContent = lrcText/);
+    expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);      // the words themselves: tests/shared/situps_screens.test.js
   });
   it("no longer treats knees over 90 degrees as a foul on the screen", () => {
     expect(page).not.toMatch(/KNEES STRAIGHT|kneeBentOk/);

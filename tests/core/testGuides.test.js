@@ -84,8 +84,8 @@ describe("the page shows them", () => {
   });
   it("every camera test's guide names the buttons of the full-screen flow: Start capture and then the red button (the jump says it as its own steps; Height's button is Start)", () => {
     expect(guideSteps("height", "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps("height", "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/);
-    for (const k of ["sprint_30m", "shuttle_run"]) { expect(guideSteps(k, "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/); }      // the new test pages: their button is Start too
-    for (const k of ["sit_and_reach", "broad_jump", "medicine_ball_throw", "sit_ups", "endurance_run"]) {
+    for (const k of ["sprint_30m", "shuttle_run", "sit_ups"]) { expect(guideSteps(k, "en").join(" ")).toMatch(/Press Start, then the red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start दबाएँ, फिर लाल बटन/); }      // the new test pages: their button is Start too
+    for (const k of ["sit_and_reach", "broad_jump", "medicine_ball_throw", "endurance_run"]) {
       expect(guideSteps(k, "en").join(" ")).toMatch(/Start capture/); expect(guideSteps(k, "hi").join(" ")).toMatch(/Start capture/);
       expect(guideSteps(k, "en").join(" ")).toMatch(/red button/); expect(guideSteps(k, "hi").join(" ")).toMatch(/लाल बटन/);
       expect(guideSteps(k, "en").join(" ")).not.toMatch(/[\u2013\u2014]/);

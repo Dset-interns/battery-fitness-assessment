@@ -683,7 +683,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { FAINT_GRAB_MS, FAINT_GRAB_RECORDING_MS } from "./src/core/a4Faint.js";
     import { createFaintSearch } from "./src/ui/a4FaintSearch.js";
     import { startExposureGuard } from "./src/ui/exposureGuard.js";
-    import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
+    import { noEmoji, KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
@@ -708,7 +708,7 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { HERO_CSS } from "./src/tests/shared/heroParts.js";
     import { CAMERA_TESTS } from "./src/tests/cameraTests.js";
     import { SETUP_SHEET_CSS, hasNewCameraScreens } from "./src/tests/shared/setupSheet.js";
-    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS }));      // the shared look first (src/ui/kit.js)
+    document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KIT_CSS + TEST_PAGE_CSS + SETUP_SHEET_CSS + WEIGHT_CSS + JUMP_CSS + HERO_CSS + ROWS_SETUP_CSS + SITUPS_CSS }));      // the shared look first (src/ui/kit.js)
     import { RETAKE_REASON_CODES } from "./src/protocol/retake.js";
     import { syncAttempts } from "./src/sync/attemptRows.js";
     import { runSync } from "./src/sync/runner.js";
@@ -728,6 +728,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { applyAthleteEdit, ageChangeNeedsNewConsent, externalIdFromForm } from "./src/core/athleteEdit.js";
     import { guideBullets, guideSentences } from "./src/core/guideBullets.js";
     import { guideSteps } from "./src/core/testGuides.js";
+    import { SITUPS_LIVE_HTML, SITUPS_CSS, showSitupsLive } from "./src/tests/situps/situpsLive.js";
+    import { situpsSetupHtml, bindSitupsSetup } from "./src/tests/situps/situpsSetup.js";
     import { situpLiveCue, situpNumbersText, SITUP_CUES } from "./src/core/liveCues.js";
     import { standingStaturePx, compareScales, crownOffsetPx as bodyCrownOffsetPx, pickBroadScale, BODY_STILL_KNEE_DEG } from "./src/measure/bodyScale.js";
     import { heelRow, pickGround, slideAlongTape } from "./src/core/groundRow.js";
@@ -3358,14 +3360,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             <div class="jrbot"><button id="jrCancel" type="button"${newCam ? ` class="k-round" aria-label="${t("Back", "वापस")}">${ICON.back}` : `>${t("Back", "वापस")}`}</button><button id="jrGo" type="button" aria-label="${t("Start recording", "रिकॉर्डिंग शुरू करें")}"></button><span></span></div></div>
           <div class="jg" id="jgOverlay" role="status" aria-live="polite">
             <div class="jgtop"><div class="jgstep" id="jgStep"></div><div class="jgtitle" id="jgTitle"></div><div class="jgsub" id="jgSub"></div><div class="jghint" id="jgHint"></div>${test.key === "vertical_jump" ? `<div class="jgdots" id="jgDots">${PHASE_ORDER.map(() => "<i></i>").join("")}</div>` : isBroad ? `<div class="jgdots" id="jgDots">${BROAD_PHASES.map(() => "<i></i>").join("")}</div>` : ""}</div>
-            <div class="jgmid"><div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
+            <div class="jgmid">${test.key === "sit_ups" ? SITUPS_LIVE_HTML : ""}<div class="jgtimer" id="jgTimer"></div><div class="jgbar" id="jgBar"><i id="jgBarFill"></i></div></div>
             <div class="jgbot"><button id="jgCancel" type="button"${newCam ? ` class="k-round" aria-label="${t("Cancel the recording", "रिकॉर्डिंग रद्द करें")}">${ICON.close}` : `>${t("Cancel", "रद्द करें")}`}</button><button id="jgStop" type="button" aria-label="${t("Stop", "रोकें")}"></button><span></span></div>
           </div>
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
-        ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>
-        <details class="small" id="liveNumbers"><summary>${t("Numbers", "संख्याएँ")}</summary><div id="liveNumbersBody" class="num">-</div></details>` : ""}
+        ${test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>` : ""}
         <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
         <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
         <div class="card stack" id="declCard" style="gap:8px">
@@ -4129,50 +4130,11 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         drawScaleLine(); drawGroundLine(); placeGroundHandle(); placeTakeoffHandle();
       }
 
-      // Sit-ups: a bar at the top with the live count, fouls and time left, and a flash on every completed rep.
-      function drawLiveReps(S) {
-        ctx.save();
-        const fs = Math.max(18, Math.round(Math.min(frameW, frameH) * 0.05));   // sized to the frame so it reads in a screen recording
-        const counting = !!liveSit;
-        const left = !counting ? S.windowSec : Math.max(0, S.windowSec - (S.lastT - S.goMs) / 1000);
-        const done = counting && liveSit.done;
-        const reps = counting ? liveSit.valid : 0, fouls = counting ? liveSit.reps.filter(r => r.fouls.length).length : 0;
-        // The same count as text beside the canvas, for a screen reader (a polite live region) and for tests; written only when it changes, so a reader hears each rep once.
-        const lrc = document.getElementById("liveRepCount"), lrcText = `${t("REPS", "सिट-अप")} ${reps} · ${t("FOULS", "फाउल")} ${fouls}`;
-        if (lrc && lrc.textContent !== lrcText) lrc.textContent = lrcText;
-        const stp = document.getElementById("jgStep"); if (stp && stp.textContent !== lrcText) stp.textContent = lrcText;      // the count in the full-screen recording view too
-        const bh = Math.round(fs * 2.4), cy = 8 + bh / 2, F = (k) => `bold ${Math.round(fs * k)}px -apple-system, sans-serif`;
-        const parts = [
-          { txt: t("REPS", "सिट-अप"), font: F(0.8), color: "#9FB2D8", gap: 0.8 },
-          { txt: String(reps), font: F(2.1), color: "#00E6A8", gap: 0.9 },
-          { txt: `${t("FOULS", "फाउल")} ${fouls}`, font: F(0.95), color: fouls ? "#FF6B6B" : "#9FB2D8", gap: 0.9 },
-          { txt: done ? t("TIME UP", "समय पूरा") : `${Math.ceil(left)} s`, font: F(0.95), color: done ? "#FFD166" : "#FFFFFF", gap: 0 }
-        ];
-        ctx.textBaseline = "middle"; ctx.textAlign = "left";
-        let bw = Math.round(fs * 0.8);
-        for (const q of parts) { ctx.font = q.font; q.w = ctx.measureText(q.txt).width; bw += q.w + fs * q.gap; }
-        ctx.fillStyle = "rgba(10, 18, 40, 0.86)";
-        ctx.fillRect(10, 8, bw, bh);
-        let x = 10 + Math.round(fs * 0.4);
-        for (const q of parts) { ctx.font = q.font; ctx.fillStyle = q.color; ctx.fillText(q.txt, x, cy); x += q.w + fs * q.gap; }
-        ctx.textAlign = "center";
-        if (!counting) {      // before "go": nothing is counted yet
-          const word = S.phase === "ready" ? t("READY", "तैयार") : S.phase === "go" ? t("GO!", "शुरू!") : t("Lie flat, hands behind the neck", "सीधे लेटें, हाथ गर्दन के पीछे");
-          ctx.fillStyle = S.phase === "go" ? "#00E6A8" : "#FFD166"; ctx.font = `bold ${Math.round(fs * (S.phase === "lead" ? 1.2 : 3.4))}px -apple-system, sans-serif`;
-          ctx.fillText(word, frameW / 2, frameH * 0.3);
-        }
-        const age = performance.now() - S.flashAt;
-        if (S.flash && age < 1100) {
-          ctx.globalAlpha = 1 - age / 1100;
-          if (S.flash.ok) {
-            ctx.fillStyle = "#00E6A8"; ctx.font = `bold ${Math.round(fs * 4.2)}px -apple-system, sans-serif`;
-            ctx.fillText("+1", frameW / 2, frameH * 0.2);
-          } else {
-            ctx.fillStyle = "#FF4D4F"; ctx.font = `bold ${Math.round(fs * 1.5)}px -apple-system, sans-serif`;
-            ctx.fillText(`✗ ${t("NOT COUNTED", "गिना नहीं गया")}: ${S.flash.why}`, frameW / 2, frameH * 0.2);
-          }
-        }
-        ctx.restore();
+      // Sit-ups: the live count, the fouls and the time left over the picture, and a word for every completed rep (src/tests/situps/situpsLive.js).
+      function showLiveReps(S) {
+        const on = !!liveSit;
+        showSitupsLive(document, { lang: state.lang, phase: S.phase, counting: on, done: on && liveSit.done, reps: on ? liveSit.valid : 0, fouls: on ? liveSit.reps.filter(r => r.fouls.length).length : 0,
+          leftSec: on ? Math.max(0, S.windowSec - (S.lastT - S.goMs) / 1000) : S.windowSec, flash: S.flash, flashAgeMs: performance.now() - S.flashAt });
       }
 
       // Sit-ups: what the screen and the speaker do when the counter reports something.
@@ -4228,7 +4190,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function showEval(ev) {
         const isFoul =!ev.postureOk || ev.kneeOk === false;
         hudFps.textContent = `${Math.round(fps)} fps · ${!isFoul ? t("POSE VALID", "पोज़ मान्य") : t("FOUL / GATE BLOCKED", "फाउल / गेट अवरुद्ध")}`;
-        hudShow(isFoul, noDash(ev.liveMetric) || t("Waiting for pose", "पोज़ की प्रतीक्षा"));
+        hudShow(isFoul, noEmoji(noDash(ev.liveMetric) || "") || t("Waiting for pose", "पोज़ की प्रतीक्षा"));
         const camWrapEl = document.querySelector(".cam-wrap");
         if (camWrapEl) { camWrapEl.classList.toggle("ok", !isFoul); camWrapEl.classList.toggle("out", isFoul); const zl = document.getElementById("capZoneLbl"); if (zl) zl.textContent = isFoul ? t("Out of zone", "ज़ोन से बाहर") : t("In position", "सही स्थिति"); }
         hudLive.textContent = noDash(ev.reason);
@@ -4488,7 +4450,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
                   if (sitTrace) sitTrace.rows.push(sitTrace.mod.traceRow(rec, liveSit ? liveSit.phase : "PRE", goNow ? "go" : sitTrace.mod.eventLabel(stepEvent)));
                 }
               }
-              if (sitUi) drawLiveReps(sitUi);
+              if (sitUi) showLiveReps(sitUi);
               // Sit & Reach auto-stop: once a steady 2 s hold with straight knees has been seen, finish when the athlete
               // clearly sits back, or 4 s after the farthest hold so far, instead of recording on to the 30 s limit.
               // Live values are not smoothed, so the steadiness tolerance here is 1 cm looser than in scoring.
@@ -4804,6 +4766,19 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           onFind: () => { again(); logEvent("info", "A4_FIND_AGAIN", {}); },
           onAdjust: () => openScalePicker(),
           onDone: () => { if (!jgScaleOk() && !jgAckNoScale) { jgAckNoScale = true; hsUi?.refresh(); return; } startCapBtn?.click(); },      // without a sheet the result is an estimate at best: said once, the second press goes on
+          declNodes: declNodes(),
+        });
+      }
+      if (test.key === "sit_ups" && wrapEl) {      // the same set-up screen with reminders only: nothing is marked in the picture (src/tests/situps/situpsSetup.js)
+        wrapEl.classList.add("hs");
+        wrapEl.insertAdjacentHTML("beforeend", situpsSetupHtml(state.lang));
+        hsUi = bindSitupsSetup(document, {
+          lang: state.lang,
+          state: () => ({ a4: "finding", ground: "none", declNeeded: !declOk(), ready: readyOk(), note: camNote() }),
+          onBack: () => document.getElementById("btnCancelCam")?.click(),
+          onFlip: () => { /** @type {HTMLElement} */ (document.getElementById("btnFlipCam")).click(); logEvent("info", "CAMERA_SWITCHED", { facing: facingMode }); },
+          onFind: () => {}, onAdjust: () => {},
+          onDone: () => startCapBtn?.click(),
           declNodes: declNodes(),
         });
       }

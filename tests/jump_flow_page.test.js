@@ -1,5 +1,6 @@
 // The vertical jump screen is wired to the guided steps, the full-screen camera, the scale warning and the report (the logic itself is tested in tests/core/jumpGuide.test.js,
 // jumpChecklist.test.js and tests/ui_jumpOverlay.test.js). The page is read as text, like the other page tests.
+import { showSitupsLive } from "@src/tests/situps/situpsLive.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -123,7 +124,9 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/@media \(orientation:landscape\) and \(max-height:480px\)/);
   });
   it("sit-ups: the count is also shown in the full-screen recording view", () => {
-    expect(page).toMatch(/const stp = document\.getElementById\("jgStep"\); if \(stp && stp\.textContent !== lrcText\) stp\.textContent = lrcText;/);
+    /** @type {Record<string, any>} */ const els = { jgStep: { textContent: "" }, liveRepCount: { textContent: "" } };
+    showSitupsLive(/** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] || null }), { lang: "en", phase: "go", counting: true, done: false, reps: 2, fouls: 0, leftSec: 40, flash: null, flashAgeMs: 0 });
+    expect([els.jgStep.textContent, els.liveRepCount.textContent]).toEqual(["REPS 2 · FOULS 0", "REPS 2 · FOULS 0"]); expect(page).toMatch(/id="jgStep"/); expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);
   });
   it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
     for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);
