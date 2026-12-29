@@ -151,6 +151,7 @@ class WebAppActivity : Activity() {
             val type = when (path.substringAfterLast('.', "").lowercase()) {
                 "html" -> "text/html"
                 "js", "mjs" -> "text/javascript"
+                "css" -> "text/css"
                 "json" -> "application/json"
                 "wasm" -> "application/wasm"
                 "png" -> "image/png"

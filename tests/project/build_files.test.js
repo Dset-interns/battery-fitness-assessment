@@ -32,6 +32,18 @@ describe("every module the page can import is shipped", () => {
     const gradle = fs.readFileSync(path.resolve(import.meta.dirname, "../../app/webapp/build.gradle.kts"), "utf8");
     expect(gradle).toContain('"src/**"');
   });
+  it("the Android app sends every kind of file with its own type (a style sheet of unknown type is ignored)", () => {
+    const kt = "../../app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt";
+    const code = fs.readFileSync(path.resolve(import.meta.dirname, kt), "utf8");
+    /** @type {Record<string, string>} */
+    const types = {};
+    for (const m of code.matchAll(/^\s*((?:"\w+"(?:, )?)+) -> "([\w/+-]+)"$/gm))
+      for (const ending of m[1].matchAll(/\w+/g)) types[ending[0]] = m[2];
+    expect(types).toMatchObject({ html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css" });
+    const used = walk(WEB).map(f => path.extname(f).slice(1));
+    const plain = ["", "md", "task"]; // no ending, notes, and the models, which are read as bytes
+    expect([...new Set(used)].filter(e => !plain.includes(e) && !types[e])).toEqual([]);
+  });
   it("every import in the code points at a file that exists", () => {
     let seen = 0;
     for (const f of srcFiles) {
