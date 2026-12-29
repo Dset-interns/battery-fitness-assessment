@@ -2,7 +2,7 @@
 // completely above the head" and "touch the marked scale ... without raising heels". Pure functions on synthetic numbers.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { VJ_HEEL_RAISE_MAX_CM, VJ_MIN_STANDING_SEEN_SHARE, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "@src/measure/verticalJump.js";
+import { VJ_HEEL_RAISE_MAX_CM, VJ_MIN_STANDING_SEEN_SHARE, heelsDownAtStandingReach, armVerifiedAtStandingReach } from "@src/tests/vertical-jump/measure.js";
 
 const CM = 0.25;
 const flat = (/** @type {number} */ n, /** @type {number|null} */ cm) => Array.from({ length: n }, () => ({ heelRaisePx: cm === null ? null : cm / CM }));

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { logEvent, getLog, clearLog } from "@src/core/log.js";
+import { logEvent, getLog, clearLog } from "@src/shared/log.js";
 
 beforeEach(() => clearLog());
 describe("structured log", () => {

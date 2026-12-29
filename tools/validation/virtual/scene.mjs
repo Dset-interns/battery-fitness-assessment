@@ -1,6 +1,6 @@
 // @ts-nocheck: a simulator script, run by hand (node tools/validation/virtual/run.mjs)
 // Small gray pictures of a track with moving figures, as the app's analysis sees them (256 or 512 px wide), put through the app's own frameMotion code.
-import { sprShift, sprMotion } from "../../../ios/iphone-pwa/src/measure/frameMotion.js";
+import { sprShift, sprMotion } from "../../../web/src/vision/frameMotion.js";
 import { camera } from "./world.mjs";
 export function scene(r, { w = 256, D, h = 120, x = 0, contrast = 90, noise = 2, yaw = 0 }) {
   const H = Math.round(w * 9 / 16), cam = camera({ W: w, H, h, x, yaw }), pad = 24, W2 = w + 2 * pad, H2 = H + 2 * pad, big = new Float32Array(W2 * H2), horizon = H / 2;

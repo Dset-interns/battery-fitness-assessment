@@ -1,17 +1,16 @@
 // The 30 m run and the shuttle through the page's computeAttemptResult, and the wiring of the pose reading near the finish (C48).
-import { renderReason } from "@src/core/reasons.js";
+import { appText } from "../helpers/source.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { present } from "../helpers/narrow.js";
 import { motionFrames, shuttleAt, withPose, overrunAt, linearTorso } from "../helpers/gen.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 const TRACK = { startX: 0.1, finishX: 0.9 };
 const ATH = { id: 1, age: 16, gender: "M" };
-/** @typedef {import("@src/core/types.js").Result & { legs?: number[] }} AttemptResult */
-/** @typedef {import("@src/core/types.js").MotionFrame} MotionFrame */
+/** @typedef {import("@src/shared/types.js").Result & { legs?: number[] }} AttemptResult */
+/** @typedef {import("@src/shared/types.js").MotionFrame} MotionFrame */
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
@@ -77,7 +76,7 @@ describe("page wiring", () => {
   it("reads the pose only when the live loop says the athlete is near the line, and only in the 30 m run and the shuttle", () => {
     expect(page).toMatch(/torsoFinish && poseForFinish && linesOk\(\) && \(!isShuttle \|\| shuttleLengths >= 3\)/);
     expect(page).toMatch(/wantPose\(recordedFrames, lineX, dir\)/);
-    expect(page).toMatch(/const torsoFinish = test\.key === "sprint_30m" \|\| test\.key === "shuttle_run"/);
+    expect(page).toMatch(/torsoFinish = test\.key === "sprint_30m" \|\| test\.key === "shuttle_run"/);
   });
   it("loads the pose model in the background for those two runs, and logs when it is unavailable instead of failing the run", () => {
     expect(page).toMatch(/if \(torsoFinish\) ensureMediaPipeLoaded\(test\.key\)\.then\(\(\) => \{ finishPoseLoaded = true; \}, err => logEvent\("warn", "POSE_FINISH_UNAVAILABLE"/);

@@ -1,17 +1,18 @@
 // The debug-only sit-up angle trace and its replay tool (STEP2 J-E): "a per-frame angle trace CSV per sit-up attempt (numbers only: time, angles,
 // ratios, visibility flags, phase, rep events) plus tools/validation/situp_replay.mjs to re-score a trace with different thresholds".
 // Synthetic frames only: the traces here are made from tests/helpers/gen.js, never from footage.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { newSitUpCount, stepSitUpCount, sitUpResult } from "@src/measure/situpCounter.js";
-import { TRACE_MAGIC, TRACE_COLUMNS, traceRow, traceCsv, parseTraceCsv, eventLabel, scaleFromLegPx } from "../../ios/iphone-pwa/debug/situpTrace.js";
+import { newSitUpCount, stepSitUpCount, sitUpResult } from "@src/tests/sit-ups/counter.js";
+import { TRACE_MAGIC, TRACE_COLUMNS, traceRow, traceCsv, parseTraceCsv, eventLabel, scaleFromLegPx } from "../../web/debug/situpTrace.js";
 import { replay, parseSets } from "../../tools/validation/situp_replay.mjs";
 import { situpFrames } from "../helpers/gen.js";
 
-/** @typedef {import("@src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
+/** @typedef {import("@src/tests/sit-ups/counter.js").SitUpFrame} SitUpFrame */
 const SCALE = { cmPerPx: 0.2 };
 /**
  * What the page does in a debug build: step the live counter on each frame and keep a row per frame.
@@ -175,9 +176,9 @@ describe("the replay tool on the command line", () => {
 });
 
 describe("the page reaches the trace only through the debug module", () => {
-  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const page = appText();
   it("loads it with a dynamic import that can fail (the module is not in a release build) and logs that, never an empty catch", () => {
-    expect(page).toMatch(/import\("\.\/debug\/situpTrace\.js"\)/);
+    expect(page).toMatch(/import\("\.\.\/\.\.\/\.\.\/debug\/situpTrace\.js"\)/);
     expect(page).toMatch(/openSitTrace\(/);      // the gate logs SITUP_TRACE_OFF when the import fails (tests/core/sitTraceGate.test.js)
     expect(page).not.toContain(TRACE_MAGIC);
   });

@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { pageScript } from "../helpers/legacy.js";
+import { appText, notImported } from "../helpers/source.js";
 
-const page = pageScript();
-const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+const page = appText();
+const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/sw.js"), "utf8");
 
 describe("the page smooths the landmarks it reads", () => {
   it("imports the smoother and runs the athlete's landmarks through it before the live evaluation", () => {
-    expect(page).toContain('import { newSmoother, smoothLandmarks } from "./src/core/landmarkSmoother.js";');
+    expect(notImported(["newSmoother", "smoothLandmarks"])).toEqual([]);
     expect(page).toMatch(/const lm = smoothLandmarks\(lmSmoother, people\[0\], tFrame\);\s*const tE = performance\.now\(\);\s*ev = isReach \? reachPlace\(lm, W, H\) : evaluateLiveFrame\(test\.key, lm,/);
   });
   it("makes a new smoother when the test on screen changes", () => {
@@ -19,6 +19,6 @@ describe("the page smooths the landmarks it reads", () => {
     expect(around).not.toMatch(/"height"|"sit_and_reach"/);
   });
   it("is cached for offline use", () => {
-    expect(sw).toContain('"src/core/landmarkSmoother.js"');
+    expect(sw).toContain('"src/vision/landmarkSmoother.js"');
   });
 });

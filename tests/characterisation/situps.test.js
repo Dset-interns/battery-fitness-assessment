@@ -1,7 +1,7 @@
 import { present } from "../helpers/narrow.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { evalSitUps, scoreSitUps } from "@src/measure/situps.js";
+import { evalSitUps, scoreSitUps } from "@src/tests/sit-ups/measure.js";
 import { stateWith, measuredHeightResult, typedHeightResult, SESSION_START } from "../helpers/situpSession.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP, STANDING, SITTING_LEGS_OUT, LYING_LEGS_STRAIGHT, LYING_PICTURE_ROTATED } from "../helpers/gen.js";
 

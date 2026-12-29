@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import fc from "fast-check";
 import { webcrypto } from "node:crypto";
-import { seal, open, pack, unpack, SealError, NONCE_BYTES } from "@src/integrity/seal.js";
+import { seal, open, pack, unpack, SealError, NONCE_BYTES } from "@old/integrity/seal.js";
 
 // Node's webcrypto types differ from the DOM's that the src is written against; the objects behave the same, so cast once, here.
 const subtle = /** @type {SubtleCrypto} */ (/** @type {unknown} */ (webcrypto.subtle));

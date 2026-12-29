@@ -1,6 +1,6 @@
-// The camera keeps 30 fps in a dim room (src/core/camExposure.js): synthetic numbers only.
+// The camera keeps 30 fps in a dim room (src/camera/camExposure.js): synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { gainStep, HAND_EXPOSURE, ISO_STEP_MAX } from "@src/core/camExposure.js";
+import { gainStep, HAND_EXPOSURE, ISO_STEP_MAX } from "@src/camera/camExposure.js";
 
 describe("gainStep", () => {
   const s = { iso: 800, bright: 100, want: 100, isoMin: 100, isoMax: 16000, tol: 0.12 };

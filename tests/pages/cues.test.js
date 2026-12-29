@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { unlockAudio, playCue, CUES } from "@src/core/cues.js";
-import { getLog, clearLog } from "@src/core/log.js";
+import { unlockAudio, playCue, CUES } from "@src/tests/shared/cues.js";
+import { getLog, clearLog } from "@src/shared/log.js";
 
 // Stand-ins for the browser's audio and speech objects: only the parts cues.js touches. The src types the environment as a loose record.
 /** @typedef {{ frequency: { value: number }, connect(): void, start(at: number): void, stop(at: number): void, startAt?: number, stopAt?: number }} FakeOscillator */

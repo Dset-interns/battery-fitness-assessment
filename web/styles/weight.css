@@ -1,0 +1,15 @@
+/* The weight page. */
+
+.wt-photo {
+  display: block;
+  cursor: pointer;
+  border-top: 1px solid var(--k-line);
+  border-bottom: 1px solid var(--k-line);
+}
+.wt-img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: var(--r-3);
+  background: var(--k-chip);
+}

@@ -1,0 +1,50 @@
+/* The page itself: fonts, body, basic elements. */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  overflow-x: hidden;
+  font-family: var(--font);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  background: var(--k-page);
+  color: var(--k-ink);
+}
+body {
+  min-height: 100dvh;
+  font-size: var(--t-m);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+}
+a {
+  color: var(--k-accent);
+}
+:focus-visible {
+  outline: 3px solid var(--k-accent);
+  outline-offset: 2px;
+}
+svg {
+  flex: none;
+}
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}

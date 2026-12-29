@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 /** @param {string} d @returns {string[]} */
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const files = [path.join(WEB, "index.html"), path.join(WEB, "sw.js"), ...walk(path.join(WEB, "src")).filter(f => f.endsWith(".js"))];

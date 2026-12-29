@@ -1,6 +1,6 @@
 // The broad jump's ground line: the feet's row, the sheet's bottom edge, a dragged line; and the take-off line kept on it. Synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { heelRow, pickGround, slideAlongTape, GROUND_HEEL_N, GROUND_HEEL_SPREAD, GROUND_AGREE_SHARE } from "@src/core/groundRow.js";
+import { heelRow, pickGround, slideAlongTape, GROUND_HEEL_N, GROUND_HEEL_SPREAD, GROUND_AGREE_SHARE } from "@old/core/groundRow.js";
 
 const still = (/** @type {number} */ y, n = GROUND_HEEL_N) => Array.from({ length: n }, () => ({ y, still: true }));
 

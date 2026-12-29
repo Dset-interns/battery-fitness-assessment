@@ -1,12 +1,11 @@
 // The Standing Broad Jump through the page's scorer, with the take-off line (KHOJ Test 5): "The athlete stands behind a line marked on the
 // ground" and "The measurement is taken from take- off line to the nearest point of contact on the landing (back of the heels)".
 // Synthetic frames only; no footage. The line arrives as the page resolves it (status and x in pixels of the first recorded frame).
-import { guideSteps } from "@src/core/testGuides.js";
+import { appText } from "../helpers/source.js";
+import { guideSteps } from "@src/tests/testGuides.js";
 import { describe, it, expect, beforeAll } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { renderReason, isFoulCode } from "@src/core/reasons.js";
+import { renderReason, isFoulCode } from "@src/scoring/reasons.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };
@@ -89,10 +88,10 @@ describe("the foul is judged on the camera-side toe only (the far foot's toe is 
     expect(renderReason(item, "hi")).toMatch(/[ऀ-ॿ]/);
   });
   it("the page records the camera-side toe per frame and hands it to the scorer", () => {
-    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+    const page = appText();
     expect(page).toMatch(/toeLSeen: vis\(lm, 31, 0\.35\)/);
     expect(page).toMatch(/footZL: Number\.isFinite\(lm\[31\]\?\.z\)/);
-    expect(page).toMatch(/nearToeAtTakeOff\(preFrames\)/);
+    expect(page).toMatch(/nearToeAtTakeOff\(before\)/);
   });
   it("the set-up guide tells the assessor: the phone looks straight across the lane, start and landing both in the picture (both languages)", () => {
     expect(guideSteps("broad_jump", "en")[0]).toMatch(/looking straight across it.*The start and the landing must both be in the picture/); expect(guideSteps("broad_jump", "hi")[0]).toMatch(/सीधे लेन के आर-पार.*दोनों तस्वीर में/);
@@ -133,11 +132,11 @@ describe("can't verify, so amber with a reason", () => {
 });
 
 describe("the page: the app draws both lines, nothing is set by hand (user, 28 Dec 2026)", () => {
-  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const page = appText();
   it("no taped line, ground line, sheet or scale choice is left for the broad jump, and an old sheet is dropped; the line tap belongs to the running tests", () => {
-    expect(page).toMatch(/const isBroad = test\.key === "broad_jump"/); expect(page).not.toMatch(/glTLbl|glHLbl|bjScaleMode|bjGroundUpdate|resolveTakeOffLine|takeOffAtStart|data-bjs/);
+    expect(page).toMatch(/isBroad = test\.key === "broad_jump"/); expect(page).not.toMatch(/glTLbl|glHLbl|bjScaleMode|bjGroundUpdate|resolveTakeOffLine|takeOffAtStart|data-bjs/);
     expect(page).toMatch(/if \(isBroad && state\.calib && state\.calib\.broad_jump\) \{ delete state\.calib\.broad_jump; persist\(\); \}/);
-    expect(page).toMatch(/if \(isSprint\) \{\s*\n\s*const armSet/); expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(1);
+    expect(page).toMatch(/if \(isSprint\) \{\s*const armSet/); expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(1);
   });
   it("the live pass judges the fouls, the pictures give the distance; a recording that cannot be read is refused, not guessed", () => {
     const call = /computeAttemptResult\(test, athlete, isBroad \? bgFrames\(\) : recordedFrames, fps, calibUsed, .*/.exec(page)?.[0] || ""; for (const part of ["standEnds: isBroad ? bgStands.slice() : null", 'scaleMode: isBroad ? "height" : undefined', "camera: isBroad ? bjCam : null"]) expect(call).toContain(part);
@@ -145,6 +144,6 @@ describe("the page: the app draws both lines, nothing is set by hand (user, 28 D
   });
   it("both lines are drawn while recording and on the picture kept with the result, and the recording ends by itself when the athlete has landed", () => {
     expect(page).toMatch(/drawBroadLines\(ctx, frameW, frameH, bjLive\.lines\(\), state\.lang\)/); expect(page).toMatch(/rec\.sum\.broad \? broadSumLines/);
-    expect(page).toMatch(/if \(r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(finishRecording, 0\);\s*\n\s*\}\s*\n\s*\/\/ The ball throw/);
+    expect(page).toMatch(/if \(r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(\(\) => finishRecording\(\), 0\);\s*\}/);
   });
 });

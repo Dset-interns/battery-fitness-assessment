@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import * as S from "@src/core/landmarkSmoother.js";
+import * as S from "@src/vision/landmarkSmoother.js";
 
 /** A 33-landmark body standing still at (0.5, 0.5 + landmark index * 0.01), plus an offset for the test. */
 const body = (/** @type {number} */ dx = 0, /** @type {number} */ dy = 0) =>

@@ -3,7 +3,7 @@
 // (knees bent, stepped back, run-up, no hold, ...) DOES. The classification is by reason code, in src/protocol/rejections.js, not the assessor's choice.
 import { describe, it, expect } from "vitest";
 import { REJECTION_CLASS, rejectionClass, attemptUsesSlot, UNKNOWN_REJECTION_CLASS } from "@src/protocol/rejections.js";
-import { CATALOGUE, isFoulCode } from "@src/core/reasons.js";
+import { CATALOGUE, isFoulCode } from "@src/scoring/reasons.js";
 
 const rejectCodes = Object.entries(CATALOGUE).filter(([, e]) => e.kind === "reject").map(([c]) => c);
 

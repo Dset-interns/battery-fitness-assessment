@@ -1,6 +1,6 @@
-// Back returns to the page the user came from (src/ui/navTrail.js).
+// Back returns to the page the user came from (src/app/navTrail.js).
 import { describe, it, expect } from "vitest";
-import { stepTrail } from "@src/ui/navTrail.js";
+import { stepTrail } from "@src/app/navTrail.js";
 
 const UP = /** @type {Record<string, string>} */ ({ cell: "session", capture: "cell", reports: "session", report: "reports", login: "settings" });
 const up = (/** @type {string} */ r) => UP[r] || "home";

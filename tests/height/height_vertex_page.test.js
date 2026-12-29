@@ -3,13 +3,14 @@
 // wall or tape reference; an estimated head top is amber with HEIGHT_VERTEX_ESTIMATED; a mask that disagrees with the estimate is amber
 // with HEIGHT_VERTEX_DISAGREE (the mask is never silently dropped); a head check that cannot be done is amber with a reason.
 // Synthetic frames only; nothing here uses footage of a person.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { CATALOGUE, renderReason, placeholders } from "@src/core/reasons.js";
-import { VERTEX_DISAGREE_MAX_CM } from "@src/measure/heightVertex.js";
-import { syncAttemptText } from "@src/export/syncText.js";
+import { CATALOGUE, renderReason, placeholders } from "@src/scoring/reasons.js";
+import { VERTEX_DISAGREE_MAX_CM } from "@src/vision/heightVertex.js";
+import { syncAttemptText } from "@src/report/syncText.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };
@@ -93,8 +94,8 @@ describe("the new reason codes are in both languages, with their numbers", () =>
   }
 });
 
-describe("the frame check (src/tests/height/heightFrame.js): no silent clamp, and the frames carry what the verdict needs", () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests/height/heightFrame.js"), "utf8");
+describe("the frame check (src/tests/height/measure.js): no silent clamp, and the frames carry what the verdict needs", () => {
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/height/measure.js"), "utf8");
   it("the +-10 % clamp that dropped the mask is gone", () => {
     expect(src).not.toContain("maxSkullY");
     expect(src).not.toMatch(/1\.08 \* crownOffsetPx/);
@@ -105,9 +106,9 @@ describe("the frame check (src/tests/height/heightFrame.js): no silent clamp, an
     expect(src).toMatch(/vertexSearchWindow\(eyeY, crownOffsetPx\)/);
   });
   it("the frame result carries vertexEstimateY and eyesSeen", () => {
-    expect(src).toMatch(/vertexEstimateY, eyesSeen,/);
+    expect(src).toMatch(/vertexEstimateY,\s+eyesSeen,/);
   });
-  it("the head roll is null, not 1.5, when the ears are not seen", () => { expect(src).not.toMatch(/: 1\.5;/); expect(src).toMatch(/const headRoll = .*\n.*\n\s*: null;/); });
+  it("the head roll is null, not 1.5, when the ears are not seen", () => { expect(src).not.toMatch(/: 1\.5;/); expect(src).toMatch(/const headRoll =\s[^;]*: null;/); });
 });
 
 describe('A4 only (owner decision 23 Dec 2026): "Stadiometer (or steel ruler or tape measure placed against a wall)"', () => {
@@ -182,18 +183,18 @@ describe("round 2, F-2 through the page: a stored GREEN height from an estimated
     expect((await adapt(stored("segmentation_mask"))).band).toBe("G");
   });
   it("the page uses the stored-result view in adaptResult", () => {
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+    const src = appText();
     expect(src).toMatch(/storedHeightView\(/);
   });
 });
 
 describe("round 2: wiring checks of the page", () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const src = appText();
   it("the page passes only an A4 sheet scale to the frame check", () => {
     expect(src).toMatch(/scale: isA4Scale\(c\) \? c : null/);
   });
   it("the mask top is found by the module's maskTopInBand over the search window (the page has no copy of it)", () => {
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests/height/heightFrame.js"), "utf8")).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/height/measure.js"), "utf8")).toMatch(/maskTopInBand\(mask, W, H, cx, halfBand, win\.yStart, win\.yEnd\)/);
     expect(src).not.toMatch(/function maskTopInBand/);
   });
 });

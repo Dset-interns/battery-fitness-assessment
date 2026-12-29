@@ -1,7 +1,7 @@
-// Height on the camera picture (src/tests/height/heightCamera.js): the ground line, the sheet's outline, the log line. Made-up landmarks only.
+// Height on the camera picture (src/tests/height/groundAndSheet.js): the ground line, the sheet's outline, the log line. Made-up landmarks only.
 import { describe, it, expect } from "vitest";
-import { groundSlope } from "@src/tests/height/heightFrame.js";
-import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem, GROUND_FRESH_MS, GROUND_MANUAL_MS } from "@src/tests/height/heightCamera.js";
+import { groundSlope } from "@src/tests/height/measure.js";
+import { nextGround, groundShown, groundRowAt, manualGroundY, drawGround, drawSheet, soleLogLine, setupProblem, GROUND_FRESH_MS, GROUND_MANUAL_MS } from "@src/tests/height/groundAndSheet.js";
 
 const W = 720, H = 1280;
 const lmk = (/** @type {number} */ v) => { const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 })); lm[29] = { x: 340 / W, y: 1000 / H, visibility: v }; lm[30] = { x: 380 / W, y: 1004 / H, visibility: v }; return lm; };

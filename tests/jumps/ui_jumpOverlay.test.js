@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { overlayText, checksHtml, PHASE_ORDER } from "@src/ui/jumpOverlay.js";
+import { overlayText, checksHtml, PHASE_ORDER } from "@src/tests/vertical-jump/overlay.js";
 
 describe("overlayText", () => {
   it("has text in English and Hindi for every phase the guide can be in", () => {

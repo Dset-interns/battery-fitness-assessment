@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { refineScale, sheetStillThere } from "@src/core/scaleRefine.js";
+import { refineScale, sheetStillThere } from "@old/core/scaleRefine.js";
 
 const saved = { refCm: 29.7, refPx: 110 };
 const s = (/** @type {number} */ px, x = 480, y = 590) => ({ longPx: px, mid: { x, y } });

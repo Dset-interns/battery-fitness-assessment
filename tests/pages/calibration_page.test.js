@@ -1,11 +1,10 @@
 // The page's getCalib applies the freshness rule: a stored reference is used only while it is valid and fresh.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 
 const NOW = 1_800_000_000_000;
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 /** @type {(calib: Record<string, unknown>) => ReturnType<typeof loadLegacy>} */
 let mk;
 beforeAll(async () => {
@@ -30,9 +29,9 @@ describe("getCalib uses a stored reference only while it is fresh", () => {
 });
 
 describe("page wiring", () => {
-  it("the Broad Jump offers no calibration panel any more: its size comes from the athlete's height (user, 28 Dec 2026)", () => { expect(page).toMatch(/const supportsCalib = test\.key === "height";/); expect(page).toMatch(/const J = broadResult\(live, r, \{ heightCm: h\.cm, heightMeasured: h\.fromTest1/); });
+  it("the Broad Jump offers no calibration panel any more: its size comes from the athlete's height (user, 28 Dec 2026)", () => { expect(page).toMatch(/supportsCalib = test\.key === "height";/); expect(page).toMatch(/const J = broadResult\(live, r, \{ heightCm: h\.cm, heightMeasured: h\.fromTest1/); });
   it("an expired reference is shown as expired on the status line", () => { expect(page).toMatch(/cst === "stale" \|\| cst === "size_changed" \|\| cst === "other_session" \|\| cst === "moved"/); });
-  it("the Broad Jump is rated green only with a trusted scale (the sheet, or the body scale from a green Height result): otherwise amber", () => { expect(page).toMatch(/confidence: \(scalePick\.greenScale && travelOk && whyAmber\.length === 0\) \? "GREEN" : "AMBER"/); });
+  it("the Broad Jump is rated green only with a trusted scale (the sheet, or the body scale from a green Height result): otherwise amber", () => { expect(page).toMatch(/confidence: scale\.pick\.greenScale && size\.travelOk && reasons\.length === 0 \? "GREEN" : "AMBER"/); });
 });
 
 describe("getCalib: a reference from another session, or after the phone moved, is not used", () => {
@@ -51,9 +50,9 @@ describe("getCalib: a reference from another session, or after the phone moved, 
 
 describe("scale references expire on a new session and when the phone moves (page wiring)", () => {
   it("passes the session and the moved flag to the trust check, and stamps every reference it sets", () => {
-    expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: testKey !== "vertical_jump" && testKey !== "height" && !!calibMoved\[testKey\] \}\)/);
+    expect(page).toMatch(/usableCalibration\(state\.calib\?\.\[testKey\], Date\.now\(\), W, H, \{ sessionId: sessionStamp\(\), moved: testKey !== "vertical_jump" && testKey !== "height" && !!calibMoved\[testKey\],/);
     expect((page.match(/stampCalib\(/g) || []).length).toBe(3);      // the definition, the place a reference is set by hand (the picker), and a sheet the camera finds at a new place
-    expect(page).toMatch(/method: "tape", frameW, frameH, at: Date\.now\(\), session: sessionStamp\(\), live: true/)
+    expect(page).toMatch(/method: "tape", frameW: frameW, frameH: frameH, at: Date\.now\(\), session: sessionStamp\(\), live: true/)
     expect(page).toMatch(/c\.session = sessionStamp\(\)/);
   });
   it("looks for a moved camera before recording, from the picture saved with the reference", () => {

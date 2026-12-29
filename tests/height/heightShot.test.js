@@ -1,6 +1,6 @@
-// The picture of the measurement with its lines (src/tests/height/heightShot.js). A fake canvas; no picture of anyone.
+// The picture of the measurement with its lines (src/tests/height/pictures.js). A fake canvas; no picture of anyone.
 import { describe, it, expect } from "vitest";
-import { createShots, drawShot, shotHtml, SHOT_EVERY_MS, SHOT_MAX } from "@src/tests/height/heightShot.js";
+import { createShots, drawShot, shotHtml, SHOT_EVERY_MS, SHOT_MAX } from "@src/tests/height/pictures.js";
 
 const fakeCtx = () => { const log = /** @type {any[]} */ ([]); return { log: /** @type {any[]} */ (log), save() {}, restore() {}, beginPath() {}, stroke() {}, drawImage: (/** @type {any[]} */ ...a) => log.push(["img", ...a.slice(1)]), moveTo: (/** @type {number} */ x, /** @type {number} */ y) => log.push(["m", x, y]), lineTo: (/** @type {number} */ x, /** @type {number} */ y) => log.push(["l", x, y]), arc: (/** @type {number} */ x, /** @type {number} */ y) => log.push(["arc", x, y]), fillText: (/** @type {string} */ w) => log.push(["t", w]) }; };
 const canvas = () => { const c = fakeCtx(); return { width: 0, height: 0, c, getContext: () => c, toBlob: (/** @type {(b: any) => void} */ ok) => ok({ size: 9 }) }; };

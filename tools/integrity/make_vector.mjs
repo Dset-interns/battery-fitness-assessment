@@ -5,7 +5,7 @@
 //
 //   node tools/integrity/make_vector.mjs > backend/tests/fixtures/declaration_vector.json
 import { webcrypto } from "node:crypto";
-import { buildDeclaration, declarationBytes, rawToDer } from "../../ios/iphone-pwa/src/integrity/declaration.js";
+import { buildDeclaration, declarationBytes, rawToDer } from "../../web/src/integrity/declaration.js";
 
 const subtle = webcrypto.subtle;
 const key = /** @type {CryptoKeyPair} */ (await subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]));

@@ -1,7 +1,6 @@
 // The rules of the shared movements (src/ui/motion/): which way a page goes, and one set of times and curves.
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { pageWay } from "@src/ui/motion/pages.js";
 import { pictureMove } from "@src/ui/motion/press.js";
 import { T } from "@src/ui/motion/tokens.js";
@@ -14,8 +13,8 @@ describe("pageWay", () => {
 describe("the times", () => {
   it("are short enough not to be waited for", () => { for (const ms of Object.values(T)) { expect(ms).toBeGreaterThanOrEqual(150); expect(ms).toBeLessThanOrEqual(450); } });
   it("the page and its modules take what leaves from one place", () => {
-    const html = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-    expect(html).toMatch(/from "\.\/src\/ui\/motion\/index\.js"/); expect(html).toMatch(/patch\(root, html\); else root\.innerHTML = html;/);
+    const html = appText();
+    expect(notImported(["createPageMotion", "patch", "bindPress", "playStart"])).toEqual([]); expect(html).toMatch(/patch\(root, html\); else root\.innerHTML = html;/);
   });
 });
 describe("the picture in a button", () => {

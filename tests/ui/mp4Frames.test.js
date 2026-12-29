@@ -1,6 +1,6 @@
-// The index of a recording as the phone's recorder writes it (src/ui/mp4Frames.js): a made file with the same boxes and flags as the real ones of 28 Dec 2026, no picture in it.
+// The index of a recording as the phone's recorder writes it (src/camera/mp4Frames.js): a made file with the same boxes and flags as the real ones of 28 Dec 2026, no picture in it.
 import { describe, it, expect } from "vitest";
-import { parseMp4, openFrames } from "@src/ui/mp4Frames.js";
+import { parseMp4, openFrames } from "@src/camera/mp4Frames.js";
 
 const u32 = (/** @type {number[]} */ ...v) => v.flatMap(x => [(x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255]);
 const zeros = (/** @type {number} */ n) => Array(n).fill(0);

@@ -1,7 +1,6 @@
 // The Sit and Reach numbers that come from the governing document sit in src/protocol/sitReach.js and nowhere else.
+import { appText, sourceLines } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 import { PROFILE_NAMES } from "@src/protocol/profiles.js";
 import { ACTIVE_PROFILE } from "@src/protocol/active.js";
@@ -29,9 +28,9 @@ describe("profiles", () => {
 });
 
 describe("no Sit and Reach protocol number is hard-coded outside src/protocol (CLAUDE.md: protocol rules sit behind the profile switch)", () => {
-  const html = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const html = appText();
   it("the page never writes the 23 cm heel line next to the zero-mark setting", () => {
-    expect(html.split("\n").filter(l => /boxZeroCm/.test(l) && /\b23(\.0)?\b/.test(l))).toEqual([]);
+    expect(sourceLines().filter(l => /boxZeroCm/.test(l) && /\b23(\.0)?\b/.test(l))).toEqual([]);
   });
   it("the page does not keep its own copy of the hold finder", () => { expect(html).not.toMatch(/function sitReachBestHold/); });
 });

@@ -86,7 +86,7 @@ with the reference measurements; a script on a laptop compares them. Nothing her
 node tools/validation/agreement.mjs bfa_pilot_results_YYYY-MM-DD.csv bfa_reference_template_YYYY-MM-DD.csv
 ```
 It prints, per test: how many attempts were compared, the bias (app minus reference), the spread, the limits of agreement (bias ± 1.96 sd),
-the largest error, the share within the target tolerance (Concept Note section 2 targets, as supplied; see `src/protocol/targets.js`), and the
+the largest error, the share within the target tolerance (Concept Note section 2 targets, as supplied; see `tools/validation/targets.js`), and the
 same share for green, amber and red results. Sit-ups: the share of attempts whose count equals the reference (target 95 percent), with any pair
 where the two assessors disagreed left out and counted. It also lists every problem it found joining the files (a row with no partner, a
 duplicate, a unit that differs). The command exits with a non-zero code when it found one.

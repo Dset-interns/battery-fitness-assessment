@@ -1,6 +1,6 @@
-// "Go" only for an athlete who lies ready, and who the athlete is (src/core/situpGuide.js).
+// "Go" only for an athlete who lies ready, and who the athlete is (src/tests/sit-ups/guide.js).
 import { describe, it, expect } from "vitest";
-import { newSitupGuide, stepSitupGuide, athleteOf, lockOn, levelled, LIE_MS, READY_MS, HANDS_HIDDEN_MS } from "@src/core/situpGuide.js";
+import { newSitupGuide, stepSitupGuide, athleteOf, lockOn, levelled, LIE_MS, READY_MS, HANDS_HIDDEN_MS } from "@src/tests/sit-ups/guide.js";
 import { LYING_FLAT, CURLED_UP, pose } from "../helpers/gen.js";
 
 const good = { postureOk: true, torsoDeg: 5, kneeDeg: 80, wristEar: 0.3 };

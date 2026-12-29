@@ -1,6 +1,6 @@
-// The session page (src/ui/sessionPage.js): who is next, how much is done, and a list where anything can be opened out of order.
+// The session page (src/ui/screens/sessionPage.js): who is next, how much is done, and a list where anything can be opened out of order.
 import { describe, it, expect } from "vitest";
-import { sessionHtml } from "@src/ui/sessionPage.js";
+import { sessionHtml } from "@src/ui/screens/sessionPage.js";
 
 const cell = (/** @type {number} */ a, /** @type {string} */ title, /** @type {string|null} */ value) => ({ athleteId: a, testKey: "height", title, value, mark: "" });
 const data = (/** @type {any} */ o = {}) => ({ lang: "en", done: 1, total: 4, next: { athleteId: 2, name: "Ravi <b>", testKey: "height", test: "Height", how: "camera" }, counts: [{ mark: "", label: "Measured", n: 1 }, { mark: "", label: "Rejected", n: 0 }],

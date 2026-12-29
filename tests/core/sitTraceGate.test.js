@@ -1,7 +1,8 @@
 // The sit-up angle trace is a debug aid (numbers only). Owner decision 9 Dec: off unless an explicit debug setting is on, and only in a debug
 // build (the trace module is not in a release build). Pure: storage and the module loader are passed in.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import { SITUP_TRACE_SETTING_KEY, sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "@src/core/sitTraceGate.js";
+import { SITUP_TRACE_SETTING_KEY, sitTraceSettingOn, setSitTraceSetting, openSitTrace } from "@src/tests/sit-ups/traceGate.js";
 
 /** A storage that holds strings, like localStorage. */
 const mem = (/** @type {Record<string,string>} */ init = {}) => {
@@ -53,9 +54,8 @@ describe("opening the trace: only in a debug build with the setting on", () => {
 describe("the page wires the gate", () => {
   /** @type {string} */ let page;
   it("startSitTrace goes through openSitTrace with the stored setting, and a trace is only collected when it returns one", async () => {
-    const fs = await import("node:fs"), path = await import("node:path");
-    page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-    expect(page).toMatch(/openSitTrace\(\{ enabled: sitTraceSettingOn\(localStorage\), load: \(\) => import\("\.\/debug\/situpTrace\.js"\)/);
+    page = appText();
+    expect(page).toMatch(/openSitTrace\(\{ enabled: sitTraceSettingOn\(localStorage\), load: \(\) => import\("\.\.\/\.\.\/\.\.\/debug\/situpTrace\.js"\)/);
     expect(page).not.toMatch(/sitTrace = \{ mod, rows: \[\] \}/);
   });
   it("the switch is on the About screen and is shown only when the debug module can be loaded", () => {

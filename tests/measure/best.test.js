@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { bestAttempt } from "@src/measure/best.js";
+import { bestAttempt } from "@src/scoring/best.js";
 import { present } from "../helpers/narrow.js";
 
 /** @param {number|null|undefined} value @param {boolean} [valid] @param {Record<string, unknown>} [extra] */

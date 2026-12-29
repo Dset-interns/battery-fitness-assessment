@@ -2,7 +2,7 @@
 // where the marker sits, and the extra note for athletes under 18 (the age-and-sex reference is not applied: organiser question c, still open).
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { BMI_EDGES, BMI_AXIS, BMI_ADULT_AGE, bmiBand, bmiScale } from "@src/core/bmiScale.js";
+import { BMI_EDGES, BMI_AXIS, BMI_ADULT_AGE, bmiBand, bmiScale } from "@src/report/bmiScale.js";
 import { present } from "../helpers/narrow.js";
 
 describe("the bands (universal scale: under 18.5, 18.5 to 25, 25 to 30, over 30)", () => {

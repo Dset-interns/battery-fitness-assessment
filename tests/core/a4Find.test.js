@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { findA4, findA4In, mid, sheetPlane } from "@src/core/a4Find.js";
-import { A4_RATIO } from "@src/core/a4Detect.js";
+import { findA4, findA4In, mid, sheetPlane } from "@src/vision/sheet/a4Find.js";
+import { A4_RATIO } from "@src/vision/sheet/a4Detect.js";
 
 const W = 540, H = 960;
 /** a wall of grey `wall`, with rectangles (x, y, w, h, value, soft = ramp px) and a little noise */

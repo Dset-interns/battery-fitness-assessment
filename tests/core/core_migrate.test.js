@@ -1,14 +1,15 @@
 // Stored results of schema 1 (display text in `method` and `audit`) become schema 2 (codes and numbers): representative old records,
 // each written the way the earlier versions wrote them.
+import { appText, read } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import fs from "node:fs";
 import path from "node:path";
-import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/core/migrate.js";
-import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/measure/bands.js";
-import { KNEE_AMBER_DEG } from "@src/measure/situpCounter.js";
-import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/core/reasons.js";
-import { syncAttemptText, englishMethodLine } from "@src/export/syncText.js";
+import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/storage/migrate.js";
+import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/scoring/bands.js";
+import { KNEE_AMBER_DEG } from "@src/tests/sit-ups/counter.js";
+import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/scoring/reasons.js";
+import { syncAttemptText, englishMethodLine } from "@src/report/syncText.js";
 
 /** @param {any} r @returns {string[]} */
 const codes = r => r.reasons.map((/** @type {any} */ x) => x.code);
@@ -393,7 +394,7 @@ describe("migrateState: a record that cannot be read is kept, marked and reporte
     expect(migrateState(null)).toBeNull();
   });
   it("the page logs the failure as MIGRATE_RESULT_FAILED, with the key and the message", () => {
-    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+    const page = appText();
     expect(page).toMatch(/migrateState\(parsedSaved, e => logEvent\("error", "MIGRATE_RESULT_FAILED", e\)\)/);
   });
 });
@@ -412,10 +413,14 @@ describe("the copy of the old state", () => {
     expect(legacyBackupDecision("x".repeat(LEGACY_BACKUP_MAX_CHARS + 1), old)).toBe("too-large");
   });
   it("the page writes it before anything saves the migrated state, and logs when it is skipped or refused", () => {
-    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+    const page = appText();
     const at = (/** @type {string} */ s) => page.indexOf(s);
     expect(at("localStorage.setItem(LEGACY_BACKUP_KEY, rawSaved)")).toBeGreaterThan(0);
-    expect(at("localStorage.setItem(LEGACY_BACKUP_KEY, rawSaved)")).toBeLessThan(at("function persist()"));
+    // It stands in state.js, before the state is made; the only place that saves (save.js) needs that state first.
+    const made = read("web/src/app/state.js");
+    expect(made.indexOf("localStorage.setItem(LEGACY_BACKUP_KEY")).toBeLessThan(made.indexOf("export const state ="));
+    expect(made).not.toMatch(/import .*save\.js/);
+    expect(read("web/src/app/save.js")).toMatch(/import \{ state \} from "\.\/state\.js"/);
     expect(page).toContain('logEvent("warn", "MIGRATE_BACKUP_SKIPPED"');
     expect(page).toContain('logEvent("warn", "MIGRATE_BACKUP_FAILED"');
     expect(LEGACY_BACKUP_KEY).not.toBe("sai_ios_state_v5");
@@ -445,7 +450,7 @@ describe("the limits of the bands are named once", () => {
     expect(knee.reasons[0].params).toEqual({ kneeDeg: 150, limit: KNEE_AMBER_DEG });
   });
   it("no band condition and no reason in the page or in migrate.js carries a bare limit", () => {
-    const page = read("ios/iphone-pwa/index.html"), mig = read("ios/iphone-pwa/src/core/migrate.js");
+    const page = read("web/index.html"), mig = read("web/src/storage/migrate.js");
     const bare = [/\ban\.frameMs\s*[<>]=?\s*\d/, /\ban\.gaps\s*[<>]=?\s*\d/, /\ban\.ratio\s*[<>]=?\s*\d/, /\bspread\s*[<>]=?\s*\d/, /\broll\s*[<>]=?\s*\d/, /\bframeMs\s*[<>]=?\s*\d/,
       /max(?:Ms|Cm|Deg|Gaps)\s*:\s*\d/, /minRatio\s*:\s*\d/, /minCm\s*:\s*\d/, /limit\s*:\s*\d/, /maxFlat\s*:\s*\d/, /minHip\s*:\s*\d/, /minTop\s*:\s*\d/, /\bexcursion\s*<\s*\d/, /crossDiffCm\s*[<>]=?\s*-?\d/, /0\.65\s*\*\s*centerTravelCm|1\.05\s*\*\s*centerTravelCm/];
     for (const re of bare) { expect(re.test(page), `index.html has a bare limit: ${re}`).toBe(false); expect(re.test(mig), `migrate.js has a bare limit: ${re}`).toBe(false); }

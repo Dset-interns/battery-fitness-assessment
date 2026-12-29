@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analyzeJump } from "@src/core/jumpAnalysis.js";
+import { analyzeJump } from "@src/tests/vertical-jump/analysis.js";
 
 const CM = 0.2;       // 5 px per cm
 /** One sample. @param {object} o */

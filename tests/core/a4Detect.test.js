@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectA4, agree, A4_RATIO } from "@src/core/a4Detect.js";
+import { detectA4, agree, A4_RATIO } from "@src/vision/sheet/a4Detect.js";
 
 const W = 240, H = 427;
 /** A wall of the given gray with a little noise, then shapes drawn on it. @param {number} wall */

@@ -1,6 +1,6 @@
-// The phone's Back always goes up the page tree (src/ui/navStack.js). A stand-in browser history that, like the real one, answers go() later.
+// The phone's Back always goes up the page tree (src/app/navStack.js). A stand-in browser history that, like the real one, answers go() later.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createNavStack, GO_TIMEOUT_MS } from "@src/ui/navStack.js";
+import { createNavStack, GO_TIMEOUT_MS } from "@src/app/navStack.js";
 
 const PARENT = /** @type {Record<string, string>} */ ({ session: "home", setup: "home", height: "session", weight: "session", camera: "height", result: "session" });
 function app(start = "home", deadGo = false) {

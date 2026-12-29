@@ -1,9 +1,9 @@
 // The 720p / 30 fps check on the capture screen: page wiring (the rules themselves are in tests/protocol/videoQuality.test.js).
+import { codeOf } from "../helpers/legacy.js";
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 
 describe("video quality on the capture screen", () => {
   it("reads what the camera delivers once the video plays, and the frame rate from the decoder, not the rate asked for", () => {
@@ -12,11 +12,12 @@ describe("video quality on the capture screen", () => {
     expect(page).toMatch(/q1\.totalVideoFrames - q0\.totalVideoFrames/);
   });
   it("declares the state before anything that uses it (a use before the declaration would stop the screen opening)", () => {
-    expect(page.indexOf("let vq = checkVideo({})")).toBeLessThan(page.indexOf("const readyOk ="));
-    expect(page.indexOf("const readyOk =")).toBeLessThan(page.indexOf("syncDecl();\n      let curDecl"));
+    const bind = codeOf("bindDeclarations");
+    expect(bind.indexOf("vq = checkVideo({})")).toBeLessThan(bind.indexOf("syncDecl();"));
+    expect(bind).toContain("vq = checkVideo({})");
   });
   it("blocks the recording only under the block policy, through the one place that decides if recording may start", () => {
-    expect(page).toMatch(/const readyOk = \(\) => declOk\(\) && \(!isSprint \|\| linesOk\(\)\) && videoAction\(vq\) !== "block"/);
+    expect(page).toMatch(/function readyOk\(\) \{ return \(?declOk\(\) && \(!isSprint \|\| linesOk\(\)\) && videoAction\(vq\) !== "block"/);
   });
   it("caps the stored result at amber and stores the camera's size and rate with the attempt", () => {
     expect(page).toMatch(/applyVideoQuality\(applyPhoneLimits\(shortened/);

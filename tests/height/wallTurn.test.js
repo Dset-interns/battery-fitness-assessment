@@ -1,7 +1,7 @@
 // The phone's turn to one side, from the level edges of the room (src/tests/height/wallTurn.js). Made-up rooms: points on a wall seen by a turned, leaning camera.
 import { describe, it, expect } from "vitest";
 import { wallTurn, turnCm, TURN_END_MIN } from "@src/tests/height/wallTurn.js";
-import { focalPx } from "@src/core/levelScale.js";
+import { focalPx } from "@src/vision/sheet/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H), D = 260;
 /** A point of the wall (cm: right of and above the camera's foot point) in the picture. @param {number} X @param {number} Y @param {number} deg  turn, + : the wall is nearer at the right @param {number} lean degrees */

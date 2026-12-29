@@ -1,6 +1,6 @@
-// The body scale of the broad jump (src/measure/bodyScale.js): the steadiest straight stand of the recording, and the comparison with the sheet's scale. Synthetic numbers only.
+// The body scale of the broad jump (src/vision/bodyScale.js): the steadiest straight stand of the recording, and the comparison with the sheet's scale. Synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { standingStaturePx, compareScales, pickBroadScale, BODY_STILL_MS, BJ_SCALE_HEIGHT_DISAGREE } from "@src/measure/bodyScale.js";
+import { standingStaturePx, compareScales, pickBroadScale, BODY_STILL_MS, BJ_SCALE_HEIGHT_DISAGREE } from "@src/vision/bodyScale.js";
 
 /** frames at 30 fps for `s` seconds: the height in pixels and the knee angle as functions of the time (ms) */
 const clip = (/** @type {number} */ s, /** @type {(t: number) => number|null} */ px, /** @type {(t: number) => number} */ knee = () => 175) =>

@@ -1,7 +1,7 @@
 // What the eye sees on a new-look screen: its text sizes and its round back button, read from the browser, so an older style rule that wins over the shared look is found.
 import { expect } from "@playwright/test";
 
-/** The six text sizes of src/ui/kit.js, in px. */
+/** The six text sizes of src/ui/parts/kit.js, in px. */
 const SIZES = [48, 30, 20, 16, 14, 12];
 
 /** @param {import("@playwright/test").Page} page @param {string} root  only text inside this */

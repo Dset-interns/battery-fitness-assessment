@@ -1,7 +1,7 @@
-// Height, the whole calculation (src/tests/height/heightLines.js): sheet, two lines, the tilt and the wall distance, and nothing else. A made-up flat wall.
+// Height, the whole calculation (src/tests/height/pictureLines.js): sheet, two lines, the tilt and the wall distance, and nothing else. A made-up flat wall.
 import { describe, it, expect } from "vitest";
-import { linesHeight, tiltWords, tiltCmWords, wallCmWords, groundWords, sumLines, HEAD_AHEAD_CM } from "@src/tests/height/heightLines.js";
-import { focalPx } from "@src/core/levelScale.js";
+import { linesHeight, tiltWords, tiltCmWords, wallCmWords, groundWords, sumLines, HEAD_AHEAD_CM } from "@src/tests/height/pictureLines.js";
+import { focalPx } from "@src/vision/sheet/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H);
 /** a wall 230 cm away, the lens 100 cm up, the camera pitched; a mark at `top` cm, the floor at 0, the sheet from 80 to 109.7 */

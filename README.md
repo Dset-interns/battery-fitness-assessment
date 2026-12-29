@@ -98,7 +98,7 @@ the perpendicular full-track view needs ~23 m of lateral clearance that no
 school ground reliably has) · shuttle run · endurance lap timing.
 
 This status table describes the earlier phases. The current state is in [`docs/`](docs/README.md), starting with
-[`docs/HANDBOOK_AUDIT.md`](docs/HANDBOOK_AUDIT.md): the web app in `ios/iphone-pwa/` measures all ten tests under the
+[`docs/HANDBOOK_AUDIT.md`](docs/HANDBOOK_AUDIT.md): the web app in `web/` measures all ten tests under the
 revised handbook, the Android build is `app/webapp`, and the sync service and de-identification gateway are in `backend/`.
 
 ---
@@ -113,12 +113,12 @@ processor costs latency, not precision. Teams that run everything live produce
 worse numbers on exactly the device the challenge specifies.
 
 ```
-ios/iphone-pwa/  the app: one web page plus modules in src/ (measurement, protocol, integrity, sync)
+web/  the app: one web page plus modules in src/ (measurement, protocol, integrity, sync)
 app/webapp/    Android shell (Kotlin WebView) that bundles the app, for the signed APK
 ios/webapp/    iPhone shell (written, built last when a Mac with Xcode is available)
 backend/       FastAPI sync service + Dockerfile
 docs/          HLD · LLD · Model Cards · Validation Report · User Guide
-ios/iphone-pwa/models/  the two pose models, committed, with SHA256SUMS and a model card each
+web/models/  the two pose models, committed, with SHA256SUMS and a model card each
 compliance/    Data-protection declaration, consent forms, data inventory
 ```
 

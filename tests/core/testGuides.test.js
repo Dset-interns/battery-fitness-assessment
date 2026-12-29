@@ -1,10 +1,9 @@
 // The on-screen guide of every test: at most five numbered steps in English and Hindi, then More detail (owner decision 11 Dec, items 2d and 2e). Text only.
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import { TEST_GUIDES, GUIDE_MAX_STEPS, guideSteps } from "@src/core/testGuides.js";
+import { TEST_GUIDES, GUIDE_MAX_STEPS, guideSteps } from "@src/tests/testGuides.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
 const CAMERA = KEYS.filter(k => k !== "weight");
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -28,7 +27,7 @@ describe("the phone is on a stand or a fixed surface, never held (owner decision
   for (const k of CAMERA) {
     it(`${k}: the first step puts the phone on a stand or a fixed surface, with a distance or place, in both languages`, () => {
       const en = guideSteps(k, "en")[0], hi = guideSteps(k, "hi")[0];
-      if (k === "height") { expect(en).toMatch(/on a stand\b.*Do not hold it/); expect(hi).toMatch(/स्टैंड पर.*हाथ में न पकड़ें/); return; }      // 23 Dec 2026: the Height page's own words (src/tests/height/heightText.js)
+      if (k === "height") { expect(en).toMatch(/on a stand\b.*Do not hold it/); expect(hi).toMatch(/स्टैंड पर.*हाथ में न पकड़ें/); return; }      // 23 Dec 2026: the Height page's own words (src/tests/height/guide.js)
       expect(en).toMatch(/on a stand( or a fixed surface|, a stool or a pile of books)/);      // the vertical jump guide is in plain words for a school teacher (12 Dec)
       expect(hi).toMatch(/स्टैंड( या (किसी )?स्थिर सतह|, स्टूल या किताबों के ढेर) पर/);
       expect(en).toMatch(/\d+(\.\d+)?( to \d+)? ?m\b|\bfloor\b|\bwall\b|\blane\b|\btrack\b|\bline\b/i);
@@ -75,7 +74,7 @@ describe("the test-specific points of the 11 Dec plan are in the steps", () => {
 
 describe("the page shows them", () => {
   it("the protocol card renders the numbered steps, with the old text behind More detail", () => {
-    expect(page).toMatch(/import \{ guideSteps \} from "\.\/src\/core\/testGuides\.js";/);
+    expect(notImported(["guideSteps"])).toEqual([]);
     expect(page).toMatch(/function testGuideHtml\(/);
     expect(page).toMatch(/<ol class="guide-steps"/);
     expect(page).toMatch(/\$\{testGuideHtml\(bt\)\}/);

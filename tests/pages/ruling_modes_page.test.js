@@ -1,6 +1,6 @@
+import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { pageScript } from "../helpers/legacy.js";
 
 // Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is tested in tests/core/bmiScale.test.js and tests/pages/report_card_page.test.js.
 const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
@@ -66,7 +66,7 @@ describe("a part-finished battery resumes where it stopped (C26)", () => {
 
 describe("typed entry is for height and weight only (C39)", () => {
   it("sit-ups, shuttle and every other camera test cannot be typed in", () => {
-    const line = pageScript().match(/^    const canManual = (.*);/m);
+    const line = appText().match(/const canManual = (.*?);/);
     expect(line).not.toBeNull();
     const canManual = new Function("return (" + (line ? line[1] : "") + ")")();
     for (const [id, m] of [["situps", "ai"], ["shuttle", "ai"], ["sprint", "ai"], ["vjump", "ai"], ["endurance", "ai"]]) expect(canManual({ id, m }), id).toBe(false);
@@ -77,7 +77,7 @@ describe("typed entry is for height and weight only (C39)", () => {
 
 describe("the battery list the page uses", () => {
   it("has the ten tests with distinct keys", () => {
-    const block = pageScript().match(/const BATTERY_TESTS = \[([\s\S]*?)\n    \];/);
+    const block = appText().match(/const BATTERY_TESTS = \[(.*?)\];/);
     const keys = [...(block ? block[1] : "").matchAll(/number: \d+, key: "(\w+)"/g)].map(m => m[1]);
     expect(keys).toHaveLength(10);
     expect(new Set(keys).size).toBe(10);

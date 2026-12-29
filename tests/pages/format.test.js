@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { formatMinSec } from "@src/core/format.js";
+import { formatMinSec } from "@src/shared/format.js";
 
 describe("minutes and seconds (KHOJ Test 10)", () => {
   it("never shows 60 seconds: 119.7 s is 2:00 (was 1:60)", () => { expect(formatMinSec(119.7)).toBe("2:00"); });

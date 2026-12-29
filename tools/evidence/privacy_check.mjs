@@ -10,7 +10,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 /** @type {Record<string, string>} */
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png" };

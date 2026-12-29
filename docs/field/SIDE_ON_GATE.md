@@ -23,4 +23,4 @@ for (const [ids, min] of [[near, 0.45], [far, 0.15]]) for (const i of ids) if (!
 
 ## What to check after
 Side-on, the screen is green; front-on, it is still green but amber at scoring (unchanged). Compare a few jumps with a tape measure on the field days.
-The numbers behind each attempt are in `meta.why` and the rule-by-rule report (`src/core/jumpChecklist.js`).
+The numbers behind each attempt are in `meta.why` and the rule-by-rule report (`src/tests/vertical-jump/checklist.js`).

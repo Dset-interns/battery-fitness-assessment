@@ -1,8 +1,8 @@
-// Field tuning (src/core/tuning.js): saved values in range are used, anything else falls back to the code's defaults.
+// Field tuning (src/app/tuning.js): saved values in range are used, anything else falls back to the code's defaults.
 import { describe, it, expect } from "vitest";
-import { readTuning, tuningChanges, TUNE_DEFAULTS, TUNE_FIELDS } from "@src/core/tuning.js";
-import { CAMERA_MOVE_MAX_FRACTION, cameraMoved } from "@src/measure/calibration.js";
-import { liveStep, freshState, LOCK_SAMPLES } from "@src/core/liveA4.js";
+import { readTuning, tuningChanges, TUNE_DEFAULTS, TUNE_FIELDS } from "@src/app/tuning.js";
+import { CAMERA_MOVE_MAX_FRACTION, cameraMoved } from "@src/vision/calibration.js";
+import { liveStep, freshState, LOCK_SAMPLES } from "@src/vision/sheet/liveA4.js";
 
 describe("readTuning", () => {
   it("nothing saved, or unreadable text: the defaults, which are the code's own values", () => {

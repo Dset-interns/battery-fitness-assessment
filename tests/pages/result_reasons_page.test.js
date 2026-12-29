@@ -7,15 +7,15 @@ import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { measuredHeightResult, SESSION_START } from "../helpers/situpSession.js";
 import { situpFrames, jumpFrames, motionFrames, sprintAt, shuttleAt, lapsAt, withPose, linearTorso, overrunAt } from "../helpers/gen.js";
-import { CATALOGUE, placeholders, renderReason, renderAudit, renderMethod } from "@src/core/reasons.js";
-import { isStructured, migrateResult } from "@src/core/migrate.js";
+import { CATALOGUE, placeholders, renderReason, renderAudit, renderMethod } from "@src/scoring/reasons.js";
+import { isStructured, migrateResult } from "@src/storage/migrate.js";
 import { applyShortClip } from "@src/protocol/limits.js";
-import { applyPhoneLimits } from "@src/measure/confidence.js";
+import { applyPhoneLimits } from "@src/scoring/confidence.js";
 import { applyVideoQuality, checkVideo } from "@src/protocol/videoQuality.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/measure/bands.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM, HEIGHT_GREEN_ROLL_DEG, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, BALL_GREEN_FRAME_MS, SITREACH_MIN_EXCURSION_CM, VJ_CROSS_MAX_CM, VJ_CROSS_MIN_CM, BJ_TRAVEL_MIN_RATIO, BJ_TRAVEL_MAX_RATIO, crossCheckAgrees, travelAgrees } from "@src/scoring/bands.js";
 import { CHECKS_READ } from "../helpers/sitreach_frames.js";
-import { MIN_SIDE_ON_SHARE } from "@src/measure/verticalJump.js";
-import { HANDHELD_PCT } from "@src/measure/motionTiming.js";
+import { MIN_SIDE_ON_SHARE } from "@src/tests/vertical-jump/measure.js";
+import { HANDHELD_PCT } from "@src/tests/shared/motionTiming.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };
@@ -352,13 +352,20 @@ describe("manual entries", () => {
 });
 
 describe("the page cannot grow a result path without a code", () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-  const start = src.indexOf("function computeAttemptResultCore"), end = src.indexOf("// View Renderer", start);
-  const body = src.slice(start, end), lines = body.split("\n");
+  // the scorer of every test (sit-ups, height, sit and reach and the vertical jump are checked in their own files below)
+  const SCORERS = ["capture/attemptResult", "tests/sit-reach/result", "tests/sprint-30m/result", "tests/shuttle/result",
+    "tests/ball-throw/liveResult", "tests/run-800m/result", "tests/broad-jump/liveResult", "tests/broad-jump/liveFouls"];
+  const body = SCORERS.map(f => fs.readFileSync(path.resolve(import.meta.dirname, `../../web/src/${f}.js`), "utf8")).join("\n");
+  const lines = body.split("\n");
   it("every rejected(...) site names a code of the catalogue (or takes it from a gate the frames carry)", () => {
-    const sites = [...body.matchAll(/\b(?:rejected\(test|R)\(\s*(?:test,\s*)?([^,)]+)/g)].map(m => m[1].trim());
-    expect(sites.length).toBeGreaterThanOrEqual(24);
-    const dynamic = ["wrongEx.gate", "last ? last.gate : \"POSTURE_NOT_DETECTED\"", "distErr.distanceError === \"TOO_CLOSE\" ? \"TOO_CLOSE\" : \"TOO_FAR\"", "code"];
+    const sites = [...body.matchAll(/\b(?:rejected|R)\(\s*(?:test,\s*)?([^,)]+)/g)].map(m => m[1].trim());
+    const fouls = [...body.matchAll(/return \{ code: ("\w+")/g)].map(m => m[1]); // the broad jump's, handed to rejected()
+    expect(sites.length).toBeGreaterThanOrEqual(28);
+    expect(fouls.length).toBe(5);
+    const dynamic = ["wrong.gate", "far.distanceError === \"TOO_CLOSE\" ? \"TOO_CLOSE\" : \"TOO_FAR\"",
+      "last ? last.gate : \"POSTURE_NOT_DETECTED\"", "r.reject", "scored.reject.code", "fouls.reject.code",
+      "size.line.foul.code", "code"];
+    sites.push(...fouls);
     for (const s of sites) {
       if (dynamic.includes(s)) continue;
       const code = JSON.parse(s);
@@ -368,16 +375,16 @@ describe("the page cannot grow a result path without a code", () => {
   it("every object that sets a confidence of AMBER or GREEN also sets its reasons, next to it", () => {
     const at = lines.map((l, i) => (/\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l) ? i : -1)).filter(i => i >= 0);
     expect(at.length).toBe(5);      // 30 m, shuttle, ball, 800 m, broad jump (sit-ups and sit and reach are scored in src/measure/)
-    for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/reasons:/);
+    for (const i of at) expect(lines.slice(i, i + 4).join("\n"), `line ${i}: ${lines[i].trim()}`).toMatch(/\breasons[:,]/);
     // The vertical jump, in its own module since 25 Dec 2026: the same check, and every rejection there is a code of the catalogue.
-    const vj = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests/vjump/jumpResult.js"), "utf8"), vl = vj.split("\n"), va = vl.findIndex(l => /\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l));
-    expect(va).toBeGreaterThan(0); expect(vl.slice(va, va + 4).join("\n")).toMatch(/reasons:/); expect(body).toMatch(/jumpAttemptResult\(ok, \{ calib/);
-    const rejects = [...vj.matchAll(/return \{ reject: "(\w+)"/g)].map(m => m[1]); expect(rejects).toHaveLength(8);
+    const vj = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/vertical-jump/result.js"), "utf8"), vl = vj.split("\n"), va = vl.findIndex(l => /\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l));
+    expect(va).toBeGreaterThan(0); expect(vl.slice(va, va + 4).join("\n")).toMatch(/reasons:/); expect(body).toMatch(/jumpAttemptResult\(ok, \{\s+calib/);
+    const rejects = [...vj.matchAll(/return \{\s+reject: "(\w+)"/g)].map(m => m[1]); expect(rejects).toHaveLength(8);
     for (const code of rejects) expect(CATALOGUE[code], code).toMatchObject({ kind: "reject" });
-    // Height sets its band in a variable first (src/tests/height/heightResult.js): the conditions of that line, and a reason for each, are in the same place.
-    const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests/height/heightResult.js"), "utf8");
-    expect(hsrc.match(/const band = \(allA4/g)).toHaveLength(1);
-    expect(body).toMatch(/heightAttemptResult\(ok, \{ buildId: BUILD_ID, tilt: opts\.tilt \}\)/);
+    // Height sets its band in a variable first (src/tests/height/result.js): the conditions of that line, and a reason for each, are in the same place.
+    const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/height/result.js"), "utf8");
+    expect(hsrc.match(/const band =\s+\(?allA4/g)).toHaveLength(1);
+    expect(body).toMatch(/heightAttemptResult\(ok, \{\s*buildId: BUILD_ID,\s*tilt: opts\.tilt,?\s*\}\)/);
     for (const code of ["HEIGHT_NO_REFERENCE", "HEIGHT_SPREAD", "HEIGHT_HEAD_ROLL", "HEIGHT_POSTURE_UNVERIFIED", "HEIGHT_UNSTEADY", "HEIGHT_VERTEX_ESTIMATED", "HEIGHT_VERTEX_DISAGREE", "HEIGHT_HEAD_ROLL_UNVERIFIED", "HEIGHT_EYES_NOT_SEEN"]) expect(hsrc).toContain(`"${code}"`);
   });
   it("no result of the scorer is built with a text method or a label and detail", () => {
@@ -386,8 +393,8 @@ describe("the page cannot grow a result path without a code", () => {
     expect(body).not.toMatch(/\bdetail:\s*[`"]/);
   });
   it("the scorers in src add no text either", () => {
-    for (const f of ["measure/situpCounter.js", "measure/sitReach.js", "measure/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
-      const t = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src", f), "utf8");
+    for (const f of ["tests/sit-ups/counter.js", "tests/sit-reach/measure.js", "scoring/confidence.js", "protocol/limits.js", "protocol/videoQuality.js"]) {
+      const t = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src", f), "utf8");
       expect(t, f).not.toMatch(/\bdetail:\s*[`"]/);
       expect(t, f).not.toMatch(/\bmethod:\s*`/);
     }

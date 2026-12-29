@@ -1,4 +1,5 @@
 // Owner decisions of 8 Dec (STEP2 J-E2): what the documents must say, and the page wiring of the new rules.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -83,7 +84,7 @@ describe("senior review round 1: the plan can be followed exactly", () => {
 });
 
 describe("the page applies the owner's reading", () => {
-  const page = read("ios/iphone-pwa/index.html");
+  const page = appText();
   it("scores with the measured height of this session as the only scale (measuredHeightCm), never the age table", () => {
     expect(page).toMatch(/measuredHeightCm\(state\.results\[cellKey\(athlete\.id, "height"\)\], state\.session\?\.startedAt\)/);
     expect(page).not.toMatch(/scoreSitUps\([^)]*refH\.fromTest1/);

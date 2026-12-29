@@ -1,6 +1,6 @@
-// The vertical jump sized by the athlete's own height (src/core/jumpSize.js), checked against a drawn camera: a body of known size and place, seen by a tilted phone.
+// The vertical jump sized by the athlete's own height (src/tests/shared/standingSize.js), checked against a drawn camera: a body of known size and place, seen by a tilted phone.
 import { describe, it, expect } from "vitest";
-import { sizeFromStands, downAt, FOOT_EDGE, FOOT_MID, HAND_SIDE, JOINT_OVER_FLOOR_CM } from "@src/core/jumpSize.js";
+import { sizeFromStands, downAt, FOOT_EDGE, FOOT_MID, HAND_SIDE, JOINT_OVER_FLOOR_CM } from "@src/tests/shared/standingSize.js";
 
 const H = 1280, fPx = 940, CAM = 110, Z = 260, TALL = 170;
 /** The row of a point `up` cm over the floor, `ahead` cm from the phone. @param {number} up @param {number} ahead @param {number} pitch */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { betaAt, fitGyro, gyroShifts, FIT_MIN_R } from "@src/core/gyroShift.js";
+import { betaAt, fitGyro, gyroShifts, FIT_MIN_R } from "@src/camera/gyroShift.js";
 
 /** A hand shake: tilt in degrees over time (two frequencies), sensor logged at 60 Hz. */
 const tilt = (/** @type {number} */ t) => 90 + 1.2 * Math.sin(t / 150) + 0.5 * Math.sin(t / 61);

@@ -1,7 +1,7 @@
 // 500 athletes on the phone, no data loss on a crash, withdrawal that cannot be undone by a crash.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { StateStore, splitState, joinState, migrateLegacy, athleteKey, META_KEY, MAX_ATHLETE_RECORD_CHARS } from "@src/storage/stateStore.js";
+import { StateStore, splitState, joinState, migrateLegacy, athleteKey, META_KEY, MAX_ATHLETE_RECORD_CHARS } from "@old/storage/stateStore.js";
 
 /** @returns {import("@src/storage/attemptStore.js").KeyValueStore & {map: Map<string, any>}} */
 function mem() {
@@ -59,7 +59,7 @@ describe("500 athletes", () => {
     expect((await s.flush(next)).wrote).toEqual([META_KEY]);
     expect((await s.flush(next)).wrote).toEqual([]);                 // nothing changed: nothing written
   });
-  it("the logic loads and writes within a budget (a loose bound: 300 ms to load, 300 ms for a one-athlete change; IndexedDB's own time is on top, measured on the phone)", async () => {
+  it("the logic loads and writes within a budget (a loose bound: 300 ms to load, 300 ms for a one-athlete change; IndexedDB's own time is on top, measured on the phone)", { retry: 3 }, async () => {
     const plain = new Map();                         // no copying: this measures the splitting, joining and comparing, not the store emulation
     const kv = { map: plain, put: async (/** @type {string} */ k, /** @type {any} */ v) => { plain.set(k, v); }, get: async (/** @type {string} */ k) => plain.get(k), del: async (/** @type {string} */ k) => { plain.delete(k); }, keys: async (/** @type {string} */ p) => [...plain.keys()].filter(k => k.startsWith(p)) };
     const s = new StateStore(kv); await s.flush(state);

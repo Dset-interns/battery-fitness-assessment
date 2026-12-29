@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpChecklist } from "@src/core/jumpChecklist.js";
+import { jumpChecklist } from "@src/tests/vertical-jump/checklist.js";
 
 /** @param {number} t @param {object} [o] */
 const row = (t, o = {}) => ({ t, present: true, sideOn: true, armUp: true, tipY: 100, heelRaisePx: 2, footY: 1000, bodyPx: 800, ...o });

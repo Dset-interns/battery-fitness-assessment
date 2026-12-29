@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS, BG_JUMP_MS, BG_LATE_JUMP_MS, BG_AIR_MOST_MS } from "@src/core/broadGuide.js";
+import { broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES, BG_STABLE_MS, BG_READY_MS, BG_JUMP_MS, BG_LATE_JUMP_MS, BG_AIR_MOST_MS } from "@src/tests/broad-jump/guide.js";
 
 const W = 1280, H = 720, CM = 0.3;
 /** a body side-on at x px: shoulders close together (side-on), hips, ankles, toes */

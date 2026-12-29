@@ -1,14 +1,13 @@
 // The camera tests that use the shared page and the shared set-up screen with their own rows (src/tests/cameraTests.js): every one of them is complete, in both languages.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { CAMERA_TESTS } from "@src/tests/cameraTests.js";
 import { attemptsPageHtml, pageSteps } from "@src/tests/shared/attemptsPage.js";
 import { rowsSetupHtml, rowsSetupWords, bindRowsSetup } from "@src/tests/shared/rowsSetup.js";
 import { hasNewCameraScreens } from "@src/tests/shared/setupSheet.js";
-import { guideSteps } from "@src/core/testGuides.js";
+import { guideSteps } from "@src/tests/testGuides.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 const DEVANAGARI = /[ऀ-ॿ]/;
 const attempts = (/** @type {any} */ o = {}) => ({ lang: "en", permitted: 1, used: 0, canRecord: true, slots: [], rows: [], awaiting: null, ...o });
 

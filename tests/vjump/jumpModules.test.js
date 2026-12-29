@@ -1,12 +1,12 @@
 // The vertical jump's own modules (src/tests/vjump), moved out of the page on 25 Dec 2026: one frame, one recording, the guide of a recording and the saved clip.
 // Synthetic skeleton and frames only (tests/helpers/gen.js, e2e/helpers/fakePose.mjs). The scoring itself is tested through the page in tests/vertical_jump*.test.js.
 import { describe, it, expect, vi } from "vitest";
-import { renderReason } from "@src/core/reasons.js";
-import { jumpFrame } from "@src/tests/vjump/jumpFrame.js";
-import { jumpAttemptResult } from "@src/tests/vjump/jumpResult.js";
-import { recordedPitch, jumpFromClip, standTimes, gyroCalStore } from "@src/tests/vjump/jumpClip.js";
-import { newJumpRun, stepJumpRun, lookDue, liveScale } from "@src/tests/vjump/jumpRun.js";
-import { jumpSample } from "@src/core/jumpGuide.js";
+import { renderReason } from "@src/scoring/reasons.js";
+import { jumpFrame } from "@src/tests/vertical-jump/frame.js";
+import { jumpAttemptResult } from "@src/tests/vertical-jump/result.js";
+import { recordedPitch, jumpFromClip, standTimes, gyroCalStore } from "@src/tests/vertical-jump/read.js";
+import { newJumpRun, stepJumpRun, lookDue, liveScale } from "@src/tests/vertical-jump/run.js";
+import { jumpSample } from "@src/tests/vertical-jump/guide.js";
 import { jumpFrames } from "../helpers/gen.js";
 import { jumpScenario, e2eJumpLandmarks } from "../../e2e/helpers/fakePose.mjs";
 

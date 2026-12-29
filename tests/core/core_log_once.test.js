@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { logOnce, logEvent, getLog, clearLog, errText } from "@src/core/log.js";
+import { logOnce, logEvent, getLog, clearLog, errText } from "@src/shared/log.js";
 
 beforeEach(() => clearLog());
 describe("logOnce", () => {

@@ -1,0 +1,48 @@
+/* The live count of the sit-ups. */
+
+/* The time left stands in for the time since the recording began. */
+.su-live {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+.su-live b {
+  font-family: var(--font-num);
+  font-size: var(--t-n);
+  font-weight: 700;
+  line-height: 1;
+}
+.su-live span {
+  font-size: var(--t-l);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.su-live em {
+  min-height: 24px;
+  font-style: normal;
+  font-size: var(--t-m);
+  font-weight: 600;
+}
+.su-live em.bad {
+  padding: 6px 12px;
+  border-radius: var(--r-2);
+  background: var(--k-card);
+  color: var(--k-ink);
+  text-shadow: none;
+}
+.jgmid:has(.su-live) .jgtimer {
+  display: none;
+}
+.hs-extra summary {
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--k-ink);
+}

@@ -1,6 +1,6 @@
-// The bottom sheet (src/ui/bottomSheet.js): drag anywhere, flick to snap, the list inside scrolls first. Synthetic touch events only.
+// The bottom sheet (src/ui/parts/bottomSheet.js): drag anywhere, flick to snap, the list inside scrolls first. Synthetic touch events only.
 import { describe, it, expect } from "vitest";
-import { snapTarget, dragOwner, attachSheet, nearestStop, FLICK_PX_PER_MS } from "@src/ui/bottomSheet.js";
+import { snapTarget, dragOwner, attachSheet, nearestStop, FLICK_PX_PER_MS } from "@src/ui/parts/bottomSheet.js";
 
 describe("snapTarget", () => {
   it("a slow release goes to the nearer end", () => { expect(snapTarget(100, 0, 300)).toBe(0); expect(snapTarget(200, 0, 300)).toBe(300); });

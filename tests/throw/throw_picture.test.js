@@ -1,8 +1,8 @@
-// The moving spots of a picture (src/core/ballPicture.js) and a place in the world put into the picture and back (src/tests/throw/throwRead.js). Drawn pictures only.
+// The moving spots of a picture (src/tests/ball-throw/movingSpots.js) and a place in the world put into the picture and back (src/tests/ball-throw/read.js). Drawn pictures only.
 import { describe, it, expect } from "vitest";
-import { movingSpots } from "@src/core/ballPicture.js";
-import { pictureOf } from "@src/tests/throw/throwRead.js";
-import { ray } from "@src/measure/reachPicture.js";
+import { movingSpots } from "@src/tests/ball-throw/movingSpots.js";
+import { pictureOf } from "@src/tests/ball-throw/read.js";
+import { ray } from "@src/vision/ray.js";
 
 const W = 320, H = 180;
 /** A textured room with round things in it. @param {Array<{x: number, y: number, r: number}>} balls */

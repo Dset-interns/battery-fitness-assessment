@@ -1,6 +1,6 @@
 // The take-off line candidates (src/core/takeoffLine.js) on synthetic floors only.
 import { describe, it, expect } from "vitest";
-import { lineCandidates, snapX, floorBand, tapeLines, TL_BAND, TL_SNAP_SHARE } from "@src/core/takeoffLine.js";
+import { lineCandidates, snapX, floorBand, tapeLines, TL_BAND, TL_SNAP_SHARE } from "@old/core/takeoffLine.js";
 
 const W = 480, H = 270;
 /** a grey floor with a little noise, and stripes [x0, x1) of value v in the rows from y0 down */

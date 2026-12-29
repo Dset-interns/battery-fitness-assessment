@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { rulesFor, permittedAttempts } from "@src/protocol/profiles.js";
 import { rules } from "@src/protocol/active.js";
 import { RETAKE_REASON_CODES, isRetakeReason, RETAKE_RULING } from "@src/protocol/retake.js";
-import { CATALOGUE } from "@src/core/reasons.js";
+import { CATALOGUE } from "@src/scoring/reasons.js";
 
 const khoj = rulesFor("KHOJ_2026", { age: 15, gender: "M" });
 const n = (/** @type {string} */ k) => permittedAttempts(khoj, k);

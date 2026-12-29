@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseCsv, toCsv } from "../../ios/iphone-pwa/src/export/pilotCsv.js";
+import { parseCsv, toCsv } from "../../web/src/report/pilotCsv.js";
 
 /** @typedef {{id: string, codes: string[], age: string, sex: string}} MapEntry */
 

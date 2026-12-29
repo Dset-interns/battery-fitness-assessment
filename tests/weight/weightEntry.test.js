@@ -1,6 +1,6 @@
-// Weight: what is stored from the typed number (src/tests/weight/weightEntry.js).
+// Weight: what is stored from the typed number (src/tests/weight/entry.js).
 import { describe, it, expect } from "vitest";
-import { weightKg, weightPhoto } from "@src/tests/weight/weightEntry.js";
+import { weightKg, weightPhoto } from "@src/tests/weight/entry.js";
 
 describe("the typed weight", () => {
   it("is whole kilograms, with a comma or a point", () => { expect(weightKg("45,6")).toBe(46); expect(weightKg("45.4")).toBe(45); expect(weightKg(" 58 ")).toBe(58); });

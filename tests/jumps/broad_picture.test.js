@@ -1,9 +1,9 @@
-// The broad jump from pictures (src/core/broadPicture.js), on drawn pictures with a known distance: a textured floor, two shoes as blocks on it, a phone of known height and tilt.
+// The broad jump from pictures (src/tests/shared/sidePicture.js), on drawn pictures with a known distance: a textured floor, two shoes as blocks on it, a phone of known height and tilt.
 // No footage: every picture is computed here.
 import { describe, it, expect } from "vitest";
-import { matchPictures, back, toB, athleteAt, feetOf, floorFromSide, jumpOnFloor, floorToPicture, tallOnFloor } from "@src/core/broadPicture.js";
-import { onFloor } from "@src/measure/reachPicture.js";
-import { FOOT_EDGE } from "@src/core/jumpSize.js";
+import { matchPictures, back, toB, athleteAt, feetOf, floorFromSide, jumpOnFloor, floorToPicture, tallOnFloor } from "@src/tests/shared/sidePicture.js";
+import { onFloor } from "@src/vision/ray.js";
+import { FOOT_EDGE } from "@src/tests/shared/standingSize.js";
 
 const W = 1280, H = 720, TALL = 160, F = { fPx: 900, w: W, h: H, camH: 100, pitch: -6 * Math.PI / 180, roll: 0 };
 const noise = (/** @type {number} */ x, /** @type {number} */ y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { liveStep, freshState, opticsPx, LOCK_SAMPLES, pickByOrder, pinned } from "@src/core/liveA4.js";
+import { liveStep, freshState, opticsPx, LOCK_SAMPLES, pickByOrder, pinned } from "@src/vision/sheet/liveA4.js";
 
 const W = 720, H = 1280, opt = opticsPx(2.5, W, H);
 const seen = (/** @type {number} */ px, x = 480, y = 590) => ({ longPx: px, mid: { x, y }, ends: [{ x, y: y - px / 2 }, { x, y: y + px / 2 }] });

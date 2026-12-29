@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { isSideOn, sideOnShare, SIDE_ON_MAX_SHOULDER_RATIO, MIN_SIDE_ON_SHARE, STANDING_REACH_HOLD_MS } from "@src/measure/verticalJump.js";
+import { isSideOn, sideOnShare, MIN_SIDE_ON_SHARE, STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/measure.js";
+import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/tests/shared/sideOn.js";
 
 describe("side-on to the wall", () => {
   it("a person seen from the side (ratio 0.2) is side-on; one facing the camera (0.8) is not", () => { expect([isSideOn(0.2), isSideOn(0.8)]).toEqual([true, false]); });

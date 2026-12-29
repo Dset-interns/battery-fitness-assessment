@@ -1,17 +1,20 @@
 // The vertical jump screen is wired to the guided steps, the full-screen camera, the scale warning and the report (the logic itself is tested in tests/core/jumpGuide.test.js,
 // jumpChecklist.test.js and tests/jumps/ui_jumpOverlay.test.js). The page is read as text, like the other page tests.
-import { showSitupsLive } from "@src/tests/situps/situpsLive.js";
+import { appText, notImported } from "../helpers/source.js";
+import { showSitupsLive } from "@src/tests/sit-ups/liveWords.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { hasNewCameraScreens } from "@src/tests/shared/setupSheet.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+const page = appText();
+const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/sw.js"), "utf8");
 
 describe("the vertical jump flow on the capture page", () => {
   it("imports the guide, the checklist and the overlay text, and caches them for offline use", () => {
-    for (const m of ["src/core/jumpGuide.js", "src/core/jumpChecklist.js", "src/ui/jumpOverlay.js"]) { expect(page).toContain(`./${m}`); expect(sw).toContain(m); }
+    for (const m of ["src/tests/vertical-jump/guide.js", "src/tests/vertical-jump/checklist.js", "src/tests/vertical-jump/overlay.js"]) { expect(sw).toContain(m); }
+    expect(notImported(["jumpChecklist", "overlayText", "checksHtml"])).toEqual([]);
+    expect(page).toMatch(/stepJumpRun\(/);
   });
   it("runs the guide on the first person's raw points for this test only, while recording", () => {
     expect(page).toMatch(/if \(test\.key === "vertical_jump"\) jgTick\(people\[0\] \|\| null, W, H, tFrame\);/);
@@ -19,24 +22,24 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("goes full screen when the recording starts and back when it ends or is cancelled", () => {
     expect(page).toMatch(/isRecording = true;\s*if \(test\.key === "vertical_jump"\) jgStart\(\);/);
-    expect(page).toMatch(/closeTake\(\);[^\n]*\n\s*jgEnd\(\);/);
+    expect(page).toMatch(/closeTake\(\);[\s\S]{0,300}?jgEnd\(\);/);
     expect(page).toMatch(/discardRecording\(\); jgEnd\(\);/);
     expect(page).toContain(".cam-wrap.fs,.cam-wrap.rd{position:fixed;inset:0");
   });
   it("takes its size from the athlete's measured height: no sheet is looked for, an old one is dropped, and the athlete stands straight first", () => {
-    expect(page).not.toMatch(/jgAckNoScale|jumpSheetState/); expect(page).toMatch(/const liveRef = test\.key === "height"/); expect(page).toMatch(/delete state\.calib\.vertical_jump; persist\(\);/);
+    expect(page).not.toMatch(/jgAckNoScale|jumpSheetState/); expect(page).toMatch(/liveRef = test\.key === "height"/); expect(page).toMatch(/delete state\.calib\.vertical_jump; persist\(\);/);
     expect(page).toMatch(/standFirst: true/); expect(page).toMatch(/scale: null, stands, fPx: jgLens, refHeightCm: heightNow\.cm, heightMeasured: heightNow\.fromTest1/);
   });
   it("keeps the phone's work for the recording: the model looks only now and then while recording, and every frame is read afterwards", () => {
     expect(page).toMatch(/isRecording && !lookDue\(run, now\)\) \{ schedule\(\); return; \}/); expect(page).toMatch(/await readJumpClip\(blob, \{ pose: pl, window: win/);
-    for (const m of ["src/ui/mp4Frames.js", "src/ui/jumpReader.js", "src/core/jumpSize.js", "src/core/jumpGravity.js", "src/tests/vjump/jumpLines.js"]) expect(sw).toContain(m);
+    for (const m of ["src/camera/mp4Frames.js", "src/camera/readPictures.js", "src/tests/shared/standingSize.js", "src/tests/vertical-jump/airTime.js", "src/tests/vertical-jump/pictures.js"]) expect(sw).toContain(m);
   });
   it("shows both lines live and keeps the picture of the highest point with them", () => {
     expect(page).toMatch(/drawJumpLines\(ctx, frameW, frameH, jgLines\(\), state\.lang\)/); expect(page).toMatch(/rec\.sum\.jump \? jumpSumLines/); expect(page).toMatch(/const linesShot = test\.key === "vertical_jump" \? jgShot : isBroad \|\| isBall \|\| test\.key === "sit_ups" \? bjShot : null;[\s\S]{0,200}VDB\.put\(recKey \+ ":lines", \{ blob: linesShot\.blob/);
   });
   it("stops by itself after the landing and keeps the rule-by-rule checks for the result sheet, which opens at once", () => {
-    expect(page).toMatch(/r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(finishRecording, 0\)/);
-    expect(page).toMatch(/jgKeepChecks\(attemptOut[^\n]*key, ap\.history\.length\);[^\n]*\n\s*showCounted\(notSaved, shortClip, test\.key\);/);
+    expect(page).toMatch(/r\.phase === "done" && captureElapsed >= test\.minSec\) setTimeout\(\(\) => finishRecording\(\), 0\)/);
+    expect(page).toMatch(/jgKeepChecks\(attemptOut[^;]*key, ap\.history\.length[\s\S]{0,260}?\*\/\);\s*showCounted\(notSaved, shortClip, test\.key\);/);
     expect(page).toMatch(/VW\.checks\.key === cellKey\(a\.id, te\.key\) && VW\.checks\.n === hist\.length/);      // only on the sheet of the attempt they belong to
   });
   it("reads the saved clip after the recording and lets that result replace the live one, keeping the live one when the read fails", () => {
@@ -44,12 +47,12 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/logEvent\("warn", "CLIP_ANALYSIS_FAILED"/);
     expect(page).toMatch(/if \(analysing\) \{ schedule\(\); return; \}/);
     expect(page).toMatch(/if \(analysisNote\) attemptOut\.meta\.analysis = analysisNote;/);
-    expect(sw).toContain("src/core/jumpAnalysis.js"); expect(sw).toContain("src/ui/clipReader.js");
+    expect(sw).toContain("src/tests/vertical-jump/analysis.js"); expect(sw).toContain("src/camera/clipReader.js");
   });
   it("starts nothing by itself: Start capture on the setup page opens the full-screen camera, and only the round button there records", () => {
     expect(page).not.toMatch(/id="jgReady"/);
     expect(page).toMatch(/id="btnStartCapture"/);
-    expect(page).toMatch(/startCapBtn\.onclick = \(\) => \{\s*if \(!readyOk\(\)\)[^\n]*\n\s*window\.scrollTo\(0, 0\); wrapEl\.classList\.add\("rd"\)/);
+    expect(page).toMatch(/startCapBtn\.onclick = \(\) => \{\s*if \(!readyOk\(\)\)[\s\S]{0,300}?window\.scrollTo\(0, 0\); wrapEl\.classList\.add\("rd"\)/);
     expect(page).toMatch(/jrGoBtn\.onclick = \(\) => \{ if \(btnRec\.disabled\)[^\n]*btnRec\.click\(\); \}/);
     expect(page).toMatch(/\.gcam #btnRecToggle\{display:none\}/);
     expect(page).toMatch(/\.vj \.cam-hud-top,\.vj \.cam-hud-bottom/);
@@ -59,11 +62,11 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/onAdjust: \(\) => openScalePicker\(\)/);
     expect(page).toMatch(/saveCalib\("tape", L, r\.px\)/);
     expect(page).not.toMatch(/renderTapPanel/);
-    expect(sw).toContain("src/core/scalePick.js");
+    expect(sw).toContain("src/vision/sheet/scalePick.js");
   });
   it("asks the network first for the page and the app's own modules, so a changed module is never hidden by an old cached copy", () => {
-    expect(sw).toMatch(/const shell = req\.mode === "navigate"[^\n]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v134"/);
+    expect(sw).toMatch(/const shell =\s+req\.mode === "navigate"[^;]*\/src\\\/\.\+\\\.js\$\/\.test\(url\.pathname\)/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v135"/);
   });
   it("keeps the vertical jump's scale when the picture shifts, so a phone held in the hand still has a scale", () => {
     expect(page).toMatch(/const scaleMovedCounts = \(\/\*\* @type \{string\} \*\/ key\) => key !== "vertical_jump";/);
@@ -76,7 +79,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the scale picker can find the A4 sheet by itself, from three pictures that agree, and still waits for Save", () => {
     expect(page).toMatch(/id="spFind"/);
-    expect(page).toMatch(/import \{ agree \} from "\.\/src\/core\/a4Detect\.js"/); expect(page).toMatch(/import \{ findA4, findA4In, sheetPlane \} from "\.\/src\/core\/a4Find\.js"/);
+    expect(notImported(["agree"])).toEqual([]); expect(notImported(["findA4", "findA4In", "sheetPlane"])).toEqual([]);
     expect(page).toMatch(/hit = got\.length === 3 \? agree\(got, cw\) : null/);
     expect(page).toMatch(/if \(sheetMode \|\| \(!spPts && !checkMode\)\) autoFind\(\);/);
   });
@@ -98,7 +101,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
     expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : isBall \? \(analysisNote && analysisNote\.winFps\) \|\| null : effectiveFps\(recordedFrames\)/);
-    expect(page).toMatch(/const whysOf = x => \{ const w = \(x\.reasons \|\| \[\]\)\.map\(q => noDash\(renderReason\(q/); expect(page).toMatch(/other \? \(\(lr\.attempt\.reasons \|\| \[\]\)\.length \? whysOf\(lr\.attempt\)/);      // the sheet itself says it (src/ui/resultSheet.js), also when another attempt counts
+    expect(page).toMatch(/const whysOf = x => \{ const w = \(x\.reasons \|\| \[\]\)\.map\(q => noDash\(renderReason\(q/); expect(page).toMatch(/other \? \(lr\.attempt\.reasons \|\| \[\]\)\.length \? whysOf\(lr\.attempt\)/);      // the sheet itself says it (src/ui/parts/resultSheet.js), also when another attempt counts
   });
   it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
     expect(page).toMatch(/\(function watchShift\(\)/);
@@ -106,7 +109,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.cam-wrap\{position:relative;[^}]*overflow:clip/);
   });
   it("a rejected clip keeps its per-frame numbers, and the sideways watcher only judges the full-screen camera by its position", () => {
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/tests/vjump/jumpClip.js"), "utf8")).toMatch(/const trace = an\.ok \? null : \{ t: samples\.map/);
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/vertical-jump/read.js"), "utf8")).toMatch(/const trace = an\.ok\s+\? null\s+: \{\s+t: samples\.map/);
     expect(page).toMatch(/\(full && row\.cwl !== 0\)/);
   });
   it("the guide overlay's state classes cannot collide with the page's global classes (a bare .wait is a 22 px dashed circle that once shrank the whole overlay to it)", () => {
@@ -136,18 +139,18 @@ describe("the vertical jump flow on the capture page", () => {
   it("height: the A4 sheet is the only scale; the old ways (sticky note, wall photo, printed marker, wall taps, typed height, heel zone) are out of the page and stay out", () => {
     for (const old of [/sticky/i, /useA4Marker/, /calMethod/, /legacyScale/, /height_old/, /RefPhoto/, /detectA4Marker/, /renderWallPanel/, /renderPersonPanel/, /VALID HEEL ZONE/, /updateFloorLine/]) expect(page.replace(/position:sticky/g, "").replace(/Everything set earlier by another way \(a sticky note/g, "").replace(/c\.method === "sticky150"/g, "")).not.toMatch(old);
     expect(page).not.toMatch(/id="calStatusLong"/);      // no hidden old Scale panel behind the set-up screen
-    expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\n          if \(sheetMode\)/);
+    expect(page).toMatch(/saveCalib\("tape", L, r\.px\);\s*if \(sheetMode\)/);
   });
   it("height: the picture is drawn by its own module: the sheet's outline (only while seen) and the ground line", () => {
     expect(page).toMatch(/if \(isRecording \|\| a4InView\(\)\) drawSheet\(ctx, c0, frameW, frameH, !!calibMoved\.height\); return;/);
     expect(page).toMatch(/if \(test\.key === "height" && gl\) drawGround\(ctx, gl, frameW\);/);
-    expect(page).toMatch(/const newCam = hasNewCameraScreens\(test\.key\);/); expect(hasNewCameraScreens("height")).toBe(true);
+    expect(page).toMatch(/newCam = hasNewCameraScreens\(test\.key\);/); expect(hasNewCameraScreens("height")).toBe(true);
   });
   it("height: when the feet-blocked gate fires, the landmark numbers (no picture) are kept for reading from the phone", () => {
     expect(page).toMatch(/ev\.gate === "GATE_FEET_BLOCKED" && performance\.now\(\) - \(window\.__gateLogAt \|\| 0\) > 1000/);
     expect(page).toMatch(/localStorage\.setItem\("bfa\.gateLog"/);
   });
-  it("height (23 Dec 2026): the ground line comes from the heels (src/tests/height/heightCamera.js) and one set by hand stays until its row is tapped", () => {
+  it("height (23 Dec 2026): the ground line comes from the heels (src/tests/height/groundAndSheet.js) and one set by hand stays until its row is tapped", () => {
     expect(page).toMatch(/_floorLine = nextGround\(_floorLine, \{/); expect(page).toMatch(/manualY: manualGroundY\(state\.groundLine,/);
     expect(page).toMatch(/heelGroundUpdate\(lm, W, H, isA4Scale\(c\) \? c\.cmPerPx : 0\);/);
     expect(page).toMatch(/const floorY = _floorLine && \(_floorLine\.manual \|\| _floorLine\.foot\) \? _floorLine\.y : null;/);
@@ -162,32 +165,32 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/\.sp\.chk #spFind/);
   });
   it("a saved A4 scale is refined from the live picture while the camera only shows it; while recording only for Height", () => {
-    expect(page).toMatch(/import \{ liveStep, freshState as liveFresh, opticsPx as a4OpticsPx, A4_CM, LOOK_FIRST_MS, LOOK_LOCKED_MS, pickByOrder, pinned as a4Pinned, HEIGHT_SMOOTH_N, A4_IN_VIEW_MS, LOOK_RECORDING_MS \} from "\.\/src\/core\/liveA4\.js"/);
+    expect(notImported(["liveStep", "freshState", "opticsPx", "A4_CM", "LOOK_FIRST_MS", "LOOK_LOCKED_MS", "pickByOrder", "pinned", "HEIGHT_SMOOTH_N", "A4_IN_VIEW_MS", "LOOK_RECORDING_MS"])).toEqual([]);
     expect(page).toMatch(/if \(test\.key !== "height" \|\| \(isRecording && \(!liveSt\.lock \|\| liveSt\.lock\.pinned\)\) \|\| analysing \|\| !frameW/);      // the jumps never; Height follows the sheet it holds
     expect(page).toMatch(/liveA4Look\(now\);/); expect(page).toMatch(/"A4_LOCKED"/); expect(page).toMatch(/live: true/);
-    expect(sw).toContain("src/core/liveA4.js");
+    expect(sw).toContain("src/vision/sheet/liveA4.js");
   });
   it("a small yellow line shows where the A4 scale was set, in every camera view; the scale is refined every 0.5 s", () => {
-    expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\n        drawScaleLine\(\);/);
+    expect(page).toMatch(/function drawScaleLine\(\)/); expect(page).toMatch(/function drawCalibOverlay\(\) \{\s*drawScaleLine\(\);/);
     expect(page).toMatch(/ends: method === "tape" && spPts \?/); expect(page).toMatch(/nowMs - liveAt >= \(isRecording \? LOOK_RECORDING_MS : liveSt\.lock \? LOOK_LOCKED_MS : LOOK_FIRST_MS\)/);
     expect(page).toMatch(/calibMoved\[test\.key\]\) ctx\.setLineDash/);
   });
   it("the scale cannot be saved with the dots left where they started, and a scale far from the distance estimate is flagged", () => {
     expect(page).toMatch(/let placed = !!spPts;/); expect(page).toMatch(/save\.disabled = !r\.ok \|\| !placed;/);
-    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\n            placed = true; loadCands\(\);\n[^\n]*chosen = best \? best\.corners : null; \}\n            note = t\("Found the sheet\./);
+    expect(page).toMatch(/el\.onpointerdown = e => \{ placed = true;/); expect(page).toMatch(/\s*placed = true; loadCands\(\);[\s\S]{0,420}?chosen = best \? best\.corners : null;\s*\}\s*note = t\("Found the sheet\./);
     expect(page).toMatch(/> 0\.2;/); expect(page).toMatch(/away from what a phone about/);
   });
   it("a camera-moved flag is cleared when the sheet is seen again where it was set", () => {
     expect(page).toMatch(/if \(!isRecording\) calibMoved\[test\.key\] = false;/); expect(page).toMatch(/if \(test\.key !== "height" \|\| \(isRecording && /); expect(page).toMatch(/testKey !== "height" && !!calibMoved\[testKey\]/); expect(page).toMatch(/scaleState: calibrationState\(/);
   });
   it("the height's A4 scale is put back to a level camera with the tilt sensor reading, for the rows the body spans", () => {
-    expect(page).toMatch(/import \{ levelLengthCm \} from "\.\/src\/core\/levelScale\.js"/); expect(page).toMatch(/linesHeight\(\{ topY: out\.ev\.vertexY, groundY: out\.ev\.soleY, [^\n]*pitchNow: cameraPitchUp\(\)/);
+    expect(notImported(["levelLengthCm"])).toEqual([]); expect(page).toMatch(/linesHeight\(\{ topY: out\.ev\.vertexY, groundY: out\.ev\.soleY, [^\n]*pitchNow: cameraPitchUp\(\)/);
     expect(page).toMatch(/currentCalib\(\), athlete\)/); expect(page).toMatch(/pitch0: method === "tape" \? cameraPitchUp\(\) : null/);
-    expect(sw).toContain("src/core/levelScale.js");
+    expect(sw).toContain("src/vision/sheet/levelScale.js");
   });
   it("the tilt sensor is switched on when the camera screen opens, and the tilt is shown on the yellow line and in the scale check", () => {
 
-    expect(page).toMatch(/enableTiltSensor\(\);      \/\/ the tilt is needed from the first picture/);
+    expect(page).toMatch(/the tilt is needed from the first picture[^/]*\*\/ enableTiltSensor\(\);/);
     expect(page).toMatch(/corrected`, `झुकाव/); expect(page).toMatch(/no tilt/);
   });
   it("each scale check is logged as numbers: plain and corrected length, tilt, sheet and dots", () => {
@@ -198,8 +201,8 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/c\.pitchV === 3/); expect(page).toMatch(/pitchV: 3,/);
   });
   it("height: a ground line dragged by hand is kept for the session and dropped with a new scale", () => {
-    expect(page).toMatch(/state\.groundLine = \{ v: 2, y, frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
-    expect(page).toMatch(/delete state\.groundLine;      \/\/ a new scale/); expect(page).toMatch(/\.glh\{position:absolute/);
+    expect(page).toMatch(/state\.groundLine = \{ v: 2, y, frameH: frameH, at: Date\.now\(\), session: sessionStamp\(\) \}/);
+    expect(page).toMatch(/delete state\.groundLine; \/\* a new scale/); expect(page).toMatch(/\.glh\{position:absolute/);
   });
   it("an amber height that used the A4 scale does not say there was no physical reference", () => {
     expect(page).toMatch(/scaleAmber: \["The scale was measured from the A4 sheet/); expect(page).toMatch(/te\.id === "height" && band === "A" && r\.method && \["METHOD_HEIGHT_TAPE"/);
@@ -218,23 +221,23 @@ describe("the vertical jump flow on the capture page", () => {
   it("sheet mode of the picker: only the A4 long side (no typed length), found sheets marked, a moved dot snaps to the nearest, the chosen sheet is pinned, reset starts the search again", () => {
     expect(page).toMatch(/const sheetMode = liveRef && !checkMode;/); expect(page).toMatch(/\.sp\.shm \.spseg,\.sp\.shm \.spother\{display:none!important\}/);
     expect(page).toMatch(/if \(sheetMode\) pts\[i\] = snapTo\(pts\[i\]\);/); expect(page).toMatch(/liveSt = a4Pinned\(/); expect(page).not.toContain("btnCalClear"); expect(page).toMatch(/<polygon points=/); expect(page).toMatch(/state\.calib\[test\.key\]\.corners = near\.corners/);
-    expect(page).toMatch(/found = roi \? findA4In\(g, cw, ch, roi, \{ dbg \}\) : findA4\(g, cw, ch, \{ dbg \}\)/); expect(page).not.toMatch(/allowFlat|flatOk|flat: /); expect(page).toMatch(/g = sheetPlane\(rgba, cw \* ch\)/); expect(page).toMatch(/FINE_W = Math\.min\(W, 540\)/); expect(sw).toContain("src/core/a4Find.js");
+    expect(page).toMatch(/found = roi \? findA4In\(g, cw, ch, roi, \{ dbg \}\) : findA4\(g, cw, ch, \{ dbg \}\)/); expect(page).not.toMatch(/allowFlat|flatOk|flat: /); expect(page).toMatch(/g = sheetPlane\(rgba, cw \* ch\)/); expect(page).toMatch(/FINE_W = Math\.min\(W, 540\)/); expect(sw).toContain("src/vision/sheet/a4Find.js");
   });
   it("broad jump: the same clean screen and guided steps as the vertical jump, with no red banner on the picture", () => {
-    expect(page).toMatch(/import \{ broadSample, newBroadGuide, stepBroad, broadOverlayText, BROAD_PHASES \} from "\.\/src\/core\/broadGuide\.js"/);
+    expect(notImported(["broadSample", "newBroadGuide", "stepBroad", "broadOverlayText", "BROAD_PHASES"])).toEqual([]);
     expect(page).toMatch(/\.bj \.cam-hud-top,\.bj \.cam-hud-bottom,\.bj \.hud-live-metric/); expect(page).toMatch(/function bgTick\(lm, W, H, now\)/);
     expect(page).toMatch(/else if \(isBroad\) \{ bgClock = tFrame - now; bgTick\(people\[0\] \|\| null, W, H, tFrame\); \}/); expect(page).toMatch(/else if \(isBroad\) bgStart\(\); else if \(isBall\) tgStart\(\); else if \(isReach\) rrStart\(\); else ovStart\(\);/);
-    expect(page).toMatch(/if \(test\.key === "broad_jump" \|\| test\.key === "medicine_ball_throw"\) \{ ctx\.restore\(\); return; \}/); expect(page).not.toContain('"TOE LINE"'); expect(sw).toContain("src/core/broadGuide.js");
+    expect(page).toMatch(/if \(test\.key === "broad_jump" \|\| test\.key === "medicine_ball_throw"\) \{ ctx\.restore\(\); return; \}/); expect(page).not.toContain('"TOE LINE"'); expect(sw).toContain("src/tests/broad-jump/guide.js");
   });
 });
 
 describe("the capture screen opens (a const used in the markup is declared before the markup)", () => {
   it("declares liveRef before its first use, so opening the camera does not throw", () => {
-    const decl = page.indexOf("const liveRef = ");
+    const decl = page.indexOf("liveRef = ");
     const first = page.indexOf("liveRef ?");
     expect(decl).toBeGreaterThan(0);
     expect(first).toBeGreaterThan(decl);
-    expect(page.split("const liveRef = ").length).toBe(2);
+    expect(page.split(/\bliveRef = /).length).toBe(2);
   });
 });
 

@@ -5,8 +5,8 @@
 // (pixels times CM_PER_PX); the mask, the reference and the posture checks are the fixtures of tests/height/height_vertex_page.test.js. Synthetic data only.
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { newSmoother, smoothLandmarks } from "@src/core/landmarkSmoother.js";
-import { HEIGHT_GREEN_SPREAD_CM } from "@src/measure/bands.js";
+import { newSmoother, smoothLandmarks } from "@src/vision/landmarkSmoother.js";
+import { HEIGHT_GREEN_SPREAD_CM } from "@src/scoring/bands.js";
 
 const NOW = 1_800_000_000_000, ATH = { id: 1, age: 16, gender: "M" }, TEST = { key: "height", number: 1, attempts: 1, unit: "cm", mode: "AI" };
 const FRAME_H_PX = 640, CM_PER_PX = 0.25, BASE_CM = 170, FPS = 30;

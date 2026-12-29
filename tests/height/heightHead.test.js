@@ -1,6 +1,6 @@
-// The head looking straight ahead (src/tests/height/heightHead.js): a made-up head seen by a pinhole camera.
+// The head looking straight ahead (src/tests/height/headNod.js): a made-up head seen by a pinhole camera.
 import { describe, it, expect } from "vitest";
-import { headNodDeg, NOSE_AHEAD_CM, NOSE_BELOW_CM } from "@src/tests/height/heightHead.js";
+import { headNodDeg, NOSE_AHEAD_CM, NOSE_BELOW_CM } from "@src/tests/height/headNod.js";
 
 const F = 940, H = 1280, D = 210;
 /** ears at 138 cm, 205 cm from the lens; the head nodded by `deg` (chin down +), the lens at `lens` cm */

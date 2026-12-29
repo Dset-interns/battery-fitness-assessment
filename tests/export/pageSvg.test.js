@@ -2,7 +2,7 @@
 // Pure string work; the drawing itself is covered by the Playwright test (e2e/tests/report-pdf.spec.mjs).
 import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
-import { pageSvg, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, A4_CSS_PX, MIN_FIT_SCALE, pageFitScale, inkFraction, MIN_INK_FRACTION, withTimeout } from "@src/export/pageSvg.js";
+import { pageSvg, rasterSize, REPORT_DPI, REPORT_JPEG_QUALITY, A4_CSS_PX, MIN_FIT_SCALE, pageFitScale, inkFraction, MIN_INK_FRACTION, withTimeout } from "@src/report/pageSvg.js";
 
 describe("raster size", () => {
   it("is A4 at 150 dpi: 1240 x 1754 pixels", () => {

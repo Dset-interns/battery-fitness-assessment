@@ -1,0 +1,63 @@
+/* The athletes page. */
+
+.sn .k-blue .seg {
+  background: rgba(255, 255, 255, 0.18) !important;
+  margin-top: 2px;
+}
+.sn .k-blue .seg button {
+  color: #fff;
+}
+.sn .k-blue .seg button[aria-pressed="true"] {
+  color: #36457a;
+}
+.sn .at-r {
+  min-height: 60px;
+  cursor: default;
+}
+.sn .at-w {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+}
+.at-w b {
+  font-size: var(--t-m);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sn .at-r .sn-b {
+  height: 36px;
+  padding: 0 14px;
+}
+.sn .at-x {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  background: none;
+  color: var(--k-grey);
+  display: grid;
+  place-items: center;
+}
+.at-x svg {
+  width: 18px;
+  height: 18px;
+}
+.sn .at-p {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  padding: 0;
+}
+.at-p[aria-checked="true"] .at-t {
+  background: var(--sn-a);
+  color: #fff;
+}
+.sn .sn-b:disabled {
+  opacity: 0.5;
+}

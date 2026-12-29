@@ -2,7 +2,7 @@
 // amber with a reason when unsure). Synthetic frames only.
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { renderReason, isFoulCode } from "@src/core/reasons.js";
+import { renderReason, isFoulCode } from "@src/scoring/reasons.js";
 import { rejectionClass } from "@src/protocol/rejections.js";
 
 const NOW = 1_800_000_000_000;

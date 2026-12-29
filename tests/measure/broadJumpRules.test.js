@@ -2,12 +2,7 @@
 // the result is amber with a reason, never a foul. Handbook (KHOJ Test 5): "The athlete stands behind a line marked on the ground with feet slightly
 // apart", "landing on both feet without falling backward". Pure functions on synthetic numbers; no footage.
 import { describe, it, expect } from "vitest";
-import {
-  BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM, assessTakeOffLine, nearToeAtTakeOff,
-  BJ_WALKUP_WINDOW_MS, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_WALKUP_SHARE, BJ_WALKUP_MIN_FRAMES, assessWalkUp,
-  BJ_LANDING_SETTLE_MS, BJ_LANDING_SPREAD_FRAMES, BJ_LANDING_SPREAD_MIN_FRAMES, BJ_LANDING_SPREAD_LIMIT_CM, landingSpread,
-  BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT, BJ_STEPBACK_MIN_FRAMES, assessStepBack,
-} from "@src/measure/broadJump.js";
+import { BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM, assessTakeOffLine, nearToeAtTakeOff, BJ_WALKUP_WINDOW_MS, BJ_WALKUP_REJECT_CM, BJ_WALKUP_AMBER_CM, BJ_WALKUP_SHARE, BJ_WALKUP_MIN_FRAMES, assessWalkUp, BJ_LANDING_SETTLE_MS, BJ_LANDING_SPREAD_FRAMES, BJ_LANDING_SPREAD_MIN_FRAMES, BJ_LANDING_SPREAD_LIMIT_CM, landingSpread, BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT, BJ_STEPBACK_MIN_FRAMES, assessStepBack } from "@src/tests/broad-jump/measure.js";
 
 const CM = 0.25;                       // cm per pixel
 const DT = 1000 / 30;                  // 30 fps

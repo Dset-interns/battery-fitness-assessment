@@ -1,0 +1,102 @@
+/* The session page. */
+
+.sn,
+.sn .bar {
+  background: var(--k-page);
+}
+.sn {
+  --sn-a: var(--k-accent);
+}
+.sn .main {
+  gap: 12px;
+  padding: 6px 16px 28px;
+}
+
+.sn-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sn-h > div {
+  flex: 1;
+  min-width: 0;
+}
+.sn .main {
+  gap: 12px;
+  padding: 6px 16px 28px;
+}
+.sn .bar .k-round {
+  background: var(--k-card);
+  color: var(--k-ink);
+  box-shadow: none;
+}
+.sn-res {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sn-res > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.sn-res > div span + span {
+  border-left: 1px solid var(--k-line);
+  padding-left: 14px;
+}
+.sn-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--t-s);
+  color: var(--k-grey);
+  white-space: nowrap;
+}
+.sn-in {
+  padding: 0 0 8px 44px;
+}
+.sn-in .k-row {
+  min-height: 44px;
+}
+.sn-in .k-tx {
+  font-size: var(--t-s);
+  font-weight: 400;
+}
+.sn-res b {
+  display: block;
+  font-size: var(--t-l);
+  line-height: 1.3;
+}
+.sn-res small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sn-res .sn-b {
+  justify-content: center;
+}
+.sn .seg {
+  background: var(--k-line);
+}
+.sn .seg button {
+  min-height: 44px;
+  text-align: center;
+}
+.sn-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--t-s);
+  color: var(--k-grey);
+  white-space: nowrap;
+}
+.sn .sn-sub {
+  display: block;
+  font-weight: 400;
+}
+.sn-g[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.sn-in {
+  padding: 0 0 8px 42px;
+}

@@ -1,7 +1,7 @@
-// Height, one recording (src/tests/height/heightResult.js): synthetic frames only.
+// Height, one recording (src/tests/height/result.js): synthetic frames only.
 import { describe, it, expect } from "vitest";
-import { heightAttemptResult } from "@src/tests/height/heightResult.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/measure/bands.js";
+import { heightAttemptResult } from "@src/tests/height/result.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/scoring/bands.js";
 
 /** a frame that passed the checks: head top from the mask agreeing with the estimate, ears and eyes seen */
 const f = (/** @type {number} */ cm, /** @type {Record<string, any>} */ o = {}) => ({

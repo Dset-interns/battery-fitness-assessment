@@ -202,7 +202,7 @@ describe('STEP2 J-E: "Debug builds only": the sit-up angle trace must not be in 
   it("the trace's own marker is a test-hook marker: a shipped file that carries it fails", async () => {
     const { TEST_HOOK_MARKERS, testHookProblems } = await import("../../tools/release/hygiene.mjs");
     expect(TEST_HOOK_MARKERS).toContain("SITUP_TRACE_V1");
-    expect(testHookProblems("ios/iphone-pwa/src/measure/x.js", 'const M = "SITUP_TRACE_V1";')).toHaveLength(1);
+    expect(testHookProblems("web/src/measure/x.js", 'const M = "SITUP_TRACE_V1";')).toHaveLength(1);
   });
   it("an APK that holds the debug folder, or the trace module's marker in its web assets, is refused", async () => {
     const { apkTestHookProblems } = await import("../../tools/release/hygiene.mjs");
@@ -211,13 +211,14 @@ describe('STEP2 J-E: "Debug builds only": the sit-up angle trace must not be in 
     expect(p.filter(m => /test-only file/.test(m))).toHaveLength(1);
     expect(p.filter(m => /SITUP_TRACE_V1/.test(m))).toHaveLength(1);
   });
-  it("shipped web code may reach the debug module only through the one guarded dynamic import in index.html", async () => {
+  it("shipped web code may reach the debug module only through the guarded dynamic import in the two files that may", async () => {
     const { debugReferenceProblems } = await import("../../tools/release/hygiene.mjs");
-    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'const m = await import("./debug/situpTrace.js");')).toEqual([]);
-    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'import { x } from "./debug/situpTrace.js";')).toHaveLength(1);
-    expect(debugReferenceProblems("ios/iphone-pwa/index.html", 'fetch("debug/other.json")')).toHaveLength(1);
-    expect(debugReferenceProblems("ios/iphone-pwa/sw.js", 'const L = ["debug/situpTrace.js"];')).toHaveLength(1);
-    expect(debugReferenceProblems("ios/iphone-pwa/src/a.js", "export const a = 1;")).toEqual([]);
+    expect(debugReferenceProblems("web/src/ui/screens/about.js", 'const m = await import("../../../debug/situpTrace.js");')).toEqual([]);
+    expect(debugReferenceProblems("web/src/ui/screens/about.js", 'import { x } from "../../../debug/situpTrace.js";')).toHaveLength(1);
+    expect(debugReferenceProblems("web/src/app/main.js", 'const m = await import("../../../debug/situpTrace.js");')).toHaveLength(1);
+    expect(debugReferenceProblems("web/index.html", 'fetch("debug/other.json")')).toHaveLength(1);
+    expect(debugReferenceProblems("web/sw.js", 'const L = ["debug/situpTrace.js"];')).toHaveLength(1);
+    expect(debugReferenceProblems("web/src/a.js", "export const a = 1;")).toEqual([]);
   });
   it("the Gradle release copy of the web app must not list the debug folder; the debug copy may", async () => {
     const { releaseCopyProblems } = await import("../../tools/release/hygiene.mjs");

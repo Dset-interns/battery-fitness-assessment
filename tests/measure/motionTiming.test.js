@@ -2,7 +2,7 @@
 // Synthetic runners with known leg times; no camera, no footage.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { shuttleAnalyze } from "@src/measure/motionTiming.js";
+import { shuttleAnalyze } from "@src/tests/shared/motionTiming.js";
 import { motionFrames, shuttleAt } from "../helpers/gen.js";
 import { ok, failed, present } from "../helpers/narrow.js";
 

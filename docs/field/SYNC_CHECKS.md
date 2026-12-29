@@ -5,8 +5,8 @@
 ## What the check phones need
 | | Android (Narzo 70 Pro, the app) | iPhone (Safari web app) |
 |---|---|---|
-| The app | the debug APK of the merged build (tag and SHA in `docs/FIELD_BUILDS.md`), shown from `https://appassets.androidplatform.net/` inside the app | no Xcode, so **no app**: Safari web app. On the team Mac run `python3 ios/iphone-pwa/serve_iphone.py`, which serves `ios/iphone-pwa/` over **HTTPS on port 8443**; open `https://<Mac Wi-Fi IP>:8443` in Safari and add it to the Home Screen |
-| Does Safari/Android block it? | n/a | **Safari blocks the camera on plain http** (not a secure context), which is why it is https. On a self-signed certificate the camera works after "visit this website" but **Safari will not register the service worker**, so no offline use: run `bash ios/iphone-pwa/make_trusted_cert.sh <Mac IP>` (a small local CA, name-constrained to private addresses) and install that CA on the iPhone (Settings, General, About, Certificate Trust Settings). Without the CA, checks that need the app offline (check 1) cannot be run on the iPhone |
+| The app | the debug APK of the merged build (tag and SHA in `docs/FIELD_BUILDS.md`), shown from `https://appassets.androidplatform.net/` inside the app | no Xcode, so **no app**: Safari web app. On the team Mac run `python3 web/serve_iphone.py`, which serves `web/` over **HTTPS on port 8443**; open `https://<Mac Wi-Fi IP>:8443` in Safari and add it to the Home Screen |
+| Does Safari/Android block it? | n/a | **Safari blocks the camera on plain http** (not a secure context), which is why it is https. On a self-signed certificate the camera works after "visit this website" but **Safari will not register the service worker**, so no offline use: run `bash web/make_trusted_cert.sh <Mac IP>` (a small local CA, name-constrained to private addresses) and install that CA on the iPhone (Settings, General, About, Certificate Trust Settings). Without the CA, checks that need the app offline (check 1) cannot be run on the iPhone |
 | Sync target | **https** only | **https** only |
 
 ## The sync target (the team laptop, local Wi-Fi only, never a cloud host)

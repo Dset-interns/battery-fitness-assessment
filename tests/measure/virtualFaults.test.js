@@ -1,14 +1,14 @@
 // Faults found with virtual athletes on 27 Dec 2026 (tools/validation/virtual/findings.json): one small case for each. Made-up numbers and drawn shapes only.
 import { describe, it, expect } from "vitest";
-import { findFingertip } from "@src/measure/fingertip.js";
-import { readFlight, ontoTape } from "@src/measure/ballFlight.js";
-import { leftPicture, flightOf, lateStepBack } from "@src/measure/broadJump.js";
-import { enduranceAnalyze } from "@src/measure/motionTiming.js";
-import { newSitUpCount, stepSitUpCount } from "@src/measure/situpCounter.js";
-import { heightAttemptResult } from "@src/tests/height/heightResult.js";
-import { weightKg, weightUnusual } from "@src/tests/weight/weightEntry.js";
+import { findFingertip } from "@src/tests/sit-reach/fingertip.js";
+import { readFlight, ontoTape } from "@src/tests/ball-throw/measure.js";
+import { leftPicture, flightOf, lateStepBack } from "@src/tests/broad-jump/measure.js";
+import { enduranceAnalyze } from "@src/tests/shared/motionTiming.js";
+import { newSitUpCount, stepSitUpCount } from "@src/tests/sit-ups/counter.js";
+import { heightAttemptResult } from "@src/tests/height/result.js";
+import { weightKg, weightUnusual } from "@src/tests/weight/entry.js";
 import { lapsAt, motionFrames } from "../helpers/gen.js";
-import { analyzeJump } from "@src/core/jumpAnalysis.js";
+import { analyzeJump } from "@src/tests/vertical-jump/analysis.js";
 
 describe("sit and reach: the fingertip", () => {
   const W = 640, H = 360, u = { x: 1, y: 0 }, leg = { hip: { x: 60, y: 300 }, knee: { x: 230, y: 300 }, ankle: { x: 400, y: 300 }, heel: { x: 410, y: 310 }, toe: { x: 410, y: 240 } };

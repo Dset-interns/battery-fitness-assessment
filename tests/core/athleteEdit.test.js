@@ -1,6 +1,6 @@
 // Editing an athlete's details with an audit trail (who, when, old to new). Owner decision 8 Dec 2026: never for recorded results.
 import { describe, it, expect } from "vitest";
-import { athleteChanges, applyAthleteEdit, EDITABLE_FIELDS, ageChangeNeedsNewConsent, externalIdFromForm } from "@src/core/athleteEdit.js";
+import { athleteChanges, applyAthleteEdit, EDITABLE_FIELDS, ageChangeNeedsNewConsent, externalIdFromForm } from "@src/app/athleteEdit.js";
 
 const ATH = { id: 7, name: "Test Adult", age: 20, gender: "F", school: "Synthetic School", idType: "LOCAL", externalId: "", date: "2026-12-05", consent: { v: 2 }, motherCm: 160 };
 

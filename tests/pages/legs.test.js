@@ -1,13 +1,12 @@
 // The four shuttle legs and the total on the report card, in the PDF and in the pilot CSV (owner decision 2 Dec).
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import fc from "fast-check";
-import { legRows, legsCell, validLegs } from "@src/export/legs.js";
+import { legRows, legsCell, validLegs } from "@src/report/legs.js";
 import { present } from "../helpers/narrow.js";
-import { resultRows, toCsv, RESULT_COLUMNS } from "@src/export/pilotCsv.js";
+import { resultRows, toCsv, RESULT_COLUMNS } from "@src/report/pilotCsv.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 
 describe("validLegs", () => {
   it("accepts four positive finite numbers", () => { expect(validLegs([2.7, 2.71, 2.69, 2.73])).toBe(true); });
@@ -36,7 +35,7 @@ describe("legsCell (the CSV cell)", () => {
 });
 
 describe("the pilot CSV", () => {
-  /** @type {import("@src/export/pilotCsv.js").ExportInput} */
+  /** @type {import("@src/report/pilotCsv.js").ExportInput} */
   const input = { athletes: [{ id: 7, age: 15, gender: "F" }], cellKey: (a, t) => `${a}:${t}`, testKeys: ["shuttle_run"], sessionDate: "2026-12-05", profileId: "KHOJ_2026", build: "b", permitted: () => 1,
     results: { "7:shuttle_run": { valid: true, value: 10.83, unit: "s", confidence: "AMBER", method: "x", legs: [2.7, 2.71, 2.69, 2.73] } } };
   it("has a legs_s column with the four legs for the shuttle", () => {

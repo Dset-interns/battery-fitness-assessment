@@ -11,8 +11,8 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "skipLibCheck": true,
-    "paths": { "@src/*": ["./ios/iphone-pwa/src/*"] }
+    "paths": { "@src/*": ["./web/src/*"], "@old/*": ["./ios/iphone-pwa/src/*"] }
   },
-  "include": ["ios/iphone-pwa/src/**/*.js", "ios/iphone-pwa/debug/**/*.js", "tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js", "eslint.config.js"],
+  "include": ["web/src/**/*.js", "web/debug/**/*.js", "tests/**/*.js", "tools/**/*.mjs", "tools/**/*.js", "e2e/**/*.mjs", "vitest.config.js", "eslint.config.js"],
   "exclude": ["node_modules", "coverage", "tools/**/harness/**"]
 }

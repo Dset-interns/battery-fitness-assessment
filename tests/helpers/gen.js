@@ -1,6 +1,6 @@
 // Synthetic data with a known true answer. No camera, no footage, no person: only numbers shaped like what the capture loop records.
 
-/** @typedef {import("@src/core/types.js").MotionFrame} MotionFrame */
+/** @typedef {import("@src/shared/types.js").MotionFrame} MotionFrame */
 /** @typedef {ReadonlyArray<readonly [number, number, number]>} PosePoints  [landmark index, x, y] for the visible points */
 /** @typedef {{ cx: number|null, active: boolean }} AthleteAt  where the athlete is at one moment, and whether they are moving */
 /** @typedef {(tSec: number) => AthleteAt} AthleteTrack */
@@ -107,7 +107,7 @@ export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8,
 /**
  * 33 pose landmarks (normalised); only the listed [index, x, y] points are visible. y grows downward.
  * @param {PosePoints} points
- * @returns {import("@src/core/types.js").Landmark[]}
+ * @returns {import("@src/shared/types.js").Landmark[]}
  */
 export function pose(points) {
   const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.05 }));

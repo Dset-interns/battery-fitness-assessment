@@ -1,8 +1,10 @@
-// Height page (src/tests/height/heightPage.js), owner design D2 of 23 Dec 2026: the setup drawing, a panel that slides, steps that each open
+// Height page (src/tests/height/page.js), owner design D2 of 23 Dec 2026: the setup drawing, a panel that slides, steps that each open
 // with their own arrow, the latest reading that opens the earlier ones, and Start fixed at the bottom.
 import { describe, it, expect } from "vitest";
-import { heightPageHtml, heightManualHtml, escHtml, bindHeightPage, PANEL_DROP, PANEL_TOP } from "@src/tests/height/heightPage.js";
-import { heightSteps, HEIGHT_STEPS } from "@src/tests/height/heightText.js";
+import { heightPageHtml, heightManualHtml } from "@src/tests/height/page.js";
+import { esc as escHtml } from "@src/ui/parts/kit.js";
+import { bindTestPage as bindHeightPage, PANEL_DROP, PANEL_TOP } from "@src/tests/shared/testPage.js";
+import { heightSteps, HEIGHT_STEPS } from "@src/tests/height/guide.js";
 
 const base = { lang: "en", who: "Sinan · Test 1 of 10", steps: heightSteps("en", 3), latest: null, earlier: [], canRecord: true, canManual: true };
 
@@ -47,7 +49,7 @@ describe("Height test page", () => {
   });
 });
 
-describe("the sliding panel (a bottom sheet, src/ui/bottomSheet.js)", () => {
+describe("the sliding panel (a bottom sheet, src/ui/parts/bottomSheet.js)", () => {
   const mk = () => { const ls = /** @type {Record<string, Function>} */ ({}); return { ls, style: /** @type {Record<string, string>} */ ({}), attrs: /** @type {Record<string, string>} */ ({}), scrollTop: 0, addEventListener: (/** @type {string} */ n, /** @type {Function} */ f) => { ls[n] = f; }, setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; }, querySelector: () => body } };
   const body = mk();
   it("a drag down anywhere on the panel drops it and the drawing grows into the space; a tap on the handle brings it back", () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/measure/verticalJump.js";
-import { jumpSample, newGuide, stepGuide, readWindow, READ_ARM_BEFORE_MAX_MS, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/core/jumpGuide.js";
+import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/tests/shared/sideOn.js";
+import { jumpSample, newGuide, stepGuide, readWindow, READ_ARM_BEFORE_MAX_MS, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/tests/vertical-jump/guide.js";
 
 const W = 720, H = 1280;
 /** A full set of 33 points, all seen, side-on (shoulders almost on top of each other), the arm up or down. @param {{arm?: boolean, side?: boolean, footY?: number}} [o] */
@@ -177,7 +177,7 @@ describe("the hold step timer", () => {
   it("judges the heels against the athlete's own stance: a foot that always looks heel-high does not restart the hold", () => {
     const flat = { ...jumpSample(body({}), W, H), heelRaisePx: 40 };           // 40 px (about 10 cm) heel above toe, all the time: a foot turned to the camera
     const armHigh = { ...jumpSample(body({ arm: true }), W, H), heelRaisePx: 40 };
-    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, restarted = false, reached = false;
+    /** @type {import("@src/tests/vertical-jump/guide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, restarted = false, reached = false;
     for (let i = 0; i < 30; i++) { now += 33; st = stepGuide(st, flat, now, cfg).state; }
     for (let i = 0; i < 120; i++) { now += 33; const r = stepGuide(st, armHigh, now, cfg); st = r.state; if (r.why === "heels") restarted = true; if (r.phase === "jump") { reached = true; break; } }
     expect(restarted).toBe(false); expect(reached).toBe(true);
@@ -185,7 +185,7 @@ describe("the hold step timer", () => {
   it("still restarts the hold when the heels really come up from the stance", () => {
     const flat = { ...jumpSample(body({}), W, H), heelRaisePx: 4 };
     const up = { ...jumpSample(body({ arm: true }), W, H), heelRaisePx: 60 };
-    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, heels = false;
+    /** @type {import("@src/tests/vertical-jump/guide.js").GuideState} */ let st = { ...newGuide(), phase: "side", since: 0 }; let now = 0, heels = false;
     for (let i = 0; i < 30; i++) { now += 33; st = stepGuide(st, flat, now, cfg).state; }
     for (let i = 0; i < 80; i++) { now += 33; const r = stepGuide(st, up, now, cfg); st = r.state; if (r.why === "heels") heels = true; }
     expect(heels).toBe(true);
@@ -193,16 +193,16 @@ describe("the hold step timer", () => {
   it("raising the arm turns the shoulders a little: at the arm step a ratio just over the side-on limit still counts, a front-on body does not", () => {
     const up = jumpSample(body({ arm: true }), W, H);
     const slightly = { ...up, sideOn: false, sideRatio: SIDE_ON_MAX_SHOULDER_RATIO * 1.3 }, front = { ...up, sideOn: false, sideRatio: 1.4 };
-    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
+    /** @type {import("@src/tests/vertical-jump/guide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
     for (let i = 0; i < 30; i++) { now += 33; const r = stepGuide(st, slightly, now, cfg); st = r.state; phase = r.phase; }
     expect(phase).toBe("hold");
-    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st2 = { ...newGuide(), phase: "arm", since: 0 }; now = 0;
+    /** @type {import("@src/tests/vertical-jump/guide.js").GuideState} */ let st2 = { ...newGuide(), phase: "arm", since: 0 }; now = 0;
     for (let i = 0; i < 60; i++) { now += 33; const r = stepGuide(st2, front, now, cfg); st2 = r.state; phase = r.phase; }
     expect(phase).toBe("arm");
   });
   it("one or two frames of a flickering joint do not start the step's count again", () => {
     const up = jumpSample(body({ arm: true }), W, H), gone = { ...up, armUp: false, tipY: null, wristY: null };
-    /** @type {import("@src/core/jumpGuide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
+    /** @type {import("@src/tests/vertical-jump/guide.js").GuideState} */ let st = { ...newGuide(), phase: "arm", since: 0 }; let now = 0, phase = "arm";
     const seq = [up, up, up, up, gone, up, up, up, up, up, up, up, up, up, up];      // 33 ms a frame: 400 ms of good frames, with one lost frame in it
     for (const f of seq) { now += 33; const r = stepGuide(st, f, now, cfg); st = r.state; phase = r.phase; }
     expect(phase).toBe("hold");

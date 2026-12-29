@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { good, bouncingReach, lungeReach, slowReach } from "../helpers/sitreach_frames.js";
-import { CATALOGUE, placeholders, renderReason } from "@src/core/reasons.js";
+import { CATALOGUE, placeholders, renderReason } from "@src/scoring/reasons.js";
 
 const NOW = 1_800_000_000_000;
 const ATH = { id: 1, age: 16, gender: "M" };

@@ -1,14 +1,13 @@
 // Field test 23 Dec 2026: after a rejected Height attempt the sheet said "Saved · Green · 148.0 cm" (the earlier counted reading).
-// The sheet must be built from the attempt just recorded (src/core/lastRecorded.js), and say "Not saved" when it holds no value.
-// Its look and words are src/ui/resultSheet.js, the same for every test.
+// The sheet must be built from the attempt just recorded (src/scoring/lastRecorded.js), and say "Not saved" when it holds no value.
+// Its look and words are src/ui/parts/resultSheet.js, the same for every test.
+import { codeOf } from "../helpers/legacy.js";
+import { notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import { resultSheetHtml, attemptBoxes, mainStep, REASONS_SHOWN } from "../../ios/iphone-pwa/src/ui/resultSheet.js";
-import { attemptsView } from "../../ios/iphone-pwa/src/measure/attempts.js";
+import { resultSheetHtml, attemptBoxes, mainStep, REASONS_SHOWN } from "@src/ui/parts/resultSheet.js";
+import { attemptsView } from "@src/scoring/attempts.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-const sheet = page.slice(page.indexOf("SCR.saved = () => {"), page.indexOf("SCR.reports ="));
+const sheet = codeOf("savedScreen") + codeOf("bindSaved");
 
 /** @param {Partial<Parameters<typeof resultSheetHtml>[0]>} o */
 const html = o => resultSheetHtml({
@@ -19,10 +18,10 @@ const run = (/** @type {number|null} */ value) => /** @type {any} */ ({ valid: v
 
 describe("the sheet after a recording: the page's part", () => {
   it("is built from the attempt just recorded", () => {
-    expect(page).toMatch(/import \{ lastRecorded \} from "\.\/src\/core\/lastRecorded\.js";/);
+    expect(notImported(["lastRecorded"])).toEqual([]);
     expect(sheet).toMatch(/const lr = lastRecorded\(te\.key, hist, nPerm, VW\.attempt\)/);
     expect(sheet).toMatch(/const none = lr \? !lr\.saved : b === "R"/);
-    expect(sheet).toMatch(/none \? \(lr \? whysOf\(lr\.attempt\)/);
+    expect(sheet).toMatch(/none \? lr \? whysOf\(lr\.attempt\)/);
   });
   it("names the result that still counts apart from the attempt just made", () => {
     expect(sheet).toMatch(/counts: lr && lr\.stillCounts \? \{ value: fmtS\(te, lr\.stillCounts\.value\)/);

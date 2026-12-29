@@ -1,8 +1,9 @@
 // The strips behind Android's status and navigation bars take the colour of the page at that edge (field test 27 Dec 2026: a blue band under the white result page).
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { rgba, blend, gradientEnd, isDark } from "@src/ui/edgeColours.js";
+import { rgba, blend, gradientEnd, isDark } from "@src/ui/parts/edgeColours.js";
 
 describe("the colours at the edges of the page", () => {
   it("always gives six digits: Android refuses the short form (#fff), which left the old blue in place", () => {
@@ -19,7 +20,7 @@ describe("the colours at the edges of the page", () => {
   });
   it("light signs on dark colours, dark signs on light ones", () => { expect(["#6679BA", "#111318", "#FFFFFF", "#F2F3F5"].map(isDark)).toEqual([true, true, false, false]); });
   it("the page and the app speak through one call, and the app says so in its log when it cannot read a colour", () => {
-    const at = (/** @type {string} */ p) => fs.readFileSync(path.resolve(import.meta.dirname, "../..", p), "utf8"), page = at("ios/iphone-pwa/index.html"), app = at("app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt");
+    const at = (/** @type {string} */ p) => fs.readFileSync(path.resolve(import.meta.dirname, "../..", p), "utf8"), page = appText(), app = at("app/webapp/src/main/java/com/batteryfitness/webapp/WebAppActivity.kt");
     expect(page).toMatch(/\.setEdges\(/); expect(page).not.toMatch(/setBarPair|\.setBars\(/);
     expect(app).toMatch(/fun setEdges\(top: String\?, topDark: Boolean, bottom: String\?, bottomDark: Boolean\)/); expect(app).toMatch(/Log\.w\([^\n]*colour/);
   });

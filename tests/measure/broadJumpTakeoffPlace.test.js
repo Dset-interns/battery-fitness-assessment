@@ -2,7 +2,7 @@
 // before take-off, not against a median over a fixed number of frames (CTO gate of the 13 Dec freeze, T1: at a low analysis frame rate 12 frames span over a second of walking, so a
 // 1 m/s walk-up read as standing). Pure functions on synthetic numbers; no footage.
 import { describe, it, expect } from "vitest";
-import { assessWalkUp, takeOffPlace, landingPlace, BJ_TAKEOFF_PLACE_MS, BJ_PLACE_MIN_FRAMES, BJ_PLACE_MAX_GAP_MS, assessStepBack } from "@src/measure/broadJump.js";
+import { assessWalkUp, takeOffPlace, landingPlace, BJ_TAKEOFF_PLACE_MS, BJ_PLACE_MIN_FRAMES, BJ_PLACE_MAX_GAP_MS, assessStepBack } from "@src/tests/broad-jump/measure.js";
 
 const CM = 0.25;      // cm per px
 /** Ankle x (px) of an athlete who walks at `speedCmS` toward the take-off place at frame `take` and then jumps; `fps` is the analysis frame rate. */

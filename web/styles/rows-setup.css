@@ -1,0 +1,95 @@
+/* The set-up of tests with lines to mark. */
+
+/* While a place is waited for, only the picture, the pill and the back button are there: a line near the edge
+is not under the sheet. */
+.cam-wrap.hs.tapping:not(.fs):not(.rd):not(.spm) .hs-sheet,
+.cam-wrap.hs.tapping:not(.fs):not(.rd):not(.spm) .hs-bar {
+  display: none;
+}
+.cam-wrap.hs.tapping .hs-right {
+  visibility: hidden;
+}
+.hs-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--k-line);
+  font-size: var(--t-s);
+  color: var(--k-grey);
+}
+.hs-extra:empty {
+  display: none;
+}
+.hs-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--k-chip);
+}
+.hs-seg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--k-grey);
+  font: inherit;
+  font-size: var(--t-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hs-seg button[aria-pressed="true"] {
+  background: var(--k-sel);
+  color: var(--k-ink);
+  box-shadow: var(--sh-1);
+}
+.hs-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t-s);
+  color: var(--k-ink);
+}
+.hs-line > :first-child {
+  flex: 1;
+}
+.hs-line select,
+.hs-line input:not([type="checkbox"]) {
+  flex: none;
+  height: 44px;
+  min-width: 88px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--r-2);
+  padding: 0 12px;
+  background: var(--k-chip);
+  color: var(--k-ink);
+  font: inherit;
+  font-size: var(--t-m);
+  font-weight: 600;
+}
+.gcam.ht .cam-wrap.needls.q0 .lswarn {
+  top: calc(74px + var(--st, 0px));
+  left: 76px;
+  right: 76px;
+  padding: 8px 14px;
+  border-radius: var(--r-3);
+  background: #fff;
+  color: #111318;
+  font-size: var(--t-s);
+  font-weight: 600;
+  box-shadow: var(--sh-2);
+}
+.gcam.ht .cam-wrap.needls.q0.rd .lswarn,
+.gcam.ht .cam-wrap.needls.q0.fs .lswarn {
+  top: calc(112px + var(--st, 0px));
+  left: 76px;
+  right: 16px;
+}

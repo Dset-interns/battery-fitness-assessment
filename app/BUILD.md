@@ -1,7 +1,7 @@
 # Building the Android app
 
 The shipping Android build is the module `webapp`: the same web app that runs in the iPhone and Android browsers
-(`ios/iphone-pwa/`), shown in a WebView from the APK's own assets. The pose-AI runtime and models are inside the APK, so the
+(`web/`), shown in a WebView from the APK's own assets. The pose-AI runtime and models are inside the APK, so the
 whole battery works with no network.
 
 ## Needs
@@ -14,7 +14,7 @@ whole battery works with no network.
 ## Debug APK
 
 ```bash
-# The pose models (ios/iphone-pwa/models) and the runtime (ios/iphone-pwa/vendor) are committed; the build verifies their SHA-256.
+# The pose models (web/models) and the runtime (web/vendor) are committed; the build verifies their SHA-256.
 cd app
 ./gradlew :webapp:assembleDebug
 # app/webapp/build/outputs/apk/debug/DSeT_BatteryTest_v0.2.0-debug.apk
@@ -51,7 +51,7 @@ PROPS
 ```bash
 cd app && ./gradlew :webapp:assembleRelease
 # app/webapp/build/outputs/apk/release/DSeT_BatteryTest_v0.2.apk
-node ../tools/release/hygiene.mjs --require-apk       # fails if the release APK holds a test hook or the debug-only sit-up trace (ios/iphone-pwa/debug), or if there is no APK
+node ../tools/release/hygiene.mjs --require-apk       # fails if the release APK holds a test hook or the debug-only sit-up trace (web/debug), or if there is no APK
 ```
 Run the hygiene command on every release APK before it is handed over: it is the proof that the debug trace is not in the release build.
 

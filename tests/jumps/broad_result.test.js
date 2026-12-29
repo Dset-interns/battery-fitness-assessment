@@ -1,12 +1,12 @@
-// The broad jump's result from the two lines read in the pictures (src/tests/bjump/bjumpResult.js, bjumpRead.js stillMoments, bjumpLines.js). Numbers only, no footage.
+// The broad jump's result from the two lines read in the pictures (src/tests/broad-jump/result.js, bjumpRead.js stillMoments, bjumpLines.js). Numbers only, no footage.
 import { describe, it, expect } from "vitest";
-import { broadResult, NOT_READ, LINE_OUT_CM, LINE_AGREE_CM, PICTURES_AGREE_CM, PHONE_LOW_CM } from "@src/tests/bjump/bjumpResult.js";
-import { stillMoments } from "@src/tests/bjump/bjumpRead.js";
-import { newBroadLive, lineEnds, broadSumLines } from "@src/tests/bjump/bjumpLines.js";
-import { bjumpSetupWords, bjumpSetupHtml, broadLeans } from "@src/tests/bjump/bjumpSetup.js";
-import { applyMeter } from "@src/measure/confidenceMeter.js";
-import { reason, renderReason } from "@src/core/reasons.js";
-import { floorToPicture } from "@src/core/broadPicture.js";
+import { broadResult, NOT_READ, LINE_OUT_CM, LINE_AGREE_CM, PICTURES_AGREE_CM, PHONE_LOW_CM } from "@src/tests/broad-jump/result.js";
+import { stillMoments } from "@src/tests/broad-jump/read.js";
+import { newBroadLive, lineEnds, broadSumLines } from "@src/tests/broad-jump/pictures.js";
+import { bjumpSetupWords, bjumpSetupHtml, broadLeans } from "@src/tests/broad-jump/setup.js";
+import { applyMeter } from "@src/scoring/confidenceMeter.js";
+import { reason, renderReason } from "@src/scoring/reasons.js";
+import { floorToPicture } from "@src/tests/shared/sidePicture.js";
 
 const READ = { cm: 151.26, spreadCm: 0.4, footFromCm: 25, footToCm: 25.5, toeGapCm: 1.3, heelGapCm: 7.5, tallLandCm: 150, camHeightCm: 100, movedShare: 0.002, turnedDeg: 0.1, fell: false }, O = { heightCm: 160, heightMeasured: true, tiltKnown: true, pitchUpDeg: -6, rollDeg: 0.5 };
 const live = { valid: true, value: 170, confidence: "AMBER", reasons: [reason("TAKEOFF_LINE_NOT_SET"), reason("NO_TAPE_REFERENCE", { cm: 160 })] };

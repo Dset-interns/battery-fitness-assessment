@@ -1,13 +1,13 @@
-// The home page (src/ui/homePage.js) starts an assessment and shows counts only; settings, the athletes and the session have their own pages.
+// The home page (src/ui/screens/homePage.js) starts an assessment and shows counts only; settings, the athletes and the session have their own pages.
 import { describe, it, expect } from "vitest";
-import { homeHtml } from "@src/ui/homePage.js";
-import { settingsHtml } from "@src/ui/settingsPage.js";
-import { athletesHtml } from "@src/ui/athletesPage.js";
+import { homeHtml } from "@src/ui/screens/homePage.js";
+import { settingsHtml } from "@src/ui/screens/settingsPage.js";
+import { athletesHtml } from "@src/ui/screens/athletesPage.js";
 
-/** @typedef {import("@src/ui/homePage.js").HomeData} HomeData */
+/** @typedef {import("@src/ui/screens/homePage.js").HomeData} HomeData */
 const base = /** @type {HomeData} */ ({ lang: "en", dark: false, hour: 9, assessor: "", session: null, athletes: 12, reports: 7, noConsent: 0, retests: 0, offlineReady: true });
 const open = { done: 3, total: 20, measured: 2, estimates: 1, rejected: 0 };
-const settings = /** @type {import("@src/ui/settingsPage.js").SettingsData} */ ({ lang: "en", themeLabel: "Auto", assessor: "<i>Meera", offlineReady: true, version: "1.0", tests: [{ no: 1, name: "Height", how: "camera" }] });
+const settings = /** @type {import("@src/ui/screens/settingsPage.js").SettingsData} */ ({ lang: "en", themeLabel: "Auto", assessor: "<i>Meera", offlineReady: true, version: "1.0", tests: [{ no: 1, name: "Height", how: "camera" }] });
 
 describe("home page", () => {
   it("one person or a group can be started in every state, and the menu leads to the three other pages", () => {

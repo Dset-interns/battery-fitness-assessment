@@ -1,6 +1,6 @@
 // The scale for the sit-up heel check: the athlete's MEASURED height from this session's Test 1 (STEP2 J-E2: "a typed height does not count").
 import { describe, it, expect } from "vitest";
-import { measuredHeightCm } from "@src/measure/measuredHeight.js";
+import { measuredHeightCm } from "@src/tests/shared/measuredHeight.js";
 
 const SESSION = 1_000_000;
 const camera = (/** @type {object} */ o = {}) => ({ valid: true, value: 171.5, method: { code: "METHOD_HEIGHT_WALL" }, video: { decl: { at: SESSION + 60_000 } }, ...o });

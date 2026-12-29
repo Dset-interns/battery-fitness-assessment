@@ -1,10 +1,10 @@
-// The count from the recording: the judge, the second count and the result (src/tests/situps, src/core/situpMotion.js). Drawn numbers only, no person.
+// The count from the recording: the judge, the second count and the result (src/tests/situps, src/tests/sit-ups/secondCount.js). Drawn numbers only, no person.
 import { describe, it, expect } from "vitest";
-import { judgeSitups } from "@src/tests/situps/situpsJudge.js";
-import { situpsResult } from "@src/tests/situps/situpsResult.js";
-import { mainChange, moves } from "@src/core/situpMotion.js";
-import { gapBetween, under, floorOf, looksOf } from "@src/tests/situps/situpsRead.js";
-import { tileWords, tileOf, inLines, situpsSumLines } from "@src/tests/situps/situpsPictures.js";
+import { judgeSitups } from "@src/tests/sit-ups/judge.js";
+import { situpsResult } from "@src/tests/sit-ups/result.js";
+import { mainChange, moves } from "@src/tests/sit-ups/secondCount.js";
+import { gapBetween, under, floorOf, looksOf } from "@src/tests/sit-ups/read.js";
+import { tileWords, tileOf, inLines, situpsSumLines } from "@src/tests/sit-ups/pictures.js";
 
 const GO = 3000, FPS = 15, PERIOD = 2000;
 /**

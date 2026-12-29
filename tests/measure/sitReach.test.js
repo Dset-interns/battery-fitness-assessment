@@ -1,11 +1,8 @@
-// Sit and Reach measurement (src/measure/sitReach.js): the geometry of each rule check, the bounce and speed readings, the hold finder and the
+// Sit and Reach measurement (src/tests/sit-reach/measure.js): the geometry of each rule check, the bounce and speed readings, the hold finder and the
 // scorer. Pure functions on synthetic numbers. The handbook sentence for each check is quoted in the test name.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, scoreSitReach, readings,
-  TOES_UP_MIN_DEG, TOES_NOT_UP_BELOW_DEG, PALM_TILT_OK_MAX, PALM_TILT_REJECT_AT, BOUNCE_MIN_AMPLITUDE_CM, SUDDEN_MAX_SPEED_CM_S,
-} from "@src/measure/sitReach.js";
+import { footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, scoreSitReach, readings, TOES_UP_MIN_DEG, TOES_NOT_UP_BELOW_DEG, PALM_TILT_OK_MAX, PALM_TILT_REJECT_AT, BOUNCE_MIN_AMPLITUDE_CM, SUDDEN_MAX_SPEED_CM_S } from "@src/tests/sit-reach/measure.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 import { good, slowReach } from "../helpers/sitreach_frames.js";
 
@@ -174,7 +171,7 @@ describe("a check that cannot be done is amber: the share and the count of readi
   });
   /** @param {number} n frames of which the first `read` have a palm reading */
   const palmFrames = (n, read = n) => good().slice(0, n).map((f, i) => ({ ...f, palmTiltRatio: i < read ? 0.05 : null }));
-  const palm = (/** @type {import("@src/measure/sitReach.js").SitReachFrame[]} */ fr) => readings(fr, f => f.palmTiltRatio).enough;
+  const palm = (/** @type {import("@src/tests/sit-reach/measure.js").SitReachFrame[]} */ fr) => readings(fr, f => f.palmTiltRatio).enough;
   it("a check read in fewer than 3 frames is not verified even when every frame of the hold has it", () => {
     expect(palm(palmFrames(2)), "2 of 2 frames").toBe(false);
     expect(palm(palmFrames(3)), "3 of 3 frames").toBe(true);

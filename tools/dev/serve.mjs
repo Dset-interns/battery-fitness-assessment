@@ -1,4 +1,4 @@
-// Development server (never part of a release): serves ios/iphone-pwa with no caching and reloads the open page when a file is saved.
+// Development server (never part of a release): serves web with no caching and reloads the open page when a file is saved.
 //   npm run dev           then open http://localhost:8080 (the app) or http://localhost:8080/__dev/ (the app in a phone-sized frame)
 // Options: DEV_PORT=8090 npm run dev   |   DEV_HOST=0.0.0.0 npm run dev (reachable from the network; a phone camera needs HTTPS or localhost, see docs/DEV.md)
 import http from "node:http";
@@ -7,7 +7,7 @@ import path from "node:path";
 
 const PORT = Number(process.env.DEV_PORT || 8080);
 const HOST = process.env.DEV_HOST || "127.0.0.1";
-const APP = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const APP = path.resolve(import.meta.dirname, "../../web");
 const PREVIEW = path.resolve(import.meta.dirname, "preview");
 
 /** @type {Record<string, string>} */
@@ -103,5 +103,5 @@ setInterval(() => { for (const c of clients) c.write(": keep-alive\n\n"); }, 250
 server.listen(PORT, HOST, () => {
   process.stdout.write(`Dev server on http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}  (the app)\n`
     + `Phone-sized preview:  http://localhost:${PORT}/__dev/\n`
-    + "Saving a file under ios/iphone-pwa reloads the open page. Press Ctrl+C to stop.\n");
+    + "Saving a file under web reloads the open page. Press Ctrl+C to stop.\n");
 });

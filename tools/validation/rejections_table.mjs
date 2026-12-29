@@ -8,7 +8,7 @@
 // shuffle, ...). An attempt with no such token is "unlabelled". A rejection on a `fault=none` attempt is a false rejection: that is the number to
 // look at when a threshold is set. Counts only; no accuracy figure is made from them. It reads CSV text only and never touches a video.
 import fs from "node:fs";
-import { parseCsv } from "../../ios/iphone-pwa/src/export/pilotCsv.js";
+import { parseCsv } from "../../web/src/report/pilotCsv.js";
 
 /** @typedef {{test: string, code: string, attempts: number, rejected: number, clean: number, cleanRejected: number, fault: number, faultRejected: number, unlabelled: number}} Row */
 /** @typedef {{test: string, attempts: number, valid: number, rejected: number, technical: number, green: number, amber: number, cleanAttempts: number, cleanRejected: number}} Summary */

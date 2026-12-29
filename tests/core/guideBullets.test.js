@@ -1,6 +1,6 @@
 // Test instructions as bullets with "More detail" (UX minimum, owner decision 8 Dec 2026).
 import { describe, it, expect } from "vitest";
-import { guideSentences, guideBullets, GUIDE_LEAD_BULLETS } from "@src/core/guideBullets.js";
+import { guideSentences, guideBullets, GUIDE_LEAD_BULLETS } from "@src/tests/shared/guideBullets.js";
 
 describe("guide bullets", () => {
   it("one bullet per sentence; a decimal number or a range does not end a sentence", () => {

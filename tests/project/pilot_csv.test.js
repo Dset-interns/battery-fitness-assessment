@@ -1,6 +1,7 @@
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { csvCell, toCsv, parseCsv, participantCode, resultRows, referenceRows, RESULT_COLUMNS, REFERENCE_COLUMNS } from "@src/export/pilotCsv.js";
+import { csvCell, toCsv, parseCsv, participantCode, resultRows, referenceRows, RESULT_COLUMNS, REFERENCE_COLUMNS } from "@src/report/pilotCsv.js";
 import { join, agreement } from "../../tools/validation/agreement.mjs";
 
 describe("one CSV cell", () => {
@@ -309,8 +310,7 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
 
 describe("the page records the camera movement of every attempt for the export (calibration, 11 Dec)", () => {
   it("the attempt's meta gets camPct (the same camMove as the HAND_HELD rule) and camShiftMaxPx, whatever the result was", async () => {
-    const fs = await import("node:fs"), path = await import("node:path");
-    const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+    const page = appText();
     expect(page).toMatch(/attemptOut\.meta\.camPct = Math\.round\(camMove\(usable\) \* 100\) \/ 100/);
     expect(page).toMatch(/attemptOut\.meta\.camShiftMaxPx = Math\.round\(shiftMax \* 10\) \/ 10/);
     expect(page).toMatch(/attemptOut\.meta\.camFrameW = frameW; attemptOut\.meta\.camFrameH = frameH/);

@@ -1,4 +1,4 @@
-import { renderReason } from "@src/core/reasons.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { describe, it, expect } from "vitest";
 import * as L from "@src/protocol/limits.js";
 import { present } from "../helpers/narrow.js";

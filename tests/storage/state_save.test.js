@@ -1,12 +1,12 @@
 // Round 3 of structured-results (CTO conditions C1, C2 and T5): the copy of the old state (KI-009) is deleted with the athlete, never lets a save
 // take the app down, and is written only when there is something to recover. Synthetic data and a fake storage only.
 import { describe, it, expect } from "vitest";
-import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
+import { codeOf, loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { dropLegacyBackup, saveState, createSaveWatch } from "@src/storage/stateSave.js";
-import { ICON } from "@src/ui/kit.js";
-import { resultRows } from "@src/export/pilotCsv.js";
+import { ICON } from "@src/ui/parts/kit.js";
+import { resultRows } from "@src/report/pilotCsv.js";
 import { journalKey } from "@src/storage/attemptStore.js";
-import { legacyBackupDecision, LEGACY_BACKUP_KEY } from "@src/core/migrate.js";
+import { legacyBackupDecision, LEGACY_BACKUP_KEY } from "@src/storage/migrate.js";
 import { removalBlocked, queueAfterRemoval } from "@src/sync/removal.js";
 
 const STATE_KEY = "sai_ios_state_v5";
@@ -243,8 +243,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     expect(L.saveBanner()).toBe("");
     ctx.state.route = "capture"; L.persist();                     // a save fails during a recording
     expect(ctx.VW.saveFailed).toBe(true);
-    const page = (await import("node:fs")).readFileSync(new URL("../../ios/iphone-pwa/index.html", import.meta.url), "utf8");
-    const render = page.slice(page.indexOf("    function render() {"), page.indexOf("    // Removes an athlete and everything"));
+    const render = codeOf("render");
     expect(render.indexOf("renderCapture(root); drawn(); return;")).toBeGreaterThan(0);
     expect(render.indexOf("renderCapture(root); drawn(); return;")).toBeLessThan(render.indexOf("saveBanner()"));      // the capture screen returns before the banner is built
     ctx.state.route = "home"; L.persist();                        // back on a normal screen the flag is still true and the banner is drawn
@@ -351,10 +350,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
   });
 
   it("M-R5-1 (second layer): finishRecording counts the attempt with `await countAttempt(...)` and takes the screen from `showCounted(notSaved, shortClip, test.key)`, and never goes to the saved screen itself", async () => {
-    const page = (await import("node:fs")).readFileSync(new URL("../../ios/iphone-pwa/index.html", import.meta.url), "utf8");
-    const at = page.indexOf("async function finishRecording()");
-    const body = page.slice(at, page.indexOf('document.getElementById("btnCancelCam")', at));
-    expect(at).toBeGreaterThan(0);
+    const body = codeOf("finishRecording") + codeOf("scoreAndSave");
     expect(body).toContain("const notSaved = await countAttempt(recKey, key,");
     expect(body).toContain("showCounted(notSaved, shortClip, test.key);");
     expect(body).not.toContain('nav("saved"');
@@ -385,9 +381,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
     expect(ctx.toasts[0]).toMatch(/[ऀ-ॿ]/);
   });
   it("m-R5-1: saveManual goes through storeManualEntry and writes state.results nowhere else", async () => {
-    const page = (await import("node:fs")).readFileSync(new URL("../../ios/iphone-pwa/index.html", import.meta.url), "utf8");
-    const at = page.indexOf("    function saveManual() {");
-    const body = page.slice(at, page.indexOf("    // Saved result sheet", at));
+    const body = codeOf("saveManual");
     expect(body).toMatch(/if \(!storeManualEntry\(key, cellResult\(te\.key, ap\.history, nAtt\)\)\) return;/);
     expect(body).not.toMatch(/state\.results\[key\]\s*=/);
   });

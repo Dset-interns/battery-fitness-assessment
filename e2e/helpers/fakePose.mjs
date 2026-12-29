@@ -261,7 +261,7 @@ function e2ePoseEntry(video, ts) {
   const w = /** @type {any} */ (window), e2e = w.__e2e, sc = e2e.scenario;
   e2e.calls++;
   const anchor = e2e.marks[sc.anchor];
-  // The vertical jump reads its saved clip again after the recording (src/ui/clipReader.js): there `ts` is the time in the clip, counted from the start of the recorder.
+  // The vertical jump reads its saved clip again after the recording (src/camera/clipReader.js): there `ts` is the time in the clip, counted from the start of the recorder.
   const at = String(video.src || "").startsWith("blob:") ? e2e.marks.rec + ts : ts;
   const s = anchor === undefined ? -1 : (at - anchor) / 1000;
   const W = video.videoWidth, H = video.videoHeight;

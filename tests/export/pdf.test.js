@@ -3,7 +3,7 @@
 // buildPdf only reads the size and the number of colour components from them; the real encoder (the browser's canvas) is covered by the Playwright test.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { buildPdf, A4_WIDTH_PT, A4_HEIGHT_PT, jpegInfo, PdfError } from "@src/export/pdf.js";
+import { buildPdf, A4_WIDTH_PT, A4_HEIGHT_PT, jpegInfo, PdfError } from "@src/report/pdf.js";
 import { present } from "../helpers/narrow.js";
 
 /**

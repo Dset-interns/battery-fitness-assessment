@@ -1,11 +1,11 @@
 // Which attempts count (KHOJ: "best of the permitted attempts"; ruling C23: the assessor may retake an attempt). Names quote the clause.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "@src/measure/attempts.js";
-import { bestAttempt } from "@src/measure/best.js";
+import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "@src/scoring/attempts.js";
+import { bestAttempt } from "@src/scoring/best.js";
 import { present } from "../helpers/narrow.js";
 
-/** @typedef {import("@src/measure/attempts.js").Attempt} Attempt */
+/** @typedef {import("@src/scoring/attempts.js").Attempt} Attempt */
 /** @param {number|null} value @param {Record<string, any>} [extra] @returns {Attempt} */
 const a = (value, extra = {}) => ({ valid: value !== null, value, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "M" }, audit: [], ...extra });
 /** @param {Array<number|null>} vs @returns {Attempt[]} */

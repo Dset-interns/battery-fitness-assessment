@@ -1,7 +1,7 @@
 // The set-up screens of the broad jump and of sit and reach: every control of the older page is there, and a missing scale or line is said in plain words.
 import { describe, it, expect } from "vitest";
-import { bjumpSetupHtml } from "@src/tests/bjump/bjumpSetup.js";
-import { reachSetupHtml, reachSetupWords } from "@src/tests/reach/reachSetup.js";
+import { bjumpSetupHtml } from "@src/tests/broad-jump/setup.js";
+import { reachSetupHtml, reachSetupWords } from "@src/tests/sit-reach/setup.js";
 
 describe("the controls", () => {
   it("broad jump: the room and the height; no line, sheet or scale choice any more (user, 28 Dec 2026)", () => { const h = bjumpSetupHtml("en"); for (const id of ["bjView", "bjHeight", "hsDone"]) expect(h).toContain(`id="${id}"`); expect(h).not.toMatch(/bjLines|btnCalTap|bjScale|btnCalCheck|btnSprintReset/); });

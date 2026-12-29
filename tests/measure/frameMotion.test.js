@@ -1,11 +1,11 @@
 // The image functions behind motion timing, on synthetic gray pictures with a known answer: a textured background, a bright block that
 // moves, and a picture shifted by a known amount (a hand-held phone). No video, no person.
 import { describe, it, expect } from "vitest";
-import { sprShift, sprAt, sprMotion, SPR_W } from "@src/measure/frameMotion.js";
+import { sprShift, sprAt, sprMotion, SPR_W } from "@src/vision/frameMotion.js";
 import { rng } from "./../helpers/gen.js";
 import { present } from "../helpers/narrow.js";
 
-/** @typedef {import("@src/core/types.js").GrayFrame} GrayFrame */
+/** @typedef {import("@src/shared/types.js").GrayFrame} GrayFrame */
 /** @typedef {{ x0: number, w: number, y0: number, h: number }} Block */
 
 const W = 96, H = 48;

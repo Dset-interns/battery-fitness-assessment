@@ -1,18 +1,19 @@
 // The sit-up screen is driven by the page, which cannot be unit-tested as a whole. These checks pin the wiring that the measurement
 // rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in tests/measure/situpCounter.test.js.
-import { renderAudit } from "@src/core/reasons.js";
+import { appText, notImported } from "../helpers/source.js";
+import { renderAudit } from "@src/scoring/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { situpFrames, motionFrames, shuttleAt } from "../helpers/gen.js";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
-const page = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
+const WEB = path.resolve(import.meta.dirname, "../../web");
+const page = appText();
 
 describe("sit-up screen wiring", () => {
   it("uses the one counter for the live count: no second counter is left in the page", () => {
-    expect(page).toMatch(/newSitUpCount, stepSitUpCount, scoreSitUps/);
+    expect(notImported(["newSitUpCount", "stepSitUpCount", "scoreSitUps"])).toEqual([]);
     expect(page).not.toMatch(/newLiveSit|liveSitStep/);
   });
   it("gives 'ready' and 'go' from the guide, to an athlete who lies ready, and counts only from the frame at 'go'", () => {
@@ -65,7 +66,7 @@ describe("pilot file buttons", () => {
     expect(page).toMatch(/csvresults: \(\) =>/); expect(page).toMatch(/csvreference: \(\) =>/);
   });
   it("the export reads only the athlete's id, age and gender: no name, school or ID number is passed to it", () => {
-    const src = fs.readFileSync(path.join(WEB, "src/export/pilotCsv.js"), "utf8");
+    const src = fs.readFileSync(path.join(WEB, "src/report/pilotCsv.js"), "utf8");
     expect(src).not.toMatch(/\.name\b|\.school\b|idNo|\.consent\b/);
   });
 });

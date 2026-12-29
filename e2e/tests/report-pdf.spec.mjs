@@ -13,7 +13,7 @@
 // Run on a private port:  E2E_PORT=47420 npx playwright test -c e2e/playwright.config.mjs e2e/tests/report-pdf.spec.mjs
 import { test, expect } from "../helpers/fixtures.mjs";
 import { seedState, loadState } from "../helpers/seed.mjs";
-import { pageFitScale, MIN_FIT_SCALE } from "../../ios/iphone-pwa/src/export/pageSvg.js";
+import { pageFitScale, MIN_FIT_SCALE } from "../../web/src/report/pageSvg.js";
 
 test.setTimeout(120_000);
 
@@ -98,7 +98,7 @@ async function ink(page, jpeg) {
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<Array<{code: string, level: string, data: Record<string, any>}>>}
  */
-const logOf = page => page.evaluate(async () => { const url = "/src/core/log.js"; return (await import(/* @vite-ignore */ url)).getLog().filter((/** @type {{code: string}} */ e) => /^PDF_REPORT_/.test(e.code)); });
+const logOf = page => page.evaluate(async () => { const url = "/src/shared/log.js"; return (await import(/* @vite-ignore */ url)).getLog().filter((/** @type {{code: string}} */ e) => /^PDF_REPORT_/.test(e.code)); });
 
 test("the report card is saved as a PDF in under 10 s, in English and in Hindi, and the page is not blank", async ({ page }, testInfo) => {
   const masks = /** @type {Record<string, string>} */ ({});

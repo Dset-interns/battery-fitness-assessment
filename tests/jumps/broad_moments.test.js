@@ -1,8 +1,8 @@
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { broadMoments, lookTimes, stillMoments, LOOK_BEFORE_MS, LOOK_AFTER_MS } from "@src/tests/bjump/bjumpRead.js";
+import { broadMoments, lookTimes, stillMoments, LOOK_BEFORE_MS, LOOK_AFTER_MS } from "@src/tests/broad-jump/read.js";
 
-const page = readFileSync("ios/iphone-pwa/index.html", "utf8");
+const page = appText();
 /** The feet at x 400, leaving at 7500 and landing at 8000 at x 700 (frame times far from zero, as on Android). @param {number} o */
 const frames = o => Array.from({ length: 400 }, (_, i) => { const t = i * 33; return { t: o + t, ankX: t < 7500 ? 400 : t > 8000 ? 700 : 400 + (t - 7500) * 0.6 }; });
 

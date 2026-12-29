@@ -1,0 +1,23 @@
+/* The recording screen. */
+
+.lswarn {
+  display: none;
+}
+@media all {
+  .cam-wrap.needls.q0 .lswarn {
+    display: block;
+    position: absolute;
+    z-index: 70;
+    left: 12px;
+    right: 12px;
+    top: 42%;
+    padding: 10px 14px;
+    border-radius: var(--r-2);
+    background: #d97b4e;
+    color: #111318;
+    font-weight: 700;
+    font-size: var(--t-m);
+    text-align: center;
+    pointer-events: none;
+  }
+}

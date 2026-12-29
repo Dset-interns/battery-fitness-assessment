@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { stripProfile, profileShift } from "@src/core/bgShift.js";
+import { stripProfile, profileShift } from "@src/vision/bgShift.js";
 
 const W = 100, H = 160;
 /** A gray frame whose side strips carry horizontal bands (texture) that sit `down` rows lower, and an athlete bar in the middle. @param {number} down @param {{texture?: boolean, athleteY?: number}} [o] */

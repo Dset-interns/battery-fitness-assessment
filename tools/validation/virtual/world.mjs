@@ -1,12 +1,12 @@
 // @ts-nocheck: a simulator script, run by hand (node tools/validation/virtual/run.mjs)
 // Virtual athletes for the ten tests: a pinhole camera, a stick body in centimetres, a repeatable random source and the case runner.
 // Everything is synthetic (numbers only, no picture of a person). The app's own scoring code is called, never copied, never changed.
-import { applyMeter } from "../../../ios/iphone-pwa/src/measure/confidenceMeter.js";
+import { applyMeter } from "../../../web/src/scoring/confidenceMeter.js";
 import { loadLegacy, tEn, moduleGlobals } from "../../../tests/helpers/legacy.js";
-import { ACCURACY_TARGETS } from "../../../ios/iphone-pwa/src/protocol/targets.js";
+import { ACCURACY_TARGETS } from "../targets.js";
 
 export const NOW = 1_800_000_000_000;
-const globals = { ...(await moduleGlobals()), ...(await import("../../../ios/iphone-pwa/src/measure/frameMotion.js")), ...(await import("../../../ios/iphone-pwa/src/measure/bands.js")) };
+const globals = { ...(await moduleGlobals()), ...(await import("../../../web/src/vision/frameMotion.js")), ...(await import("../../../web/src/scoring/bands.js")) };
 /** The page's functions, with a session in which `heightCm` was measured by the camera (null: no Height result). */
 const state = { lang: "en", athletes: [], results: {}, calib: {}, session: { startedAt: NOW - 3_600_000 }, boxZeroCm: 23 };
 // Compiled once: the page is large. Only `state` changes between athletes (the runs are one after the other).

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { sitReachBestHold } from "@src/measure/sitReach.js";
+import { sitReachBestHold } from "@src/tests/sit-reach/measure.js";
 import { present } from "../helpers/narrow.js";
 
-// The hold finder now lives in src/measure/sitReach.js (job sitreach); the expected values are unchanged.
+// The hold finder now lives in src/tests/sit-reach/measure.js (job sitreach); the expected values are unchanged.
 const L = { sitReachBestHold };
 // Sit and Reach hold finder: a hold is a run of frames at least 2 s long whose 10-90 percentile spread is within 3.5 cm.
 /** @param {(s: number) => number|null} fn @param {number} seconds @param {number} [fps] */

@@ -10,7 +10,7 @@
 //   - the Android manifest asks for the permissions the app needs and no more, forbids backup and cleartext traffic;
 //   - nothing in package.json ships (no runtime dependencies) and every tool version is pinned exactly;
 //   - the pose models and the runtime match their SHA256SUMS;
-//   - the debug-only sit-up angle trace (ios/iphone-pwa/debug) is not in the shipped web code, is not copied by the release build and is not in the APK;
+//   - the debug-only sit-up angle trace (web/debug) is not in the shipped web code, is not copied by the release build and is not in the APK;
 //   - no test hook is in the shipped web code, and (given the release APK, `--apk path`, or automatically when one has been built) none is in the APK:
 //     the pose-landmark injection of the end-to-end tests lives under e2e/ only and is served by the test, never by the app.
 import { spawnSync } from "node:child_process";
@@ -128,7 +128,7 @@ export function checksumProblems(dir, sums, read) {
 
 /** Markers of the test-side injection (e2e/helpers/fakePose.mjs and the like). None may appear in anything that ships. */
 export const TEST_HOOK_MARKERS = Object.freeze(["__e2ePose", "__BFA_TEST", "fakePose", "FAKE_VISION_BUNDLE", "use-file-for-fake-video-capture",
-  "SITUP_TRACE_V1"]);        // the last is the first line of the debug-only sit-up angle trace (ios/iphone-pwa/debug/situpTrace.js): it must never be in shipped code
+  "SITUP_TRACE_V1"]);        // the last is the first line of the debug-only sit-up angle trace (web/debug/situpTrace.js): it must never be in shipped code
 /** Paths that must not be inside the release APK's web assets. */
 const TEST_ONLY_PATH = /(?:^|\/)(?:e2e|fixtures|testing|tests|debug)\/|\.(?:mjpeg|y4m)$/i;
 
@@ -155,14 +155,17 @@ export function apkTestHookProblems(entries, readText) {
   return out;
 }
 
+/** The only shipped files that may load the debug folder. */
+const DEBUG_DOORS = ["web/src/tests/sit-ups/live.js", "web/src/ui/screens/about.js"];
+
 /**
- * The debug-only folder (ios/iphone-pwa/debug: the sit-up angle trace) may be reached from shipped web code only through the one guarded dynamic import in
- * index.html (`import("./debug/situpTrace.js")`, which simply fails when the folder is not there). Any other mention of the folder in shipped code is a leak.
+ * The debug-only folder (web/debug: the sit-up angle trace) may be reached from shipped web code only through the guarded dynamic import in the
+ * two files of DEBUG_DOORS (`import("../../../debug/situpTrace.js")`, which simply fails when the folder is not there). Any other mention of the folder in shipped code is a leak.
  * @param {string} file repository-relative path of a shipped web file @param {string} text @returns {string[]}
  */
 export function debugReferenceProblems(file, text) {
-  const allowed = file.endsWith("index.html") ? text.replace(/import\("\.\/debug\/situpTrace\.js"\)/g, "") : text;
-  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through a guarded import in index.html`] : [];
+  const allowed = DEBUG_DOORS.includes(file.split(path.sep).join("/")) ? text.replace(/import\("\.\.\/\.\.\/\.\.\/debug\/situpTrace\.js"\)/g, "") : text;
+  return /(?:^|[^A-Za-z0-9_])debug\//.test(allowed) ? [`${file}: refers to the debug-only folder other than through a guarded import`] : [];
 }
 
 /**
@@ -253,17 +256,17 @@ function runAll(opt = {}) {
   const staged = spawnSync("git", ["ls-files", "-s"], { cwd: ROOT, encoding: "utf8" });
   results.push(["no symbolic link tracked", staged.status === 0 ? trackedSymlinks(staged.stdout) : ["git ls-files -s failed"]]);
   results.push([".gitignore keeps keys and media out", missingIgnores(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"))]);
-  const web = [...walk("ios/iphone-pwa/src"), "ios/iphone-pwa/index.html", "ios/iphone-pwa/sw.js", "ios/iphone-pwa/manifest.json"];
+  const web = [...walk("web/src"), ...walk("web/styles"), "web/index.html", "web/sw.js", "web/manifest.json"];
   results.push(["shipped web code makes no remote request", web.flatMap(f => remoteUrls(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
   results.push(["Android manifest: least privilege, no backup, no cleartext", manifestProblems(fs.readFileSync(path.join(ROOT, "app/webapp/src/main/AndroidManifest.xml"), "utf8"))]);
   results.push(["package.json: nothing ships, versions pinned", packageProblems(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")))]);
   const readFile = (/** @type {string} */ f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch (e) { return null; } };
-  for (const dir of ["ios/iphone-pwa/models", "ios/iphone-pwa/vendor/mediapipe"]) {
+  for (const dir of ["web/models", "web/vendor/mediapipe"]) {
     const sums = readFile(path.join(dir, "SHA256SUMS"));
     results.push([`${dir} matches SHA256SUMS`, sums ? checksumProblems(dir, sums.toString("utf8"), readFile) : [`${dir}/SHA256SUMS is missing`]]);
   }
   results.push(["no test hook in the shipped web code", web.flatMap(f => testHookProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
-  results.push(["debug-only code is not reachable from shipped web code (only the guarded imports in index.html)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
+  results.push(["debug-only code is not reachable from shipped web code (only the guarded imports)", web.flatMap(f => debugReferenceProblems(f, fs.readFileSync(path.join(ROOT, f), "utf8")))]);
   results.push(["the release Gradle copy leaves out the debug folder", releaseCopyProblems(fs.readFileSync(path.join(ROOT, "app/webapp/build.gradle.kts"), "utf8"))]);
   // The release APK, when there is one (or when one is required, as for a submission build).
   let apk = opt.apk || null;

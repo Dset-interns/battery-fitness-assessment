@@ -2,10 +2,10 @@
 
 AthleteIQ, the SAI battery test app and its sync service. This document describes what the code does today. Where something is
 designed or partly built but not in use, the text says **planned** and says what is missing. File paths are relative to the
-repository root; the web app is under `ios/iphone-pwa/` and its modules under `ios/iphone-pwa/src/` (written `src/` below).
+repository root; the web app is under `web/` and its modules under `web/src/` (written `src/` below).
 Thresholds are the values in the code; none is a validated accuracy figure (see [MODEL_CARDS.md](MODEL_CARDS.md) and
 [VALIDATION.md](VALIDATION.md)). Results are stored as structured data (`resultSchema` 2: reasons, method and audit as codes with parameters, translated when shown, merged 3 Dec), which this document does
-not describe in detail: **structured results, see docs/reviews/structured-results** and the catalogue in `src/core/reasons.js`. A shorter description of the whole system is in
+not describe in detail: **structured results, see docs/reviews/structured-results** and the catalogue in `src/scoring/reasons.js`. A shorter description of the whole system is in
 [HLD.md](HLD.md).
 
 Contents: A module map, B state machines, C per-test model integration, D video pipeline, E integrity and storage, F sync queue
@@ -18,8 +18,8 @@ and uploader, G report generation, H API and database, I error cases, J threat m
 | Measurement modules, limits, video quality, calibration | yes | yes |
 | Recording store (`src/storage/attemptStore.js`: journal, pieces, read-back, recovery) | yes | yes |
 | Signed declaration (`declaration.js`, `signer.js`, `gps.js`, `position.js`) | yes | yes: signed on the phone and kept with the attempt |
-| State store (`src/storage/stateStore.js`: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
-| Sealing (`src/integrity/seal.js`: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
+| State store (`ios/iphone-pwa/src/storage/stateStore.js`, not part of the app: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
+| Sealing (`ios/iphone-pwa/src/integrity/seal.js`, not part of the app: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
 | Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests (`tests/sync/runner_backend.test.js`) | yes: `runSync` (`src/sync/runner.js`) is started by the page when the phone comes back online, every 30 s, after a result is saved and by "Sync now"; **never run on a phone** |
 | Server: sync, per-device tokens, declaration verification, resumable upload, de-identified export, withdrawal | yes | partly (sync and the legacy media upload; see F and H) |
 
@@ -27,30 +27,30 @@ and uploader, G report generation, H API and database, I error cases, J threat m
 
 ## A. Module map
 
-The page started as one file. Logic that decides a result has been moved out of `ios/iphone-pwa/index.html` into modules under `src/`.
-The rule: **anything that decides a number, a rule or a state is a pure function in `src/`** (no DOM, no clock, no global state; the
-clock and the random source are passed in), and the page only wires it to the camera, the screen and the store. Each module is
-unit-tested under `tests/<folder>/` with synthetic data only; `npm run verify` runs them all.
+The app is in `web/`. `web/index.html` is only the page frame; the code is in `web/src`, one folder per job, and everything about one
+fitness test is in its own folder. **[`web/MAP.md`](../web/MAP.md) lists every file with what it does**: look there first.
+The rule: **anything that decides a number, a rule or a state is a pure function** (no DOM, no clock, no global state; the clock and
+the random source are passed in), and the page code only wires it to the camera, the screen and the store. The pure modules are
+type-checked and unit-tested with synthetic data only; `npm run verify` runs them all. A file of page code starts with `// @ts-nocheck`.
 
-| Folder | Modules and what each does |
+| Folder | What is in it |
 |---|---|
-| `src/core` | `numeric.js` (median, percentile), `geometry.js` (landmark points, angles, the side chain), `result.js` (`fail`), `i18n.js` (`t(en, hi)`), `log.js` (structured log ring), `cues.js` (ready, go, stop sounds), `format.js`, `build-info.js`, `types.js` (JSDoc types) |
-| `src/measure` | `situpCounter.js` (the sit-up state machine and result), `situps.js` (the per-frame posture gate), `motionTiming.js` (`sprintAnalyze`, `shuttleAnalyze`, `enduranceAnalyze`, `camMove`), `sprintFinish.js` (the torso finish read by pose, `refineFinish`), `frameMotion.js` (grey frames, camera shift `sprShift`, `sprMotion`), `verticalJump.js` (named thresholds, the side-on check), `calibration.js` (when a scale reference may be trusted, `cameraMoved`), `confidence.js` (caps from frame rate and device tier), `best.js` (which attempt counts) |
-| `src/protocol` | `profiles.js` and `active.js` (the protocol profile switch, default `KHOJ_2026`: attempts, sit-up window, ball weight, endurance distance), `limits.js` (recording length and size per test, near-maximum warning, still-hold), `videoQuality.js` (the 720p and 27 fps rule), `storage.js` (is there room to record), `targets.js` |
-| `src/storage` | `attemptStore.js` (journalled recording, read-back, crash recovery), `stateStore.js` (athlete records; see E) |
-| `src/integrity` | `declaration.js` (canonical JSON, the declaration, DER to raw, verification), `signer.js` (asks the Keystore bridge to sign and checks the answer), `gps.js` and `position.js` (location sidecar), `sha256.js` (SHA-256 in pieces), `seal.js` (AES-GCM sealing) |
-| `src/sync` | `queue.js` (the reducer), `backoff.js`, `uploadPlan.js`, `uploader.js` |
-| `src/export` | `pilotCsv.js` (the pilot CSVs), `legs.js` (shuttle legs for the report) |
-| `src/models` | `manifest.js` (generated: SHA-256 and size of the two pose models), `verify.js` (`fetchVerified`: refuse a missing or altered file) |
-| `src/about` | `about.js` (what the About screen shows about the model) |
+| `src/app` | start, the saved state (`state.js`, `save.js`), navigation between the pages, the buttons (`actions.js`) |
+| `src/tests` | one folder per fitness test; the same file names in each: `page.js`, `setup.js`, `guide.js`, `live.js`, `read.js` (the recording), `measure.js` (the maths), `result.js`, `pictures.js`. `src/tests/shared` holds what several tests use, such as `motionTiming.js` (`sprintAnalyze`, `shuttleAnalyze`, `enduranceAnalyze`) |
+| `src/capture` | the recording screen: `screen.js`, the camera stream, every frame (`onFrame.js`), the recorder, the scale, scoring and saving. One object, `cap`, holds everything one recording knows |
+| `src/camera` | reading clips and pictures, light, the phone's tilt and turn |
+| `src/vision` | the pose model, the body outline, the floor plane; `src/vision/sheet` finds the A4 sheet |
+| `src/scoring` | the result of an attempt, which attempt counts (`best.js`), colours and confidence, the reasons in English and Hindi |
+| `src/protocol` | `profiles.js` and `active.js` (the protocol profile switch, default `KHOJ_2026`), `limits.js`, `videoQuality.js`, `storage.js` (is there room to record), rejection classes |
+| `src/integrity` | the signed declaration, the signer, GPS, SHA-256, was it one continuous take |
+| `src/storage` | `attemptStore.js` (journalled recording, read-back, crash recovery), `videoStore.js`, migration of older saved data |
+| `src/sync` | the queue, the upload plan, the uploader, the runner, the sync button |
+| `src/report` | PDF, print pages, the pilot CSV files |
+| `src/ui` | `src/ui/screens` (the pages), `src/ui/parts` (buttons, sheets, lists), `src/ui/motion` |
+| `src/shared` | small helpers only: numbers, geometry, text, the log |
 
-**What is still in `index.html`, and why.** The screens (`SCR.*`) and actions (`ACT`), the capture loop (`renderCapture`: camera, frame
-loop, recorder, overlay), the router (`nav`, history), the pose evaluators of the four pose tests (`evalHeight`, `evalSitReach`,
-`evalJump`, `evalBroadJump`) and their scorer `computeAttemptResultCore`, the ball analyser `ballAnalyze`, the calibration panels, the
-report and PDF builders (`recordBody`, `pdfAthlete`) and the sync button. They are still there because they are entangled with the
-canvas and the page state. Moving them is **planned** and follows the rule above: each is moved together with its tests, never
-without. `ios/iphone-pwa/sw.js` lists the modules for the offline cache, and `tests/project/build_files.test.js` fails when a module the page
-imports is missing from that list.
+`web/sw.js` lists the modules for the offline cache, and `tests/project/build_files.test.js` fails when a module the page imports is
+missing from that list.
 
 **The protocol profile switch.** Rules that differ between the SAI handbook (KHOJ, October 2026) and the Concept Note v3.0 live only in
 `src/protocol/profiles.js` (`rulesFor(profile, athlete)`); the active profile is set in `src/protocol/active.js`. No other file
@@ -124,14 +124,14 @@ stateDiagram-v2
 The checks that gate **Ready** are in `readyOk()`: both confirmations and the assessor's name (`declOk`), the lines for the timed and ball
 tests (`linesOk`), `videoAction(vq) !== "block"` (D), and `storageSt.state !== "full"`. **Recording** ends at the first of: the Stop
 button (enabled after 2 s); the test's maximum from `limits.js` (`durationState` is `at_max`); the Height hold being met
-(`holdProgress(...).done`); the Sit & Reach guide (`src/tests/reach/reachRun.js`): stand, sit with the hands on the thighs, reach, each ended by 2 s of stillness (`stepGuide`); the third ends the recording;
+(`holdProgress(...).done`); the Sit & Reach guide (`src/tests/sit-reach/guide.js`): stand, sit with the hands on the thighs, reach, each ended by 2 s of stillness (`stepGuide`); the third ends the recording;
 the sit-up window ending (`time_up`); or, for the timed and ball tests, 1.5 s (ball 3 s, endurance 2.5 s) after the analyser has found
 the finish or the landing. A recording shorter than the test's minimum is still analysed, and the result is capped at amber with the
 reason (ruling C27). An attempt that the analysis rejects (`valid: false`) is still stored with its video; it counts as one of the
 permitted attempts only if the rejection is a rule foul, and a capture failure is a free retake (`rejectKind`, set in
 `computeAttemptResult`).
 
-### B3. Sit-up counting (`src/measure/situpCounter.js`)
+### B3. Sit-up counting (`src/tests/sit-ups/counter.js`)
 
 One incremental machine, `stepSitUpCount(state, frame)`, runs frame by frame while the athlete performs and again over the recorded
 frames for the final score (`scoreSitUpFrames`), so the live count and the final count cannot disagree. Frames come from the posture gate
@@ -151,8 +151,8 @@ stateDiagram-v2
 Rise tracking starts when the torso passes 32 degrees; an elbow driven back down by more than 0.25 of the torso length marks a 2b
 push-off. A frame before "go" is never counted, and a rep begun before "go" is ignored.
 
-**The clock** is the frame time, not a timer. `goMs` is set by the page when it plays "go" (`src/core/situpGuide.js`: only when
-the athlete lies flat, knees bent, hands behind the neck; the final count is read again from the recording, `src/tests/situps/situpsRead.js` and `situpsJudge.js`); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
+**The clock** is the frame time, not a timer. `goMs` is set by the page when it plays "go" (`src/tests/sit-ups/guide.js`: only when
+the athlete lies flat, knees bent, hands behind the neck; the final count is read again from the recording, `src/tests/sit-ups/read.js` and `situpsJudge.js`); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
 first frame later than `goMs + window` ends the set (`time_up`) even if no pose is visible; the page then plays "stop" and finishes the
 recording 0.7 s later. **`judgeRep`** decides a finished rep (flat, curl, flat) from its frames:
 
@@ -168,7 +168,7 @@ A foul voids that rep only. A knee angle over 90 degrees never cancels a rep: th
 answer of 30 Nov). With no counted rep the result is rejected with a reason (no usable frames, never lay flat, no curl cycle, or every rep
 fouled). Each threshold is a named constant with its source in the file header and in [TUNABLES.md](TUNABLES.md).
 
-### B4. Shuttle turns (`shuttleAnalyze` in `src/measure/motionTiming.js`)
+### B4. Shuttle turns (`shuttleAnalyze` in `src/tests/shared/motionTiming.js`)
 
 The athlete is followed by the motion centre. With `p = (cx - startX) / (finishX - startX)`, `p = 0` is the start line and `p = 1` the
 far line (10 m). The analyser reads frames from the first movement and steps through seven phases. A turn is reached at `p >= 0.88` (or
@@ -228,9 +228,9 @@ scale with a photo of the display.
 
 | # | Test | Input | Where the logic is | Output and units | Confidence rules |
 |---|---|---|---|---|---|
-| 1 | Height | pose landmarks and segmentation mask; the A4 sheet on the wall (the only scale, 23 Dec 2026) | `src/tests/height/heightFrame.js` (one frame), `src/tests/height/heightResult.js` (the recording), wired by `evalHeight` and `computeAttemptResultCore` in `index.html`; the hold in `limits.js` (`HOLD_REQUIRED.height`) | cm; a wall-mark reading outside 85 to 215 cm is refused as implausible | green needs all four: a measured reference method (tape, person, wall mark, 150 cm note or A4 marker, not the assumed camera distance), a spread of the middle 60 percent of the readings of the steadiest window of at most 3.5 cm, a median head roll of at most 10 degrees, and the standing posture verified in at least 80 percent of the frames; otherwise amber. A spread over 5 cm rejects the attempt (red, no number). That the reference is fresh and for this picture is decided before the analysis by `calibrationState` (`calibration.js`) |
+| 1 | Height | pose landmarks and segmentation mask; the A4 sheet on the wall (the only scale, 23 Dec 2026) | `src/tests/height/measure.js` (one frame), `src/tests/height/result.js` (the recording), wired by `evalHeight` and `computeAttemptResultCore` in `index.html`; the hold in `limits.js` (`HOLD_REQUIRED.height`) | cm; a wall-mark reading outside 85 to 215 cm is refused as implausible | green needs all four: a measured reference method (tape, person, wall mark, 150 cm note or A4 marker, not the assumed camera distance), a spread of the middle 60 percent of the readings of the steadiest window of at most 3.5 cm, a median head roll of at most 10 degrees, and the standing posture verified in at least 80 percent of the frames; otherwise amber. A spread over 5 cm rejects the attempt (red, no number). That the reference is fresh and for this picture is decided before the analysis by `calibrationState` (`calibration.js`) |
 | 2 | Weight | typed value, photo of the display | `index.html`: `saveManual` (typed, no analysis) | kg | no analysis, so no band from analysis |
-| 3 | Sit & Reach | three kinds of still pictures (standing, sitting, reaching) from a phone in front of the feet; the athlete's measured height; the phone's tilt | `src/tests/reach/reachRun.js` (live guide), `reachRead.js` (`readReach`, after the recording), `src/measure/reachPicture.js` (`floorFrom`, `heelsIn`, `tipIn`, `reachCm`), `scoreReachPicture`. The older reading of single video frames (`evalSitReach`, `sitReachBestHold`) is no longer used by the camera screen | cm read from the heel line (23 cm) | heels over 60 cm apart: foul; unread pictures or a moved phone: technical, no attempt used; amber without a measured height, a tilt, or the assessor's word on straight knees, when the feet moved over 3 cm or one hand is over 3 cm ahead |
+| 3 | Sit & Reach | three kinds of still pictures (standing, sitting, reaching) from a phone in front of the feet; the athlete's measured height; the phone's tilt | `src/tests/sit-reach/guide.js` (live guide), `reachRead.js` (`readReach`, after the recording), `src/tests/sit-reach/handAndHeels.js` (`floorFrom`, `heelsIn`, `tipIn`, `reachCm`), `scoreReachPicture`. The older reading of single video frames (`evalSitReach`, `sitReachBestHold`) is no longer used by the camera screen | cm read from the heel line (23 cm) | heels over 60 cm apart: foul; unread pictures or a moved phone: technical, no attempt used; amber without a measured height, a tilt, or the assessor's word on straight knees, when the feet moved over 3 cm or one hand is over 3 cm ahead |
 | 4 | Vertical jump | pose landmarks | `index.html`: `evalJump`; named thresholds in `verticalJump.js` (`STANDING_REACH_HOLD_MS` 1000, `STANDING_REACH_MAX_DRIFT_CM` 3, side-on check) | cm (3.5 to 130): jump reach minus standing reach | green needs a scale reference (`calib`), a fingertip-versus-ankle cross-check inside the guard (`crossOk`: the fingertip rise may exceed the ankle lift by at most 25 cm and fall short of it by at most 12 cm), and side-on posture in at least 70 percent of frames (`sideOnShare`; a recording with no shoulder reading at all is not held against the athlete); otherwise amber. Also amber on a low frame rate or a CPU-only phone (`confidence.js`) |
 | 5 | Broad jump | pose landmarks | `index.html`: `evalBroadJump` | cm: take-off line to rear-most heel | green needs a scale reference (`calib`) and `travelAgrees`: the toe-to-heel distance must be between 0.65 and 1.05 times the travel of the body centre; otherwise amber |
 | 6 | Medicine ball | motion frames at 512 px; throw line and marker tapped | `index.html`: `ballAnalyze` (background model, blobs, path, first ground contact) | cm (1.2 to 25 m) | amber if the landing is beyond 1.6 times the marker distance, tracking is sparse, or the phone moved |
@@ -430,11 +430,11 @@ The report is made on the phone from the stored results; no server is involved.
 
 - **Card** (`recordBody(athlete, live)` in `index.html`) renders the A4 layout once and is used for the phone view and for the print page.
   It shows each test with its labels in the language chosen on the screen, from the stored results (the stored method and audit text is in the language of the screen it was made on, KI-007, until the structured results arrive), with the confidence band, the
-  attempts and the rule audit, the BMI (`bmiH`, with the universal scale of `src/core/bmiScale.js`: the bands under 18.5, 18.5 to 25, 25 to 30 and over 30 for every age, as indicative, with a note under 18 that an age-and-sex reference is not applied; ruling C44), the consent and the signature lines.
+  attempts and the rule audit, the BMI (`bmiH`, with the universal scale of `src/report/bmiScale.js`: the bands under 18.5, 18.5 to 25, 25 to 30 and over 30 for every age, as indicative, with a note under 18 that an age-and-sex reference is not applied; ruling C44), the consent and the signature lines.
   Test names and units follow the KHOJ handbook.
-- **Shuttle legs** (`src/export/legs.js`): `validLegs` accepts exactly four positive numbers; `legRows` gives the rows (out, back, out,
+- **Shuttle legs** (`src/report/legs.js`): `validLegs` accepts exactly four positive numbers; `legRows` gives the rows (out, back, out,
   back) and the total, the sum to two decimals, shown beside the shuttle total; `legsCell` is the same for the pilot CSV.
-- **PDF file** (`exportPdf` in `index.html`; `src/export/pdf.js`, `src/export/pageSvg.js`): the Download button makes a real PDF on the phone, with no library and no
+- **PDF file** (`exportPdf` in `index.html`; `src/report/pdf.js`, `src/report/pageSvg.js`): the Download button makes a real PDF on the phone, with no library and no
   native change. Each A4 page (`pdfAthlete`, `pdfRoster`; the same `recordBody` as the card) becomes well-formed XHTML with its logos inlined, goes into an SVG
   `foreignObject` (`pageSvg`, so the engine's own fonts draw Devanagari), is drawn on a canvas of `rasterSize(REPORT_DPI)` pixels (1240 x 1754 at 150 dpi) and saved as a JPEG
   at `REPORT_JPEG_QUALITY` (0.85). `buildPdf` writes PDF 1.4: one A4 page per image (`/DCTDecode`), a cross-reference table, and an Info dictionary with the title only (no name, no
@@ -443,7 +443,7 @@ The report is made on the phone from the stored results; no server is involved.
   in a browser. Any failure gives a bilingual message, a `PDF_REPORT_FAILED` log entry (stage and reason code, no personal data) and then the old print path (`printPage`:
   `window.AndroidBridge.print()` in the Android app, `window.print()` in a browser; `@page A4` sets the paper). A save writes `PDF_REPORT_SAVED` with the pages, bytes,
   milliseconds and scales. The PDF is a picture: its text cannot be selected (KI-020). The consent page still uses the print path (`consentPage`, with the stored signature image).
-- **Pilot CSV** (`src/export/pilotCsv.js`): result rows and an empty reference template, built from the stored attempts.
+- **Pilot CSV** (`src/report/pilotCsv.js`): result rows and an empty reference template, built from the stored attempts.
 - **Time budget.** The target is a card within 10 seconds (Concept Note 6.1). On the development laptop (Chrome, synthetic data, `e2e/tests/report-pdf.spec.mjs`) the PDF for
   one athlete takes well under a second and the test fails above 10 000 ms. **Not measured on a phone**: the field team reads the time on each phone from the `PDF_REPORT_SAVED` entry
   (`ms`), KI-021; no phone figure is quoted.
@@ -688,7 +688,7 @@ on the development machine.
 
 ## I. Error cases and how each is handled
 
-"Logged" means an entry in the structured log (`src/core/log.js`): a ring of the last 200 entries kept **in memory**, shown on the About
+"Logged" means an entry in the structured log (`src/shared/log.js`): a ring of the last 200 entries kept **in memory**, shown on the About
 screen, lost when the app is closed, and holding no names or ID numbers. A persistent log is **planned**. "Both languages" means the message
 exists in English and Hindi through `t(en, hi)`; the Hindi has not been checked by a native speaker (KI-005).
 

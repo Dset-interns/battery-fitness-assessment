@@ -24,7 +24,7 @@ async function openCamera(page, stale) {
   });
   await loadState(page, seedState({ lang: "en", testKey: "height", results: {} }));
   if (stale) await page.evaluate(async () => {      // as saved when a sheet was marked by hand somewhere else
-    const { sprGray } = await import(/** @type {any} */ ("/src/measure/frameMotion.js")), cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
+    const { sprGray } = await import(/** @type {any} */ ("/src/vision/frameMotion.js")), cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
     /** @type {any} */ (window).__draw(cv.getContext("2d"), { x: 60, y: 90, figure: false }); Object.assign(cv, { videoWidth: 720, videoHeight: 1280 });
     const f = sprGray(/** @type {any} */ (cv));
     let s = ""; for (const b of f.g) s += String.fromCharCode(b); localStorage.setItem("sai_trackref_cal_height", JSON.stringify({ w: f.w, h: f.h, d: btoa(s) }));

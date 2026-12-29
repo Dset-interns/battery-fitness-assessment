@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { aboutModel } from "@src/about/about.js";
-import { BUILD_INFO } from "@src/core/build-info.js";
-import { MODEL_MANIFEST } from "@src/models/manifest.js";
+import { aboutModel } from "@src/ui/screens/aboutPage.js";
+import { BUILD_INFO } from "@src/app/buildInfo.js";
+import { MODEL_MANIFEST } from "@src/vision/modelManifest.js";
 
 describe("About screen data (FSR 2.1)", () => {
   const m = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log: [] });
@@ -14,7 +14,7 @@ describe("About screen data (FSR 2.1)", () => {
     expect(m.models[0].shaShort).toBe(MODEL_MANIFEST.full.sha256.slice(0, 16));
   });
   it("shows only warnings and errors as problems, newest first, at most ten", () => {
-    /** @type {import("@src/about/about.js").LogLine[]} */
+    /** @type {import("@src/ui/screens/aboutPage.js").LogLine[]} */
     const log = [{ at: 1, level: "info", code: "OK" }, ...Array.from({ length: 12 }, (_, i) => ({ at: 10 + i, level: /** @type {"warn"|"error"} */ (i % 2 ? "warn" : "error"), code: "E" + i }))];
     const p = aboutModel({ build: BUILD_INFO, models: MODEL_MANIFEST, log }).problems;
     expect(p).toHaveLength(10); expect(p[0].code).toBe("E11"); expect(p.some(x => x.code === "OK")).toBe(false);

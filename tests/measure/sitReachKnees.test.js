@@ -1,7 +1,7 @@
 // KHOJ Test 3 step 3: "Both knees must remain fully extended". The knee check rejects on SUSTAINED evidence: a bend that lasts, not one noisy frame (owner decision 11 Dec,
 // rule 2a: a straight leg read about 150 degrees once and the attempt was rejected). Pure scorer on synthetic frames; no footage.
 import { describe, it, expect } from "vitest";
-import { scoreSitReach, SITREACH_KNEE_STRAIGHT_DEG, SITREACH_KNEE_REACH_MIN_DEG, SITREACH_KNEE_FOUL_SHARE, SITREACH_KNEE_REACH_FOUL_SHARE } from "@src/measure/sitReach.js";
+import { scoreSitReach, SITREACH_KNEE_STRAIGHT_DEG, SITREACH_KNEE_REACH_MIN_DEG, SITREACH_KNEE_FOUL_SHARE, SITREACH_KNEE_REACH_FOUL_SHARE } from "@src/tests/sit-reach/measure.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 import { good } from "../helpers/sitreach_frames.js";
 

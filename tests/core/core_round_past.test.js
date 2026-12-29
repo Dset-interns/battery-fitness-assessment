@@ -2,9 +2,9 @@
 // must never be written "2.00 cm over 2.00 cm". Only the stored copy is rounded; the band is decided on the unrounded number.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { ceilTo, floorTo } from "@src/core/numeric.js";
-import { renderReason } from "@src/core/reasons.js";
-import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/measure/bands.js";
+import { ceilTo, floorTo } from "@src/shared/numeric.js";
+import { renderReason } from "@src/scoring/reasons.js";
+import { HEIGHT_GREEN_SPREAD_CM, HEIGHT_VALID_SPREAD_CM } from "@src/scoring/bands.js";
 
 describe("ceilTo and floorTo", () => {
   it("round up and down to the decimals asked for", () => {

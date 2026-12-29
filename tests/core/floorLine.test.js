@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectFloorLine, agreeFloor, floorCandidates, nearestFloor, FLOOR_MIN_SHARE } from "@src/core/floorLine.js";
+import { detectFloorLine, agreeFloor, floorCandidates, nearestFloor, FLOOR_MIN_SHARE } from "@old/core/floorLine.js";
 
 const W = 90, H = 160;
 /** a wall (bright) above row y0 and a floor (darker) below, with noise in the grain */

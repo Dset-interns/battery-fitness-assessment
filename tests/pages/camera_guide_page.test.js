@@ -1,15 +1,14 @@
 // Page wiring for the camera-source check and the ball-throw wind-up text (the rules themselves: tests/integrity/cameraSource.test.js, tests/guideBullets*.test.js).
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import { guideBullets } from "@src/core/guideBullets.js";
+import { guideBullets } from "@src/tests/shared/guideBullets.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 const DEVANAGARI = /[\u0900-\u097F]/;
 
 describe("the camera source on the capture screen", () => {
   it("reads the camera's name once the stream plays, and caps a green result through applyCameraSource only", () => {
-    expect(page).toMatch(/import \{ checkCameraSource, applyCameraSource \} from "\.\/src\/integrity\/cameraSource\.js";/);
+    expect(notImported(["checkCameraSource", "applyCameraSource"])).toEqual([]);
     expect(page).toMatch(/await videoEl\.play\(\);\s*if \(mine !== captureToken\) return;\s*readVideoQuality\(\);\s*const vt = mediaStream\.getVideoTracks\(\)\[0\];\s*camSource = checkCameraSource\(\{ label: vt && vt\.label,/);
     expect(page).toMatch(/let attemptOut = applyCameraSource\(applyVideoQuality\(/);
     expect(page).toMatch(/camera: \{ status: camSource\.status, label: camSource\.label \}/);

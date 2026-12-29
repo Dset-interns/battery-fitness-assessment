@@ -1,8 +1,8 @@
-// The catalogue of result codes (src/core/reasons.js): every code has English and Hindi, every number a template names is a number the
+// The catalogue of result codes (src/scoring/reasons.js): every code has English and Hindi, every number a template names is a number the
 // producers supply, and the renderers make the words from the stored code at the moment of showing.
 import { describe, it, expect } from "vitest";
-import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit, renderReasons, englishLabel, isFoulCode, rejectKindOf, reason, foulCode, finishWhyCode, withReasons } from "@src/core/reasons.js";
-import { FINISH_REASONS } from "@src/measure/sprintFinish.js";
+import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit, renderReasons, englishLabel, isFoulCode, rejectKindOf, reason, foulCode, finishWhyCode, withReasons } from "@src/scoring/reasons.js";
+import { FINISH_REASONS } from "@src/tests/shared/runFinish.js";
 import { checkContinuity, FINDING_CODES } from "@src/integrity/continuity.js";
 
 const KINDS = ["reject", "reason", "method", "audit", "part"];
@@ -88,7 +88,7 @@ describe("the renderers", () => {
     const base = { reasons: [reason("LAPS_UNEVEN")] }, more = withReasons(base, reason("LAPS_UNEVEN"), reason("TRAVEL_DISAGREE"));
     expect(more.reasons.map(r => r.code)).toEqual(["LAPS_UNEVEN", "TRAVEL_DISAGREE"]);
     expect(base.reasons).toHaveLength(1);
-    expect(withReasons(/** @type {{reasons?: import("@src/core/reasons.js").Reason[]}} */ ({}), reason("LAPS_UNEVEN")).reasons).toHaveLength(1);
+    expect(withReasons(/** @type {{reasons?: import("@src/scoring/reasons.js").Reason[]}} */ ({}), reason("LAPS_UNEVEN")).reasons).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { screenUp, nextQuarter, tiltIn, worldSize, toWorld, screenToWorldVec, worldToScreenVec, TURN_SWITCH_DEG } from "@src/core/camTurn.js";
+import { screenUp, nextQuarter, tiltIn, worldSize, toWorld, screenToWorldVec, worldToScreenVec, TURN_SWITCH_DEG } from "@src/camera/camTurn.js";
 
 describe("camTurn: which way up the camera frame is", () => {
   it("an upright phone (beta 90) needs no turn", () => {

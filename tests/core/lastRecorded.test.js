@@ -1,6 +1,6 @@
 // Field test 23 Dec 2026: the sheet after a recording must describe the attempt just made.
 import { describe, it, expect } from "vitest";
-import { lastRecorded } from "@src/core/lastRecorded.js";
+import { lastRecorded } from "@src/scoring/lastRecorded.js";
 import { present } from "../helpers/narrow.js";
 
 /** @param {number|null} value @param {Record<string, any>} [extra] */

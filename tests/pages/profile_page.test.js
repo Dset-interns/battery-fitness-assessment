@@ -1,10 +1,9 @@
 // The page shows the ball weight, the sit-up window and the attempt count from the rules in force, not from a copy of its own.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;
 beforeAll(async () => { L = loadLegacy({ ...(await moduleGlobals()), t: tEn, state: { lang: "en", athletes: [], results: {}, calib: {} } }); });
@@ -37,7 +36,7 @@ describe("attempts on the screen", () => {
 });
 
 describe("the score is picked by the tested rule", () => {
-  it("the page takes the score from cellResult (best of the permitted attempts, src/measure/attempts.js) and keeps no copy of the rule", () => {
+  it("the page takes the score from cellResult (best of the permitted attempts, src/scoring/attempts.js) and keeps no copy of the rule", () => {
     expect(page).toMatch(/cellResult\(test\.key, ap\.history, permittedN\)/);
     expect(page).not.toMatch(/validAttempts|bestAttempt\(/);
   });

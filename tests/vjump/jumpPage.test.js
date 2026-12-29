@@ -1,8 +1,8 @@
-// The vertical jump's test page and camera set-up (src/tests/vjump/jumpPage.js, jumpSetup.js): words that match the code, the attempts with Retake, and the set-up without a sheet.
+// The vertical jump's test page and camera set-up (src/tests/vertical-jump/page.js, jumpSetup.js): words that match the code, the attempts with Retake, and the set-up without a sheet.
 import { describe, it, expect } from "vitest";
-import { jumpPageHtml, jumpSteps } from "@src/tests/vjump/jumpPage.js";
-import { jumpSetupHtml, jumpLeans, jumpSetupWords } from "@src/tests/vjump/jumpSetup.js";
-import { GUIDE_HOLD_MS, GUIDE_JUMP_WINDOW_MS } from "@src/core/jumpGuide.js";
+import { jumpPageHtml, jumpSteps } from "@src/tests/vertical-jump/page.js";
+import { jumpSetupHtml, jumpLeans, jumpSetupWords } from "@src/tests/vertical-jump/setup.js";
+import { GUIDE_HOLD_MS, GUIDE_JUMP_WINDOW_MS } from "@src/tests/vertical-jump/guide.js";
 
 /** @param {Record<string, any>} [a] @param {string} [lang] */
 const page = (a = {}, lang = "en") => jumpPageHtml({ lang, who: "<Asha>", attempts: { lang, permitted: 3, used: 0, canRecord: true, slots: [], rows: [], awaiting: null, ...a } });

@@ -1,11 +1,9 @@
 // @ts-nocheck: a simulator script, run by hand (node tools/validation/virtual/run.mjs)
 import { test, page, ATH, ease } from "./world.mjs";
 import { scene, runner } from "./scene.mjs";
-import { pageScript, topLevelFunctions } from "../../../tests/helpers/legacy.js";
-import { sprShift, sprAt } from "../../../ios/iphone-pwa/src/measure/frameMotion.js";
+import { ballBlobs, ballGeom } from "./ballSpots.mjs";
+import { sprShift } from "../../../web/src/vision/frameMotion.js";
 const K = "medicine_ball_throw", T = { key: K, number: 6, attempts: 3, unit: "cm", mode: "AI" };
-// The page's own two picture functions, word for word, compiled outside the sandbox (inside it every pixel costs a slow look-up).
-const F = topLevelFunctions(pageScript()), { ballGeom, ballBlobs } = new Function("sprAt", `${F.ballGeom}\n${F.ballBlobs}\nreturn { ballGeom, ballBlobs };`)(sprAt);
 // Line at x = 0, throw toward +x. Truth: from the line to the point where the ball first touches the ground.
 function run(r, o = {}) {
   const D = o.D ?? r.range(1200, 1500), dist = (o.dist ?? r.range(4, 10)) * 100, dir = r.u() < 0.5 ? 1 : -1, sc = scene(r, { w: 512, D, h: o.h ?? 130, x: dir * (o.camX ?? 550), noise: o.noise ?? 2, yaw: o.yaw ?? 0 }), fps = o.fps ?? 30, L = page(165), rad = o.rad ?? 9.5, refM = o.refM ?? 8, P = p => sc.cam.project(p), w = sc.w;

@@ -12,7 +12,7 @@
 
 ## Token hygiene
 - Run test suites directly with Bash, not through a subagent. Read only the summary and the failures.
-- Never read `ios/iphone-pwa/index.html`, `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `src/core/reasons.js` whole. Use grep and
+- Never read `web/index.html`, `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `src/scoring/reasons.js` whole. Use grep and
   line ranges. Update matrix and audit rows with a small script that edits only the target rows.
 - **One agent at a time.** Never run two agents in parallel. Finish (or stop cleanly) before starting the next, so a usage cut-off never loses
   half-done work.

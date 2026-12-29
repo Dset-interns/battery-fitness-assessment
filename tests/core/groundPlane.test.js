@@ -1,6 +1,6 @@
 // The ground plane: checked against a synthetic pinhole camera over a flat ground (no pictures). Synthetic numbers only.
 import { describe, it, expect } from "vitest";
-import { focalPxFor, typicalFocalPx, horizonRow, bodyGroundCmPerPx, yawFromTape, GP_FOCAL_TRUST } from "@src/core/groundPlane.js";
+import { focalPxFor, typicalFocalPx, horizonRow, bodyGroundCmPerPx, yawFromTape, GP_FOCAL_TRUST } from "@src/vision/groundPlane.js";
 
 const W = 720, H = 1280, F = 940, R = Math.PI / 180;
 /** A camera camH cm over the ground, pitched up by pitchUp degrees and turned by yaw degrees; a point (x across, y up, z ahead, cm) to picture px. */

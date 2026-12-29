@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes ios/iphone-pwa/src/core/build-info.js from version.json, the ONE source of the version, the build date and the team name.
+// Writes web/src/app/buildInfo.js from version.json, the ONE source of the version, the build date and the team name.
 // The Android versionName and versionCode, the iOS MARKETING_VERSION, the page's BUILD_ID, the version sent with every sync and the
 // About line all come from it (tests/project/version.test.js fails if any of them drifts).
 //
@@ -30,7 +30,7 @@ export const BUILD_INFO = Object.freeze({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const out = path.join(root, "ios/iphone-pwa/src/core/build-info.js");
+  const out = path.join(root, "web/src/app/buildInfo.js");
   fs.writeFileSync(out, buildInfoSource(v));
   console.log("wrote", path.relative(root, out), "for", v.version, v.buildDate);
 }

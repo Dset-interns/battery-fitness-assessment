@@ -13,7 +13,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     })), /** @type {const} */ ([STATE_KEY, lang]));
     await page.reload();
     const steps = page.locator("li.hp2-step").filter({ hasNotText: lang === "en" ? "More detail" : "और विवरण" });
-    await expect(steps).toHaveCount(5);      // owner decision 11 Dec: at most five numbered steps (src/core/testGuides.js)
+    await expect(steps).toHaveCount(5);      // owner decision 11 Dec: at most five numbered steps (src/tests/testGuides.js)
     await expect(steps.first()).toContainText(lang === "en" ? /on a stand/ : /स्टैंड/);
     const more = page.locator("li.hp2-step details", { hasText: lang === "en" ? "More detail" : "और विवरण" });
     await expect(more).toHaveCount(1);

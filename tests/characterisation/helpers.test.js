@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { median, pct, medianFilter } from "@src/core/numeric.js";
-import { angleDeg } from "@src/core/geometry.js";
+import { median, pct, medianFilter } from "@src/shared/numeric.js";
+import { angleDeg } from "@src/shared/geometry.js";
 
 /** @type {ReturnType<typeof loadLegacy>} */
 let L;

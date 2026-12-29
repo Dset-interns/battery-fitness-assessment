@@ -2,9 +2,7 @@
 // The process is "killed" by a store that throws on the k-th operation, for every k; then the app "restarts" and recovers.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  beginRecord, saveChunk, finalizeRecord, commitResult, recover, closeRecovered, StorageError, isQuotaError, journalKey, chunkKey,
-} from "@src/storage/attemptStore.js";
+import { beginRecord, saveChunk, finalizeRecord, commitResult, recover, closeRecovered, StorageError, isQuotaError, journalKey, chunkKey } from "@src/storage/attemptStore.js";
 
 /** An in-memory store with the shape of the IndexedDB wrapper. @returns {import("@src/storage/attemptStore.js").KeyValueStore & {map: Map<string, any>}} */
 function memStore() {

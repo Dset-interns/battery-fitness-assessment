@@ -6,16 +6,12 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, notCountedText,
-  FLAT_TORSO_MAX_DEG, TOP_HIP_MAX_DEG, PUSHOFF_DROP_RATIO, PUSHOFF_TORSO_RISE_DEG, SITUP_THRESHOLDS, ELBOW_FLAT_TOLERANCE_RATIO, WRIST_EAR_MAX_RATIO, MIN_LANDMARK_SHARE,
-  HEEL_BUTTOCK_MAX_CM, MIN_USABLE_FRAME_SHARE, MIN_BUTTOCK_SAMPLES,
-} from "@src/measure/situpCounter.js";
-import { evalSitUps } from "@src/measure/situps.js";
-import { renderReason, renderAudit, CATALOGUE } from "@src/core/reasons.js";
+import { newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, notCountedText, FLAT_TORSO_MAX_DEG, TOP_HIP_MAX_DEG, PUSHOFF_DROP_RATIO, PUSHOFF_TORSO_RISE_DEG, SITUP_THRESHOLDS, ELBOW_FLAT_TOLERANCE_RATIO, WRIST_EAR_MAX_RATIO, MIN_LANDMARK_SHARE, HEEL_BUTTOCK_MAX_CM, MIN_USABLE_FRAME_SHARE, MIN_BUTTOCK_SAMPLES } from "@src/tests/sit-ups/counter.js";
+import { evalSitUps } from "@src/tests/sit-ups/measure.js";
+import { renderReason, renderAudit, CATALOGUE } from "@src/scoring/reasons.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP } from "../helpers/gen.js";
 
-/** @typedef {import("@src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
+/** @typedef {import("@src/tests/sit-ups/counter.js").SitUpFrame} SitUpFrame */
 /** @param {Parameters<typeof situpFrames>[0]} [o] @returns {SitUpFrame[]} */
 const gen = (o = {}) => /** @type {SitUpFrame[]} */ (situpFrames(o));
 const SCALE = { cmPerPx: 0.2 };             // a tape or a measured height gives the scale: 150 px is 30.0 cm
@@ -29,7 +25,7 @@ const run = (frames, { windowSec = 45, goMs = null, scale = SCALE } = {}) => {
 const codes = r => r.reasons.map(x => x.code);
 /** Change the frames from `from` up to (not including) `to` seconds. @param {SitUpFrame[]} fr @param {number} from @param {number} to @param {(f: SitUpFrame) => void} change */
 const edit = (fr, from, to, change) => { for (const f of fr) if (f.t >= from * 1000 && f.t < to * 1000) change(f); };
-const bad = (/** @type {import("@src/measure/situpCounter.js").SitUpState} */ S) => S.reps.filter(r => !r.valid).map(r => r.fouls);
+const bad = (/** @type {import("@src/tests/sit-ups/counter.js").SitUpState} */ S) => S.reps.filter(r => !r.valid).map(r => r.fouls);
 
 describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" in docs/TUNABLES.md', () => {
   it("holds the starting values from the review (the push-off rise is the owner's round-2 reading, in degrees)", () => {
@@ -42,11 +38,11 @@ describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" 
     // nothing reads it: outside comments the name appears once in the counter (its definition) and nowhere else the app runs
     /** @param {string} f @returns {string} the file's code without comments */
     const code = f => fs.readFileSync(path.resolve(import.meta.dirname, "../../", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
-    expect(code("ios/iphone-pwa/src/measure/situpCounter.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
-    for (const f of ["ios/iphone-pwa/src/measure/situps.js", "ios/iphone-pwa/src/measure/bodyOutline.js", "ios/iphone-pwa/src/core/migrate.js", "ios/iphone-pwa/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
+    expect(code("web/src/tests/sit-ups/counter.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
+    for (const f of ["web/src/tests/sit-ups/measure.js", "web/src/vision/bodyOutline.js", "web/src/storage/migrate.js", "web/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
       expect(code(f), f).not.toContain("PUSHOFF_DROP_RATIO");
     }
-    const page = code("ios/iphone-pwa/index.html");
+    const page = code("web/index.html");
     expect(page).not.toContain("PUSHOFF_DROP_RATIO");
     expect(Object.keys(SITUP_THRESHOLDS)).toContain("PUSHOFF_TORSO_RISE_DEG");
   });

@@ -2,11 +2,11 @@
 // When the storage is full (QuotaExceededError) nothing is half-stored: the athlete or the consent is put back as it was, no "Consent recorded"
 // message is shown, the assessor is told in both languages, and, because the in-memory consent is what lets an athlete be picked and recorded,
 // recording stays blocked until athlete and consent are saved. Synthetic data and a fake storage only.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
+import { actionOf, loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { createSaveWatch } from "@src/storage/stateSave.js";
-import { LEGACY_BACKUP_KEY } from "@src/core/migrate.js";
+import { LEGACY_BACKUP_KEY } from "@src/storage/migrate.js";
 
 const STATE_KEY = "sai_ios_state_v5";
 
@@ -198,10 +198,10 @@ describe("consent-save: the page's own functions with a storage that is full", (
   });
 
   // ---- the handlers use them (a second layer, as for finishRecording)
-  const page = fs.readFileSync(new URL("../../ios/iphone-pwa/index.html", import.meta.url), "utf8");
-  const handler = (/** @type {string} */ name, /** @type {string} */ next) => { const at = page.indexOf(`      ${name}: `); return page.slice(at, page.indexOf(`      ${next}: `, at)); };
+  const page = appText();
+  const handler = (/** @type {string} */ name) => actionOf(name);
   it("saveath goes through registerAthlete and leaves the form and the screen alone when it returns null", () => {
-    const h = handler("saveath", "addath");
+    const h = handler("saveath");
     expect(h).toContain("registerAthlete(R)");
     expect(h).toMatch(/if \(!athlete\) return;/);
     // the form is reset only after registerAthlete returned an athlete (the edit branch of saveath, which has its own reset, comes before it and is tested in e2e/tests/athlete-edit.spec.mjs)
@@ -210,7 +210,7 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(h).not.toMatch(/state\.athletes\.push/);
   });
   it("consentsave goes through recordConsent, shows 'Consent recorded' and goes back only when it returned true, and removes the stored signature when it did not", () => {
-    const h = handler("consentsave", "csvresults");
+    const h = handler("consentsave");
     expect(h).toContain("recordConsent(a,");
     expect(h).not.toMatch(/a\.consent = \{/);
     const ok = h.indexOf("if (!recordConsent("), tick = h.indexOf("Consent recorded");
@@ -220,12 +220,12 @@ describe("consent-save: the page's own functions with a storage that is full", (
     expect(h.slice(ok, tick)).toContain("return;");
   });
   it("startsession, the setup count, pick and the sync list use the functions tested above, and render gates the result screens", () => {
-    expect(handler("startsession", "list")).toContain("eligibleAthletes(state.athletes, pickedMap())");
-    expect(handler("pick", "startsession")).toContain("pickNeedsConsent(state.athletes, id)");
-    expect(handler("syncnow", "dlmedia")).toContain("athletesToSync(state.athletes)");
-    // the count on the set-up page needs a tick and a consent (src/ui/athletesPage.js, tests/ui/homePage.test.js); the page hands both over as they are
+    expect(handler("startsession")).toContain("eligibleAthletes(state.athletes, pickedMap())");
+    expect(handler("pick")).toContain("pickNeedsConsent(state.athletes, id)");
+    expect(handler("syncnow")).toContain("athletesToSync(state.athletes)");
+    // the count on the set-up page needs a tick and a consent (src/ui/screens/athletesPage.js, tests/ui/homePage.test.js); the page hands both over as they are
     expect(page).toContain("consent: !!a.consent, picked: !!P[a.id]");
     expect(page).toMatch(/function render\(\) \{\s*if \(consentBlocks\(state\.route, state\.athletes, state\.selectedAthleteId\)\)/);
-    expect(handler("saveath", "addath")).not.toMatch(/picked/);
+    expect(handler("saveath")).not.toMatch(/picked/);
   });
 });

@@ -1,11 +1,11 @@
-// A new assessment starts every test empty and loses nothing (src/core/newSession.js).
+// A new assessment starts every test empty and loses nothing (src/scoring/newSession.js).
 import { describe, it, expect } from "vitest";
-import { assessedToday, setAsideEarlier, historyForServer, earlierCount } from "@src/core/newSession.js";
-import { attemptsView, appendAttempt, cellResult, recountResults, markRetake } from "@src/measure/attempts.js";
+import { assessedToday, setAsideEarlier, historyForServer, earlierCount } from "@src/scoring/newSession.js";
+import { attemptsView, appendAttempt, cellResult, recountResults, markRetake } from "@src/scoring/attempts.js";
 import { syncAttempts } from "@src/sync/attemptRows.js";
 import { planUpload } from "@src/sync/uploadPlan.js";
-import { migrateState } from "@src/core/migrate.js";
-import { sessionAskHtml } from "@src/ui/sessionAsk.js";
+import { migrateState } from "@src/storage/migrate.js";
+import { sessionAskHtml } from "@src/ui/screens/sessionAsk.js";
 
 const a = (/** @type {number} */ value, /** @type {Record<string, any>} */ o = {}) => ({ valid: true, value, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "M" }, audit: [], atMs: 1, ...o });
 const cell = (/** @type {string} */ k, /** @type {any[]} */ h, n = Infinity) => /** @type {any} */ (cellResult(k, h, n));

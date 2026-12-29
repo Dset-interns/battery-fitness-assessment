@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // Re-score a sit-up angle trace with other thresholds (STEP2 brief J-E). Reads one trace CSV (written by a debug build of the app, see
-// ios/iphone-pwa/debug/situpTrace.js) and runs the app's own counter over its frames, so the numbers are the ones the app would have given.
+// web/debug/situpTrace.js) and runs the app's own counter over its frames, so the numbers are the ones the app would have given.
 //
 //   node tools/validation/situp_replay.mjs trace.csv [--set NAME=value]... [--window SEC]
 //
-// NAME is a threshold constant of src/measure/situpCounter.js (for example WRIST_EAR_MAX_RATIO). It prints one JSON object: the count, the fouls,
+// NAME is a threshold constant of src/tests/sit-ups/counter.js (for example WRIST_EAR_MAX_RATIO). It prints one JSON object: the count, the fouls,
 // the confidence, the reason codes and, for every rep, its fouls and the rules that could not be checked. Numbers and codes only.
 //
 // It reads a CSV of numbers and nothing else. It never opens a video or a photo: a file with a video or picture extension is refused before it is read.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseTraceCsv } from "../../ios/iphone-pwa/debug/situpTrace.js";
-import { newSitUpCount, stepSitUpCount, sitUpResult } from "../../ios/iphone-pwa/src/measure/situpCounter.js";
+import { parseTraceCsv } from "../../web/debug/situpTrace.js";
+import { newSitUpCount, stepSitUpCount, sitUpResult } from "../../web/src/tests/sit-ups/counter.js";
 
 /** File types that are never read (a person's video or photo). */
 const REFUSED = /\.(?:mp4|m4v|mov|avi|mkv|webm|3gp|jpe?g|png|webp|heic|gif|bmp)$/i;

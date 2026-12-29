@@ -1,8 +1,9 @@
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { buildInfoSource } from "../../tools/version/make_build_info.mjs";
-import { BUILD_INFO } from "@src/core/build-info.js";
+import { BUILD_INFO } from "@src/app/buildInfo.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 /** @param {string} f */
@@ -16,7 +17,7 @@ describe("one source for the version (version.json)", () => {
     expect(V.team).toBe("DSeT Consulting (AthleteIQ)");
   });
   it("the generated page file matches version.json (run npm run build-info if this fails)", () => {
-    expect(read("ios/iphone-pwa/src/core/build-info.js")).toBe(buildInfoSource(V));
+    expect(read("web/src/app/buildInfo.js")).toBe(buildInfoSource(V));
     expect(BUILD_INFO).toMatchObject({ version: V.version, buildDate: V.buildDate, team: V.team });
     expect(BUILD_INFO.buildId).toBe(`${V.version} · ${V.buildDate}`);
   });
@@ -29,8 +30,8 @@ describe("one source for the version (version.json)", () => {
     expect(read("ios/webapp/project.yml")).toContain(`MARKETING_VERSION: "${V.version}"`);
   });
   it("the page shows and sends the same version, with no literal left", () => {
-    const html = read("ios/iphone-pwa/index.html");
-    expect(html).toContain("BUILD_INFO.buildId");
+    const html = appText();
+    expect(read("web/src/app/buildId.js")).toContain("BUILD_INFO.buildId");
     expect(html).toContain("app_version: BUILD_INFO.version");
     expect(html).not.toContain('"web-1"');
     expect(html).not.toMatch(/const BUILD_ID = "/);

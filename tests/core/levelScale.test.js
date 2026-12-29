@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { levelScale, levelRowOf, focalPx, levelLengthCm } from "@src/core/levelScale.js";
+import { levelScale, levelRowOf, focalPx, levelLengthCm } from "@src/vision/sheet/levelScale.js";
 
 const W = 720, H = 1280, f = focalPx(W, H), D = 3;
 /** the row of a point on a flat wall at height h (m, level with the camera's lens), camera pitched up by th degrees */

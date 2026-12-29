@@ -2,7 +2,7 @@
 // docs/audit/REJECT_RULES.md V5). KHOJ Test 4: "keeping the dominant arm raised and stretched completely above the head. He/she will then touch
 // the marked scale on the wall with the tip of the middle finger without raising heels". Pure function, synthetic frames only.
 import { describe, it, expect } from "vitest";
-import { findStandingReach, VJ_REACH_SHARE, VJ_REACH_BRIDGE_MS, VJ_REACH_UNSURE_SHARE, STANDING_REACH_HOLD_MS } from "@src/measure/verticalJump.js";
+import { findStandingReach, VJ_REACH_SHARE, VJ_REACH_BRIDGE_MS, VJ_REACH_UNSURE_SHARE, STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/measure.js";
 
 const CM = 0.25, DT = 1000 / 30;
 /**
@@ -88,7 +88,7 @@ describe("unsure: the arm was up for most of the time but the strict hold is not
 });
 
 // ---- V2: the body size before take-off against after landing (rule 2a) ------------------------------------------------------------------
-import { bodySizeChange, VJ_SIZE_REJECT_PCT, VJ_SIZE_AMBER_PCT, VJ_SIZE_UPRIGHT_PCT } from "@src/measure/verticalJump.js";
+import { bodySizeChange, VJ_SIZE_REJECT_PCT, VJ_SIZE_AMBER_PCT, VJ_SIZE_UPRIGHT_PCT } from "@src/tests/vertical-jump/measure.js";
 describe("bodySizeChange: the 75th percentile of the shoulder-to-foot size before take-off against after landing", () => {
   const flat = (/** @type {number} */ v, n = 25) => Array.from({ length: n }, () => v);
   it("the same size is ok with a change of 0", () => { expect(bodySizeChange(flat(550), flat(550))).toEqual({ status: "ok", pct: 0 }); });
@@ -120,7 +120,7 @@ describe("bodySizeChange: the 75th percentile of the shoulder-to-foot size befor
 });
 
 // ---- V1: the phone moved, by the median tilt before take-off against after landing (rule 2a) -------------------------------------------------
-import { phoneTiltShift, VJ_PHONE_TILT_MEDIAN_SHIFT_DEG } from "@src/measure/verticalJump.js";
+import { phoneTiltShift, VJ_PHONE_TILT_MEDIAN_SHIFT_DEG } from "@src/tests/vertical-jump/measure.js";
 describe("phoneTiltShift: the median tilt (pitch, roll) before take-off against after landing", () => {
   const still = (/** @type {number} */ pitch, /** @type {number} */ roll, n = 10) => Array.from({ length: n }, () => ({ pitch, roll }));
   it("the same tilt before and after is no shift, even when a jolt in between made the range large (the jump itself shakes the phone)", () => {

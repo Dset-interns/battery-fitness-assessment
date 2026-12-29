@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes ios/iphone-pwa/src/models/manifest.js from ios/iphone-pwa/models/SHA256SUMS, so the page knows the SHA-256 and size of each
+// Writes web/src/vision/modelManifest.js from web/models/SHA256SUMS, so the page knows the SHA-256 and size of each
 // model it may load. tests/project/models.test.js fails if the two differ. Run:  npm run models:manifest
 //
 // Also exports verifySums(dir): recomputes every hash listed in a SHA256SUMS file and returns the problems (used by the tests).
@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import crypto from "node:crypto";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 
 /** @param {string} text contents of a SHA256SUMS file */
 export function parseSums(text) {
@@ -31,15 +31,21 @@ export function verifySums(dir) {
   return problems;
 }
 
-/** @param {string} dir @returns {string} source of src/models/manifest.js */
+/** @param {string} dir @returns {string} source of src/vision/modelManifest.js */
 export function manifestSource(dir) {
   const entries = parseSums(fs.readFileSync(path.join(dir, "SHA256SUMS"), "utf8")).map(({ sha256, file }) => {
     const id = file.match(/^pose_landmarker_(\w+)\.task$/);
     if (!id) throw new Error(`unexpected model file ${file}`);
-    return `  ${id[1]}: Object.freeze({ file: ${JSON.stringify("models/" + file)}, sha256: ${JSON.stringify(sha256)}, bytes: ${fs.statSync(path.join(dir, file)).size} }),`;
+    return [
+      `  ${id[1]}: Object.freeze({`,
+      `    file: ${JSON.stringify("models/" + file)},`,
+      `    sha256: ${JSON.stringify(sha256)},`,
+      `    bytes: ${fs.statSync(path.join(dir, file)).size},`,
+      "  }),",
+    ].join("\n");
   });
-  return `// GENERATED from models/SHA256SUMS by tools/models/make_manifest.mjs. Do not edit by hand: run  npm run models:manifest.
-// The pose models the page may load, with the SHA-256 each must have. See src/models/verify.js.
+  return `// GENERATED from models/SHA256SUMS by tools/models/make_manifest.mjs. Do not edit by hand: run npm run
+// models:manifest. The pose models the page may load, with the SHA-256 each must have. See src/vision/modelVerify.js.
 export const MODEL_MANIFEST = Object.freeze({
 ${entries.join("\n")}
 });
@@ -48,6 +54,6 @@ ${entries.join("\n")}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = path.join(WEB, "models");
-  fs.writeFileSync(path.join(WEB, "src/models/manifest.js"), manifestSource(dir));
-  console.log("wrote ios/iphone-pwa/src/models/manifest.js");
+  fs.writeFileSync(path.join(WEB, "src/vision/modelManifest.js"), manifestSource(dir));
+  console.log("wrote web/src/vision/modelManifest.js");
 }

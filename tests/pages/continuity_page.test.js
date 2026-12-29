@@ -1,18 +1,20 @@
 // The continuity check on the capture screen: page wiring (the rules themselves are in tests/integrity/continuity.test.js).
 // The page gathers the evidence while it records and keeps the verdict with the attempt. A break the phone itself reported caps a green result at amber (owner decision 9 Dec).
+import { codeOf, statementsOf } from "../helpers/legacy.js";
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { EVENT_TYPES } from "@src/integrity/continuity.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+const page = appText();
 /** The text of one function of the page, from its declaration to the next declaration at the same indent. @param {string} name */
-const fn = name => { const start = page.indexOf(`function ${name}(`); expect(start, name).toBeGreaterThan(0); const next = page.indexOf("\n      function ", start + 10), nextAsync = page.indexOf("\n      async function ", start + 10); return page.slice(start, Math.min(...[next, nextAsync].filter(i => i > 0))); };
+const fn = name => codeOf(name);
 
 describe("continuity of the take on the capture screen", () => {
   it("imports the module, and the service worker ships it", () => {
-    expect(page).toMatch(/import \{ newTake, checkContinuity, takeSummary, firstReportedBreak, applyTakeBreak \} from "\.\/src\/integrity\/continuity\.js";/);
-    const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+    expect(notImported(["newTake", "checkContinuity", "takeSummary", "firstReportedBreak", "applyTakeBreak"])).toEqual([]);
+    const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/sw.js"), "utf8");
     expect(sw).toContain('"src/integrity/continuity.js"');
     expect(sw).toContain('"src/integrity/cameraSource.js"');
   });
@@ -44,7 +46,7 @@ describe("continuity of the take on the capture screen", () => {
     expect(fn("unwatchTake")).toMatch(/if \(takeWatch\) \{ takeWatch\.abort\(\); takeWatch = null; \}/);
   });
   it("closes the evidence the moment the recording stops, before the scoring takes its time", () => {
-    const f = page.slice(page.indexOf("async function finishRecording()"));
+    const f = codeOf("finishRecording") + codeOf("scoreAndSave");
     const closed = f.indexOf("const takeEvidence = closeTake();"), scored = f.indexOf("computeAttemptResult(");
     expect(closed).toBeGreaterThan(0);
     expect(closed).toBeLessThan(scored);
@@ -52,7 +54,7 @@ describe("continuity of the take on the capture screen", () => {
     expect(fn("closeTake")).toMatch(/const tk = take; take = null; unwatchTake\(\);\s*try \{ return tk \? tk\.end\(performance\.now\(\)\) : null; \}/);
   });
   it("judges it once the video is stored, with the duration the stored file reports, and before the declaration is signed", () => {
-    const f = page.slice(page.indexOf("async function finishRecording()"));
+    const f = codeOf("finishRecording") + codeOf("scoreAndSave");
     const stored = f.indexOf("videoMeta = await finalizeRecord("), judged = f.indexOf("const takeCheck = judgeTake(takeEvidence, takeEvidence ? await blobDurationMs(await wholeVideo) : null);"), signed = f.indexOf("await signDeclaration(");
     expect(stored).toBeGreaterThan(0);
     expect(judged).toBeGreaterThan(stored);
@@ -82,7 +84,7 @@ describe("continuity of the take on the capture screen", () => {
   it("caps a green result at amber for a reported break, through applyTakeBreak and nothing else", () => {
     expect(page).toMatch(/if \(takeCheck && attemptOut\) attemptOut = applyTakeBreak\(attemptOut, takeCheck\);/);
     expect(page).toMatch(/let attemptOut = applyCameraSource\(/);
-    const others = [...page.matchAll(/[^\n]*\btakeCheck\b[^\n]*/g)].map(m => m[0]).filter(l => !/applyTakeBreak/.test(l));
+    const others = statementsOf("scoreAndSave").filter((/** @type {string} */ l) => /\btakeCheck\b/.test(l) && !/applyTakeBreak/.test(l));
     expect(others).toHaveLength(4);      // made, stored, logged, told
     for (const line of others) expect(line, line.trim().slice(0, 80)).not.toMatch(/confidence|\.valid|reasons|withReasons|rejected\(|rsn\(/);
   });
@@ -91,10 +93,9 @@ describe("continuity of the take on the capture screen", () => {
     expect(page).toMatch(/finishedOnce = true; isRecording = false; unwatchTake\(\); take = null;\s*const rec = recorder; recorder = null;/);
   });
   it("tells the assessor once, after the attempt is saved, only about a break the phone itself reported, and in both languages", () => {
-    const f = page.slice(page.indexOf("async function finishRecording()"));
+    const f = codeOf("finishRecording") + codeOf("scoreAndSave");
     expect(f).toMatch(/showCounted\(notSaved, shortClip, test\.key\);\s*if \(!notSaved\) tellTakeBreak\(firstReportedBreak\(takeCheck\)\);/);      // after the saved screen is up, and not when the result could not be saved
-    const start = page.indexOf("function tellTakeBreak("), tell = page.slice(start, page.indexOf("\n    }\n", start));
-    expect(start).toBeGreaterThan(0);
+    const tell = codeOf("tellTakeBreak");
     expect(tell).toContain('if (takeBreak) toast(t(renderReason(takeBreak, "en"), renderReason(takeBreak, "hi")));');      // the reason is a whole sentence and says amber
     expect(tell).not.toMatch(/nav\(|state\.results|confidence/);      // a message only
   });

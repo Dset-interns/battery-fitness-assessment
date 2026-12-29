@@ -1,6 +1,6 @@
-// The longest time without a frame during a timed run (src/core/frozenPicture.js).
+// The longest time without a frame during a timed run (src/tests/shared/frozenPicture.js).
 import { describe, it, expect } from "vitest";
-import { longestStallMs } from "@src/core/frozenPicture.js";
+import { longestStallMs } from "@src/tests/shared/frozenPicture.js";
 /** @param {number[]} ts */
 const at = ts => ts.map(t => ({ t }));
 

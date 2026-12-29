@@ -1,18 +1,20 @@
 // Background sync on the page: wiring that the browser test (e2e/tests/sync-auto.spec.mjs) cannot reach, such as the camera screen. The rules themselves are in
 // tests/sync/*.test.js and run against the real backend; the page's behaviour with a real server is in the browser spec.
+import { actionOf, codeOf } from "../helpers/legacy.js";
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+const page = appText();
+const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/sw.js"), "utf8");
 /** The text of one function of the page, from its declaration to the next declaration at the same indent. @param {string} name */
-const fn = name => { const i = page.indexOf(`function ${name}(`); expect(i, name).toBeGreaterThan(0); const j = page.indexOf("\n    function ", i + 10), k = page.indexOf("\n    async function ", i + 10), l = page.indexOf("\n    const ", i + 10); return page.slice(i, Math.min(...[j, k, l].filter(x => x > 0))); };
+const fn = name => codeOf(name);
 
 describe("the sync the page runs", () => {
   it("imports the runner, the media planner, the fingerprint and the queue, and the service worker ships them", () => {
+    expect(notImported(["runSync", "mediaItemsFor", "athleteFingerprint", "enqueue"])).toEqual([]);
     for (const m of ["runner", "mediaItems", "fingerprint", "queue"]) {
-      expect(page).toMatch(new RegExp(`from "\\./src/sync/${m}\\.js"`));
       expect(sw, m).toContain(`"src/sync/${m}.js"`);
     }
   });
@@ -23,7 +25,7 @@ describe("the sync the page runs", () => {
   it("never runs on the camera screen: the run stops there, the timer does not start one, and an upload in progress stops between chunks", () => {
     expect(fn("syncDeps")).toMatch(/shouldStop: \(\) => state\.route === "capture"/);
     expect(fn("syncTick")).toMatch(/state\.route === "capture"/);
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/src/sync/runner.js"), "utf8")).toContain("shouldStop: d.shouldStop");
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/sync/runner.js"), "utf8")).toContain("shouldStop: d.shouldStop");
   });
   it("starts when the phone comes back online, on a timer, a few seconds after a result is saved, and once at the start", () => {
     expect(page).toMatch(/window\.addEventListener\("online", onlineAgain\);/);
@@ -74,7 +76,7 @@ describe("the sync the page runs", () => {
     expect(page).toMatch(/state\.sync = \{ url: "", key: "", media: false, last: null, uids: \{\} \}/);      // a new phone: nothing is sent until the assessor sets it up
   });
   it("removing an athlete drops what was queued for them and queues the withdrawal on the server (the athlete's server id is read BEFORE it is forgotten)", () => {
-    const r = page.slice(page.indexOf("async function removeAthlete(id)"), page.indexOf("function removeModal()"));
+    const r = codeOf("removeAthlete");
     const read = r.indexOf("const serverUid = "), forget = r.indexOf("delete state.sync.uids[id];"), enq = r.indexOf("queueAfterRemoval(state.sync.queue || [], id, serverUid)");
     expect(read).toBeGreaterThan(0);
     expect(forget).toBeGreaterThan(read);
@@ -94,7 +96,7 @@ describe("the sync the page runs", () => {
     }
   });
   it("the sync button keeps its pre-check for athletes with a signed consent, and also runs when only a withdrawal is waiting", () => {
-    const h = page.slice(page.indexOf("syncnow: async () => {"), page.indexOf("dlmedia: el =>"));
+    const h = actionOf("syncnow");
     expect(h).toContain("athletesToSync(state.athletes)");
     expect(h).toMatch(/if \(!list\.length && !state\.sync\.queue\.length\)/);
     expect(h).toMatch(/await syncRun\(true\)/);
@@ -107,7 +109,7 @@ describe("a withdrawal that is still waiting (sync fix T1)", () => {
     expect(card).toMatch(/withdrawalsWaiting\(state\.sync\.queue\)/);
     expect(card).toMatch(/wdWait \? `<div class="note am" role="status" id="syncWithdrawBanner">/);
     expect(card).toMatch(/asked for their data to be erased[\s\S]*एथलीट ने अपना डेटा हटाने को कहा है/);
-    expect(page).toMatch(/import \{[^}]*withdrawalsWaiting[^}]*\} from "\.\/src\/sync\/queue\.js"/);
+    expect(notImported(["withdrawalsWaiting"])).toEqual([]);
   });
 });
 
@@ -115,12 +117,12 @@ describe("the server address (owner decision 11 Dec: TLS for any non-local serve
   it("the page uses only an address that src/sync/serverUrl.js accepts, and shows the refusal in both languages instead of sending (the rule itself is tested by behaviour in tests/sync/serverUrl.test.js)", () => {
     expect(page).toMatch(/const syncUrl = \(\) => \{ const c = checkServerUrl\(state\.sync\.url\); return c\.ok \? c\.url : ""; \};/);
     expect(fn("syncStatusText")).toMatch(/refused \? t\(refused\.en, refused\.hi\)/);
-    for (const act of ["synctest", "syncnow"]) expect(page.slice(page.indexOf(`${act}: async () => {`), page.indexOf(`${act}: async () => {`) + 400), act).toMatch(/syncUrlRefusal\(\)/);
+    for (const act of ["synctest", "syncnow"]) expect(actionOf(act), act).toMatch(/syncUrlRefusal\(\)/);
   });
 });
 
 describe("an athlete the server refused is remembered by fingerprint and reported (senior round 2, R2-5)", () => {
-  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const page = appText();
   it("the automatic run leaves a refused athlete alone, Sync now does not", () => {
     expect(page).toMatch(/function syncDeps\(manual = false\)/);
     expect(page).toMatch(/changedAthletes: \(\) => athletesForRun\(/);
@@ -136,7 +138,7 @@ describe("an athlete the server refused is remembered by fingerprint and reporte
 });
 
 describe("the field default: automatic sync and delete-after-sync are both OFF until an assessor switches them on (owner decision 11 Dec)", () => {
-  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const page = appText();
   it("a phone with no saved choice starts with automatic sync off and delete-after-sync off", () => {
     expect(page).toMatch(/if \(state\.sync\.auto === undefined\) state\.sync\.auto = false;/);
     expect(page).toMatch(/if \(state\.sync\.deleteAfter === undefined\) state\.sync\.deleteAfter = false;/);

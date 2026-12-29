@@ -1,7 +1,7 @@
-// The Android build of the web app. It bundles ../ios/iphone-pwa (the app, the logos and the offline pose-AI files) as
+// The Android build of the web app. It bundles ../web (the app, the logos and the offline pose-AI files) as
 // assets and shows them in a WebView, so the whole app, pose tests included, runs with no network.
 //
-// The pose runtime (ios/iphone-pwa/vendor) and models (ios/iphone-pwa/models) are committed with SHA256SUMS; the build checks them.
+// The pose runtime (web/vendor) and models (web/models) are committed with SHA256SUMS; the build checks them.
 // Debug APK:       ./gradlew :webapp:assembleDebug
 // Signed release:  see BUILD.md
 
@@ -113,7 +113,7 @@ dependencies {
 // The pose models and the runtime are committed with a SHA256SUMS file each. A build with a missing or changed file stops here, so an
 // APK can never ship model bytes other than the ones documented in models/README.md.
 val verifyModelChecksums = tasks.register("verifyModelChecksums") {
-    val dirs = listOf(rootProject.file("../ios/iphone-pwa/models"), rootProject.file("../ios/iphone-pwa/vendor/mediapipe"))
+    val dirs = listOf(rootProject.file("../web/models"), rootProject.file("../web/vendor/mediapipe"))
     inputs.files(dirs.map { fileTree(it) })
     doLast {
         for (dir in dirs) {
@@ -132,23 +132,23 @@ val verifyModelChecksums = tasks.register("verifyModelChecksums") {
 
 val copyWebApp = tasks.register<Copy>("copyWebApp") {
     dependsOn(verifyModelChecksums)
-    val src = rootProject.file("../ios/iphone-pwa")
+    val src = rootProject.file("../web")
     from(src) {
-        include("index.html", "probe.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "src/**", "models/**", "vendor/**")
+        include("index.html", "probe.html", "a4_marker.html", "manifest.json", "sai-logo.png", "dset_logo.png", "src/**", "styles/**", "models/**", "vendor/**")
     }
     into(layout.buildDirectory.dir("generated/web/www"))
     doFirst {
         if (!File(src, "models/pose_landmarker_full.task").exists()) {
-            throw GradleException("The pose-AI model files are missing from ios/iphone-pwa/models. They are committed: restore them with git.")
+            throw GradleException("The pose-AI model files are missing from web/models. They are committed: restore them with git.")
         }
     }
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyWebApp) }
 
-// DEBUG BUILDS ONLY: the sit-up angle trace (ios/iphone-pwa/debug) is copied into its own folder that only the debug source set reads. The release assets
+// DEBUG BUILDS ONLY: the sit-up angle trace (web/debug) is copied into its own folder that only the debug source set reads. The release assets
 // come from copyWebApp above, whose include list must never name the debug folder; tools/release/hygiene.mjs checks that, and checks the APK itself.
 val copyDebugWebApp = tasks.register<Copy>("copyDebugWebApp") {
-    from(rootProject.file("../ios/iphone-pwa")) { include("debug/**") }
+    from(rootProject.file("../web")) { include("debug/**") }
     into(layout.buildDirectory.dir("generated/webDebug/www"))
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("DebugAssets") }.configureEach { dependsOn(copyDebugWebApp) }

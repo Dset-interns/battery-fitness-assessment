@@ -1,15 +1,13 @@
-// The one sit-up state machine (src/measure/situpCounter.js). Synthetic frames only: numbers shaped like what the capture loop records.
+// The one sit-up state machine (src/tests/sit-ups/counter.js). Synthetic frames only: numbers shaped like what the capture loop records.
 // Known answers come from the generator in tests/helpers/gen.js: a rep every `period` s, flat on the back at the start of each period,
 // the top of the curl at half a period, flat again at about 0.71 of a period.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, KNEE_AMBER_DEG,
-} from "@src/measure/situpCounter.js";
+import { newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, KNEE_AMBER_DEG } from "@src/tests/sit-ups/counter.js";
 import { situpFrames } from "../helpers/gen.js";
 import { present } from "../helpers/narrow.js";
 
-/** @typedef {import("@src/measure/situpCounter.js").SitUpFrame} SitUpFrame */
+/** @typedef {import("@src/tests/sit-ups/counter.js").SitUpFrame} SitUpFrame */
 /** @param {SitUpFrame[]} frames @param {number} [windowSec] @param {number|null} [goMs] */
 const run = (frames, windowSec = 45, goMs = null) => {
   let S = newSitUpCount({ windowSec, goMs });
@@ -142,7 +140,7 @@ describe("knees over 90 degrees are flagged amber and never cancel a rep (owner 
 });
 
 describe("fouls void only the rep they belong to (K-9.16)", () => {
-  /** @param {import("@src/measure/situpCounter.js").SitUpState} S */
+  /** @param {import("@src/tests/sit-ups/counter.js").SitUpState} S */
   const reasons = S => S.reps.filter(r => !r.valid).flatMap(r => r.fouls);
   it("2a: hands off the neck on every rep counts nothing and says why", () => {
     const { S, result } = run(situpFrames({ seconds: 50, wrist: 1.3 }));

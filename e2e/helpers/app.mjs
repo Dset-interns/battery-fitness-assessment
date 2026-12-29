@@ -192,7 +192,7 @@ export async function waitForServiceWorker(page) {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await expect.poll(() => page.evaluate(async () => {
     if (!navigator.serviceWorker.controller) return "no controller";
-    const want = ["index.html", "src/core/i18n.js", "src/export/pilotCsv.js", "sai-logo.png", "manifest.json"];
+    const want = ["index.html", "src/shared/i18n.js", "src/report/pilotCsv.js", "sai-logo.png", "manifest.json"];
     for (const u of want) if (!(await caches.match(new URL(u, location.href).href, { ignoreSearch: true }))) return "not cached: " + u;
     return "ready";
   }), { timeout: 30_000 }).toBe("ready");

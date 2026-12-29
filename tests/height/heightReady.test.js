@@ -1,6 +1,6 @@
-// Height: time to get ready before anything is measured (src/tests/height/heightReady.js).
+// Height: time to get ready before anything is measured (src/tests/height/ready.js).
 import { describe, it, expect } from "vitest";
-import { newReady, nextReady, readyLeft, READY_MS, READY_SLIP_MS, READY_LOST_MS } from "@src/tests/height/heightReady.js";
+import { newReady, nextReady, readyLeft, READY_MS, READY_SLIP_MS, READY_LOST_MS } from "@src/tests/height/ready.js";
 
 /** pictures every 70 ms; ok(t) says whether the student stands right @returns the first time measuring is on, and the last state */
 const run = (/** @type {(t: number) => boolean} */ ok, end = 12000) => { let s = newReady(), go = null; for (let t = 0; t <= end; t += 70) { s = nextReady(s, ok(t), t); if (s.phase === "go" && go === null) go = t; } return { go, s }; };

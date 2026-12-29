@@ -2,11 +2,11 @@
 // that does not count (set aside by a retake, C23, or beyond the permitted number, KHOJ) must go as not valid, with the reason, and keep its audit.
 import { describe, it, expect } from "vitest";
 import { syncAttempts } from "@src/sync/attemptRows.js";
-import { markRetake, appendAttempt } from "@src/measure/attempts.js";
+import { markRetake, appendAttempt } from "@src/scoring/attempts.js";
 
 /** @param {{ok: boolean, history?: any[]}} r @returns {any[]} */
 const H = r => { if (!r.ok || !r.history) throw new Error("expected the call to succeed"); return r.history; };
-/** @param {number|null} v @param {Record<string, unknown>} [x] @returns {import("@src/measure/attempts.js").Attempt} */
+/** @param {number|null} v @param {Record<string, unknown>} [x] @returns {import("@src/scoring/attempts.js").Attempt} */
 const a = (v, x = {}) => ({ valid: v !== null, value: v, unit: "cm", confidence: "GREEN", reasons: [], method: { code: "METHOD_X" }, audit: [], ...x });
 
 describe("what is sent for each attempt", () => {

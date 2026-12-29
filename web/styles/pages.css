@@ -1,0 +1,97 @@
+/* The simpler pages: register, consent, reports, about, manual entry. */
+
+/* roster, about, manual entry): the same page colour, text sizes, rows, round buttons and pill buttons as the test
+pages (src/ui/parts/kit.js). Looks only: their markup and controls are their own. ".pg" is the page, ".sheet" a sheet
+over it. The printed report (.page) is not touched. */
+.pg,
+.pg .bar {
+  background: var(--k-card);
+  color: var(--k-ink);
+}
+.pg .bar {
+  gap: 10px;
+  padding: calc(var(--st) + 8px) 16px 8px;
+  min-height: calc(var(--st) + 60px);
+}
+.pg .bar h1 {
+  padding: 0;
+  font-size: var(--t-l);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pg .bar h1 small {
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--k-grey);
+}
+.pg .main {
+  gap: 22px;
+  padding: 14px 20px 28px;
+}
+.pg .eyebrow,
+.sheet .eyebrow {
+  font-size: var(--t-s);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--k-grey);
+}
+.pg .small,
+.pg .hint,
+.pg .sub,
+.sheet .small,
+.sheet .sub {
+  font-size: var(--t-s);
+  color: var(--k-grey);
+}
+.pg .sec-h {
+  padding: 0;
+}
+.pg .seg {
+  background: var(--k-chip);
+  border-radius: var(--r-3);
+}
+.pg .seg button {
+  min-height: 44px;
+  border-radius: var(--r-3);
+  color: var(--k-grey);
+  font-size: var(--t-s);
+}
+.pg .seg button small {
+  font-size: var(--t-xs);
+}
+.pg .seg button[aria-pressed="true"] {
+  background: var(--k-sel);
+  color: var(--k-ink);
+  box-shadow: var(--sh-1);
+}
+.pg .field label,
+.pg .field .lab {
+  font-size: var(--t-s);
+  color: var(--k-grey);
+}
+.pg .field input {
+  min-height: 52px;
+  box-shadow: none !important;
+  border-radius: var(--r-2) !important;
+  background: var(--k-chip) !important;
+  color: var(--k-ink) !important;
+  font-size: var(--t-m) !important;
+}
+.pg .field input:focus {
+  box-shadow: var(--sh-on) !important;
+}
+.pg .sigpad {
+  box-shadow: none;
+  border-radius: var(--r-3);
+  border: 1px solid var(--k-line);
+}
+.pg .rtb .stk,
+.pg .rtb thead th {
+  background: var(--k-card);
+}
+.sheet {
+  background: var(--k-card);
+  color: var(--k-ink);
+  border-radius: var(--r-4) var(--r-4) 0 0;
+}

@@ -2,11 +2,11 @@ import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { verifySums, manifestSource, parseSums } from "../../tools/models/make_manifest.mjs";
-import { fetchVerified, sha256Hex, ModelError } from "@src/models/verify.js";
-import { MODEL_MANIFEST } from "@src/models/manifest.js";
-import { bindLang } from "@src/core/i18n.js";
+import { fetchVerified, sha256Hex, ModelError } from "@src/vision/modelVerify.js";
+import { MODEL_MANIFEST } from "@src/vision/modelManifest.js";
+import { bindLang } from "@src/shared/i18n.js";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 // The fakes below carry only the fields fetchVerified reads (ok, status, arrayBuffer), not a whole Response.
 /** @param {() => Promise<unknown>} fn @returns {typeof fetch} */
 const asFetch = fn => /** @type {typeof fetch} */ (/** @type {unknown} */ (fn));
@@ -18,7 +18,7 @@ describe("the shipped model and runtime files match their pinned SHA-256", () =>
   it("models/SHA256SUMS", () => { expect(verifySums(path.join(WEB, "models"))).toEqual([]); });
   it("vendor/mediapipe/SHA256SUMS", () => { expect(verifySums(path.join(WEB, "vendor/mediapipe"))).toEqual([]); });
   it("the page's manifest is the one generated from models/SHA256SUMS (run npm run models:manifest if this fails)", () => {
-    expect(fs.readFileSync(path.join(WEB, "src/models/manifest.js"), "utf8")).toBe(manifestSource(path.join(WEB, "models")));
+    expect(fs.readFileSync(path.join(WEB, "src/vision/modelManifest.js"), "utf8")).toBe(manifestSource(path.join(WEB, "models")));
   });
   it("every file in models/ and vendor/mediapipe/ is listed in a SHA256SUMS, so nothing unpinned can ship", () => {
     /** @param {string} d */

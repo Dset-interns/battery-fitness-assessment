@@ -1,11 +1,11 @@
-// Small static server for the end-to-end tests: serves ios/iphone-pwa on a fixed port, listening on localhost only.
+// Small static server for the end-to-end tests: serves web on a fixed port, listening on localhost only.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { generateKeyPairSync, sign as nodeSign } from "node:crypto";
 
 import { PORT } from "./port.mjs";
-const WEB = path.resolve(import.meta.dirname, "../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../web");
 /** @type {Record<string, string>} */
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",

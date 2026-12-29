@@ -71,7 +71,7 @@ describe.each(["docs/LLD.md", "docs/HLD.md"])("%s cites only what exists", doc =
       const q = p.replace(/^\.\.\//, "");
       if (all.includes(q) || all.some(f => f.startsWith(q.replace(/\/$/, "") + "/"))) return false;
       if (!q.includes("/")) return !all.some(f => f.endsWith("/" + q) || f === q);      // a bare file name: anywhere in the repository
-      return !all.some(f => f.endsWith("/" + q) || f === q || f.startsWith("ios/iphone-pwa/" + q) || f.startsWith("ios/iphone-pwa/" + q + "/") || f.startsWith("backend/" + q));
+      return !all.some(f => f.endsWith("/" + q) || f === q || f.startsWith("web/" + q) || f.startsWith("web/" + q + "/") || f.startsWith("backend/" + q));
     });
     expect(missing).toEqual([]);
   });

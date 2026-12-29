@@ -107,7 +107,7 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     expect(Math.abs(r.value - 38), `read ${r.value} cm for a true 38 cm`).toBeLessThanOrEqual(TOL_CM);
     expectGreenOrOnlyFrameRateCap(r);
     expect(r.method.code).toBe("METHOD_VJUMP");
-    // the clip is measured (src/core/jumpAnalysis.js), so what was found is in the attempt's analysis numbers and in the method, not in an audit line of the live pass
+    // the clip is measured (src/tests/vertical-jump/analysis.js), so what was found is in the attempt's analysis numbers and in the method, not in an audit line of the live pass
     expect(r.meta.analysis.airRuns, "one jump found").toBe(1);
     // In the air for 0.557 s, of which the ankles are over the 2.6 % of the body size that counts as off the floor (3.45 cm) for 0.531 s; from the first frame there to the last, so up to two frames (67 ms) less, and a little for the clip's own time stamps
     expect(r.method.params.flightMs).toBeGreaterThan(450); expect(r.method.params.flightMs).toBeLessThan(535);

@@ -8,7 +8,7 @@ npm run dev
 
 - `http://localhost:8080` is the app. The camera works on `localhost`.
 - `http://localhost:8080/__dev/` shows the app in a phone-sized frame (phone, small Android, tablet).
-- Saving any file under `ios/iphone-pwa` reloads the open page by itself.
+- Saving any file under `web` reloads the open page by itself.
 - Other port: `DEV_PORT=8090 npm run dev`.
 
 What the dev server does differently from the real app:
@@ -20,5 +20,5 @@ What the dev server does differently from the real app:
 ## On a phone
 
 - USB: `adb reverse tcp:8080 tcp:8080`, then open `http://localhost:8080` in the phone's Chrome. The camera is allowed on `localhost`.
-- Wi-Fi: a phone camera needs HTTPS (or `localhost`), so use `ios/iphone-pwa/serve_iphone.py` for that.
+- Wi-Fi: a phone camera needs HTTPS (or `localhost`), so use `web/serve_iphone.py` for that.
 - The installed APK has its own copy of the files. It changes only when you rebuild and reinstall.

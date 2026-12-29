@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpTrace } from "@src/core/jumpTrace.js";
+import { jumpTrace } from "@src/tests/vertical-jump/trace.js";
 
 /** @param {number} footY @param {object} [extra] */
 const frame = (footY, extra = {}) => ({ postureOk: true, footY, shToFootPx: 400, ...extra });

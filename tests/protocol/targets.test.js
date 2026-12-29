@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ACCURACY_TARGETS as T } from "@src/protocol/targets.js";
+import { ACCURACY_TARGETS as T } from "../../tools/validation/targets.js";
 
 describe("production accuracy targets, Concept Note section 2", () => {
   it("absolute tolerances", () => {

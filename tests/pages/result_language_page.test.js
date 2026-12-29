@@ -2,7 +2,7 @@
 // screen, the report card, the PDF and the rep list) makes every word from the stored codes at the moment it is called.
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, moduleGlobals } from "../helpers/legacy.js";
-import { migrateResult } from "@src/core/migrate.js";
+import { migrateResult } from "@src/storage/migrate.js";
 
 const DEVANAGARI = /[ऀ-ॿ]/;
 /** @type {{lang: "en"|"hi", results: Record<string, any>}} */

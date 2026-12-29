@@ -1,6 +1,6 @@
-// The ball's path read from its spots in the picture (src/core/ballFlight3d.js). Made-up throws with a known distance, seen by a made-up camera; no footage.
+// The ball's path read from its spots in the picture (src/tests/ball-throw/flight3d.js). Made-up throws with a known distance, seen by a made-up camera; no footage.
 import { describe, it, expect } from "vitest";
-import { dragOf, fitFlight, findFlight, touchDown, releaseOf, placeAt, spreadOf, DEPTH_SHARE, G } from "@src/core/ballFlight3d.js";
+import { dragOf, fitFlight, findFlight, touchDown, releaseOf, placeAt, spreadOf, DEPTH_SHARE, G } from "@src/tests/ball-throw/flight3d.js";
 
 const F = 872, H = 720;
 /** One throw. @param {{dist?: number, z?: number, side?: number, x0?: number, kg?: number, noise?: number, read?: number, bounce?: number, seed?: number, fps?: number, up?: number, others?: boolean, lean?: number}} o */

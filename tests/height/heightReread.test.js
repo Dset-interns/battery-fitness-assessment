@@ -1,10 +1,10 @@
-// The second reading of a Height recording against the live one (src/tests/height/heightReread.js). Numbers only.
+// The second reading of a Height recording against the live one (src/tests/height/reread.js). Numbers only.
 import { describe, it, expect } from "vitest";
-import { judgeReread, withReread, REREAD_GREEN_CM, REREAD_MAX_CM, SHEET_LOOKS_MIN } from "@src/tests/height/heightReread.js";
-import { applyMeter } from "@src/measure/confidenceMeter.js";
+import { judgeReread, withReread, REREAD_GREEN_CM, REREAD_MAX_CM, SHEET_LOOKS_MIN } from "@src/tests/height/reread.js";
+import { applyMeter } from "@src/scoring/confidenceMeter.js";
 import { rejectionClass } from "@src/protocol/rejections.js";
-import { CATALOGUE } from "@src/core/reasons.js";
-import { linesHeight } from "@src/tests/height/heightLines.js";
+import { CATALOGUE } from "@src/scoring/reasons.js";
+import { linesHeight } from "@src/tests/height/pictureLines.js";
 
 const W = 720, H = 1280, TOP = 446, FLOOR = 1057;
 const sheet = (px = 106.2, x = 340, wide = px / Math.SQRT2) => ({ px, ends: [{ x, y: 658 - px / 2 }, { x, y: 658 + px / 2 }], corners: [{ x: x - wide / 2, y: 658 - px / 2 }, { x: x + wide / 2, y: 658 - px / 2 }, { x: x + wide / 2, y: 658 + px / 2 }, { x: x - wide / 2, y: 658 + px / 2 }] });

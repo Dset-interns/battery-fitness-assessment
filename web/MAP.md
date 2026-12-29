@@ -1,0 +1,414 @@
+# Where to find what
+
+Made by `npm run map` from the first line of each file. Do not edit by hand.
+
+| Looking for | Open |
+|---|---|
+| anything about one fitness test | `src/tests/<test>/` |
+| what its page says | `page.js`, `setup.js` there |
+| the live steps while the camera is open | `guide.js` (the rules of the steps), `live.js` (screen and sound) there |
+| how the recording is read | `read.js` there |
+| the maths of the number | `measure.js` there |
+| the result, green or amber | `result.js` there, then `src/scoring/` |
+| a sentence the user reads after a test | `src/scoring/reasons.js` and the text files beside it |
+| a page of the app | `src/ui/screens/` |
+| what a button does | `src/app/actions.js` (the button's `data-act`) |
+| what happens in every camera frame | `src/capture/onFrame.js` |
+| what happens after Stop | `src/capture/scoreAndSave.js` |
+| a limit or a rule of the SAI | `src/protocol/` |
+| colours, sizes | `styles/tokens.css` |
+
+## src/app: start, saved state, going from page to page, buttons
+
+- `actions.js`: What every button of the pages does, by its data-act name.
+- `athleteEdit.js`: Editing the details of a registered athlete, with an audit trail (owner decision 8 Dec: "athlete details editable after saving, with each change in an audit trail (who, when, old ...
+- `buildId.js`: The version and build date the app shows and sends, from version.json.
+- `buildInfo.js`: GENERATED from version.json by tools/version/make_build_info.mjs.
+- `main.js`: Start: loads the saved state, listens to taps and typing, draws the first page.
+- `navStack.js`: The phone's Back always goes up the page tree.
+- `navTrail.js`: Which page Back returns to: the one the user really came from (field test 25 Dec 2026: Reports opened from home went back to the session).
+- `navigation.js`: Going from page to page, and the phone's Back.
+- `offline.js`: Is everything the app needs stored on the phone?
+- `recover.js`: After a crash: recordings that were not finished are kept and shown.
+- `render.js`: Draws the current page, and the short messages at the bottom.
+- `roster.js`: Who is tested, what is done, and who is next.
+- `save.js`: Saves the state, and counts an attempt only when it is saved.
+- `screens.js`: Which function draws which page.
+- `state.js`: The one saved state of the app, loaded and migrated at start.
+- `systemBars.js`: Tells Android the colours behind its status and navigation bars.
+- `tuning.js`: Field tuning for testing (owner request 23 Dec 2026): a few limits the assessor can change on the phone from the debug settings of the camera set-up, saved on the phone only.
+- `view.js`: What the pages remember while the app is open (not saved), and the list of athletes.
+
+## src/tests: the list of the ten tests and their guides
+
+- `batteryTests.js`: The ten tests: name, number, unit, how each is measured.
+- `cameraTests.js`: The camera tests that use the shared page and the shared set-up screen as they are: what each one gives to them.
+- `testGuides.js`: The on-screen guide of each test: at most five numbered steps in English and Hindi, then "More detail" (owner decision 11 Dec 2026, items 2d and 2e).
+
+## src/tests/height: test 1
+
+- `evaluate.js`: Height: one live camera frame, with the wall foot and the search for a faint sheet.
+- `groundAndSheet.js`: Height, on the live camera picture: the ground line (where it is, which one is shown), the sheet's outline, and the once-a-second log of numbers.
+- `groundLine.js`: Height: the ground line on the picture that can be dragged.
+- `guide.js`: Height: the short words shown live on the camera while the athlete stands (one line, said the way a PE teacher would say it).
+- `headNod.js`: Height: is the student looking straight ahead?
+- `live.js`: Height: the live steps, the still-hold and the A4 sheet in the live picture.
+- `measure.js`: Height, one camera frame: is the athlete standing right, and if so how tall are they on this frame.
+- `page.js`: Height: the test page and the page to type a height by hand (the shared pages of src/tests/shared/testPage.js with Height's drawing and words).
+- `pictureLines.js`: Height, the whole calculation.
+- `pictures.js`: Height: a picture of the measurement with its lines, so a person can check them by eye (owner request 24 Dec 2026).
+- `read.js`: Height: reads the saved recording again after it has stopped, for src/tests/height/reread.js to judge.
+- `ready.js`: Height: time to get ready.
+- `reread.js`: Height: the recording is read again after it has stopped (src/tests/height/read.js) and must agree with the live reading.
+- `result.js`: Height, one recording: the number and its band from the frames that passed the checks (src/tests/height/measure.js).
+- `setup.js`: Height: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js, with the ground line as its second row and Height's words).
+- `sheetShape.js`: Height: is what was found really the whole A4 sheet, and only the sheet?
+- `wallFoot.js`: Height: the line where the wall meets the floor, for the ground line.
+- `wallTurn.js`: Height: how far the phone is turned to one side, read from the room itself.
+
+## src/tests/weight: test 2
+
+- `entry.js`: Weight: what is stored when the assessor types the number on the scale.
+- `page.js`: Weight: the one page of the test (no camera): type the number on the scale, a photo of the display if wanted.
+
+## src/tests/sit-reach: test 3
+
+- `evaluate.js`: Sit and reach: one live camera frame.
+- `fingertip.js`: Where the middle fingertip is in the Sit and Reach, from the hand's two points and the body outline.
+- `guide.js`: Sit and reach, live: what the athlete is asked to do, and which pictures are kept for the reading after the recording (reachRead.js).
+- `handAndHeels.js`: Sit and reach with no tools: the reach is read from sharp pictures of one recording: standing, sitting with the hands on the thighs, reaching.
+- `live.js`: Sit and reach: the guided steps while the camera is open, and the reading after the recording.
+- `measure.js`: Sit and Reach (KHOJ Test 3): the geometry of each rule check and the scorer of one attempt.
+- `page.js`: Sit and reach: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `read.js`: Sit and reach, after the recording: the kept pictures (standing, sitting, reaching) are read and give the reach (src/tests/sit-reach/handAndHeels.js).
+- `result.js`: Sit and reach: the live frames scored by measure.js, as a stored result.
+- `setup.js`: The camera set-up of sit and reach, built from the shared set-up screen (src/tests/shared/setupSheet.js): where the phone stands, the athlete's height (it gives the size, no tape ...
+
+## src/tests/vertical-jump: test 4
+
+- `airTime.js`: Gravity as the second check of a vertical jump (user, 28 Dec 2026): how long the body is in the air says how high it went, whatever the knees do.
+- `analysis.js`: The vertical jump, measured from the saved clip, side-on (handbook Test 4: score = jump reach - standing reach, ruling C21).
+- `checklist.js`: After a vertical jump attempt: every rule that matters, with the number it was judged on, pass or fail, so a rejection is never a mystery.
+- `frame.js`: Standing vertical jump, one frame: what the pose gives (feet, hips, shoulders, the raised fingertip, side-on) and the line shown on the screen.
+- `guide.js`: The guided steps of the vertical jump: scale -> side-on -> arm up -> hold still (timer) -> jump -> landed -> done.
+- `live.js`: Vertical jump: the guided steps while the camera is open, and the reading after the recording.
+- `measure.js`: Standing Vertical Jump rules (KHOJ Test 4, ruling C21): the score is the jump reach minus the standing reach, both read at the fingertip of the raised dominant arm, the athlete ...
+- `overlay.js`: What the vertical jump screen says at each step, and the report after an attempt.
+- `page.js`: Vertical jump: the test page (the shared one, src/tests/shared/testPage.js, with the jump's drawing, steps and attempts).
+- `pictures.js`: The two lines of the vertical jump, standing reach and jump reach: on the live picture while recording, and on the picture of the highest point kept with the result.
+- `read.js`: Standing vertical jump: the result from the saved clip, read again frame by frame after the recording (src/camera/clipReader.js reads it, src/tests/vertical-jump/analysis.js ...
+- `result.js`: Standing vertical jump, one recording: the number and its band from the frames that passed the checks (src/tests/vertical-jump/frame.js).
+- `run.js`: Standing vertical jump: the guide of one recording (src/tests/vertical-jump/guide.js) and what is remembered of it: when each step began, one row per frame for the checklist, and ...
+- `setup.js`: Vertical jump: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, and the athlete's height, which gives the size (no sheet, no ...
+- `trace.js`: The numbers behind a vertical jump result, kept with the attempt so a rejection can be traced (debug read-out, numbers only).
+
+## src/tests/broad-jump: test 5
+
+- `evaluate.js`: Broad jump: one live camera frame.
+- `guide.js`: The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still -> jump -> landing -> hold still -> done.
+- `live.js`: Broad jump: the guided steps while the camera is open, and the reading after the recording.
+- `liveFouls.js`: Broad jump, live reading: the fouls (walk-up, one foot, a step back).
+- `liveResult.js`: Broad jump: the live reading.
+- `liveTracks.js`: Broad jump, live reading: the scale, the smoothed paths of the feet and hips, and where in the recording the jump is.
+- `measure.js`: Standing Broad Jump, KHOJ Test 5: "The athlete stands behind a line marked on the ground with feet slightly apart." and "The measurement is taken from take- off line to the ...
+- `page.js`: Broad jump: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `pictures.js`: The two lines of the broad jump on the floor: line 1 at the front of the toes, line 2 at the back of the heels, drawn as they would lie there, with the distance between them.
+- `read.js`: The broad jump, after the recording: a few sharp pictures are read (src/tests/shared/sidePicture.js): standing straight for the size, the feet just before the take-off for line 1 ...
+- `result.js`: Broad jump: from the pictures read after the recording (bjumpRead.js) to the result.
+- `setup.js`: Broad jump: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, and the athlete's height, which gives the size.
+
+## src/tests/ball-throw: test 6
+
+- `analyseLive.js`: The older reading of a throw, from the live frames (the fallback).
+- `flight3d.js`: The backward ball throw, read from the recording with no tape, no marker and nothing to tap (user, 28 Dec 2026).
+- `guide.js`: The guided steps of the backward ball throw: side-on -> stand still with the back to the throw -> throw -> the ball flies -> done.
+- `live.js`: Ball throw: the guided steps while the camera is open, and the reading after the recording.
+- `liveResult.js`: Ball throw: the result of the older reading (analyseLive.js), from the live frames.
+- `measure.js`: The flight of the medicine ball, read from the ball itself.
+- `movingSpots.js`: Finds small things that move in a picture: the ball in flight.
+- `page.js`: Ball throw: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `pictures.js`: The picture kept with a ball throw: the moment of the landing with line 1 at the heels, line 2 where the ball touched the ground, its path through the air, and the place where it ...
+- `read.js`: The backward ball throw, after the recording: the athlete's size and heels from the still stand, the ball in every picture from the swing to the ground, its flight ...
+- `result.js`: Ball throw: from what was read in the recording (throwRead.js) to the result.
+- `setup.js`: Ball throw: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js): where the phone stands, the athlete's height, which gives the size, and the ball.
+
+## src/tests/sprint-30m: test 7
+
+- `page.js`: 30 m run: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `result.js`: 30 m run: from the frames of the recording to the time, green or amber, with the reasons.
+- `setup.js`: 30 m run: what is marked on the camera set-up screen (src/tests/shared/rowsSetup.js): the start line and the finish line.
+
+## src/tests/shuttle: test 8
+
+- `page.js`: 4 x 10 m shuttle run: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `result.js`: 4 x 10 m shuttle run: from the frames of the recording to the time and the four legs, always amber.
+- `setup.js`: 4 x 10 m shuttle run: what is marked on the camera set-up screen (src/tests/shared/rowsSetup.js): the start line and the far line.
+
+## src/tests/sit-ups: test 9
+
+- `counter.js`: Sit-up counting: ONE incremental state machine, used frame by frame while the athlete performs and again, with the recorded frames, for the final score.
+- `guide.js`: Sit-ups: "go" is only given to an athlete who lies ready: flat on the back, knees bent, hands behind the neck, and stays so for a moment.
+- `judge.js`: Sit-ups, after the recording: every sit-up is found in the readings of the pictures and judged by itself.
+- `live.js`: Sit-ups: live count, sounds and steps while recording, and the reading after it.
+- `liveCues.js`: Plain live cues for the sit-up screen (owner decision 8 Dec 2026): short words an athlete or assessor can read at a glance instead of angles on the picture.
+- `liveWords.js`: Sit-ups: what the recording screen shows over the picture: ready and go, then the count, the fouls and the time left, and a word for every sit-up that was counted or not.
+- `measure.js`: Sit-ups: the per-frame posture gate (evalSitUps).
+- `page.js`: Sit-ups: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `pictures.js`: The picture kept with a set of sit-ups: every sit-up at its top, counted, not sure or not counted, with the reason under it.
+- `read.js`: Sit-ups, after the recording: the pictures of the set are read again one after the other, enlarged around the athlete, who is the one with the hips where they were at "go" (never ...
+- `result.js`: Sit-ups: from what was read in the recording (situpsRead.js) to the result.
+- `secondCount.js`: Sit-ups counted a second time, from the movement in the picture alone: no body points.
+- `setup.js`: Sit-ups: the camera set-up screen (the shared one, src/tests/shared/setupSheet.js).
+- `traceGate.js`: The sit-up angle trace (the trace module of the debug build) is a debug aid that writes numbers only.
+
+## src/tests/run-800m: test 10
+
+- `page.js`: 800 m run: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `result.js`: 800 m run: from the frames of the recording to the time and the laps, always amber.
+- `setup.js`: 800 m run: what is set on the camera set-up screen (src/tests/shared/rowsSetup.js): the start and finish line, and the length of a lap.
+
+## src/tests/shared: parts that several tests use
+
+- `athleteHeight.js`: The athlete's height used as a scale: measured, or estimated from the age, and why.
+- `attemptsPage.js`: The page of a camera test with a fixed number of attempts (30 m run, shuttle run and the others): the shared test page with the test's drawing and titles.
+- `beep.js`: One short tone while recording: side-on the athlete does not see the screen.
+- `cues.js`: Audible cues for the sit-up test: "ready", "go" and "stop" (KHOJ K-9.9, K-9.10: the timer gives the signal 'ready-go' and stops the performance on the word 'stop').
+- `finishPose.js`: Reads where the torso is near the finish line of a run.
+- `frozenPicture.js`: A 30 m or shuttle run is timed from the frames the page saw.
+- `guideBullets.js`: The test instructions as short bullet points with a "More detail" part (UX minimum, owner decision 8 Dec 2026).
+- `heroParts.js`: The pieces the drawings at the top of the test pages are made of, so that every page draws the phone, the ground and a distance the same way.
+- `linePictures.js`: The colours and the quality of the pictures with measuring lines that are kept with a result.
+- `measuredHeight.js`: The athlete's MEASURED height, the scale for the sit-up heel check (STEP2 J-E2): the height the camera measured in Test 1 in the same session.
+- `motionTiming.js`: Timing the runs from video motion, with no pose model: the 30 m sprint, the 4 x 10 m shuttle and the 800 m run.
+- `outdoors.js`: The warning on the page of a test: take it outside, away from surfaces that mirror (user, 28 Dec 2026).
+- `phoneLean.js`: How far the phone may lean before a result read from the floor is not trusted.
+- `rowsSetup.js`: The camera set-up screen of a test that has things to mark instead of the A4 sheet (the lines of a run, the line and the marker of a throw): the shared sheet (setupSheet.js) with ...
+- `runFinish.js`: The finish of a timed run read from the torso (ruling C48: the clock stops when the torso crosses the line, not when the fastest-moving part of the body does).
+- `setupSheet.js`: The camera set-up screen every camera test shares (owner design E, 23 Dec 2026, first built for Height).
+- `sideOn.js`: Side-on or not: how wide the shoulders may look when the athlete stands sideways to the phone.
+- `sidePicture.js`: The standing broad jump read from pictures, with no sheet, no tape and nothing to tap (user, 28 Dec 2026): line 1 is the front of the toes, line 2 the back of the rear heel, and ...
+- `standingSize.js`: The size of the vertical jump from the athlete's own measured height: no sheet, no wall.
+- `testPage.js`: The test page every test shares (owner decision 23 Dec 2026, first built for Height): a drawing at the top, a panel that slides, steps that each open with their own arrow, the ...
+
+## src/capture: the recording screen, the same for every test
+
+- `analysis.js`: The pose model for reading a clip, and the waiting screen while it is read.
+- `attemptResult.js`: The result of an attempt from its live frames: hands them to the scorer of the test, with what the app knows.
+- `capture.js`: One recording from opening the camera to the end: makes `cap`, which holds all it knows.
+- `declarations.js`: The statements the assessor ticks before recording, and when Record may be pressed.
+- `drawing.js`: What is drawn over the live picture: skeleton, scale line, measuring lines.
+- `evaluateFrame.js`: Which person is the athlete, and what this test says about one frame.
+- `hud.js`: The live text over the picture: time, tilt, frame rate, the live number.
+- `onFrame.js`: Everything that happens for one camera frame.
+- `recorder.js`: Start and stop of a recording, and the video file.
+- `scale.js`: The scale of the picture (cm per pixel) while the camera is open, and whether the phone moved.
+- `scalePicker.js`: The screen where two dots are put on the ends of a thing of known length.
+- `scoreAndSave.js`: After a recording: read it, score it, sign it, save it, show the result.
+- `screen.js`: The markup of the recording screen and its parts.
+- `setupPanel.js`: The buttons of the camera set-up panel.
+- `stream.js`: Opens the camera and asks for the next frame.
+- `takeWatch.js`: Watches the camera during a recording: was it one continuous take?
+- `trackLines.js`: The start, finish and throw lines the assessor taps on the picture.
+- `videoCheck.js`: Is the camera's picture good enough to record (size, frames a second)?
+
+## src/camera: reading pictures and clips, light, the phone's tilt
+
+- `athleteCrop.js`: An athlete far from the phone is small in the picture, and the pose model works on a small copy of it: it then misses them or reads them roughly.
+- `camExposure.js`: Keeps the camera at 30 frames a second in a dim room.
+- `camTurn.js`: The app never turns its screen: it stays upright (portrait) on every page.
+- `camWorld.js`: The upright camera frame for everything that measures, and the layer that draws over the picture in the same upright frame (src/camera/camTurn.js says why).
+- `clipReader.js`: Reads a saved recording frame by frame with the pose model, after the recording has stopped, and reports the body points of every frame with the camera's own shake.
+- `exposureGuard.js`: Keeps a camera at 30 frames a second in a dim room (the rule is src/camera/camExposure.js).
+- `gyroShift.js`: Hand shake taken out with the phone's own tilt sensor, for walls with nothing to follow (src/vision/bgShift.js says "not reliable" on a plain wall).
+- `mp4Frames.js`: Every frame of a recording, one by one: the phone's recorder writes an MP4 in pieces (moov, then moof + mdat again and again); its index is read here and the pictures are decoded ...
+- `readPictures.js`: The vertical jump, after the recording: every frame of the jump is decoded and read by the pose model (mp4Frames.js), then a few sharp standing pictures are read again with the ...
+- `rig.js`: The changing values the camera, the scale and the tests share while a camera is open.
+- `stopCamera.js`: Switches the camera, the microphone and the timers of a recording off.
+- `tilt.js`: The phone's tilt sensor: is the phone level, which way is it turned?
+
+## src/vision: body points, body outline, floor
+
+- `bgShift.js`: The vertical shake of the picture, measured on the BACKGROUND only: the two side strips of the frame, outside the athlete.
+- `bodyMask.js`: Reads the outline of the body from the pose model.
+- `bodyOutline.js`: The rear of a body outline in a segmentation mask.
+- `bodyScale.js`: A second scale from the athlete's own body: their height, measured by the camera in the Height test of this session, against their height in pixels while they stand still and ...
+- `calibration.js`: When a scale reference (tape, wall mark, A4 sheet, a person of known height) may be trusted.
+- `frameMotion.js`: Looking at what moves in the picture: the pure image functions behind the motion-timing tests (30 m, shuttle, 800 m, ball) and the hand-held alignment of the jump tests.
+- `groundPlane.js`: The ground plane of the broad jump: a pinhole camera over a flat ground, from the phone's tilt sensor and the lens's focal length. - focal length in picture pixels: from the lens ...
+- `heightVertex.js`: Height: where the top of the head (the vertex) came from, and whether the head checks could be done.
+- `landmarkSmoother.js`: Smoothing of the pose landmarks before anything reads them (Hemanth, 9 Dec: the vision model is MediaPipe and cannot be retrained before the 20th, so the signal is improved around ...
+- `modelManifest.js`: GENERATED from models/SHA256SUMS by tools/models/make_manifest.mjs.
+- `modelVerify.js`: Loads a model file from the app's own files and checks it against its pinned SHA-256 before it is used.
+- `poseModel.js`: Loads the pose model and sets the points upright.
+- `poseOptions.js`: What the pose model is asked for, per test.
+- `ray.js`: From a point in the picture to a point on the floor.
+- `scaleInUse.js`: The saved scale of each test and whether it may still be used.
+- `upright.js`: Turns a picture's points so that down is down.
+
+## src/vision/sheet: finding the A4 sheet
+
+- `a4Detect.js`: Finds a plain A4 sheet (29.7 x 21.0 cm, sides in the ratio 1.414) in a picture, so the scale picker can place its two dots by itself.
+- `a4Faint.js`: A white sheet on a pale wall: its edge is only a few grey levels, less than one camera picture's noise lets the finder see (src/vision/sheet/a4Find.js).
+- `a4FaintSearch.js`: The search for a sheet almost the colour of the wall, as the camera page uses it: it hands the pictures to a worker (src/vision/sheet/a4FaintWorker.js), which keeps the last ones ...
+- `a4FaintWorker.js`: The search for a sheet almost the colour of the wall (src/vision/sheet/a4Faint.js), off the page's own thread: on the A001 it takes hundreds of ms, which froze the camera screen ...
+- `a4Find.js`: Finds every A4 sheet facing the camera in a picture and says how sure it is of each.
+- `levelScale.js`: A phone on a stand is never exactly level.
+- `liveA4.js`: The A4 sheet on the wall is the one physical reference, found again in the live picture and taken as the truth.
+- `scalePick.js`: The scale picker (drag two handles onto the ends of a thing of known length).
+
+## src/scoring: results, attempts, confidence, reasons in both languages
+
+- `attempts.js`: Which attempts count for a test, and what the cell's stored result is.
+- `bands.js`: The limits that decide green or amber for the height and the timed tests, in one place.
+- `best.js`: Which of the attempts it is given is the best.
+- `confidence.js`: Confidence from the phone, not only from the measurement (Concept Note 8.2: the confidence includes the frame rate and the device tier and must signal reduced accuracy instead of ...
+- `confidenceMeter.js`: The confidence meter: how much of a result was really checked, in points from 0 to 100, and what that makes it: green, amber or not saved.
+- `lastRecorded.js`: The attempt just recorded, for the sheet shown after a recording.
+- `newSession.js`: Starting a new assessment.
+- `reasons.js`: The catalogue of result codes, and the renderers that turn a code and its numbers into words.
+- `rejected.js`: A rejected attempt: no number, one reason.
+
+## src/protocol: SAI rules and limits
+
+- `active.js`: The ONE place that chooses which document governs evaluation.
+- `jumpRules.js`: The jump rules that depend on which document governs (see profiles.js for the profile idea and active.js for the one switch).
+- `limits.js`: Capture limits, from the Concept Note v3.0 (Jul 2026), section 6.3.1, plus the rulings that override parts of it.
+- `profiles.js`: Protocol profiles: every rule that differs between the two governing documents lives here and nowhere else.
+- `rejections.js`: Which rejections use up an attempt.
+- `retake.js`: The assessor's retake (ruling C23), as a protocol rule.
+- `sitReach.js`: The Sit and Reach rules that come from the governing document, in one place (job sitreach).
+- `storage.js`: Is there room to record?
+- `videoQuality.js`: The video the phone delivers (Concept Note 6.3 and 9.1 item 5: video must be at least 720p at 30 fps; ruling C27 covers duration only, so nothing overrides this).
+
+## src/integrity: signature, location, one continuous take
+
+- `cameraSource.js`: Is the picture coming from the phone's own camera?
+- `continuity.js`: Was the recording one continuous take?
+- `declaration.js`: The signed declaration that goes with every recorded attempt (Concept Note 7.3 and the engineering standards: integrity fails closed).
+- `gps.js`: The location sidecar that may accompany a recording: where the test was done, kept with the video and bound to it by hash in the signed declaration (declaration.js).
+- `position.js`: Reading the phone's position for the location sidecar, only when the person ticked the optional location item of the consent form.
+- `sha256.js`: SHA-256 (FIPS 180-4) that can be fed in pieces.
+- `signer.js`: Signing a declaration through the native bridge (docs/BRIDGE_SIGNING.md).
+
+## src/storage: what is kept on the phone
+
+- `attemptStore.js`: Keeping a recording safe: the video is stored BEFORE the result is counted, one record per recording, and a recording survives the app being killed at any moment.
+- `migrate.js`: Stored results, schema 1 to schema 2 (KI-007).
+- `stateSave.js`: Saving the app state to the phone's storage without ever taking the app down, and the copy of the old state (KI-009).
+- `videoStore.js`: The videos and pictures on the phone (IndexedDB).
+
+## src/sync: sending to the server
+
+- `attemptRows.js`: The attempts the sync batch sends for one test of one athlete.
+- `backoff.js`: When to try an upload again (the sync queue, S-SYNC): exponential backoff with jitter, the server's Retry-After honoured, and a clear rule for which failures are worth retrying at ...
+- `fingerprint.js`: A short fingerprint of what the phone would send for one athlete, to tell whether it has changed since the server last received it.
+- `mediaItems.js`: Which files of one athlete go to the server, as queue items, and how a confirmed upload is written back.
+- `queue.js`: The upload queue: what has to reach the server, in what state it is, and when to try again.
+- `refusals.js`: An athlete the server refused (its answer lists the athlete in `rejected`: consent incomplete, signer missing, ...) is not sent again by every 30 s run: the same refusal would ...
+- `removal.js`: What the page does with the sync queue and the sent-marks when an athlete is removed, as pure rules so they are tested by behaviour (tests/sync/removal.test.js).
+- `runner.js`: One sync run: what the phone sends to the server, in what order, and what it does with every answer.
+- `schedule.js`: When the next sync run starts.
+- `serverUrl.js`: The server address the phone sends to.
+- `syncCard.js`: The server part of the settings page and its status line.
+- `syncNow.js`: Starts a sync, builds what is sent, and connects the runner to the phone.
+- `uploadPlan.js`: Which files go to the server for one athlete (ruling C42): one video for each of the nine camera tests, and one photo (the weight display).
+- `uploader.js`: The phone's side of the resumable upload (backend/app/uploads.py): start (or find) the upload, send the bytes in order with byte ranges, resume from the server's offset after any ...
+
+## src/report: PDF, print, CSV
+
+- `bmiScale.js`: The BMI scale shown with the score on the report card and in its PDF.
+- `exportPdf.js`: Saves the report as a PDF file.
+- `legs.js`: The 4 x 10 m shuttle's legs for the report card, the PDF and the pilot CSV.
+- `pageSvg.js`: The SVG document that holds one A4 page of the report, to be drawn on a canvas and saved as a JPEG for the PDF (src/report/pdf.js).
+- `pdf.js`: A PDF file made of full-page JPEG images, written by hand: no library, no native code, no clock.
+- `pilotCsv.js`: CSV files for the pilot (validation) runs: what the app measured, one row per attempt, and a template for the reference measurements to be filled in beside it (docs/VALIDATION.md).
+- `printPages.js`: The A4 pages of the reports and of the consent form.
+- `saveFile.js`: Saves or shares a file from the phone.
+- `syncText.js`: What the sync sends for the words of an attempt (resultSchema 2).
+
+## src/ui: texts of the pages
+
+- `texts.js`: Longer texts of the pages, English and Hindi.
+
+## src/ui/screens: one file per page
+
+- `about.js`: The About page.
+- `aboutPage.js`: What the About screen shows, as data, so it can be tested without a page.
+- `athletes.js`: The athletes page: collects what athletesPage.js shows.
+- `athletesPage.js`: The athletes page, also opened by "One person" and "Group" on the home page.
+- `consent.js`: The consent page: items, signature, saving.
+- `home.js`: The home page: collects what homePage.js shows.
+- `homePage.js`: The home page (layout chosen by the owner, 25 Dec 2026): a main card that starts a new assessment for one person or a group, the open assessment with its progress, the athletes ...
+- `login.js`: The first page: who is testing, and where.
+- `manualEntry.js`: The page for typing a result by hand (height, weight).
+- `pictureViewer.js`: A kept picture opened full screen.
+- `register.js`: Registering an athlete and changing their details.
+- `report.js`: The report card of one athlete.
+- `reports.js`: The list of reports.
+- `roster.js`: The report of a group.
+- `saved.js`: The page after a recording: result, reasons, what is next.
+- `session.js`: The session page: collects what sessionPage.js shows.
+- `sessionAsk.js`: Asked when a new assessment is started for someone who already has results today: go on with today's, or really start again.
+- `sessionPage.js`: The session page: who is next and which test, how much is done, and one list, by test or by athlete.
+- `settings.js`: The settings page: collects what settingsPage.js shows.
+- `settingsPage.js`: The settings page: who is assessing, language, theme, what is good to know once (the ten tests, offline use and video), and about the app.
+- `testAttempts.js`: The page of one test of one athlete: its attempts and the retake.
+
+## src/ui/parts: buttons, sheets, lists
+
+- `bottomSheet.js`: A bottom sheet that moves like the ones in common phone apps (maps, music players): drag it anywhere, it follows the finger; let go and it snaps open or closed, a quick flick ...
+- `busyScreen.js`: The screen shown from the end of a recording until its result is on the screen (reading it again, saving, signing): a ruler whose marks rise and fall in a slow wave, a line of ...
+- `edgeColours.js`: The colour of the page at its top and bottom edge, for the strips behind Android's status and navigation bars (Bridge.setEdges in WebAppActivity.kt).
+- `html.js`: Small pieces of markup: safe text, icons, chips, bars.
+- `kit.js`: The app's shared look (owner request 23 Dec 2026: "the same thing looks the same on every page"): one back button, one main button, one plain button, one bottom sheet with its ...
+- `meterView.js`: The confidence meter on the screen: the points, the bar with the two limits, one sentence that says why it is green, amber or not saved, and the six rows with what was checked and ...
+- `pickList.js`: The app's own list for a drop-down, in place of the phone's.
+- `resultSheet.js`: The sheet after a recording, the same for every test: the number large, one plain line that says whether it can be used, why not, the attempts, the details folded away, and one ...
+- `resultView.js`: A stored result as the pages show it: short reason, method, details.
+- `values.js`: Results, times and dates as text, and the colour of a result.
+
+## src/ui/motion: everything that moves
+
+- `index.js`: Everything that moves in the app.
+- `leave.js`: Things that go: moved out of the page at once, so nothing can be tapped or found in them any more, and only their picture leaves softly.
+- `pages.js`: From one page to the next.
+- `patch.js`: Draws a page again without throwing it away: only what differs is changed, in place.
+- `press.js`: Every button answers the finger: it gives way when touched and springs back when let go, also after a very quick tap, when a plain :active style is gone before it is seen.
+- `start.js`: The title screen when the app opens.
+- `tokens.js`: The few times and curves every movement of the app uses.
+
+## src/shared: small helpers
+
+- `dates.js`: Dates as the app writes them.
+- `format.js`: Number formats the handbook asks for (units and precision), as functions, so the report, the audit text and the CSV agree.
+- `geometry.js`: Points, distances and angles of the body landmarks.
+- `i18n.js`: The page's t(en, hi) as a module, so measurement code can word its messages without importing the page.
+- `log.js`: Structured log for failures the user is told about.
+- `numeric.js`: Median, percentile and filters.
+- `result.js`: The answer of a posture check that did not pass.
+- `types.js`: Shared JSDoc types for the modules under src/.
+
+## styles: the CSS, in the order index.html loads it
+
+- `athletes.css`: The athletes page.
+- `base.css`: The page itself: fonts, body, basic elements.
+- `capture.css`: The recording screen.
+- `home.css`: The home page.
+- `kit.css`: The shared look of all pages: buttons, bars, sheets.
+- `layout.css`: Layout of the pages and the shared components.
+- `lists.css`: The grey lists used on many pages.
+- `motion.css`: Movements between pages and in lists.
+- `pages.css`: The simpler pages: register, consent, reports, about, manual entry.
+- `pick-list.css`: The app's own drop-down list.
+- `picture-viewer.css`: A kept picture, full screen.
+- `print.css`: The A4 pages for PDF and print.
+- `rows-setup.css`: The set-up of tests with lines to mark.
+- `session.css`: The session page.
+- `setup-sheet.css`: The camera set-up sheet of every test.
+- `sit-ups.css`: The live count of the sit-ups.
+- `splash.css`: The title screen and the report record.
+- `test-drawings.css`: The drawings of the other test pages.
+- `test-page.css`: The page of a test: drawing at the top, sliding panel.
+- `tokens.css`: Colours, sizes and fonts, light and dark.
+- `vertical-jump.css`: The drawing of the vertical jump page.
+- `weight.css`: The weight page.

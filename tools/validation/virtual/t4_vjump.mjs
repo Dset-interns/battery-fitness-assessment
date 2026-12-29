@@ -1,9 +1,9 @@
 // @ts-nocheck: a simulator script, run by hand (node tools/validation/virtual/run.mjs)
 import { test, page, ATH, camera, landmarks, standing, ease } from "./world.mjs";
-import { jumpFromClip } from "../../../ios/iphone-pwa/src/tests/vjump/jumpClip.js";
-import { applyPhoneLimits } from "../../../ios/iphone-pwa/src/measure/confidence.js";
-import { reason, withReasons } from "../../../ios/iphone-pwa/src/core/reasons.js";
-import { jumpFrame } from "../../../ios/iphone-pwa/src/tests/vjump/jumpFrame.js";
+import { jumpFromClip } from "../../../web/src/tests/vertical-jump/read.js";
+import { applyPhoneLimits } from "../../../web/src/scoring/confidence.js";
+import { reason, withReasons } from "../../../web/src/scoring/reasons.js";
+import { jumpFrame } from "../../../web/src/tests/vertical-jump/frame.js";
 const K = "vertical_jump", T = { key: K, number: 4, attempts: 3, unit: "cm", mode: "AI" };
 // path "clip": the reading of the saved recording (the app's normal way); "live": the stand-in used when the clip cannot be read.
 export function run(r, o = {}) {

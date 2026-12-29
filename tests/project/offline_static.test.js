@@ -1,10 +1,11 @@
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { present } from "../helpers/narrow.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const WEB = path.join(ROOT, "ios/iphone-pwa");
+const WEB = path.join(ROOT, "web");
 /** @param {string} p */
 const read = p => fs.readFileSync(path.join(ROOT, p), "utf8");
 /** @param {string} d @returns {string[]} */
@@ -22,16 +23,16 @@ describe("nothing the app ships can load from the network (Concept Note 7.1 and 
     expect(bad).toEqual([]);
   });
   it("no CDN, no OCR engine and no remote model is mentioned in the page", () => {
-    const html = read("ios/iphone-pwa/index.html");
+    const html = appText();
     for (const word of ["jsdelivr", "googleapis", "unpkg", "cdnjs", "tesseract"]) expect(html.toLowerCase(), word).not.toContain(word);
   });
   it("the pose loader has no fallback to a remote copy", () => {
-    const html = read("ios/iphone-pwa/index.html");
+    const html = appText();
     expect(html).toContain("fetchVerified(APP_BASE + m.file, m)");
     expect(html).not.toMatch(/import\(\s*`?https?:/);
   });
   it("the page carries a Content Security Policy that only allows its own files and an https sync server", () => {
-    const m = read("ios/iphone-pwa/index.html").match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
+    const m = read("web/index.html").match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/);
     expect(m).not.toBeNull();
     const csp = Object.fromEntries(present(m)[1].split(";").map(s => s.trim()).filter(Boolean).map(s => { const [k, ...v] = s.split(/\s+/); return [k, v]; }));
     expect(csp["default-src"]).toEqual(["'self'"]);
@@ -41,8 +42,8 @@ describe("nothing the app ships can load from the network (Concept Note 7.1 and 
     expect(present(m)[1]).not.toMatch(/\*|http:(?!\/\/)/);
   });
   it("the service worker caches the models, and the Android build verifies and copies them", () => {
-    const sw = read("ios/iphone-pwa/sw.js"), g = read("app/webapp/build.gradle.kts");
-    for (const f of ["models/pose_landmarker_full.task", "models/pose_landmarker_lite.task", "src/models/verify.js", "src/models/manifest.js"]) expect(sw).toContain(`"${f}"`);
+    const sw = read("web/sw.js"), g = read("app/webapp/build.gradle.kts");
+    for (const f of ["models/pose_landmarker_full.task", "models/pose_landmarker_lite.task", "src/vision/modelVerify.js", "src/vision/modelManifest.js"]) expect(sw).toContain(`"${f}"`);
     expect(g).toContain("verifyModelChecksums"); expect(g).toContain("dependsOn(verifyModelChecksums)"); expect(g).toContain('"models/**"');
     expect(read("ios/webapp/scripts/copy-web.sh")).toContain("models/pose_landmarker_full.task");
   });
@@ -52,12 +53,12 @@ describe("nothing the app ships can load from the network (Concept Note 7.1 and 
 });
 
 describe("privacy statements match behaviour (FSR 9, Concept Note 7.1)", () => {
-  const html = () => read("ios/iphone-pwa/index.html");
+  const html = () => appText();
   it("no screen says video is 'never uploaded' or 'not uploaded' while an opt-in upload exists", () => {
     expect(html()).not.toMatch(/never uploaded|not uploaded|कभी अपलोड नहीं|अपलोड नहीं हुआ/);
   });
   it("the settings note, the PDF footer, the consent and the About screen all say video stays on the phone unless the assessor chooses to upload", () => {
-    const home = read("ios/iphone-pwa/src/ui/settingsPage.js"), h = html() + home;      // under "Offline and video" on the settings page; the home page is a plain start page
+    const home = read("web/src/ui/screens/settingsPage.js"), h = html() + home;      // under "Offline and video" on the settings page; the home page is a plain start page
     expect(home).toContain("stays on this phone unless you choose to upload it to the SAI or NeGD servers");
     expect(html(), "the About screen").toContain("stays on this phone unless you choose to upload it to the SAI or NeGD servers");      // the old home page had the sentence twice, once for each offline state; the new one says it once, always
     expect(h).toContain("leaves the phone only if the assessor chooses to upload it to the SAI or NeGD servers");

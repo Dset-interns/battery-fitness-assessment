@@ -1,8 +1,8 @@
 // @ts-nocheck: a simulator script, run by hand (node tools/validation/virtual/run.mjs)
 import { test, page, ATH, camera, landmarks, standing, mask } from "./world.mjs";
-import { evalHeightFrame } from "../../../ios/iphone-pwa/src/tests/height/heightFrame.js";
-import { linesHeight } from "../../../ios/iphone-pwa/src/tests/height/heightLines.js";
-import { horizonRow, typicalFocalPx } from "../../../ios/iphone-pwa/src/core/groundPlane.js";
+import { evalHeightFrame } from "../../../web/src/tests/height/measure.js";
+import { linesHeight } from "../../../web/src/tests/height/pictureLines.js";
+import { horizonRow, typicalFocalPx } from "../../../web/src/vision/groundPlane.js";
 const K = "height", T = { key: K, number: 1, attempts: 1, unit: "cm", mode: "AI" };
 // The wall is D from the phone, the A4 sheet is on it. headGap / heelGap: how far in front of the wall the top of the head and the heels are.
 function run(r, o = {}) {

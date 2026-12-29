@@ -1,6 +1,6 @@
 # AthleteIQ™ — iOS Battery Fitness Assessment (`ios/`)
 
-This directory holds the app (`iphone-pwa/`: one web page plus the modules in `src/`, run on an iPhone from the Home Screen or inside the iPhone shell) and the iPhone shell (`webapp/`, built last, when a Mac with Xcode is available). The Android shell is `../app/webapp/`.
+The app itself is in [`../web/`](../web/MAP.md). This directory holds the old copy of it (`iphone-pwa/`, kept until the new one is proven on the phone) and the iPhone shell (`webapp/`, built last, when a Mac with Xcode is available). The Android shell is `../app/webapp/`.
 
 ## Structure
 
@@ -26,10 +26,10 @@ Two things to know:
   the app cannot work offline. Fix it once with a local certificate authority:
 
   ```bash
-  bash ios/iphone-pwa/make_trusted_cert.sh      # re-run if the Mac's Wi-Fi address changes
+  bash web/make_trusted_cert.sh      # re-run if the Mac's Wi-Fi address changes
   ```
 
-  AirDrop `ios/iphone-pwa/.certs/sai_local_ca.crt` to the iPhone, install it (Settings › General › VPN & Device
+  AirDrop `web/.certs/sai_local_ca.crt` to the iPhone, install it (Settings › General › VPN & Device
   Management), and turn it on under Settings › General › About › Certificate Trust Settings. The authority only covers
   private network addresses and `localhost`, so it cannot vouch for any public website. Its key stays in the git-ignored
   `.certs/` folder; do not share it. Alternatively, host the folder (with `vendor/`) on an HTTPS site with a valid
@@ -55,7 +55,7 @@ The Login screen and the report-cards screen have a **Server sync** card. Enter 
 From the repository root (on branch `sai`):
 
 ```bash
-python3 ios/iphone-pwa/serve_iphone.py
+python3 web/serve_iphone.py
 ```
 
 Then on your iPhone (connected to the same Wi-Fi as your Mac):

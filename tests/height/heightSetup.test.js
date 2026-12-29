@@ -1,10 +1,10 @@
-// Height camera set-up (src/tests/height/heightSetup.js), owner design E of 23 Dec 2026: the app finds the A4 sheet; Done only when it is found and the
+// Height camera set-up (src/tests/height/setup.js), owner design E of 23 Dec 2026: the app finds the A4 sheet; Done only when it is found and the
 // declarations are given. No "calibrate" anywhere.
 import { describe, it, expect } from "vitest";
-import { heightSetupHtml, setupWords, bindHeightSetup } from "@src/tests/height/heightSetup.js";
+import { heightSetupHtml, setupWords, bindHeightSetup } from "@src/tests/height/setup.js";
 
 describe("words", () => {
-  const base = /** @type {import("@src/tests/height/heightSetup.js").SetupState} */ ({ a4: "finding", ground: "none", declNeeded: false, ready: false });
+  const base = /** @type {import("@src/tests/shared/setupSheet.js").SetupState} */ ({ a4: "finding", ground: "none", declNeeded: false, ready: false });
   it("finding, found and moved say so plainly, and Done follows ready", () => {
     expect(setupWords(base, "en").pill).toBe("Finding the A4 sheet");
     expect(setupWords({ ...base, a4: "found", ready: true }, "en")).toMatchObject({ pill: "A4 sheet found", done: true });

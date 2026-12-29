@@ -1,15 +1,17 @@
 // The report card as a PDF file (ruling C44 and the owner order of 9 Dec 2026): what the report markup holds (the four shuttle legs and the BMI scale for
 // every age, in both languages), and how the page wires the PDF (a file saved on the device, the fallback to the print screen, no name in the file).
 // The functions are taken out of the real page (tests/helpers/legacy.js); the PDF drawing itself is tested in the browser (e2e/tests/report-pdf.spec.mjs).
+import { actionOf, codeOf } from "../helpers/legacy.js";
+import { appText, notImported } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { loadLegacy, moduleGlobals } from "../helpers/legacy.js";
-import { bmiScale, BMI_AXIS } from "@src/core/bmiScale.js";
-import { legRows } from "@src/export/legs.js";
+import { bmiScale, BMI_AXIS } from "@src/report/bmiScale.js";
+import { legRows } from "@src/report/legs.js";
 
-const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
-const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/sw.js"), "utf8");
+const page = appText();
+const sw = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/sw.js"), "utf8");
 
 /** @param {"en"|"hi"} lang */
 const load = async lang => loadLegacy({ ...(await moduleGlobals()), bmiScale, BMI_AXIS, legRows, t: (/** @type {string} */ en, /** @type {string} */ hi) => (lang === "hi" ? hi : en), bandOf: () => "G", __replace: ["bandOf"] });
@@ -77,17 +79,17 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
 
 describe("the report body that the PDF is drawn from holds both (page wiring)", () => {
   it("recordBody, which the screen and the PDF page both use, includes the BMI box and the legs box", () => {
-    const body = page.slice(page.indexOf("function recordBody("), page.indexOf("SCR.report = "));
+    const body = codeOf("recordBody");
     expect(body).toMatch(/\$\{bmiH\(a\)\}/);
     expect(body).toMatch(/\$\{shuttleLegsBox\(a\)\}/);
   });
   it("the PDF page (pdfAthlete) is made from recordBody", () => {
-    const f = page.slice(page.indexOf("function pdfAthlete("), page.indexOf("function pdfRoster("));
+    const f = codeOf("pdfAthlete");
     expect(f).toContain("recordBody(a, false)");
   });
   it("the scale comes from the pure module and is not limited to adults any more", () => {
-    expect(page).toMatch(/import \{ bmiScale, BMI_AXIS \} from "\.\/src\/core\/bmiScale\.js";/);
-    const f = page.slice(page.indexOf("function bmiH("), page.indexOf("const parH"));
+    expect(notImported(["bmiScale", "BMI_AXIS"])).toEqual([]);
+    const f = codeOf("bmiH");
     expect(f).not.toMatch(/adult \? `<svg/);
     expect(f).toMatch(/bmiScale\(/);
   });
@@ -95,24 +97,24 @@ describe("the report body that the PDF is drawn from holds both (page wiring)", 
 
 describe("saving the report as a PDF file (page wiring)", () => {
   it("imports the PDF writer and the page-drawing helpers, and ships them in the service worker", () => {
-    expect(page).toMatch(/import \{ buildPdf, PdfError \} from "\.\/src\/export\/pdf\.js";/);
-    expect(page).toMatch(/import \{[^}]*pageSvg[^}]*\} from "\.\/src\/export\/pageSvg\.js";/);
-    for (const m of ["src/export/pdf.js", "src/export/pageSvg.js", "src/core/bmiScale.js"]) expect(sw).toContain(`"${m}"`);
+    expect(notImported(["buildPdf", "PdfError"])).toEqual([]);
+    expect(notImported(["pageSvg"])).toEqual([]);
+    for (const m of ["src/report/pdf.js", "src/report/pageSvg.js", "src/report/bmiScale.js"]) expect(sw).toContain(`"${m}"`);
   });
   it("the Download button (act print) makes the PDF file; only a failure opens the print screen", () => {
-    const act = page.slice(page.indexOf("      print: el => {"), page.indexOf('    document.addEventListener("click"'));
+    const act = actionOf("print");
     expect(act).toMatch(/exportPdf\(/);
     expect(act).not.toMatch(/setTimeout\(printPage/);
   });
   it("on any failure: a bilingual message, a structured log entry with a reason code and no personal data, and then the print screen", () => {
-    const f = page.slice(page.indexOf("async function exportPdf("), page.indexOf("function shareModal("));
+    const f = codeOf("exportPdf") + codeOf("rasterPage") + codeOf("fitScaleOf") + codeOf("xhtmlOf") + codeOf("saveBinaryFile");
     expect(f).toMatch(/logEvent\("error", "PDF_REPORT_FAILED", \{ stage, reason: [^}]*\}\)/);
     expect(f).not.toMatch(/PDF_REPORT_FAILED[^;]*\.name|PDF_REPORT_FAILED[^;]*assessor/);
     expect(f).toMatch(/Could not make the PDF/); expect(f).toMatch(/PDF नहीं बन सकी/);
     expect(f).toMatch(/printPage/);
   });
   it("the file is named report_<participantCode>_<date>.pdf, with no athlete name", () => {
-    const f = page.slice(page.indexOf("async function exportPdf("), page.indexOf("function shareModal("));
+    const f = codeOf("exportPdf") + codeOf("rasterPage") + codeOf("fitScaleOf") + codeOf("xhtmlOf") + codeOf("saveBinaryFile");
     expect(f).toMatch(/`report_\$\{participantCode\(a\.id\)\}_\$\{sessDate\(\)\}\.pdf`/);
     expect(f).not.toMatch(/safeName\(a\.name\)|a\.name\}/);
   });
@@ -120,14 +122,14 @@ describe("saving the report as a PDF file (page wiring)", () => {
     expect(page).toMatch(/logEvent\("info", "PDF_REPORT_SAVED", \{ pages[^}]*bytes[^}]*ms[^}]*\}\)/);
   });
   it("the share dialog no longer tells the assessor to choose Save as PDF first; one button makes the file (owner, 27 Dec 2026: no explaining lines)", () => {
-    const m = page.slice(page.indexOf("function shareModal("), page.indexOf("// ---- Theme, render"));
+    const m = codeOf("shareModal");
     expect(m).toMatch(/data-act="print"/); expect(m).not.toMatch(/choose Save as PDF/);
     expect(m).not.toMatch(/The print screen opens next/);
   });
 });
 
 describe("the Download PDF wiring tells the assessor the truth (senior review M1, m1, m2, m3)", () => {
-  const page = fs.readFileSync(path.resolve(import.meta.dirname, "../../ios/iphone-pwa/index.html"), "utf8");
+  const page = appText();
   it("a blank page image is refused with its own code, so the print fallback opens (nothing blank is saved)", () => {
     expect(page).toMatch(/inkFraction\(/);
     expect(page).toContain('"PDF_PAGE_BLANK"');

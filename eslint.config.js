@@ -4,7 +4,7 @@ import globals from "globals";
 
 export default [
   {
-    files: ["ios/iphone-pwa/src/**/*.js"],
+    files: ["web/src/**/*.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { ...globals.browser } },
     rules: {
       "no-undef": "error",

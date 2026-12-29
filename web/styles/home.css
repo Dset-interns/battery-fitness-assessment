@@ -1,0 +1,214 @@
+/* The home page. */
+
+.hm {
+  background: var(--k-page);
+  height: 100dvh;
+  --hm-a: var(--k-accent);
+}
+.hm-new {
+  padding: 20px 18px;
+}
+.hm-new h2 {
+  margin: 4px 0 18px;
+}
+.hm-new div {
+  display: flex;
+  gap: 8px;
+}
+.hm-go b {
+  font-size: var(--t-m);
+  font-weight: 600;
+}
+.hm-n b,
+.hm-r b {
+  font-size: var(--t-l);
+  font-weight: 600;
+}
+.hm h3 {
+  font-size: var(--t-s);
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.hm small {
+  font-size: var(--t-xs);
+  color: var(--k-grey);
+}
+.hm .main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(var(--st) + 14px) 16px 96px;
+}
+.hm .main > * {
+  flex: none;
+}
+.hm-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px;
+}
+.hm-sai {
+  margin-right: auto;
+  display: flex;
+}
+.hm-sai {
+  border-radius: var(--r-2);
+  padding: 4px 8px;
+  margin-left: -8px;
+}
+.hm-sai img {
+  height: 36px;
+  display: block;
+}
+:root[data-theme="dark"] .hm-sai {
+  background: #fff;
+}
+.hm-bar {
+  height: 44px;
+}
+.hm .hm-l.hm-d {
+  width: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.hm-d svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.hm-by {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--t-xs);
+  color: var(--k-grey);
+}
+.hm-by img {
+  height: 18px;
+}
+.hm-top {
+  margin: 0 4px 2px;
+}
+.hm-top h1 {
+  font-size: var(--t-l);
+  font-weight: 700;
+  margin: 0;
+}
+.hm .hm-l {
+  background: var(--k-card);
+  border-radius: var(--r-3);
+  height: 40px;
+  padding: 0 16px;
+  font-size: var(--t-s);
+  font-weight: 600;
+}
+.hm-go {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hm-go > span {
+  flex: 1;
+}
+.hm-go i {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-1);
+  background: var(--k-line);
+}
+.hm-go i i {
+  background: var(--hm-a);
+}
+.hm-go > span > i {
+  margin: 8px 0 5px;
+}
+.hm-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hm-n {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hm-n b,
+.hm-n small {
+  display: block;
+  line-height: 1.25;
+}
+.hm-n b {
+  font-size: var(--t-l);
+}
+.hm-r {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+}
+.hm-r span + span {
+  border-left: 1px solid var(--k-line);
+  padding-left: 14px;
+}
+.hm-r b,
+.hm-r small {
+  display: block;
+  line-height: 1.3;
+}
+.hm-r b {
+  font-size: var(--t-l);
+}
+.hm-todo p {
+  font-size: var(--t-s);
+  color: var(--k-grey);
+  margin: 4px 0;
+}
+.hm-nav {
+  --hm-a: var(--k-accent);
+  z-index: 7;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  height: 56px;
+  border-radius: var(--r-4);
+  background: var(--k-card);
+  border: 1px solid var(--k-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+}
+.hm-nav b svg {
+  width: 18px;
+  height: 18px;
+}
+.hm-nav b {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: var(--r-3);
+  background: var(--hm-a);
+  color: #fff;
+  font-size: var(--t-s);
+  font-weight: 600;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.hm-nav button {
+  border: 0;
+  padding: 0;
+  color: var(--k-ink);
+  width: 64px;
+  height: 48px;
+  background: none;
+  display: grid;
+  place-items: center;
+}

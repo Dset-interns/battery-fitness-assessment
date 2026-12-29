@@ -7,7 +7,7 @@ import { ensureFakeCameras, SPRINT, SPRINT_TRUE_TIME_S } from "../../tools/fixtu
 import { STATE_KEY } from "../helpers/app.mjs";
 import { installTestKeystore } from "../helpers/keystore.mjs";
 import { recordSprint } from "../helpers/capture.mjs";
-import { verifySignature, DECLARATION_VERSION } from "../../ios/iphone-pwa/src/integrity/declaration.js";
+import { verifySignature, DECLARATION_VERSION } from "../../web/src/integrity/declaration.js";
 import { createHash, webcrypto } from "node:crypto";
 
 const { sprint } = ensureFakeCameras();

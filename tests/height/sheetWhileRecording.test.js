@@ -1,9 +1,9 @@
 // Height keeps reading the held sheet while it records: a phone that drifts nearer changes the sheet and the student together, so the height must not change.
+import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import { liveStep, pinned, freshState, HEIGHT_SMOOTH_N, LOOK_RECORDING_MS } from "@src/core/liveA4.js";
+import { liveStep, pinned, freshState, HEIGHT_SMOOTH_N, LOOK_RECORDING_MS } from "@src/vision/sheet/liveA4.js";
 
-const page = fs.readFileSync("ios/iphone-pwa/index.html", "utf8"), F = 940;
+const page = appText(), F = 940;
 const sheet = (/** @type {number} */ d, x = 200) => { const px = 29.7 * F / d; return { longPx: px, mid: { x, y: 700 }, ends: [{ x, y: 700 - px / 2 }, { x, y: 700 + px / 2 }], kind: "upright", score: 1 }; };
 const ctx = { w: 720, opticsPx: 130, locking: false, smoothN: HEIGHT_SMOOTH_N };
 

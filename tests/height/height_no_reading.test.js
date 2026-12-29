@@ -2,7 +2,7 @@
 // the attempt is a technical rejection (no attempt used) with a reason code, never a "valid" result with value NaN (reject audit, 11 Dec). Synthetic frames only.
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
-import { renderReason } from "@src/core/reasons.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { rejectionClass, attemptUsesSlot } from "@src/protocol/rejections.js";
 
 const NOW = 1_800_000_000_000;

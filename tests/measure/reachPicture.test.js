@@ -1,7 +1,8 @@
 // Sit and reach from pictures, the phone in front of the feet: a drawn floor, two feet and two hands through a pinhole camera (no footage). The expected reach is where the hand was drawn.
 import { describe, it, expect } from "vitest";
-import { floorFrom, onFloor, pxPerCm, feetBox, reachCm, newSkin, heelsIn, steadyHeels, tipIn, shiftOf, TOES_AHEAD } from "@src/measure/reachPicture.js";
-import { scoreReachPicture, PICTURE_GAP_WIDE_CM, PICTURE_GAP_FOUL_CM } from "@src/measure/sitReach.js";
+import { floorFrom, onFloor, pxPerCm } from "@src/vision/ray.js";
+import { feetBox, reachCm, newSkin, heelsIn, steadyHeels, tipIn, shiftOf, TOES_AHEAD } from "@src/tests/sit-reach/handAndHeels.js";
+import { scoreReachPicture, PICTURE_GAP_WIDE_CM, PICTURE_GAP_FOUL_CM } from "@src/tests/sit-reach/measure.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 
 const W = 1080, H = 1920, F = 1409, R = Math.PI / 180, CAM = 95, HEEL = 215, TALL = 153, SOLE = [120, 84, 70], HAND = [140, 96, 80], DARK = [12, 11, 11];
@@ -38,7 +39,14 @@ const off = (/** @type {Scene} */ o) => Math.abs((read(o).r?.cm ?? NaN) - (o.pas
 const NEAR = 1.5;
 describe("the reach from three pictures", () => {
   it("the phone's height comes from the standing person", () => { expect(read({ past: 0 }).floor.camH).toBeCloseTo(CAM, 1); });
-  it("every place of the scale from -3 to 50 cm is read within 1.5 cm, the heels 30 cm apart: nothing is hidden", () => { for (const past of [-26, -15, -8, -3, 0, 3, 8, 15, 27]) { expect(off({ past }), `${past}`).toBeLessThan(NEAR); expect(Math.abs((read({ past }).r?.gapCm ?? NaN) - 30), `${past}`).toBeLessThan(1.5); } }, 30000);
+  it.each([-26, -15, -8, -3, 0, 3, 8, 15, 27])(
+    "every place of the scale from -3 to 50 cm is read within 1.5 cm, the heels 30 cm apart: nothing is hidden (%i)",
+    past => {
+      expect(off({ past })).toBeLessThan(NEAR);
+      expect(Math.abs((read({ past }).r?.gapCm ?? NaN) - 30)).toBeLessThan(1.5);
+    },
+    30000,
+  );
   it("sitting 30 cm nearer to the phone than one stood, or farther, changes nothing", () => { for (const z of [185, 245]) expect(off({ past: -10, z }), `${z}`).toBeLessThan(NEAR); });
   it("a phone that leans up or down", () => { for (const pitch of [-6, 0, 6]) expect(off({ past: 5, pitch }), `${pitch}`).toBeLessThan(NEAR); });
   it("a phone that moved a few pixels is put back", () => { const q = read({ past: -10, dx: 5 }); expect(q.s.x).toBe(5); expect(Math.abs((q.r?.cm ?? NaN) + 10)).toBeLessThan(1); });

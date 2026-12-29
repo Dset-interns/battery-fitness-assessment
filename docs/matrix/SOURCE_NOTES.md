@@ -10,7 +10,7 @@ Order of authority where sources conflict, unless the organisers answer otherwis
 3. Final Submission Requirements (FSR, July 2026) and Concept Note & Participant Guide v3.0 (July 2026): **NOT AVAILABLE**. Not in
    `~/Downloads`, not anywhere under the home folder (searched 1 Dec). Used second-hand, from the sources below.
 
-Conflicts between the sources stay behind the protocol-profile switch (`ios/iphone-pwa/src/protocol/active.js`, default `KHOJ_2026`).
+Conflicts between the sources stay behind the protocol-profile switch (`web/src/protocol/active.js`, default `KHOJ_2026`).
 
 ## Second-hand source A: the team's notes of 9 Aug 2026
 
@@ -52,7 +52,7 @@ and ruling C01: treated as mandatory); 3.1 repository with git history; 3.4 and 
 
 ## Second-hand source B: requirements stated in the project instructions (30 Nov and 1 Dec 2026)
 
-**Concept Note section 2, 5.x and 6.3.1 values, as supplied (also encoded and tested in `ios/iphone-pwa/src/protocol/`):**
+**Concept Note section 2, 5.x and 6.3.1 values, as supplied (also encoded and tested in `web/src/protocol/`):**
 - Sit-ups: 30 s under 12, 45 s for 12+ (sections 2 and 5.9). Endurance: 800 m under 12, 1.6 km for 12+ (2, 5.10).
 - Medicine ball: 1 kg for girls and for boys under 12, 2 kg for boys above 12, best of 2 attempts (2, 5.6). 30 m: best of 2 (2, 5.7).
 - Sit and Reach, Vertical Jump, Broad Jump: "best of multiple attempts", no number given.

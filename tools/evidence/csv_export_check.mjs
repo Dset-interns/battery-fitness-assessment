@@ -11,10 +11,10 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseCsv, RESULT_COLUMNS, REFERENCE_COLUMNS } from "../../ios/iphone-pwa/src/export/pilotCsv.js";
+import { parseCsv, RESULT_COLUMNS, REFERENCE_COLUMNS } from "../../web/src/report/pilotCsv.js";
 import { join, agreement } from "../validation/agreement.mjs";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const lang = process.argv.includes("--hi") ? "hi" : "en";
 /** @type {Record<string, string>} */

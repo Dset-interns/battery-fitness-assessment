@@ -1,9 +1,9 @@
-// Height, one frame (src/tests/height/heightFrame.js). The landmark rows are those read from the phone on 14 Dec (a 149 cm athlete, picture 720 x 1280),
+// Height, one frame (src/tests/height/measure.js). The landmark rows are those read from the phone on 14 Dec (a 149 cm athlete, picture 720 x 1280),
 // numbers only; the cases of the old tests/height_feet_gate.test.js are kept so the move changed nothing they cover.
 import { describe, it, expect } from "vitest";
-import { tiltIn } from "@src/core/camTurn.js";
-import { evalHeightFrame, heelPoint, groundSlope, floorGapCm, HEEL_ABOVE_FLOOR_CM } from "@src/tests/height/heightFrame.js";
-import { heightCue, HEIGHT_CUES } from "@src/tests/height/heightText.js";
+import { tiltIn } from "@src/camera/camTurn.js";
+import { evalHeightFrame, heelPoint, groundSlope, floorGapCm, HEEL_ABOVE_FLOOR_CM } from "@src/tests/height/measure.js";
+import { heightCue, HEIGHT_CUES } from "@src/tests/height/guide.js";
 
 const W = 720, H = 1280;
 /** @param {number} y @param {number} v @param {number} [x] */

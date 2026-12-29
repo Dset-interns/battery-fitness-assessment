@@ -1,6 +1,6 @@
 // The 720p, 30 fps video requirement (Concept Note 6.3 and 9.1, second-hand), owner decision of 2 Dec: below 1280x720 or under 27 fps blocks the recording;
 // 27 up to 29 fps is allowed and capped at amber; 29 and above counts as 30.
-import { renderReason } from "@src/core/reasons.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import * as V from "@src/protocol/videoQuality.js";

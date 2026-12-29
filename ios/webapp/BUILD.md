@@ -1,6 +1,6 @@
 # Building the iPhone app
 
-The iPhone app is the same web app that runs in the browsers and in the Android app (`ios/iphone-pwa/`), shown in a `WKWebView`
+The iPhone app is the same web app that runs in the browsers and in the Android app (`web/`), shown in a `WKWebView`
 from files inside the app. The pose-AI runtime and models are in the app bundle, so the whole battery works with no network. It
 mirrors the Android module `app/webapp`.
 
@@ -21,7 +21,7 @@ place (print and save reach the bridge; the page reports "Works offline"). What 
 ## Build and run
 
 ```bash
-# The pose models and the runtime are committed (ios/iphone-pwa/models and vendor); nothing to download.
+# The pose models and the runtime are committed (web/models and vendor); nothing to download.
 cd ios/webapp
 xcodegen                                   # writes BatteryFitness.xcodeproj from project.yml
 open BatteryFitness.xcodeproj

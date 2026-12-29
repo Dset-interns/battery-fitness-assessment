@@ -1,8 +1,8 @@
 // Sit-ups: the set-up words and what the recording screen shows (src/tests/situps). The counting itself: tests/measure/situpCounter.test.js.
 import { describe, it, expect } from "vitest";
-import { situpsSetupHtml, situpsSetupWords } from "@src/tests/situps/situpsSetup.js";
-import { noEmoji } from "@src/ui/kit.js";
-import { situpsLiveWords, showSitupsLive, FLASH_MS } from "@src/tests/situps/situpsLive.js";
+import { situpsSetupHtml, situpsSetupWords } from "@src/tests/sit-ups/setup.js";
+import { noEmoji } from "@src/ui/parts/kit.js";
+import { situpsLiveWords, showSitupsLive, FLASH_MS } from "@src/tests/sit-ups/liveWords.js";
 
 it("the status line has no emoji, and keeps its words, numbers and ticks", () => {
   expect(noEmoji("\u2705 FLAT ON BACK (8\u00b0) \u00b7 Knee 75\u00b0 \u2713: \u2B06\uFE0F Curl Up!")).toBe("FLAT ON BACK (8\u00b0) \u00b7 Knee 75\u00b0 \u2713: Curl Up!");

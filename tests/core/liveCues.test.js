@@ -1,6 +1,6 @@
 // Plain live cues on the sit-up screen (UX minimum, owner decision 8 Dec 2026): words instead of angles; the numbers in a panel.
 import { describe, it, expect } from "vitest";
-import { situpLiveCue, situpNumbersText, SITUP_CUES } from "@src/core/liveCues.js";
+import { situpLiveCue, situpNumbersText, SITUP_CUES } from "@src/tests/sit-ups/liveCues.js";
 
 describe("sit-up live cue: one short plain word for the frame", () => {
   it("knees too straight comes first, even in the middle of a rep", () => {

@@ -1,10 +1,10 @@
-// From what was read of a throw to its result (src/tests/throw/throwResult.js), and the guided steps (src/core/throwGuide.js).
+// From what was read of a throw to its result (src/tests/ball-throw/result.js), and the guided steps (src/tests/ball-throw/guide.js).
 import { describe, it, expect } from "vitest";
-import { throwResult, NOT_READ, GRAVITY_AGREE, SPREAD_CM, GROUND_CM, STEP_CM, HANDS_APART_CM } from "@src/tests/throw/throwResult.js";
-import { newThrowGuide, stepThrow, throwWords, TG_FLY_MS, TG_THROW_MS } from "@src/core/throwGuide.js";
-import { throwSumLines } from "@src/tests/throw/throwLines.js";
-import { applyMeter } from "@src/measure/confidenceMeter.js";
-import { CATALOGUE } from "@src/core/reasons.js";
+import { throwResult, NOT_READ, GRAVITY_AGREE, SPREAD_CM, GROUND_CM, STEP_CM, HANDS_APART_CM } from "@src/tests/ball-throw/result.js";
+import { newThrowGuide, stepThrow, throwWords, TG_FLY_MS, TG_THROW_MS } from "@src/tests/ball-throw/guide.js";
+import { throwSumLines } from "@src/tests/ball-throw/pictures.js";
+import { applyMeter } from "@src/scoring/confidenceMeter.js";
+import { CATALOGUE } from "@src/scoring/reasons.js";
 import { REJECTION_CLASS } from "@src/protocol/rejections.js";
 
 const READ = { cm: 712.4, sdCm: 4, releaseCm: 690.2, gravityShare: 0.01, errPx: 0.6, ballCm: 19, air: 30, by: "bounce", floorOffCm: 4, facesThrow: false, heelsByEdge: true, heelSpreadCm: 1, handsApartCm: 20, overHeadCm: 40, stepCm: 2 };

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { present } from "../helpers/narrow.js";
-import { calibrationState, usableCalibration, cameraMoved, CALIBRATION_MAX_AGE_MS, CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
+import { calibrationState, usableCalibration, cameraMoved, CALIBRATION_MAX_AGE_MS, CAMERA_MOVE_MAX_FRACTION } from "@src/vision/calibration.js";
 
 const NOW = 1_800_000_000_000;
 const tape = (o = {}) => ({ cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 60_000, ...o });

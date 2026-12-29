@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView, SCALE_PRESETS, SCALE_MIN_PX_SHARE } from "@src/core/scalePick.js";
+import { containFit, toBox, toPicture, clampToPicture, defaultHandles, pickHandle, parseLengthCm, scaleFrom, loupeView, SCALE_PRESETS, SCALE_MIN_PX_SHARE } from "@src/vision/sheet/scalePick.js";
 
 describe("fit and conversions", () => {
   it("fits a portrait picture into a wider box with bars at the sides, and converts both ways", () => {

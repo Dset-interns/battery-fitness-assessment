@@ -6,7 +6,7 @@ Why: every sit-up threshold is a first value ("tune from validation" in `docs/TU
 
 ## 1. Record (owner, 10 to 20 sets)
 
-1. Build and install the **debug APK** (a release APK writes no trace): `cd app && ./gradlew :webapp:assembleDebug`, then `adb install -r app/webapp/build/outputs/apk/debug/*.apk`. (The debug build copies the folder `ios/iphone-pwa/debug` into its assets; the release build does not, and `npm run hygiene` proves it.)
+1. Build and install the **debug APK** (a release APK writes no trace): `cd app && ./gradlew :webapp:assembleDebug`, then `adb install -r app/webapp/build/outputs/apk/debug/*.apk`. (The debug build copies the folder `web/debug` into its assets; the release build does not, and `npm run hygiene` proves it.)
 2. Use **adults only** who have given consent in the app (the consent screen as in the pilot; a minor is not used for this). Register each as a participant code, not a name.
 3. For each person: record **Height first** with the camera in the same session (the heel check needs a camera-measured height of this session; a typed height does not count), then the sit-up test: phone side-on, knees bent, partner holding the feet, hands clasped behind the neck, as in the handbook.
 4. Record **10 to 20 sets** in total. Mix on purpose, and write the mix down (number of sets of each kind, and for each set the true count by a stopwatch-and-eyes assessor): clean sets; a few with hands off the neck; a few with elbows pushed into the floor to lever up; a few with the elbows not reaching the knees; a few not lying flat between reps.
@@ -66,5 +66,5 @@ Also report, for the sets that are clean and have a tape measurement of the heel
 
 1. 10 Dec: record and export the traces; run the replays above and write the numbers in `docs/validation/SITUP_TRACE_RESULTS.md` (numbers, method, sample size).
 2. For each threshold choose the value that gives the smallest count error on the clean sets while fouling no clean rep and still catching the shown fouls; if two values tie, take the looser one for a limit that cancels reps (`FLAT_TORSO_MAX_DEG`, `WRIST_EAR_MAX_RATIO`, `PUSHOFF_TORSO_RISE_DEG`, `ELBOW_FLAT_TOLERANCE_RATIO`, `ELBOW_KNEE_MAX_RATIO`), because a wrongly cancelled rep costs the athlete a point and a missed foul can be caught by the assessor.
-3. 11 Dec: change the constants in `src/measure/situpCounter.js`, update the pinned values in `tests/measure/situpRules.test.js` and the rows of `docs/TUNABLES.md` (status "set from validation, n = sets, date" instead of "tune from validation"), run `npm run verify`, commit. A threshold that the sample cannot decide keeps its value and its status.
+3. 11 Dec: change the constants in `src/tests/sit-ups/counter.js`, update the pinned values in `tests/measure/situpRules.test.js` and the rows of `docs/TUNABLES.md` (status "set from validation, n = sets, date" instead of "tune from validation"), run `npm run verify`, commit. A threshold that the sample cannot decide keeps its value and its status.
 4. If the sample is too small to decide a value, say so in the results file; do not fill the gap with a guess.

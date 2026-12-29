@@ -1,6 +1,6 @@
 // The live guide of sit and reach: stand, sit, reach. Made-up looks, no camera.
 import { describe, it, expect } from "vitest";
-import { newGuide, stepGuide, postureOf, placeOf, guideWords, STILL_SHARE, UNSEEN_MS, liveFloor, heelsApart, heelsOk, believed } from "@src/tests/reach/reachRun.js";
+import { newGuide, stepGuide, postureOf, placeOf, guideWords, STILL_SHARE, UNSEEN_MS, liveFloor, heelsApart, heelsOk, believed } from "@src/tests/sit-reach/guide.js";
 
 /** @param {ReturnType<typeof newGuide>} g @param {number} from @param {number} ms @param {any} posture @param {number} [share] */
 const go = (g, from, ms, posture, share = 0) => { let shots = 0, t = from; for (; t < from + ms; t += 200) { const r = stepGuide(g, { now: t, share, posture }); g = r.g; if (r.shot) shots++; if (r.changed) { t += 200; break; } } return { g, shots, t }; };

@@ -1,6 +1,6 @@
-// The vertical jump by the time in the air (src/core/jumpGravity.js): a drawn body that flies at 981 cm/s2 gives back its jump, whatever the knees do.
+// The vertical jump by the time in the air (src/tests/vertical-jump/airTime.js): a drawn body that flies at 981 cm/s2 gives back its jump, whatever the knees do.
 import { describe, it, expect } from "vitest";
-import { jumpByAirTime } from "@src/core/jumpGravity.js";
+import { jumpByAirTime } from "@src/tests/vertical-jump/airTime.js";
 
 const H = 1280, PX = 4;
 /** 33 points of an upright body, `up` cm over the floor. @param {number} up */

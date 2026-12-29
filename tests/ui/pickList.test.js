@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickListHtml } from "@src/ui/pickList.js";
+import { pickListHtml } from "@src/ui/parts/pickList.js";
 
 describe("the app's own drop-down list", () => {
   it("has a row for each choice, marks the chosen one only, and escapes words", () => {

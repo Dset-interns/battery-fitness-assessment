@@ -3,10 +3,8 @@
 // Pure functions on synthetic numbers. No camera, no footage.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, BJ_NEAR_FOOT_MIN_Z_GAP,
-} from "@src/measure/broadJump.js";
-import { CAMERA_MOVE_MAX_FRACTION } from "@src/measure/calibration.js";
+import { BJ_TOE_OVER_LINE_REJECT_CM, BJ_LINE_MAX_OFFSET_CM, BJ_MIN_FOOT_SEEN_SHARE, resolveTakeOffLine, takeOffShift, seenShare, assessTakeOffLine, nearToeAtTakeOff, BJ_NEAR_FOOT_MIN_Z_GAP } from "@src/tests/broad-jump/measure.js";
+import { CAMERA_MOVE_MAX_FRACTION } from "@src/vision/calibration.js";
 
 const CM = 0.25;                                   // cm per pixel
 const codes = (/** @type {{reasons: Array<{code: string}>}} */ a) => a.reasons.map(r => r.code);

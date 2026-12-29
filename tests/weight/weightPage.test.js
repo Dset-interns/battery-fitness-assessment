@@ -1,6 +1,6 @@
-// Weight: the one page of the test (src/tests/weight/weightPage.js).
+// Weight: the one page of the test (src/tests/weight/page.js).
 import { describe, it, expect } from "vitest";
-import { weightPageHtml, weightMissing } from "@src/tests/weight/weightPage.js";
+import { weightPageHtml, weightMissing } from "@src/tests/weight/page.js";
 import { readingsOf } from "@src/tests/shared/testPage.js";
 
 const base = { lang: "en", who: "A <b>", val: "46", photoUrl: null, latest: null, earlier: [] };

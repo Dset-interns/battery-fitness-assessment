@@ -22,7 +22,7 @@ import path from "node:path";
 import { summarise, agreementOverClips } from "./sprintSummary.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const APP = path.join(ROOT, "ios/iphone-pwa"), HARNESS = path.join(import.meta.dirname, "harness");
+const APP = path.join(ROOT, "web"), HARNESS = path.join(import.meta.dirname, "harness");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 /**
  * The command line, parsed.

@@ -3,10 +3,7 @@
 // proportions), and an estimate is never green. The pieces are pure; synthetic numbers only.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  VERTEX_SEARCH_CROWN_MULT, VERTEX_DISAGREE_MAX_CM, VERTEX_MASK_MIN_SHARE, HEAD_LANDMARK_MIN_SHARE,
-  vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView,
-} from "@src/measure/heightVertex.js";
+import { VERTEX_SEARCH_CROWN_MULT, VERTEX_DISAGREE_MAX_CM, VERTEX_MASK_MIN_SHARE, HEAD_LANDMARK_MIN_SHARE, vertexSearchWindow, selectVertex, vertexVerdict, headVerdict, maskTopInBand, storedHeightView } from "@src/vision/heightVertex.js";
 
 /** @param {Partial<{vertexSource: string, vertexY: number, vertexEstimateY: number, cmPerPx: number}>} [o] */
 const mf = (o = {}) => ({ vertexSource: "segmentation_mask", vertexY: 300, vertexEstimateY: 300, cmPerPx: 0.25, ...o });

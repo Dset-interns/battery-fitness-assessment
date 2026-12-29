@@ -20,7 +20,7 @@ Shuttle Run, Sit-ups, 800 m Endurance Run. Nine are recorded on camera; Weight i
 2. The SAI "Talent Hunt, KHOJ, October 2026" handbook (SAI's guidance of 4 Nov says it must be followed).
 3. The Final Submission Requirements (FSR) and the Concept Note v3.0.
 
-Where the sources disagree, the rule sits behind one protocol profile switch (`ios/iphone-pwa/src/protocol/profiles.js`, default
+Where the sources disagree, the rule sits behind one protocol profile switch (`web/src/protocol/profiles.js`, default
 `KHOJ_2026`); no other file hard-codes a sit-up window, an endurance distance, a ball weight or an attempt count. The questions put to the
 organisers are in [ORGANISER_QUESTIONS.md](ORGANISER_QUESTIONS.md). Every requirement is a row of
 [REQUIREMENTS_MATRIX.md](REQUIREMENTS_MATRIX.md) with its status, code and tests.
@@ -39,8 +39,8 @@ its reason and never turned into zero, and accuracy figures are reported only wh
 ```mermaid
 flowchart LR
   subgraph Phone["Assessor's phone: Android app (WebView shell), or the web app in a browser"]
-    UI["Web app: screens and capture loop (index.html)"]
-    MOD["Pure modules: measure, protocol, integrity, sync (src/)"]
+    UI["Web app: screens and capture loop (web/src/ui, web/src/capture)"]
+    MOD["Pure modules: tests/*/measure, scoring, protocol, integrity, sync (web/src)"]
     POSE["Pose model and runtime (bundled, SHA-256 checked)"]
     STORE[("IndexedDB: videos, photo, signature. localStorage: records")]
     KS["Android Keystore (signing key) through AndroidBridge"]
@@ -64,7 +64,7 @@ flowchart LR
   ADMIN["Administrator (admin scope)"] -- "identity, withdrawal, tokens" --> API
 ```
 
-**Phone side.** The app is one web page with ES modules (`ios/iphone-pwa/`), run in the Android WebView shell (`app/webapp`, Kotlin) or in a
+**Phone side.** The app is one web page with ES modules (`web/`), run in the Android WebView shell (`app/webapp`, Kotlin) or in a
 browser. The shell serves the page and the pose files from the APK, forwards the camera and location permission and the file chooser, and
 exposes the bridge for printing, saving files and the Keystore. The pose runtime and models are inside the APK (or cached by the service
 worker in a browser). The phone asks only for the camera, the internet and, optionally, the fine location, and forbids backup and cleartext
@@ -96,7 +96,7 @@ started**: there is no Docker on the development machine.
 | Pose runtime and models bundled and checksum-checked; no network fallback | offline requirement (Concept Note 7.1 and 7.3); an altered model must stop the test, not change a result | section 3 |
 | No Google Play Services, no AGPL-licensed model | the work is to be handed over with the intellectual property vested in SAI; MediaPipe and the pose models are Apache 2.0 | [TECHNICAL.md](TECHNICAL.md) |
 | Rules that differ between the handbook and the Concept Note sit behind one profile switch | the sources conflict and the organisers may choose either; changing one line changes the rules | section 1 |
-| Measurement rules are pure modules and the page only wires them (most of them: the four pose evaluators, the ball analyser and the scorer are still inside `index.html`, to be moved) | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
+| Measurement rules are pure modules and the page only wires them | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
 | The video is stored and read back before a result is counted | no video, no result: a result with no evidence is not shown as a result | [LLD.md](LLD.md) section D |
 | Structured results, translated only when shown: **built** (job structured-results, merged 3 Dec; `resultSchema` 2: reasons, method and audit as codes with parameters, text made when shown, older results migrated at start, KI-007 and KI-009) | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/reviews/structured-results` |
 | A signed declaration binds each video to its metadata | one signature covers the video's hash and the confirmations, so changing either breaks it | section 6 |
@@ -112,11 +112,11 @@ packages are test and build tools and do not ship). The full list with versions 
 All ten tests, the recording, the measurement, the report card and the PDF work with no network. Only the sync needs one.
 
 - **Android app:** the page, the pose runtime and both pose models are inside the APK; the shell answers the page's requests from its assets.
-- **Browser:** a service worker (`ios/iphone-pwa/sw.js`) caches the page shell (network first, so a new version appears when online), the
+- **Browser:** a service worker (`web/sw.js`) caches the page shell (network first, so a new version appears when online), the
   modules and the pose files (cache first). It needs HTTPS or localhost with a certificate the browser trusts, which is one reason the Android
   app is the shipping build. `tests/project/build_files.test.js` fails when a module the page imports is missing from the cache list.
-- **Checksums:** each pose model is checked against its pinned SHA-256 and size (`src/models/manifest.js`, generated from
-  `models/SHA256SUMS`; `src/models/verify.js: fetchVerified`) before it is used. A missing or altered file stops the pose tests with a message
+- **Checksums:** each pose model is checked against its pinned SHA-256 and size (`src/vision/modelManifest.js`, generated from
+  `models/SHA256SUMS`; `src/vision/modelVerify.js: fetchVerified`) before it is used. A missing or altered file stops the pose tests with a message
   in both languages; there is no fallback to a remote copy. The page's Content Security Policy allows its own files and `https:` connections
   only.
 - **Evidence:** `npm run evidence:offline` and `docs/test-evidence/OFFLINE-001.md` record the offline check, and the release-hygiene checks
@@ -261,7 +261,7 @@ in [BRIDGE_SIGNING.md](BRIDGE_SIGNING.md) is **planned**: the native side is new
 **Validation, and where its results are.** The validation plan ([VALIDATION.md](VALIDATION.md)) calls for at least 50 subjects, reference
 measurements taken at the same time (a stadiometer or tape, gates or a stopwatch, a second counter for sit-ups), a device matrix, four conditions,
 and a report of the per-test mean error, standard deviation, minimum, maximum and n, with three failure cases and an honest assessment. **No
-validation result exists yet.** The accuracy targets in `src/protocol/targets.js` are production goals, not results. When the pilot and the device
+validation result exists yet.** The accuracy targets in `tools/validation/targets.js` are production goals, not results. When the pilot and the device
 runs are done, their numbers go into the validation report, and no figure is quoted anywhere else before then.
 
 ## 10. Known limits and risks

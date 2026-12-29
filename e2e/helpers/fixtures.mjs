@@ -3,7 +3,7 @@
 //  - `pageerror` and `console.error` (other than 404s) are recorded; the test fails if there are any.
 //  - A same-origin request that failed (for example while the context is offline) is recorded; the test fails if there is one.
 //  - window.print is replaced before the page runs, so no print dialog opens. Calls are counted in window.__printCalls.
-//  - The report PDF is made from the report's HTML (src/export/pdf.js, index.html exportPdf). Every HTML page markup the app parses for it is kept in window.__markup,
+//  - The report PDF is made from the report's HTML (src/report/pdf.js, index.html exportPdf). Every HTML page markup the app parses for it is kept in window.__markup,
 //    so a test can read the text that went into the PDF (the PDF itself is an image).
 import { test as base, expect } from "@playwright/test";
 

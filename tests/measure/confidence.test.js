@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { effectiveFps, deviceTier, applyPhoneLimits, MIN_FPS_FOR_GREEN } from "@src/measure/confidence.js";
-import { renderReason } from "@src/core/reasons.js";
+import { effectiveFps, deviceTier, applyPhoneLimits, MIN_FPS_FOR_GREEN } from "@src/scoring/confidence.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { LIMITS_TESTS } from "./limitsTests.js";
 
 /** @param {number} fps @param {number} [n] */

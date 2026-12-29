@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { jumpFrames } from "../helpers/gen.js";
-import { renderReason } from "@src/core/reasons.js";
+import { renderReason } from "@src/scoring/reasons.js";
 import { rejectionClass, attemptUsesSlot } from "@src/protocol/rejections.js";
 
 const NOW = 1_800_000_000_000;

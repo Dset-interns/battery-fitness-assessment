@@ -1,7 +1,7 @@
-// The rear of the body outline from the segmentation mask (src/measure/bodyOutline.js): used for the heel-to-buttocks distance of the sit-ups
+// The rear of the body outline from the segmentation mask (src/vision/bodyOutline.js): used for the heel-to-buttocks distance of the sit-ups
 // (KHOJ Test 9: "heels not more than 30cms (12 inches) from the buttocks"). Synthetic masks only.
 import { describe, it, expect } from "vitest";
-import { rearOfBodyX } from "@src/measure/bodyOutline.js";
+import { rearOfBodyX } from "@src/vision/bodyOutline.js";
 
 /** A mask the size of the frame (scale 1), with filled rectangles [x0, x1, y0, y1] in pixels (end excluded). @param {number[][]} rects @param {number} [w] @param {number} [h] */
 function mask(rects, w = 200, h = 100) {

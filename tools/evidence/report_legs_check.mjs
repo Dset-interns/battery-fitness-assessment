@@ -11,7 +11,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
-const WEB = path.resolve(import.meta.dirname, "../../ios/iphone-pwa");
+const WEB = path.resolve(import.meta.dirname, "../../web");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const lang = process.argv.includes("--hi") ? "hi" : "en";
 /** @type {Record<string, string>} */
@@ -33,7 +33,7 @@ const errs = [];
 p.on("pageerror", e => errs.push("PAGEERROR " + (e instanceof Error ? e.message : String(e))));
 p.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) errs.push("console.error " + m.text().slice(0, 160)); });
 await p.setBypassServiceWorker(true);
-// The PDF is now made from the report's markup (a page image per A4 page, src/export/pdf.js), so the markup is read as it is handed to the picture maker; print is
+// The PDF is now made from the report's markup (a page image per A4 page, src/report/pdf.js), so the markup is read as it is handed to the picture maker; print is
 // still replaced, to prove the print screen is NOT used when the PDF is made.
 await p.evaluateOnNewDocument(() => {
   const w = /** @type {any} */ (window);

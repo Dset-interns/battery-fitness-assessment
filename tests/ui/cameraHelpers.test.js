@@ -1,9 +1,9 @@
-// The faint-sheet search (src/ui/a4FaintSearch.js) and the exposure guard (src/ui/exposureGuard.js), with a stand-in worker and camera.
+// The faint-sheet search (src/vision/sheet/a4FaintSearch.js) and the exposure guard (src/camera/exposureGuard.js), with a stand-in worker and camera.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createFaintSearch, FAINT_ANSWER_MS } from "@src/ui/a4FaintSearch.js";
-import { startExposureGuard, cameraReader, GUARD_EVERY_MS } from "@src/ui/exposureGuard.js";
-import { HAND_EXPOSURE } from "@src/core/camExposure.js";
-import { FAINT_N, FAINT_GRAB_MS } from "@src/core/a4Faint.js";
+import { createFaintSearch, FAINT_ANSWER_MS } from "@src/vision/sheet/a4FaintSearch.js";
+import { startExposureGuard, cameraReader, GUARD_EVERY_MS } from "@src/camera/exposureGuard.js";
+import { HAND_EXPOSURE } from "@src/camera/camExposure.js";
+import { FAINT_N, FAINT_GRAB_MS } from "@src/vision/sheet/a4Faint.js";
 
 describe("createFaintSearch", () => {
   const make = () => {

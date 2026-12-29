@@ -2,11 +2,8 @@
 // approximate crossing the motion analyser found. Synthetic runners with a known true torso crossing; no camera, no footage.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import {
-  torsoMidX, pickAthleteByMotion, wantPose, torsoCrossing, refineFinish,
-  POSE_WINDOW_MS, POSE_MAX_GAP_MS, POSE_MAX_DISAGREE_MS, FINISH_REASONS,
-} from "@src/measure/sprintFinish.js";
-import { sprintAnalyze, shuttleAnalyze } from "@src/measure/motionTiming.js";
+import { torsoMidX, pickAthleteByMotion, wantPose, torsoCrossing, refineFinish, POSE_WINDOW_MS, POSE_MAX_GAP_MS, POSE_MAX_DISAGREE_MS, FINISH_REASONS } from "@src/tests/shared/runFinish.js";
+import { sprintAnalyze, shuttleAnalyze } from "@src/tests/shared/motionTiming.js";
 import { motionFrames, shuttleAt, withPose, linearTorso, overrunAt } from "../helpers/gen.js";
 import { ok, crossed } from "../helpers/narrow.js";
 
