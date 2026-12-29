@@ -43,6 +43,8 @@ for (const lang of /** @type {const} */ (["en", "hi"])) {
     const state = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), STATE_KEY);
     const r = state.results["1:sprint_30m"];
     expect(r.valid).toBe(true); expect(r.confidence).toBe("AMBER"); expect(r.unit).toBe("s");
+    expect(r.meta.analysis?.source, "the time is read from the saved clip").toBe("clip");
+    console.log(JSON.stringify({ value: r.value, trueS: SPRINT_TRUE_TIME_S, analysis: r.meta.analysis }));
     // stored as codes and numbers, never as words (KI-007): the reason, the method and the audit line are codes
     expect(r.reasons.map((/** @type {{code: string}} */ x) => x.code)).toEqual(["FINISH_FROM_MOTION_CENTRE"]);
     expect(r.method.code).toBe("METHOD_SPRINT_MOTION");

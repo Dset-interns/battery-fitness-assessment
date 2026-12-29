@@ -89,7 +89,7 @@ describe("the vertical jump flow on the capture page", () => {
     expect(page).toMatch(/const rec = \{ \.\.\.ev, t: tFrame/);
   });
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
-    expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
+    expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(clipFrames \|\| recordedFrames\)/);
     expect(page).toMatch(/why = \(att && att\.reasons\) \|\| \[\][^\n]*notes = why\.map\(x => noDash\(renderReason/);
   });
   it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
@@ -246,7 +246,8 @@ describe("landscape only for the sideways tests", () => {
     expect(page).toContain("const LANDSCAPE_TESTS = [\"broad_jump\", \"sprint_30m\", \"shuttle_run\", \"endurance_run\", \"medicine_ball_throw\"];");
     expect(page).toContain(".rotate{display:flex"); expect(page).toContain("Turn on the screen rotation lock");
     expect(page).toMatch(/function syncTurn\(\)/); expect(page).toMatch(/if \(!isRecording && !analysing\) syncTurn\(\)/);
-    expect(page).toMatch(/detectForVideo\(camSrcOf\(videoEl\), tsMs\)/); expect(page).not.toMatch(/drawImage\(videoEl/); expect(page).not.toMatch(/sprGray\(videoEl/);
+    expect(page).toMatch(/function finishPeople\(now, src = videoEl\) \{/); expect(page).toMatch(/detectForVideo\(camSrcOf\(src\), tsMs\)/);
+    expect(page, "the saved clip of a run is turned the same way").toMatch(/openTimedClip\(blob, \{ source: camSrcOf, ref: sprRef/); expect(page).not.toMatch(/detectForVideo\((videoEl|src|v),/); expect(page).not.toMatch(/drawImage\(videoEl/); expect(page).not.toMatch(/sprGray\(videoEl/);
     expect(page).toContain("attemptOut.meta.turn = camTurnNow()");
     expect(fs.readFileSync(path.resolve(import.meta.dirname, "../app/webapp/src/main/AndroidManifest.xml"), "utf8")).toContain(`android:screenOrientation="portrait"`);
   });

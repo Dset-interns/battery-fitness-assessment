@@ -27,14 +27,14 @@ export const FRAME_GAP_MS = 33.3;
 export const READ_MAX_MS = 180000;
 
 /** @param {HTMLMediaElement} el @param {string} ev @param {number} ms */
-const once = (el, ev, ms) => new Promise((res, rej) => {
+export const once = (el, ev, ms) => new Promise((res, rej) => {
   const to = setTimeout(() => { el.removeEventListener(ev, ok); rej(new Error("timeout " + ev)); }, ms);
   const ok = () => { clearTimeout(to); res(undefined); };
   el.addEventListener(ev, ok, { once: true });
 });
 
 /** Like once, but a timeout is an answer (false), not an error: some phones fire no event for a seek that changes nothing. @param {HTMLMediaElement} el @param {string} ev @param {number} ms */
-const seen = (el, ev, ms) => once(el, ev, ms).then(() => true, () => false);
+export const seen = (el, ev, ms) => once(el, ev, ms).then(() => true, () => false);
 
 /**
  * @param {Blob} blob the recording

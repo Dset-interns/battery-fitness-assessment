@@ -46,6 +46,10 @@ def("HAND_HELD", "reason", "Hand-held: the camera moved {camPct:1}% of the frame
 def("FRAME_TIME_HIGH", "reason", "Slow analysis: {frameMs:2} ms per frame, over the {maxMs} ms allowed for a green result", "धीमा विश्लेषण: प्रति फ़्रेम {frameMs:2} ms, हरे नतीजे के लिए अनुमत {maxMs} ms से अधिक"); // NEW-HI
 def("TRACKING_GAPS", "reason", "{gaps} tracking gaps, over the {maxGaps} allowed for a green result", "{gaps} ट्रैकिंग अंतराल, हरे नतीजे के लिए अनुमत {maxGaps} से अधिक"); // NEW-HI
 def("TIMING_PICTURE_FROZE", "reason", "The picture froze for {forSec:1} s during the run, so the finish may have been missed and the time may be wrong. Record again", "दौड़ के दौरान तस्वीर {forSec:1} सेकंड रुक गई, इसलिए फ़िनिश छूट सकती है और समय गलत हो सकता है। दोबारा रिकॉर्ड करें"); // NEW-HI
+def("TIMED_LIVE", "reason", "The time is from the live picture, not from the saved video, because {why:code}. On a slow phone it can be late, so the result is amber", "समय सहेजे गए वीडियो से नहीं, लाइव तस्वीर से लिया गया, क्योंकि {why:code}। धीमे फ़ोन पर यह देर से पढ़ा जा सकता है, इसलिए नतीजा पीला है"); // NEW-HI
+def("TIMED_LIVE_WHY_NOT_READ", "part", "the saved video could not be read again", "सहेजा गया वीडियो दोबारा पढ़ा नहीं जा सका"); // NEW-HI
+def("TIMED_LIVE_WHY_NO_RUN", "part", "no full run was found in the saved video", "सहेजे गए वीडियो में पूरी दौड़ नहीं मिली"); // NEW-HI
+def("TIMED_LIVE_WHY_CLOCK", "part", "the times in the saved video do not agree with the camera's", "सहेजे गए वीडियो का समय कैमरे के समय से मेल नहीं खाता"); // NEW-HI
 def("START_SIGNAL_WEAK", "reason", "The start signal was only {ratio:2} times the noise, under the {minRatio:1} times needed for a green result", "शुरुआत का संकेत शोर का केवल {ratio:2} गुना था, हरे नतीजे के लिए {minRatio:1} गुना चाहिए"); // NEW-HI
 def("LAPS_UNEVEN", "reason", "The lap times were uneven, so the result is amber", "चक्करों के समय असमान थे, इसलिए नतीजा पीला है"); // NEW-HI
 def("SHUTTLE_LINES_UNVERIFIED", "reason", "Touching the lines cannot be verified from video, so the result is amber", "रेखाओं को छूना वीडियो से जाँचा नहीं जा सकता, इसलिए नतीजा पीला है");

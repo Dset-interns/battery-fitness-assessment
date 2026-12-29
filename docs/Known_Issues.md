@@ -201,3 +201,10 @@ One entry per limit we know about. An entry stays here after it is fixed, with t
 
 ## KI-036: No adult-height estimate is computed from the parents' heights (on purpose)
 - **Status:** accepted. The mother's and father's heights are recorded separately, each flagged measured or self-reported, with an "indicative only" label and an optional consent item. The handbook allows only an approved estimation method and gives none, so no estimate is computed or shown. Nothing to build until the organisers supply a method.
+
+## KI-037: The 30 m and shuttle time was read late on a slow device
+- **Status:** fixed 25 Dec 2026 in code and on the synthetic clip; not yet run on a phone or on a person.
+- **What was seen:** the time was taken from the frames the live pass saw. With gaps of 0.2 to 0.4 s near the finish 5.12 s and 5.74 s were saved for a true 4.45 s on a loaded PC, and 4.99 s with the page held 330 ms on every frame.
+- **Fix:** the time is read from the saved clip after the recording (`src/ui/timedClipReader.js`, `src/tests/timed/timedClip.js`). Frames missed while the clip plays are fetched one by one, and the pose near the finish is read with the clip standing still. When the clip cannot be read, shows no run, or its clock drifts more than 0.1 s from the camera's, the live time stands, never green, with the reason `TIMED_LIVE`.
+- **Proof:** `e2e/tests/camera-sprint-slow.spec.mjs`, `tests/timed/timedClip.test.js`.
+- **Still open:** how long the second reading takes on a phone (`meta.analysis.readMs`), and whether enough live pictures match on real scenes to check the clock (`clockPictures`; under three the clock is not checked and only the clip's length is).

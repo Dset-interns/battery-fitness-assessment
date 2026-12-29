@@ -731,6 +731,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { vertexSearchWindow, selectVertex, maskTopInBand, storedHeightView } from "./src/measure/heightVertex.js";
     import { sitReachRules } from "./src/protocol/sitReach.js";
     import { sitReachBestHold, scoreSitReach, footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, SITREACH_LM_MIN_VIS, SITREACH_LIVE_HOLD_SPREAD_CM } from "./src/measure/sitReach.js";
+    import { openTimedClip } from "./src/ui/timedClipReader.js";
+    import { timeFromClip, anchorKeeper, liveStands } from "./src/tests/timed/timedClip.js";
     import { TIMING_MAX_STALL_MS, POSE_WARM_EVERY_MS, longestStallMs } from "./src/core/frozenPicture.js";
     import { camMove, HANDHELD_PCT, sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "./src/measure/motionTiming.js";
     import { sprGray, sprShift, sprAt, sprMotion } from "./src/measure/frameMotion.js";
@@ -3157,6 +3159,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       const setTrackL = v => { state.trackLines = { ...(state.trackLines || {}), [test.key]: v }; persist(); };
       const torsoFinish = test.key === "sprint_30m" || test.key === "shuttle_run";   // the finish is read from the torso with the pose (C48)
       let poseForFinish = false;   // the pose model has run once and may be read near the finish line
+      let liveKept = anchorKeeper();      // 30 m, shuttle: live pictures that check the saved clip's clock (src/tests/timed/timedClip.js)
       let finishPoseLoaded = false, finishPoseSawPerson = false, finishPoseWarmAt = -Infinity;      // see warmFinishPose
       let shuttleLengths = 0;      // shuttle: lengths seen so far, from the live analysis (the pose is read only on the last run)
       let sprintSet = null, sprintPrev = null, sprintLastHud = 0, enduranceLive = null, ballBg = null, lastBlobs = [];
@@ -3257,6 +3260,28 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           run.log = J.log;
           return { scored: J.reject ? rejected(test, J.reject.code, J.reject.params) : { ...J.result, unit: test.unit }, cmPerPx: J.cmPerPx, note: J.note };
         } finally { analysing = false; try { if (pl) pl.close(); } catch (e) { logEvent("warn", "POSE_CLOSE_FAILED", { message: String(e && e.message) }); } box.remove(); }
+      }
+      // 30 m, shuttle: the time from the saved clip, so a slow phone does not matter (src/tests/timed/timedClip.js). The live result stands when the clip gives none.
+      async function analyseTimedRun(blob, live, wallMs, score) {
+        const box = document.createElement("div"); box.className = "jgrp"; box.id = "jgBusy";
+        box.innerHTML = `<h2>${t("Checking the recording…", "रिकॉर्डिंग की जाँच हो रही है…")}</h2><div class="jgs" id="jgBusyN">0 %</div>`;
+        document.body.appendChild(box);
+        const onProgress = p => { const n = document.getElementById("jgBusyN"); if (n) n.textContent = Math.round(p * 100) + " %"; };
+        let clip = null;
+        try {
+          clip = await openTimedClip(blob, { source: camSrcOf, ref: sprRef, anchors: liveKept.list });
+          const C = clip;
+          return await timeFromClip({ live, anchors: liveKept.list, wallMs, lines: (state.trackLines || {})[test.key], shuttle: isShuttle, score,
+            play: () => C.play(onProgress), fill: (from, to) => C.fill(from, to, onProgress),
+            readTorso: async (times, frames) => {
+              if (!finishPoseLoaded) return new Map();
+              const cxAt = new Map(frames.map(f => [f.t, f.cx]));
+              return C.readTorso(times, (v, at, shift) => readTorsoX(cxAt.get(at) ?? null, { G: { x: shift }, w: 1 }, performance.now(), v), onProgress);
+            } });
+        } catch (e) {
+          logEvent("warn", "CLIP_ANALYSIS_FAILED", { message: errText(e) });
+          return { scored: liveStands(live, "TIMED_LIVE_WHY_NOT_READ"), frames: null, note: { source: "live", why: "TIMED_LIVE_WHY_NOT_READ", failed: errText(e) } };
+        } finally { if (clip) clip.close(); box.remove(); liveKept = anchorKeeper(); }
       }
       // What was checked, with its numbers, kept for the result sheet of this attempt (SCR.saved): a folded list there, no page of its own.
       function jgKeepChecks(att, camShiftMaxPx, key, n) {
@@ -4265,8 +4290,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       // The torso midpoint of the athlete on the current video frame, in the reference frame's 0..1 coordinates (the same as the motion centre
       // and the lines), or null when the pose model found no usable torso. The athlete is the person nearest the motion.
       let poseFrameWarned = false;
-      function readTorsoX(cx, cur, now) {
-        const people = finishPeople(now);
+      function readTorsoX(cx, cur, now, src = videoEl) {
+        const people = finishPeople(now, src);
         if (!people) return null;
         const i = pickAthleteByMotion(people, cx);
         if (i < 0) return null;
@@ -4283,13 +4308,13 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         finishPoseSawPerson = people.length > 0;
       }
       // Everybody the pose model finds on the current video frame, or null when it failed.
-      function finishPeople(now) {
+      function finishPeople(now, src = videoEl) {
         const tsMs = Math.max(lastMpTimestampMs + 1, Math.round(now));
         lastMpTimestampMs = tsMs;
         let res = null;
         try {
           const t0 = performance.now();
-          res = poseLandmarker.detectForVideo(camSrcOf(videoEl), tsMs);
+          res = poseLandmarker.detectForVideo(camSrcOf(src), tsMs);
           const ms = performance.now() - t0; poseMsAvg = poseMsAvg === null ? ms : 0.9 * poseMsAvg + 0.1 * ms;
         } catch (err) {
           if (!poseFrameWarned) { poseFrameWarned = true; logEvent("warn", "POSE_FINISH_FRAME_FAILED", { message: String(err && err.message) }); }
@@ -4345,7 +4370,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
             } else {
               const f = sprMotion(sprintPrev, cur, 22, sprRef); sprintPrev = cur;
               if (f && isRecording) {
-                const rec = { postureOk: true, t: ft, ...f };
+                const rec = { postureOk: true, t: ft, ...f }; if (torsoFinish) liveKept.add(cur, ft, f.n);
                 // Near the finish line the pose is read on this frame too, so the clock can stop at the torso (C48). Elsewhere no pose is run.
                 if (torsoFinish && poseForFinish && linesOk() && (!isShuttle || shuttleLengths >= 3)) {
                   const L = trackL(), lineX = isShuttle ? L.startX : L.finishX, dir = Math.sign(isShuttle ? L.startX - L.finishX : L.finishX - L.startX);
@@ -4639,6 +4664,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
           try { const A = await analyseVerticalJump(await wholeVideo); scored = A.scored; analysisNote = A.note; }
           catch (e) { logEvent("warn", "CLIP_ANALYSIS_FAILED", { message: errText(e) }); analysisNote = { ok: false, failed: String(e && e.message) }; }
         }
+        let clipFrames = null;      // 30 m, shuttle: the frames of the saved clip the time was read from
+        if (torsoFinish) { const A = await analyseTimedRun(await wholeVideo, scored, recEndAt - recStartedAt, fr => computeAttemptResult(test, athlete, fr, fps, calibUsed)); scored = A.scored; analysisNote = A.note; clipFrames = A.frames; }
         // A toe over the take-off line costs the attempt on an invented 3 cm: the numbers are logged so a false foul on a correct jump can be traced in field validation
         if (scored && scored.reasons && scored.reasons[0] && scored.reasons[0].code === "BJ_TOE_OVER_LINE") logEvent("info", "BJ_TOE_OVER_LINE", { toeOverLineCm: scored.reasons[0].params && scored.reasons[0].params.cm, cmPerPx: calibUsed && calibUsed.cmPerPx ? Number(calibUsed.cmPerPx.toFixed(4)) : null, tape: !!calibUsed && calibUsed.method !== "distance" });
         writeSitTrace(attemptNo);      // debug builds only: a no-op when there is no trace
@@ -4646,7 +4673,7 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
         const clipSec = (recEndAt - recStartedAt) / 1000;      // when the recording stopped, not when the reading of it after it ended
         const shortened = applyShortClip(scored, test.key, clipSec), shortClip = !!(scored && scored.valid && shortened !== scored);
         // The phone's own limits (Concept Note 8.2): the frame rate the analysis really saw and the device tier can cap a green result at amber.
-        const fpsSeen = test.key === "vertical_jump" && analysisNote && analysisNote.ok && analysisNote.winFps ? analysisNote.winFps : effectiveFps(recordedFrames), tier = deviceTier(poseDevice);      // vertical jump: the clip it was read from
+        const fpsSeen = test.key === "vertical_jump" && analysisNote && analysisNote.ok && analysisNote.winFps ? analysisNote.winFps : effectiveFps(clipFrames || recordedFrames), tier = deviceTier(poseDevice);      // vertical jump: the clip it was read from
         let attemptOut = applyCameraSource(applyVideoQuality(applyPhoneLimits(shortened, { testKey: test.key, fps: fpsSeen, tier }), vq), camSource);     // below 720p / 30 fps: capped at amber
         // Record what is needed to judge a result later: which code ran, the frame rate, and how many frames were usable
         if (attemptOut) {
