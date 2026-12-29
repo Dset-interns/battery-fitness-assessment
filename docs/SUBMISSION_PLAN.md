@@ -116,7 +116,7 @@ The **mandatory** rulings (the owner's list of 2 Dec: C01, C02, C03, C04, C06, C
 | C16 | Reported figures must come from Indian footage | Owner, computer-vision teammate | 12 to 15 Dec | MISSING | No figure is reported. |
 | C18 | No live login | Hemanth | - | PARTLY | No account; an assessor name only. |
 | C19 | The endurance run timed and distance-tracked with no device on the athlete | Hemanth | Fri 11 Dec (shuttle800 feasibility) | PARTLY | From video; lap length on trust. |
-| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/jumps/vertical_jump.test.js`. |
+| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/vertical-jump/vertical_jump.test.js`. |
 | C22, C23 | Shuttle: one attempt; the assessor may retake, a video per attempt | Hemanth, Owner (D2) | Fri 11 Dec | PARTLY | Job `attempts`. |
 | C24 | The Concept Note prevails over the handbook | Owner | Question sent Fri 11 Dec | PARTLY | The app follows KHOJ; one-line switch (D1). |
 | **C26**, C28, **C52** | Coach batch mode with both sequencing options; both mode options; all tests mandatory | Hemanth | Individual-mode end-to-end test by Fri 11 Dec | MATCH (C26, C28); PARTLY (C52) | `e2e/tests/coach-order.spec.mjs`; no end-to-end test of individual mode. |
@@ -136,7 +136,7 @@ The **mandatory** rulings (the owner's list of 2 Dec: C01, C02, C03, C04, C06, C
 | C44 | Universal BMI scale in the report, indicative | Hemanth (job `bmidemo`) | Fri 11 Dec | PARTLY | Adult bands only from 18 today. |
 | C45 | Test order as in the latest document | Hemanth | - | PARTLY | Order matches the handbook; no test. |
 | C46 | Queries to the organiser's address | Owner | Fri 11 Dec | N/A | `docs/ORGANISER_QUESTIONS.md` is a draft; not known to be sent. |
-| C48 | Sprint start at first movement, end at the torso on the line | Hemanth | Real-clip check by Tue 15 Dec | MATCH | `tests/measure/sprintFinish.test.js`; `tools/validation/sprint_check.mjs` for real clips. |
+| C48 | Sprint start at first movement, end at the torso on the line | Hemanth | Real-clip check by Tue 15 Dec | MATCH | `tests/runs/sprintFinish.test.js`; `tools/validation/sprint_check.mjs` for real clips. |
 | C49 | Height with any measuring instrument | Hemanth | Fri 11 Dec | PARTLY | Job `height`. |
 | C50 | Units and precision as in the handbook | Hemanth | Fri 11 Dec | PARTLY | Not tested for height, sit and reach, the jumps. |
 | C51 | Minimum durations in an attached document (2H) | Owner | Fri 11 Dec (obtain or ask) | PARTLY | Concept Note values used. |

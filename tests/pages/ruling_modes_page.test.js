@@ -2,7 +2,7 @@ import { appText } from "../helpers/source.js";
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 
-// Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is tested in tests/core/bmiScale.test.js and tests/pages/report_card_page.test.js.
+// Rulings C26/C28/C52 (both sequencings) and C39 (typed entry only for height and weight). The BMI scale (C44) is tested in tests/report/bmiScale.test.js and tests/report/report_card_page.test.js.
 const KEYS = ["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw", "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"];
 const BATTERY_TESTS = KEYS.map((key, i) => ({ number: i + 1, key }));
 const ATH = [{ id: "a1", age: 20 }, { id: "a2", age: 20 }, { id: "a3", age: 20 }];

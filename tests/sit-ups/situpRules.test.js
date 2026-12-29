@@ -39,7 +39,7 @@ describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" 
     expect(Object.keys(SITUP_THRESHOLDS)).not.toContain("PUSHOFF_DROP_RATIO");
     // nothing reads it: outside comments the name appears once in the limits (its definition) and nowhere else the app runs
     /** @param {string} f @returns {string} the file's code without comments */
-    const code = f => fs.readFileSync(path.resolve(import.meta.dirname, "../../", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+    const code = f => fs.readFileSync(path.resolve(import.meta.dirname, "../..", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
     expect(code("web/src/tests/sit-ups/limits.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
     for (const f of ["web/src/tests/sit-ups/counter.js", "web/src/tests/sit-ups/countResult.js", "web/src/tests/sit-ups/measure.js", "web/src/vision/bodyOutline.js", "web/src/storage/migrate.js", "web/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
       expect(code(f), f).not.toContain("PUSHOFF_DROP_RATIO");

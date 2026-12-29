@@ -192,7 +192,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The phone's batch carries the signed consent and its signature with the results (buildSyncBatch in web/src/sync/syncNow.js) and the server stores and checks it (tested). The text of each attempt in the batch now comes from src/report/syncText.js (the English method and audit lines as before, plus the reasons and the audit codes), tested in tests/core/core_migrate.test.js ('what the sync sends'); buildSyncBatch itself still has no test, and sync only runs from a manual button.",
+  "evidence": "The phone's batch carries the signed consent and its signature with the results (buildSyncBatch in web/src/sync/syncNow.js) and the server stores and checks it (tested). The text of each attempt in the batch now comes from src/report/syncText.js (the English method and audit lines as before, plus the reasons and the audit codes), tested in tests/storage/core_migrate.test.js ('what the sync sends'); buildSyncBatch itself still has no test, and sync only runs from a manual button.",
   "see": [
    "R-C35",
    "R-C04"
@@ -920,7 +920,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/report/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/core/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/pages/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
+  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/report/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/report/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
   "see": []
  },
  {
@@ -988,7 +988,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/pages/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that.",
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/runs/sprintFinish.test.js, tests/runs/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that.",
   "see": [
    "R-C19",
    "R-C20"
@@ -1382,7 +1382,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The Height frame check (src/tests/height/measure.js) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/vision/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs every frame measured against the A4 sheet on the wall, the only scale since the owner decision of 23 Dec 2026 (any other scale is amber: HEIGHT_NO_REFERENCE; with no sheet set there is no reading: GATE_A4_MARKER) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/measure/heightVertex.test.js, tests/height/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
+  "evidence": "The Height frame check (src/tests/height/measure.js) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/vision/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs every frame measured against the A4 sheet on the wall, the only scale since the owner decision of 23 Dec 2026 (any other scale is amber: HEIGHT_NO_REFERENCE; with no sheet set there is no reading: GATE_A4_MARKER) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/vision/heightVertex.test.js, tests/height/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
  },
  {
   "id": "K-1.2",
@@ -2635,7 +2635,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/pages/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/runs/sprintFinish.test.js, tests/runs/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
  },
  {
   "id": "K-7.9",
@@ -3771,7 +3771,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/pages/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
  },
  {
   "id": "CN-5.9-WINDOW",
@@ -3867,7 +3867,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/pages/legs.test.js, tests/measure/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
+  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/report/legs.test.js, tests/runs/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
   "see": [
    "CN-5.8-SPLITS"
   ]
@@ -7004,7 +7004,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/measure/sprintFinish.test.js, tests/pages/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
+  "evidence": "Hybrid finish (C48): the motion analyser finds the crossing approximately; the pose model is read only within about 0.5 s of it (live, from 0.65 s before the predicted crossing); the finish is the interpolated moment the torso midpoint (shoulder-hip centre) crosses the line; the start stays at first movement. Without a usable pose reading the motion centre stands in and the result is capped at amber with the reason. Tested on synthetic runners and pose sequences (tests/runs/sprintFinish.test.js, tests/runs/sprint_page.test.js, evidence SPRINT-001); NOT yet compared with a stopwatch or gates on real clips: the team runs tools/validation/sprint_check.mjs for that."
  },
  {
   "id": "U-AI.22",
@@ -10232,7 +10232,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "A logEvent ring buffer exists (src/shared/log.js, tests/core/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a manual entry whose save failed is put back and reported as not saved; the capture-handler decision (cell screen and message, nothing counted, journal and video kept, recovered after a restart) is proved end to end by e2e/tests/save-failed.spec.mjs; a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/core/core_migrate.test.js, tests/storage/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging. Job consent-save adds two more failure paths with a bilingual message and a log entry without personal data: ATHLETE_NOT_SAVED and CONSENT_NOT_SAVED (and CONSENT_SIGNATURE_CLEANUP_FAILED when the stored signature cannot be removed; tested with a media store whose delete fails), and the refusal of a result screen for an athlete without a consent logs CONSENT_MISSING_BLOCKED."
+  "evidence": "A logEvent ring buffer exists (src/shared/log.js, tests/shared/core_log.test.js and core_log_once.test.js) and the pose-model loader and a few other paths write to it. This job added three failure paths, each with a bilingual message where the user must know: a stored result that cannot be migrated at start-up is kept as it was, marked, and logged as MIGRATE_RESULT_FAILED (key and message, no personal data); a copy of the old state that is skipped for size or refused by the storage is logged as MIGRATE_BACKUP_SKIPPED or MIGRATE_BACKUP_FAILED; saving the state when the storage is full drops that copy (MIGRATE_BACKUP_DROPPED), tries once more, and if it still fails logs STATE_SAVE_FAILED once per run of failures and shows a bilingual 'storage is full' banner for as long as saves fail instead of a blank screen; a result whose save failed is not counted: the state is put back as it was, the app goes to the cell screen with a bilingual message, the recording journal is kept and RESULT_NOT_SAVED is logged; start-up recovery whose save fails keeps the journals (RECOVERY_NOT_SAVED); a manual entry whose save failed is put back and reported as not saved; the capture-handler decision (cell screen and message, nothing counted, journal and video kept, recovered after a restart) is proved end to end by e2e/tests/save-failed.spec.mjs; a removal whose save failed is not reported as removed (ATHLETE_REMOVAL_NOT_SAVED); removing an athlete whose copy cannot be deleted removes nothing and logs MIGRATE_BACKUP_DROP_FAILED (tests/storage/core_migrate.test.js, tests/storage/state_save.test.js). The log is an in-memory ring with no viewer (task T3). The other failure paths (the sync message, the recorder) were not touched or re-checked in this job; the backend has no logging. Job consent-save adds two more failure paths with a bilingual message and a log entry without personal data: ATHLETE_NOT_SAVED and CONSENT_NOT_SAVED (and CONSENT_SIGNATURE_CLEANUP_FAILED when the stored signature cannot be removed; tested with a media store whose delete fails), and the refusal of a result screen for an athlete without a consent logs CONSENT_MISSING_BLOCKED."
  },
  {
   "id": "S-ERR.4",
@@ -10696,8 +10696,8 @@
   "text": "Property-based tests with fast-check.",
   "secondHand": false,
   "code": [
-   "tests/measure/sprintFinish.test.js",
-   "tests/measure/situpCounter.test.js"
+   "tests/runs/sprintFinish.test.js",
+   "tests/sit-ups/situpCounter.test.js"
   ],
   "tests": [
    "(property)"
@@ -10988,8 +10988,8 @@
   "text": "A regression test is written first for every bug.",
   "secondHand": false,
   "code": [
-   "tests/characterisation/helpers.test.js",
-   "tests/characterisation/motion.test.js"
+   "tests/shared/helpers.test.js",
+   "tests/runs/motion.test.js"
   ],
   "tests": [
    "mmss rounds the seconds up to 60 (shows 1:60 for 119.7 s)",
@@ -11186,7 +11186,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "A stored reference older than two hours, with no time, from the future, for another picture shape, from another session (or with no session recorded), or after the phone was seen to move, is not used: the result falls back to the assumed-distance scale (Height) or has no scale (jumps) and is rated amber. Owner decision 2 Dec: expire on a new session or a camera move as well as age. The move check compares the live picture with a small picture saved when the reference was set (a shift over 2% of the frame, own design); a reference set from an uploaded photo has no such picture, so only age and session apply to it. Tests: tests/measure/calibration.test.js, tests/pages/calibration_page.test.js.",
+  "evidence": "A stored reference older than two hours, with no time, from the future, for another picture shape, from another session (or with no session recorded), or after the phone was seen to move, is not used: the result falls back to the assumed-distance scale (Height) or has no scale (jumps) and is rated amber. Owner decision 2 Dec: expire on a new session or a camera move as well as age. The move check compares the live picture with a small picture saved when the reference was set (a shift over 2% of the frame, own design); a reference set from an uploaded photo has no such picture, so only age and session apply to it. Tests: tests/vision/calibration.test.js, tests/pages/calibration_page.test.js.",
   "see": []
  },
  {

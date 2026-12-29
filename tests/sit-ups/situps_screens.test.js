@@ -1,4 +1,4 @@
-// Sit-ups: the set-up words and what the recording screen shows (src/tests/situps). The counting itself: tests/measure/situpCounter.test.js.
+// Sit-ups: the set-up words and what the recording screen shows (src/tests/sit-ups). The counting itself: tests/sit-ups/situpCounter.test.js.
 import { describe, it, expect } from "vitest";
 import { situpsSetupHtml, situpsSetupWords } from "@src/tests/sit-ups/setup.js";
 import { noEmoji } from "@src/ui/parts/kit.js";

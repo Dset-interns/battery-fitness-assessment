@@ -10,7 +10,7 @@
 | The recording stops by itself and the capture screen is left at 30.2 s | pass |
 | Page errors | none |
 
-What is not shown here, and is covered by unit tests instead (`tests/protocol/limits.test.js`, `tests/situps/situps_page_wiring.test.js`):
+What is not shown here, and is covered by unit tests instead (`tests/protocol/limits.test.js`, `tests/sit-ups/situps_page_wiring.test.js`):
 - the short-clip rule (a valid result from a clip under the minimum keeps its value and is capped at amber, with the reason in the result) is tested on the pure function `applyShortClip`;
 - the endurance run's 17 minute stop (1020 s) and its 102 s warning are tested on the shared table (a browser run would take 17 minutes); the mechanism that applies them is the one shown here;
 - the page keeps no limits of its own: a test checks that the literal minima and maxima are gone from `index.html` and that `captureLimits` fills them in.

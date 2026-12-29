@@ -2,7 +2,7 @@
 // moves, and a picture shifted by a known amount (a hand-held phone). No video, no person.
 import { describe, it, expect } from "vitest";
 import { sprShift, sprAt, sprMotion, SPR_W } from "@src/vision/frameMotion.js";
-import { rng } from "./../helpers/gen.js";
+import { rng } from "../helpers/gen.js";
 import { present } from "../helpers/narrow.js";
 
 /** @typedef {import("@src/shared/types.js").GrayFrame} GrayFrame */

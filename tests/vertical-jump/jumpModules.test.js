@@ -1,4 +1,4 @@
-// The vertical jump's own modules (src/tests/vjump), moved out of the page on 25 Dec 2026: one frame, one recording, the guide of a recording and the saved clip.
+// The vertical jump's own modules (src/tests/vertical-jump), moved out of the page on 25 Dec 2026: one frame, one recording, the guide of a recording and the saved clip.
 // Synthetic skeleton and frames only (tests/helpers/gen.js, e2e/helpers/fakePose.mjs). The scoring itself is tested through the page in tests/vertical_jump*.test.js.
 import { describe, it, expect, vi } from "vitest";
 import { renderReason } from "@src/scoring/reasons.js";

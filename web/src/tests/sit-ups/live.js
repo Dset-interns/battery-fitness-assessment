@@ -24,7 +24,7 @@ import { readSitups } from "./read.js";
 import { situpsResult } from "./result.js";
 import { openSitTrace, sitTraceSettingOn } from "./traceGate.js";
 
-// Sit-ups: the recording is read again and judged (src/tests/situps); the live count was for the screen only.
+// Sit-ups: the recording is read again and judged (src/tests/sit-ups); the live count was for the screen only.
 export async function analyseSitups(cap, blob, live) {
   const S = cap.sitUi;
   const windowSec = rules(cap.athlete).sitUpWindowSec;

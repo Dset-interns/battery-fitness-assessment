@@ -1,5 +1,5 @@
-// The vertical jump screen is wired to the guided steps, the full-screen camera, the scale warning and the report (the logic itself is tested in tests/core/jumpGuide.test.js,
-// jumpChecklist.test.js and tests/jumps/ui_jumpOverlay.test.js). The page is read as text, like the other page tests.
+// The vertical jump screen is wired to the guided steps, the full-screen camera, the scale warning and the report (the logic itself is tested in tests/vertical-jump/jumpGuide.test.js,
+// jumpChecklist.test.js and tests/vertical-jump/ui_jumpOverlay.test.js). The page is read as text, like the other page tests.
 import { appText, notImported } from "../helpers/source.js";
 import { showSitupsLive } from "@src/tests/sit-ups/liveWords.js";
 import { describe, it, expect } from "vitest";

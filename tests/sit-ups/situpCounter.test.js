@@ -15,7 +15,7 @@ const run = (frames, windowSec = 45, goMs = null) => {
   let S = newSitUpCount({ windowSec, goMs });
   const events = [];
   for (const f of frames) { const r = stepSitUpCount(S, f); S = r.state; if (r.event) events.push(r.event); }
-  return { S, events, result: sitUpResult(S, { scale: { cmPerPx: 0.2 } }) };         // the heel check needs a scale (tests/measure/situpRules.test.js covers it)
+  return { S, events, result: sitUpResult(S, { scale: { cmPerPx: 0.2 } }) };         // the heel check needs a scale (tests/sit-ups/situpRules.test.js covers it)
 };
 
 describe("counting a clean set", () => {

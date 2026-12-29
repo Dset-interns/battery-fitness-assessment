@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { effectiveFps, deviceTier, applyPhoneLimits, MIN_FPS_FOR_GREEN } from "@src/scoring/confidence.js";
 import { renderReason } from "@src/scoring/reasons.js";
-import { LIMITS_TESTS } from "./limitsTests.js";
+import { LIMITS_TESTS } from "../helpers/limitsTests.js";
 
 /** @param {number} fps @param {number} [n] */
 const frames = (fps, n = 30) => Array.from({ length: n }, (_, i) => ({ t: (i * 1000) / fps }));

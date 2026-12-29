@@ -1,4 +1,4 @@
-// The count from the recording: the judge, the second count and the result (src/tests/situps, src/tests/sit-ups/secondCount.js). Drawn numbers only, no person.
+// The count from the recording: the judge, the second count and the result (src/tests/sit-ups, src/tests/sit-ups/secondCount.js). Drawn numbers only, no person.
 import { describe, it, expect } from "vitest";
 import { judgeSitups } from "@src/tests/sit-ups/judge.js";
 import { situpsResult } from "@src/tests/sit-ups/result.js";

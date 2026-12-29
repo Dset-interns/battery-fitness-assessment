@@ -1,5 +1,5 @@
 // The sit-up screen is driven by the page, which cannot be unit-tested as a whole. These checks pin the wiring that the measurement
-// rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in tests/measure/situpCounter.test.js.
+// rules depend on; the behaviour itself is checked in a browser (docs/test-evidence/SITUPS-001.md) and in tests/sit-ups/situpCounter.test.js.
 import { appText, notImported } from "../helpers/source.js";
 import { renderAudit } from "@src/scoring/reasons.js";
 import { describe, it, expect, beforeAll } from "vitest";
@@ -19,7 +19,7 @@ describe("sit-up screen wiring", () => {
   it("gives 'ready' and 'go' from the guide, to an athlete who lies ready, and counts only from the frame at 'go'", () => {
     expect(page).toMatch(/startSitUpCues\(\)/);
     expect(page).toMatch(/if \(sitUi\.goMs === null\) sitGuideTick\(/);
-    expect(page).not.toMatch(/GO_AT_MS/);      // no fixed time any more: tests/situps/situp_guide.test.js
+    expect(page).not.toMatch(/GO_AT_MS/);      // no fixed time any more: tests/sit-ups/situp_guide.test.js
     expect(page).toMatch(/goPending[\s\S]{0,200}newSitUpCount\(\{ windowSec: sitUi\.windowSec, goMs: tFrame, thresholds/);
   });
   it("sounds 'stop' and finishes the recording when the counter reports that time is up", () => {
@@ -30,7 +30,7 @@ describe("sit-up screen wiring", () => {
   });
   it("shows the live rep count as text beside the canvas, in a polite status region, written only when it changes (KI-008)", () => {
     expect(page).toMatch(/id="liveRepCount" role="status" aria-live="polite"/);
-    expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);      // the words themselves: tests/shared/situps_screens.test.js
+    expect(page).toMatch(/if \(sitUi\) showLiveReps\(sitUi\)/);      // the words themselves: tests/sit-ups/situps_screens.test.js
   });
   it("no longer treats knees over 90 degrees as a foul on the screen", () => {
     expect(page).not.toMatch(/KNEES STRAIGHT|kneeBentOk/);
