@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "../ios/iphone-pwa");
+const resultSheet = fs.readFileSync(path.resolve(import.meta.dirname, "../ios/iphone-pwa/src/ui/resultSheet.js"), "utf8");      // the sheet after a recording
 const page = fs.readFileSync(path.join(WEB, "index.html"), "utf8");
 
 describe("the page keeps no attempt count of its own (never hard-code a protocol rule outside src/protocol)", () => {
@@ -47,8 +48,8 @@ describe('ruling C23: "upto the assessor if they want to retake an attempt"', ()
     expect(page).toMatch(/function applyRetake[\s\S]{0,1800}cellResult\([\s\S]{0,600}persist\(\)/);
   });
   it("the retake texts are in both languages", () => {
-    expect(page).toMatch(/Retake: not a fair opportunity/);
-    expect(page).toMatch(/दोबारा लें: निष्पक्ष अवसर नहीं मिला/);
+    expect(resultSheet).toMatch(/Not fair\? Retake/);
+    expect(resultSheet).toMatch(/निष्पक्ष नहीं\? दोबारा लें/);
   });
   it("the audit line naming the replaced attempt is shown on the result sheet and the cell screen", () => {
     expect(page).toMatch(/replacedLine\(/);

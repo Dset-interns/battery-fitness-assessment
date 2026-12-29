@@ -90,7 +90,7 @@ describe("the vertical jump flow on the capture page", () => {
   });
   it("the frame rate that caps a vertical jump is the one of the clip it was read from, and the report says why a result is amber", () => {
     expect(page).toMatch(/analysisNote\.ok && analysisNote\.winFps \? analysisNote\.winFps : effectiveFps\(recordedFrames\)/);
-    expect(page).toMatch(/why = \(att && att\.reasons\) \|\| \[\][^\n]*notes = why\.map\(x => noDash\(renderReason/);
+    expect(page).toMatch(/const whysOf = x => \{ const w = \(x\.reasons \|\| \[\]\)\.map\(q => noDash\(renderReason\(q/); expect(page).toMatch(/other \? \(\(lr\.attempt\.reasons \|\| \[\]\)\.length \? whysOf\(lr\.attempt\)/);      // the sheet itself says it (src/ui/resultSheet.js), also when another attempt counts
   });
   it("a watcher puts a sideways slide back at once and keeps only numbers of it, and the camera screen clips instead of scrolling", () => {
     expect(page).toMatch(/\(function watchShift\(\)/);

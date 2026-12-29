@@ -683,7 +683,8 @@ html{touch-action:manipulation;overflow-x:clip}      /* no double-tap zoom: a zo
     import { FAINT_GRAB_MS, FAINT_GRAB_RECORDING_MS } from "./src/core/a4Faint.js";
     import { createFaintSearch } from "./src/ui/a4FaintSearch.js";
     import { startExposureGuard } from "./src/ui/exposureGuard.js";
-    import { KIT_CSS, ICON, kBack, kBtn, kGrab, kPill } from "./src/ui/kit.js";
+    import { KIT_CSS, ICON } from "./src/ui/kit.js";
+    import { resultSheetHtml, attemptBoxes, mainStep } from "./src/ui/resultSheet.js";
     import { attachSheet } from "./src/ui/bottomSheet.js";
     import { createNavStack } from "./src/ui/navStack.js";
     import { sessionAskHtml } from "./src/ui/sessionAsk.js";
@@ -3066,39 +3067,26 @@ ${RETAKE_REASON_CODES.map(c => `<button class="btn ${pick.code === c ? "p" : "q"
       const hist = state.results[cellKey(a.id, te.key)]?.attemptsHistory || [], nPerm = permittedAttempts(rules(a.raw), te.key).count;
       const nx = pendingList()[0], savedView = attemptsView(hist, nPerm);
       // The sheet describes the attempt JUST recorded (field test 23 Dec 2026: a rejected attempt showed the earlier counted reading as "Saved · Green")
-      const lr = lastRecorded(te.key, hist, nPerm);
-      const countsLine = lr && lr.stillCounts ? `<p class="ks-line">${t("Result that counts", "गिना जाने वाला नतीजा")}: <b>${fmtS(te, lr.stillCounts.value)}</b> (${t("attempt", "प्रयास")} ${lr.stillCountsNo - earlierCount(hist)})</p>` : "";
-      const big = (v) => { const f = fmtV(te, v); return `<span class="ks-v">${f.v}</span><span class="ks-u">${f.u}</span>`; };
-      const bandPill = (g) => g ? kPill(t("Measured", "मापा गया"), "g") : kPill(t("Estimate", "अनुमान"), "a");
-      let main, pill, lines;      // one layout for every case, built from the shared pieces (src/ui/kit.js)
-      if (lr && !lr.saved) {
-        main = `<span class="ks-no">${t("Not saved", "सहेजा नहीं")}</span>`; pill = "";      // the words say it once
-        lines = `<p class="ks-line">${esc(shortWhy(lr.attempt))}</p>${lr.status === "technical" ? `<p class="ks-line">${t("This did not use an attempt. Fix it and record again.", "इससे कोई प्रयास खर्च नहीं हुआ। ठीक करके फिर रिकॉर्ड करें।")}</p>` : ""}${countsLine}`;
-      } else if (lr && lr.stillCounts) {
-        main = big(lr.attempt.value); pill = bandPill(lr.attempt.confidence === "GREEN"); lines = countsLine;
-      } else if (b === "R") {
-        main = `<span class="ks-no">${t("Rejected", "अस्वीकृत")}</span>`; pill = ""; lines = `<p class="ks-line">${esc(r.reason)}</p>`;
-      } else {
-        main = big(r.best); pill = bandPill(b === "G");
-        lines = `<p class="ks-line">${esc(r.reason)}</p>${r.whys && r.whys.length ? `<ul class="ks-why" id="savedWhy">${r.whys.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}${r.limit ? `<p class="ks-line ks-limit">${esc(r.limit)}</p>` : ""}`;
-      }
-      const no = (lr ? lr.no : savedView.entries.length) - earlierCount(hist);      // its number in this assessment
-      const next = nx
-        ? kBtn(`${t("Next", "अगला")}: ${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}${ICON.chevRight}`, "main", { "data-act": "open", "data-a": String(nx.a.id), "data-t": nx.te.key })
-        : kBtn(t("Back to session", "सत्र पर वापस"), "main", { "data-act": "go", "data-s": "session" });
-      const again = savedView.canRecord ? kBtn(`<b>${lr && !lr.saved ? t("Record again", "फिर रिकॉर्ड करें") : `${t("Record next", "अगला रिकॉर्ड करें")} · ${attemptLabel(savedView)}`}</b>`, "link", { "data-act": "go", "data-s": "capture" }) : "";
-      const retake = savedView.entries.length && savedView.entries[savedView.entries.length - 1].status === "counted" && !savedView.latest
-        ? kBtn(`<b>${t("Retake: not a fair opportunity", "दोबारा लें: निष्पक्ष अवसर नहीं मिला")}</b>`, "link", { "data-act": "retakelast", "data-n": String(savedView.entries.length), id: "btnRetakeLast" }) : "";
-      return `<div class="ks-wrap"><div class="ks-scrim"></div>
-<section class="k-sheet ks-sheet" id="savedSheet" role="dialog" aria-modal="true" aria-label="${t("Result", "नतीजा")}">
- ${kGrab(t("Show or hide the result", "नतीजा दिखाएँ या छिपाएँ"), { id: "savedGrab" })}
- <div class="ks-body" id="savedBody">
-  <p class="k-sub">${tN(te)} · ${t("Attempt", "प्रयास")} ${no}</p>
-  <div class="ks-head" id="savedHead"><div class="ks-val">${main}</div>${pill}</div>
-  ${lines}${VW.checks && lr && VW.checks.key === cellKey(a.id, te.key) && VW.checks.n === hist.length ? VW.checks.html(!!lr.stillCounts) : ""}${lr && lr.attempt.meta && lr.attempt.meta.lines ? kBtn(t("Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": lr.attempt.meta.lines }) : ""}
- </div>
-</section>
-<div class="k-bar ks-bar">${next}${again}${retake}</div></div>`;
+      const lr = lastRecorded(te.key, hist, nPerm), before = earlierCount(hist);
+      // Every reason in full; an older record keeps its own words
+      const whysOf = x => { const w = (x.reasons || []).map(q => noDash(renderReason(q, state.lang)).replace(/^[^A-Za-z0-9ऀ-ॿ]+/, "")); return !w.length || x.reasons[0].code === "LEGACY_TEXT" ? [shortWhy(x), ...w.slice(1)] : w; };
+      const none = lr ? !lr.saved : b === "R", other = !!(lr && lr.saved && lr.stillCounts), green = other ? lr.attempt.confidence === "GREEN" : b === "G", f = fmtV(te, none ? null : other ? lr.attempt.value : r.best);
+      const whys = none ? (lr ? whysOf(lr.attempt) : [r.reason]) : green ? [] : other ? ((lr.attempt.reasons || []).length ? whysOf(lr.attempt) : []) : r.whys && r.whys.length ? r.whys.map(noDash) : [r.reason];
+      const how = none ? [] : other ? [lr.attempt.method ? methodText(lr.attempt) : ""] : [r.reason === X("scaleAmber") ? "" : r.reason, r.method, r.limit];      // scaleAmber points at "the reasons below", which this sheet shows above
+      const toNext = nx
+        ? { html: `${t("Next", "अगला")}: ${tname(nx.a, nx.te)} · ${esc(nx.a.name.split(" ")[0])}`, a: { "data-act": "open", "data-a": String(nx.a.id), "data-t": nx.te.key } }
+        : { html: t("Back to session", "सत्र पर वापस"), a: { "data-act": "go", "data-s": "session" } };
+      const record = savedView.canRecord ? { html: `${t("Record again", "फिर रिकॉर्ड करें")}${savedView.latest ? "" : ` · ${attemptLabel(savedView)}`}`, a: { "data-act": "go", "data-s": "capture" } } : null;
+      const first = mainStep({ saved: !none, latest: savedView.latest, canRecord: savedView.canRecord }) === "record", lastE = savedView.entries[savedView.entries.length - 1];
+      return resultSheetHtml({
+        lang: state.lang, sub: `${tN(te)} · ${a.name} · ${t("Attempt", "प्रयास")} ${(lr ? lr.no : savedView.entries.length) - before}`,
+        verdict: none ? (lr && lr.status === "technical" ? "technical" : "rejected") : green ? "good" : "estimate", value: f.v, unit: f.u, whys,
+        counts: lr && lr.stillCounts ? { value: fmtS(te, lr.stillCounts.value), no: lr.stillCountsNo - before } : null,
+        boxes: attemptBoxes(te.key, savedView, v => fmtS(te, v)), how: how.filter(Boolean).map(noDash).filter(x => !whys.includes(x)),
+        checks: lr && VW.checks && VW.checks.key === cellKey(a.id, te.key) && VW.checks.n === hist.length ? VW.checks.html : "", lines: lr && lr.attempt.meta ? lr.attempt.meta.lines : null,
+        main: first && record ? record : toNext, second: first && record ? toNext : record,
+        retakeNo: lastE && lastE.status === "counted" && !savedView.latest ? savedView.entries.length : null,
+      });
     };
     // The result sheet moves like the others (src/ui/bottomSheet.js): drag it down to see only the result.
     function bindSaved() {
@@ -3262,8 +3250,8 @@ SCR.reports = () => `<div class="scr">${barH(t("Report cards", "रिपोर�
       function jgKeepChecks(att, camShiftMaxPx, key, n) {
         const cal = state.calib?.[test.key], tapped = jgScaleOk(), lang = state.lang === "hi" ? "hi" : "en";
         const rows = jumpChecklist(run.log, { cmPerPx: tapped && cal ? cal.cmPerPx : 0.25, scaleTapped: tapped, refHeightCm: getAthleteRefHeightCm(athlete), camShiftMaxPx: camShiftMaxPx ?? null, analysis: att && att.meta ? att.meta.analysis : null });
-        const why = (att && att.reasons) || [], codes = why.map(x => x.code).filter(Boolean), notes = why.map(x => noDash(renderReason(x, lang))).filter(Boolean);
-        VW.checks = { key, n, html: (/** @type {boolean} */ withNotes) => checksHtml(rows, { codes, notes: withNotes ? notes : [] }, lang) };      // withNotes: another attempt counts, so the sheet itself does not say why this one is an estimate
+        const why = (att && att.reasons) || [], codes = why.map(x => x.code).filter(Boolean);
+        VW.checks = { key, n, html: checksHtml(rows, { codes }, lang) };      // the sheet itself says the reasons
       }
       let poseRef = null;          // jump tests: the first recorded frame, which later frames are aligned to
       let sprRef = null, sprLast = null;   // reference frame (saved with the lines) and the latest frame, for a hand-held phone
