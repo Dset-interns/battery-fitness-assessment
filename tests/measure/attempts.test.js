@@ -1,7 +1,8 @@
 // Which attempts count (KHOJ: "best of the permitted attempts"; ruling C23: the assessor may retake an attempt). Names quote the clause.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, recountResults, photoForReading } from "@src/scoring/attempts.js";
+import { attemptsView, bestOfPermitted, appendAttempt, markRetake, cellResult, photoForReading } from "@src/scoring/attempts.js";
+import { recountResults } from "@src/scoring/recount.js";
 import { bestAttempt } from "@src/scoring/best.js";
 import { present } from "../helpers/narrow.js";
 

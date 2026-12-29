@@ -350,7 +350,7 @@ describe("the page (C1, C2 and the round-4 fixes), driven with the page's own fu
   });
 
   it("M-R5-1 (second layer): finishRecording counts the attempt with `await countAttempt(...)` and takes the screen from `showCounted(notSaved, shortClip, test.key)`, and never goes to the saved screen itself", async () => {
-    const body = codeOf("finishRecording") + codeOf("scoreAndSave");
+    const body = codeOf("finishRecording") + codeOf("scoreAndSave") + codeOf("countAndShow");
     expect(body).toContain("const notSaved = await countAttempt(recKey, key,");
     expect(body).toContain("showCounted(notSaved, shortClip, test.key);");
     expect(body).not.toContain('nav("saved"');

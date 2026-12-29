@@ -67,7 +67,7 @@ test("an athlete that cannot be saved is not registered: the form stays, the mes
   const before = ((await readState(page))?.athletes ?? []).map((/** @type {{name: string}} */ a) => a.name);
   await failSave(page, true);
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(".toast")).toContainText(/athlete could not be saved on this phone/);
+  await expect(page.locator(".toast:not(.mo-out)")).toContainText(/athlete could not be saved on this phone/);
   await expect(page.locator("#sigpad"), "no consent screen: nobody was registered").toHaveCount(0);
   await expect(page.locator("#f-name"), "the form is still there with what was typed").toHaveValue("Test Adult");
   expect(((await readState(page))?.athletes ?? []).map((/** @type {{name: string}} */ a) => a.name), "nothing new stored").toEqual(before);
@@ -92,7 +92,7 @@ test("a consent that cannot be saved is not recorded: no 'Consent recorded', no 
   await fillConsent(page);
   await failSave(page, true);
   await page.locator("#btnConsent").click();
-  await expect(page.locator(".toast")).toContainText(/consent could not be saved on this phone/);
+  await expect(page.locator(".toast:not(.mo-out)")).toContainText(/consent could not be saved on this phone/);
   await expect(page.locator("body")).not.toContainText(/Consent recorded/);
   await expect(page.locator("#sigpad"), "still on the consent screen").toBeAttached();
   await expect(page.locator("#btnConsent"), "the pad is empty again, so the assessor signs again").toBeDisabled();
@@ -146,7 +146,7 @@ test("an athlete whose consent could not be saved is not counted and not started
   await fillConsent(page);
   await failSave(page, true);
   await page.locator("#btnConsent").click();
-  await expect(page.locator(".toast")).toContainText(/consent could not be saved on this phone/);
+  await expect(page.locator(".toast:not(.mo-out)")).toContainText(/consent could not be saved on this phone/);
   await failSave(page, false);
   await page.locator('[data-act="back"]').click();
   await expect(page.locator(".at-r", { hasText: "Second Adult" })).toContainText(/Sign consent/);

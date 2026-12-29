@@ -20,7 +20,7 @@ describe("video quality on the capture screen", () => {
     expect(page).toMatch(/function readyOk\(\) \{ return \(?declOk\(\) && \(!isSprint \|\| linesOk\(\)\) && videoAction\(vq\) !== "block"/);
   });
   it("caps the stored result at amber and stores the camera's size and rate with the attempt", () => {
-    expect(page).toMatch(/applyVideoQuality\(applyPhoneLimits\(shortened/);
+    expect(page).toMatch(/const limited = applyPhoneLimits\(shortened, .{0,60}?\); return applyCameraSource\(applyVideoQuality\(limited, vq\)/);
     expect(page).toMatch(/camW: vq\.width, camH: vq\.height, camFps:/);
   });
   it("tells the assessor in both languages what to do: a brighter place for a low frame rate, the back camera for a small picture, once and not twice", () => {

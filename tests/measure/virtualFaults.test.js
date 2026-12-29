@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { findFingertip } from "@src/tests/sit-reach/fingertip.js";
 import { readFlight, ontoTape } from "@src/tests/ball-throw/measure.js";
 import { leftPicture, flightOf, lateStepBack } from "@src/tests/broad-jump/measure.js";
-import { enduranceAnalyze } from "@src/tests/shared/motionTiming.js";
+import { enduranceAnalyze } from "@src/tests/run-800m/measure.js";
 import { newSitUpCount, stepSitUpCount } from "@src/tests/sit-ups/counter.js";
 import { heightAttemptResult } from "@src/tests/height/result.js";
 import { weightKg, weightUnusual } from "@src/tests/weight/entry.js";

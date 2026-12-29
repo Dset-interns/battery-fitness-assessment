@@ -11,7 +11,7 @@ import { sv } from "../ui/parts/html.js";
 import { ICON } from "../ui/parts/kit.js";
 import { bindAbout } from "../ui/screens/about.js";
 import { bindConsent } from "../ui/screens/consent.js";
-import { sheetHTML } from "../ui/screens/report.js";
+import { sheetHTML } from "../ui/screens/reportDetails.js";
 import { bindSaved } from "../ui/screens/saved.js";
 import { sessionAskHtml } from "../ui/screens/sessionAsk.js";
 import { bindCell, retakeSheetHtml } from "../ui/screens/testAttempts.js";

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { findA4, findA4In, mid, sheetPlane } from "@src/vision/sheet/a4Find.js";
+import { findA4, findA4In, mid } from "@src/vision/sheet/a4Find.js";
+import { sheetPlane } from "@src/vision/sheet/a4Plane.js";
 import { A4_RATIO } from "@src/vision/sheet/a4Detect.js";
 
 const W = 540, H = 960;

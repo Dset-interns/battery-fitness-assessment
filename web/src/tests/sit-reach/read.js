@@ -1,10 +1,12 @@
 // Sit and reach, after the recording: the kept pictures (standing, sitting, reaching) are read and give the reach
-// (src/tests/sit-reach/handAndHeels.js). The pose model only says where to look: the standing person's head and toes, and
+// (src/tests/sit-reach/handAndHeels.js). The pose model only says where to look: the standing person's head and toes,
+// and
 // the sitting person's ankles. The heels and the fingertip come from the outline of the skin.
 import { median } from "../../shared/numeric.js";
 import { maskTopInBand } from "../../vision/heightVertex.js";
 import { floorFrom, onFloor, pxPerCm } from "../../vision/ray.js";
-import { REACH_MOST_CM, feetBox, heelsIn, newSkin, reachCm, shiftOf, steadyHeels, tipIn } from "./handAndHeels.js";
+import { REACH_MOST_CM, feetBox, heelsIn, reachCm, shiftOf, steadyHeels, tipIn } from "./handAndHeels.js";
+import { newSkin } from "./skin.js";
 /** @typedef {import("./handAndHeels.js").Pt} Pt */
 /** @typedef {import("./handAndHeels.js").Pic} Pic */
 /** @typedef {import("./handAndHeels.js").Box} Box */

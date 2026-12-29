@@ -3,15 +3,14 @@
 // amber. Pure: numbers in, a result out.
 import { reason, rejectKindOf } from "../../scoring/reasons.js";
 import { ROLL_MOST_DEG, TILT_MOST_DEG } from "../shared/phoneLean.js";
+import { heelCheck, ruleOf } from "./countResult.js";
 import {
   KNEE_AMBER_DEG,
   MIN_LANDMARK_SHARE,
   MIN_USABLE_FRAME_SHARE,
   OUT_OF_VIEW_MS,
   SITUP_THRESHOLDS,
-  heelCheck,
-  ruleOf,
-} from "./counter.js";
+} from "./limits.js";
 import { judgeSitups } from "./judge.js";
 import { mainChange, moves } from "./secondCount.js";
 /** @typedef {import("./judge.js").Look} Look */

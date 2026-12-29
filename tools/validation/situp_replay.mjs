@@ -12,7 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseTraceCsv } from "../../web/debug/situpTrace.js";
-import { newSitUpCount, stepSitUpCount, sitUpResult } from "../../web/src/tests/sit-ups/counter.js";
+import { newSitUpCount, stepSitUpCount } from "../../web/src/tests/sit-ups/counter.js";
+import { sitUpResult } from "../../web/src/tests/sit-ups/countResult.js";
 
 /** File types that are never read (a person's video or photo). */
 const REFUSED = /\.(?:mp4|m4v|mov|avi|mkv|webm|3gp|jpe?g|png|webp|heic|gif|bmp)$/i;

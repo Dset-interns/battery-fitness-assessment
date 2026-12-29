@@ -3,7 +3,7 @@
 import { rules } from "../protocol/active.js";
 import { permittedAttempts } from "../protocol/profiles.js";
 import { sitReachRules } from "../protocol/sitReach.js";
-import { recountResults } from "../scoring/attempts.js";
+import { recountResults } from "../scoring/recount.js";
 import { todayISO } from "../shared/dates.js";
 import { bindLang } from "../shared/i18n.js";
 import { errText, logEvent } from "../shared/log.js";

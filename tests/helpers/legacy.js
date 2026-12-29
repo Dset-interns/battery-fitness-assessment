@@ -111,6 +111,7 @@ export async function moduleGlobals() {
     import("../../web/src/tests/height/measure.js"),
     import("../../web/src/tests/height/result.js"),
     import("../../web/src/tests/sit-reach/measure.js"),
+    import("../../web/src/tests/sit-reach/score.js"),
     import("../../web/src/tests/sit-reach/fingertip.js"),
     import("../../web/src/tests/sit-ups/measure.js"),
     import("../../web/src/tests/sit-ups/counter.js"),
@@ -119,6 +120,16 @@ export async function moduleGlobals() {
     import("../../web/src/tests/vertical-jump/measure.js"),
     import("../../web/src/tests/vertical-jump/frame.js"),
     import("../../web/src/tests/vertical-jump/result.js"),
+    import("../../web/src/tests/shuttle/measure.js"),
+    import("../../web/src/tests/sprint-30m/measure.js"),
+    import("../../web/src/tests/run-800m/measure.js"),
+    import("../../web/src/tests/broad-jump/takeOffLine.js"),
+    import("../../web/src/tests/sit-reach/checks.js"),
+    import("../../web/src/tests/sit-reach/pictureResult.js"),
+    import("../../web/src/tests/sit-ups/limits.js"),
+    import("../../web/src/tests/sit-ups/countResult.js"),
+    import("../../web/src/tests/vertical-jump/standingReach.js"),
+    import("../../web/src/scoring/recount.js"),
   ]);
   const all = Object.assign({}, ...mods);
   return { ...all, rsn: all.reason, bodyCrownOffsetPx: all.crownOffsetPx }; // the page uses these names

@@ -4,9 +4,10 @@
 // to do next and when the standing reach has been held long enough (the handbook's "standing reach", then the
 // jump: Test 4, ruling C21). The thresholds that already exist in src/tests/vertical-jump/measure.js are imported, not
 // copied.
-import { angleDeg } from "../../shared/geometry.js";
-import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM, VJ_HEEL_RAISE_MAX_CM } from "./measure.js";
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "../shared/sideOn.js";
+import { VJ_HEEL_RAISE_MAX_CM } from "./measure.js";
+import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM } from "./standingReach.js";
+import { NOSE_TO_SOLE, ROOM_ARM, ROOM_JUMP_CM } from "./sample.js";
 
 /**
  * A condition (side-on, arm up) must hold this long before the guide moves on, so one good frame is not enough.
@@ -83,126 +84,6 @@ export const GUIDE_STAND_MS = 1000;
 export const GUIDE_STAND_MOVE_CM = 4;
 
 /**
- * Head and feet are inside the picture when the nose is under this share of it and the feet over that one. Own
- * design.
- */
-export const HEAD_ROOM = 0.03;
-export const FEET_EDGE = 0.985;
-
-/** Room needed over the head for the raised hand (share of the height) and a jump (cm). Only a hint. Own design. */
-export const ROOM_ARM = 0.3;
-export const ROOM_JUMP_CM = 50;
-
-/**
- * Nose to sole in the picture as a share of head to sole, side-on: 0.854, 0.863 and 0.874 in three recordings
- * of one person (28 Dec 2026). Only for the lines on the screen; the result is read from the outline.
- */
-export const NOSE_TO_SOLE = 0.86;
-
-const vis = (/** @type {any} */ lm, /** @type {number} */ i, m = 0.4) => !!lm[i] && (lm[i].visibility ?? 0) >= m;
-
-/**
- * One reading of the body for the guide, from the raw pose points (normalised x, y) of the athlete. The side
- * nearer to the camera is the one with the clearer points; the far side is hidden behind it when the athlete
- * stands side-on, so nothing here needs both.
- * @param {Array<{x: number, y: number, visibility?: number}>} lm
- * @param {number} W picture width in px @param {number} H picture height in px
- * @returns {{present: boolean, sideOn: boolean|null, sideRatio: number|null, armUp: boolean, tipY: number|null,
- *   wristY?: number|null, heelRaisePx: number|null, footY: number|null, bodyPx: number|null, hipX?: number|null,
- *   hipY?: number|null, elbowDeg?: number|null, armPx?: number|null, handNear?: boolean|null, whole?: boolean,
- *   noseY?: number|null, soleY?: number|null}}
- */
-export function jumpSample(lm, W, H) {
-  const none = {
-    present: false,
-    sideOn: null,
-    sideRatio: null,
-    armUp: false,
-    tipY: null,
-    wristY: null,
-    heelRaisePx: null,
-    footY: null,
-    bodyPx: null,
-    hipX: null,
-    hipY: null,
-    elbowDeg: null,
-    armPx: null,
-    handNear: null,
-    whole: false,
-    noseY: null,
-    soleY: null,
-  };
-  if (!lm || lm.length < 33) return none;
-  const side = [
-    [11, 13, 15, 19, 23, 27, 29, 31],
-    [12, 14, 16, 20, 24, 28, 30, 32],
-  ];
-  const score = (/** @type {number[]} */ ids) => ids.reduce((s, i) => s + (lm[i]?.visibility ?? 0), 0) / ids.length;
-  const near = score([11, 23, 25, 27]) >= score([12, 24, 26, 28]) ? side[0] : side[1];
-  const [sh, , , , hip, ankI, heel, toe] = near;
-  if (!vis(lm, sh, 0.45) || !vis(lm, hip, 0.45) || !vis(lm, ankI, 0.45)) return none;
-  const Y = (/** @type {number} */ i) => lm[i].y * H;
-  const bodyPx = Math.max(H * 0.22, Y(ankI) - Y(sh));
-  const dx = Math.abs(lm[11].x - lm[12].x) * W;
-  const shMidY = ((lm[11].y + lm[12].y) / 2) * H;
-  const hipMidY = ((lm[23].y + lm[24].y) / 2) * H;
-  const dy = Math.abs(hipMidY - shMidY);
-  const torso = Math.hypot(((lm[11].x + lm[12].x) / 2 - (lm[23].x + lm[24].x) / 2) * W, dy);
-  const sideRatio = torso > 1 ? dx / torso : null;
-  const sideOn = sideRatio === null ? null : sideRatio <= SIDE_ON_MAX_SHOULDER_RATIO;
-  // The raised arm may be either: side-on to the wall the dominant arm is usually the one nearer the wall, behind
-  // the body from the camera, so its points are less clear (visibility from 0.3). The higher raised fingertip is
-  // the one used.
-  // is the raised hand on the side of the body nearer to the phone? It looks bigger there (src/tests/shared/standingSize.js)
-  let handNear = /** @type {boolean|null} */ (null);
-  let tipY = /** @type {number|null} */ (null);
-  let wristY = /** @type {number|null} */ (null);
-  let elbowDeg = /** @type {number|null} */ (null);
-  // wristY: the wrist of the same arm, a bigger and steadier point than the fingertip, used only to tell whether
-  // the hand is still
-  let armPx = /** @type {number|null} */ (null);
-  for (const [shI, wrI, ixI, elI] of [
-    [11, 15, 19, 13],
-    [12, 16, 20, 14],
-  ]) {
-    if (!vis(lm, wrI, 0.3) || !vis(lm, ixI, 0.3)) continue;
-    if (Y(wrI) < Y(shI) - 0.22 * bodyPx && (tipY === null || Y(ixI) < tipY)) {
-      tipY = Y(ixI);
-      wristY = Y(wrI);
-      handNear = shI === sh;
-      armPx = Y(shI) - Y(ixI); // the raised arm from the shoulder to the fingertip, up the picture
-      const q = (/** @type {number} */ i) => ({ x: lm[i].x * W, y: lm[i].y * H });
-      // is this arm stretched? null: its elbow was not seen
-      elbowDeg = vis(lm, elI, 0.3) ? angleDeg(q(shI), q(elI), q(wrI)) : null;
-    }
-  }
-  const heelRaisePx = vis(lm, heel, 0.4) && vis(lm, toe, 0.4) ? Y(toe) - Y(heel) : null;
-  const noseY = vis(lm, 0, 0.3) ? Y(0) : null;
-  const soleY = Math.max(...[29, 30, 31, 32].map(Y));
-  // head and feet both inside the picture
-  const whole = noseY !== null && noseY > HEAD_ROOM * H && soleY < FEET_EDGE * H;
-  return {
-    present: true,
-    handNear,
-    whole,
-    noseY,
-    soleY,
-    sideOn,
-    sideRatio,
-    armUp: tipY !== null,
-    tipY,
-    wristY,
-    heelRaisePx,
-    footY: Y(ankI),
-    bodyPx,
-    hipX: ((lm[23].x + lm[24].x) / 2) * W,
-    hipY: Y(hip),
-    elbowDeg,
-    armPx,
-  };
-}
-
-/**
  * @typedef {"scale"|"side"|"arm"|"hold"|"jump"|"landed"|"done"} Phase
  * @typedef {{standFoot: number|null, phase: Phase, since: number, okSince: number|null, badSince: number|null,
  *   holdFrom: number|null, tips: number[], base: number|null, baseFeet: number[], heelBase: number[], airSince:
@@ -239,7 +120,7 @@ export function newGuide() {
 /**
  * Move the guide on by one sample.
  * @param {GuideState} g
- * @param {ReturnType<typeof jumpSample>} s
+ * @param {ReturnType<typeof import("./sample.js").jumpSample>} s
  * @param {number} now ms
  * @param {{scaleSet: boolean, cmPerPx: number, standFirst?: boolean}} cfg standFirst: the athlete first stands
  *   straight with the arms down, whole in the picture (the size comes from it)
@@ -418,49 +299,4 @@ export function stepGuide(g, s, now, cfg) {
           ? "room"
           : null,
   };
-}
-
-/**
- * The part of the recording that is read again after it: from this long before the hold begins to this long
- * after the landing. Invented; the standing reach and the jump both sit inside it.
- */
-export const READ_BEFORE_HOLD_MS = 300;
-
-export const READ_AFTER_LANDING_MS = 600;
-
-/** The standing second is read from this long before its end (ms). */
-export const READ_STAND_MS = 1100;
-
-/**
- * The read starts at most this long (ms) before the hold, at the moment the athlete was standing ready with the
- * arm down: that stance is the baseline for the heel check. Provisional.
- */
-export const READ_ARM_BEFORE_MAX_MS = 4000;
-
-/**
- * Which part of the clip to read, from the times the guide noted (all in the same clock; the first sample of
- * the recording is time zero of the clip). The part before the jump step is read on every third frame; from the
- * start of the "jump" step to the landing, on every frame.
- * @param {{start: number|null, stand?: number|null, arm?: number|null, hold: number|null, jump: number|null,
- *   landed: number|null}} marks start: the first sample's time; arm: when the athlete stood ready with the arm
- *   down; hold, jump: when the last hold and the jump step began; landed: when the landing was seen
- * @param {number} clipMs the length of the clip (0 when not known)
- * @returns {{fromMs: number, strideUntilMs: number, toMs: number}|null} null: read the tail of the clip (the
- *   guide never saw a hold and a landing)
- */
-export function readWindow(marks, clipMs) {
-  if (marks.start === null || marks.hold === null || marks.landed === null || marks.landed <= marks.hold) return null;
-  const early =
-    marks.arm !== undefined && marks.arm !== null && marks.arm < marks.hold
-      ? Math.max(marks.arm, marks.hold - READ_ARM_BEFORE_MAX_MS)
-      : marks.hold;
-  const stand =
-    marks.stand !== undefined && marks.stand !== null && marks.stand < marks.hold
-      ? marks.stand - READ_STAND_MS
-      : Infinity; // the size is read from the athlete standing there
-  const fromMs = Math.max(0, Math.min(early - READ_BEFORE_HOLD_MS, stand) - marks.start);
-  const jumpMs = marks.jump !== null && marks.jump > marks.hold ? marks.jump - marks.start : marks.hold - marks.start;
-  const toMs = marks.landed - marks.start + READ_AFTER_LANDING_MS;
-  if (clipMs && fromMs >= clipMs) return null;
-  return { fromMs, strideUntilMs: Math.max(fromMs, jumpMs), toMs: clipMs ? Math.min(clipMs, toMs) : toMs };
 }

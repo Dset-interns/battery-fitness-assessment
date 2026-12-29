@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sitReachBestHold } from "@src/tests/sit-reach/measure.js";
+import { sitReachBestHold } from "@src/tests/sit-reach/checks.js";
 import { present } from "../helpers/narrow.js";
 
 // The hold finder now lives in src/tests/sit-reach/measure.js (job sitreach); the expected values are unchanged.

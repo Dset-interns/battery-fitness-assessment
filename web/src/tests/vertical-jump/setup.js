@@ -3,7 +3,7 @@
 // here measures.
 import { ICON } from "../../ui/parts/kit.js";
 import { bindSetupSheet, setupSheetHtml } from "../shared/setupSheet.js";
-import { JA_TILT_MAX_DEG } from "./analysis.js";
+import { JA_TILT_MAX_DEG } from "./analysisLimits.js";
 
 /** @param {string} lang @param {string} en @param {string} hi */
 const L = (lang, en, hi) => (lang === "hi" ? hi : en);

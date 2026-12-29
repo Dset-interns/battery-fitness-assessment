@@ -11,7 +11,8 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseCsv, RESULT_COLUMNS, REFERENCE_COLUMNS } from "../../web/src/report/pilotCsv.js";
+import { parseCsv } from "../../web/src/report/csv.js";
+import { RESULT_COLUMNS, REFERENCE_COLUMNS } from "../../web/src/report/pilotCsv.js";
 import { join, agreement } from "../validation/agreement.mjs";
 
 const WEB = path.resolve(import.meta.dirname, "../../web");

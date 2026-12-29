@@ -4,7 +4,8 @@ import { reason as rsn } from "../../scoring/reasons.js";
 import { GREEN_FRAME_MS, GREEN_MIN_START_RATIO } from "../../scoring/bands.js";
 import { rejected } from "../../scoring/rejected.js";
 import { ceilTo, floorTo } from "../../shared/numeric.js";
-import { HANDHELD_PCT, camMove, enduranceAnalyze } from "../shared/motionTiming.js";
+import { HANDHELD_PCT, camMove } from "../shared/motionTiming.js";
+import { enduranceAnalyze } from "./measure.js";
 
 export function enduranceResult(test, ok, lines) {
   const an = enduranceAnalyze(ok, lines);

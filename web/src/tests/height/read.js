@@ -3,7 +3,9 @@
 // in the full picture, the floor line over many pictures, and the straight edges of the room are looked at for a
 // phone turned to one side. Numbers only: the recording is opened in a hidden element, and nothing is drawn on the
 // screen or kept from it.
-import { findA4, findA4In, lineSegments, sheetPlane } from "../../vision/sheet/a4Find.js";
+import { findA4, findA4In } from "../../vision/sheet/a4Find.js";
+import { lineSegments } from "../../vision/sheet/a4Edges.js";
+import { sheetPlane } from "../../vision/sheet/a4Plane.js";
 import { evalHeightFrame } from "./measure.js";
 import { FOOT_NEAR_CM, FOOT_PAD, findWallFoot } from "./wallFoot.js";
 import { wallTurn } from "./wallTurn.js";

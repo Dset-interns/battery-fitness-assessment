@@ -1,7 +1,8 @@
 // The broad jump from pictures (src/tests/shared/sidePicture.js), on drawn pictures with a known distance: a textured floor, two shoes as blocks on it, a phone of known height and tilt.
 // No footage: every picture is computed here.
 import { describe, it, expect } from "vitest";
-import { matchPictures, back, toB, athleteAt, feetOf, floorFromSide, jumpOnFloor, floorToPicture, tallOnFloor } from "@src/tests/shared/sidePicture.js";
+import { athleteAt, feetOf, floorFromSide, jumpOnFloor, floorToPicture, tallOnFloor } from "@src/tests/shared/sidePicture.js";
+import { matchPictures, back, toB } from "@src/tests/shared/matchPictures.js";
 import { onFloor } from "@src/vision/ray.js";
 import { FOOT_EDGE } from "@src/tests/shared/standingSize.js";
 

@@ -6,7 +6,8 @@
 //
 // Pure apart from the bridge and the Web Crypto object the caller passes in, so tests use a software key in place
 // of the Keystore.
-import { DeclarationError, buildDeclaration, declarationBytes, derToRaw, verifySignature } from "./declaration.js";
+import { DeclarationError, buildDeclaration, declarationBytes, verifySignature } from "./declaration.js";
+import { derToRaw } from "./signatureFormat.js";
 
 /** The methods the native side offers (see docs/BRIDGE_SIGNING.md). All answer with a JSON string.
  * @typedef {object} SigningBridge
@@ -17,7 +18,7 @@ import { DeclarationError, buildDeclaration, declarationBytes, derToRaw, verifyS
 /**
  * Why a declaration is unsigned. Stable codes.
  * @typedef
- *   {"NO_BRIDGE"|"DECLARATION_REFUSED"|"KEY_UNAVAILABLE"|"KEY_INVALIDATED"|"KEY_MISSING"|"SIGN_FAILED"|"BAD_BRIDGE_ANSWER"|"SIGN_VERIFY_FAILED"}
+ * {"NO_BRIDGE"|"DECLARATION_REFUSED"|"KEY_UNAVAILABLE"|"KEY_INVALIDATED"|"KEY_MISSING"|"SIGN_FAILED"|"BAD_BRIDGE_ANSWER"|"SIGN_VERIFY_FAILED"}
  *   UnsignedReason
  */
 

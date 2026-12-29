@@ -62,7 +62,7 @@ test("a change that cannot be saved is rolled back with a message; with the stor
   await page.locator("#f-age").fill("25");
   await page.evaluate(() => { /** @type {any} */ (window).__failSave = true; });
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(".toast")).toContainText(/change could not be saved on this phone/);
+  await expect(page.locator(".toast:not(.mo-out)")).toContainText(/change could not be saved on this phone/);
   await expect(page.locator("#f-age"), "the form keeps what was typed").toHaveValue("25");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("sai_ios_state_v5") || "null"));
   const a0 = stored.athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
@@ -79,7 +79,7 @@ test("an age edit across 18 is refused (the saved consent would be signed by the
   await openEdit(page);
   await page.locator("#f-age").fill("16");
   await page.locator("#btnSaveAth").click();
-  await expect(page.locator(".toast")).toContainText(/cannot be changed here/);
+  await expect(page.locator(".toast:not(.mo-out)")).toContainText(/cannot be changed here/);
   await expect(page.locator("#f-age"), "the form keeps what was typed").toHaveValue("16");
   const a = (await readState(page)).athletes.find((/** @type {{name: string}} */ x) => x.name === FIRST.name);
   expect([a.age, a.edits, a.consent?.minor]).toEqual([22, undefined, false]);

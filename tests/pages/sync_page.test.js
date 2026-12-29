@@ -25,13 +25,13 @@ describe("the sync the page runs", () => {
   it("never runs on the camera screen: the run stops there, the timer does not start one, and an upload in progress stops between chunks", () => {
     expect(fn("syncDeps")).toMatch(/shouldStop: \(\) => state\.route === "capture"/);
     expect(fn("syncTick")).toMatch(/state\.route === "capture"/);
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/sync/runner.js"), "utf8")).toContain("shouldStop: d.shouldStop");
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/sync/sendFiles.js"), "utf8")).toContain("shouldStop: d.shouldStop");
   });
   it("starts when the phone comes back online, on a timer, a few seconds after a result is saved, and once at the start", () => {
     expect(page).toMatch(/window\.addEventListener\("online", onlineAgain\);/);
     expect(page).toMatch(/setInterval\(syncTick, SYNC_TICK_MS\);/);
     expect(page).toMatch(/scheduleSync\(8_000\);/);
-    expect(page).toMatch(/if \(!notSaved\) scheduleSync\(SYNC_AFTER_RESULT_MS\);/);
+    expect(page).toMatch(/if \(notSaved\) return; tellTakeBreak\(firstReportedBreak\(takeCheck\)\); scheduleSync\(SYNC_AFTER_RESULT_MS\);/);
     expect(fn("onlineAgain")).toMatch(/reconnected\(state\.sync\.queue, Date\.now\(\)\)/);      // what only waited for the network is brought forward
     expect(fn("onlineAgain")).toMatch(/reconnectRuns\(\)[\s\S]*scheduleSync\(first\);\s*scheduleSync\(last, "reconnect"\)/);      // the numbers are tested in tests/sync/schedule.test.js (fake clock); this only checks the page uses them
     expect(fn("syncRun")).toMatch(/delayAfterRun\(\{ outcome: r\.outcome, queue: state\.sync\.queue, now: Date\.now\(\) \}\)[\s\S]*scheduleSync\(again\)/);

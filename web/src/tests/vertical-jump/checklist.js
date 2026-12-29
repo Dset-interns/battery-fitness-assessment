@@ -1,14 +1,11 @@
 // After a vertical jump attempt: every rule that matters, with the number it was judged on, pass or fail, so a
-// rejection is never a mystery. It reads the guide's own per-frame log (src/tests/vertical-jump/guide.js samples), not the
+// rejection is never a mystery. It reads the guide's own per-frame log (src/tests/vertical-jump/guide.js samples),
+// not the
 // frames the frozen scoring used, so it still works when the live check threw frames away. It does not change or
 // replace the result: the scoring's own reason codes are shown next to it.
 import { AIR_AGREE_CM } from "./airTime.js";
-import {
-  MIN_SIDE_ON_SHARE,
-  STANDING_REACH_HOLD_MS,
-  STANDING_REACH_MAX_DRIFT_CM,
-  VJ_HEEL_RAISE_MAX_CM,
-} from "./measure.js";
+import { MIN_SIDE_ON_SHARE, VJ_HEEL_RAISE_MAX_CM } from "./measure.js";
+import { STANDING_REACH_HOLD_MS, STANDING_REACH_MAX_DRIFT_CM } from "./standingReach.js";
 import { jumpTrace } from "./trace.js";
 
 /**

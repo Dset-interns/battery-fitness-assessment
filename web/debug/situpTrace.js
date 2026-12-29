@@ -4,7 +4,7 @@
 //
 // Numbers only: time, angles, ratios, pixel readings, flags for which landmarks were seen, the counter's phase and the rep events (fixed words).
 // No name, no id, no image, no landmark coordinates of the person. Pure: no DOM, no clock; the page gives it the frames.
-import { SITUP_THRESHOLDS, LEG_SEGMENT_SHARE } from "../src/tests/sit-ups/counter.js";
+import { SITUP_THRESHOLDS, LEG_SEGMENT_SHARE } from "../src/tests/sit-ups/limits.js";
 
 // The button that deletes the old trials comes in through this module, so the page keeps its one guarded import of the debug folder.
 export { addClearTrials } from "./clearTrials.js";

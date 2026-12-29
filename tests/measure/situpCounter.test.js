@@ -3,7 +3,9 @@
 // the top of the curl at half a period, flat again at about 0.71 of a period.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, KNEE_AMBER_DEG } from "@src/tests/sit-ups/counter.js";
+import { newSitUpCount, stepSitUpCount } from "@src/tests/sit-ups/counter.js";
+import { sitUpResult, scoreSitUpFrames } from "@src/tests/sit-ups/countResult.js";
+import { KNEE_AMBER_DEG } from "@src/tests/sit-ups/limits.js";
 import { situpFrames } from "../helpers/gen.js";
 import { present } from "../helpers/narrow.js";
 

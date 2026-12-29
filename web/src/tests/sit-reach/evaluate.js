@@ -7,7 +7,7 @@ import { t } from "../../shared/i18n.js";
 import { fail } from "../../shared/result.js";
 import { getAthleteRefHeightCm } from "../shared/athleteHeight.js";
 import { findFingertip } from "./fingertip.js";
-import { SITREACH_LM_MIN_VIS, fingertipOffsetCm, footElevationDeg, heelGapCm, palmTiltRatio } from "./measure.js";
+import { SITREACH_LM_MIN_VIS, fingertipOffsetCm, footElevationDeg, heelGapCm, palmTiltRatio } from "./checks.js";
 
 // TEST 3 — SIT AND REACH Uses Rung 1/2 (tapped ruler/box scale) when calibrated, OR Rung 3 (athlete's measured
 // height / tibia scale) automatically!

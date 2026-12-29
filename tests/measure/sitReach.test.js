@@ -2,7 +2,9 @@
 // scorer. Pure functions on synthetic numbers. The handbook sentence for each check is quoted in the test name.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, scoreSitReach, readings, TOES_UP_MIN_DEG, TOES_NOT_UP_BELOW_DEG, PALM_TILT_OK_MAX, PALM_TILT_REJECT_AT, BOUNCE_MIN_AMPLITUDE_CM, SUDDEN_MAX_SPEED_CM_S } from "@src/tests/sit-reach/measure.js";
+import { scoreSitReach } from "@src/tests/sit-reach/score.js";
+import { readings, TOES_UP_MIN_DEG, TOES_NOT_UP_BELOW_DEG, PALM_TILT_OK_MAX, PALM_TILT_REJECT_AT, SUDDEN_MAX_SPEED_CM_S } from "@src/tests/sit-reach/measure.js";
+import { footElevationDeg, heelGapCm, fingertipOffsetCm, palmTiltRatio, countBounces, peakForwardSpeed, sitReachBestHold, BOUNCE_MIN_AMPLITUDE_CM } from "@src/tests/sit-reach/checks.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 import { good, slowReach } from "../helpers/sitreach_frames.js";
 

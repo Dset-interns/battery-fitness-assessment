@@ -10,9 +10,10 @@ import { rig } from "../../camera/rig.js";
 import { stopCamera } from "../../camera/stopCamera.js";
 import { cameraPitchUp, frontCam } from "../../camera/tilt.js";
 import { busyBox, busyShare, openAnalysisPose } from "../../capture/analysis.js";
-import { discardRecording, finishRecording } from "../../capture/recorder.js";
+import { finishRecording } from "../../capture/recorder.js";
 import { bjCameraNow } from "../../capture/scale.js";
 import { unwatchTake } from "../../capture/takeWatch.js";
+import { discardRecording } from "../../capture/videoFile.js";
 import { rejected } from "../../scoring/rejected.js";
 import { t } from "../../shared/i18n.js";
 import { errText, logEvent } from "../../shared/log.js";
@@ -22,11 +23,13 @@ import { typicalFocalPx } from "../../vision/groundPlane.js";
 import { getAthleteRefHeightCm, refHeightInfo } from "../shared/athleteHeight.js";
 import { jgBeep } from "../shared/beep.js";
 import { unlockAudio } from "../shared/cues.js";
-import { GUIDE_HOLD_MS, jumpSample, readWindow } from "./guide.js";
+import { GUIDE_HOLD_MS } from "./guide.js";
 import { PHASE_ORDER, overlayText } from "./overlay.js";
 import { linesPicture } from "./pictures.js";
 import { gyroCalStore, jumpFromClip, recordedPitch, standTimes } from "./read.js";
+import { readWindow } from "./readWindow.js";
 import { liveScale, newJumpRun, stepJumpRun } from "./run.js";
+import { jumpSample } from "./sample.js";
 import { jumpLeans } from "./setup.js";
 
 function gyroStore(cap) {

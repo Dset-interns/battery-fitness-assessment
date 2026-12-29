@@ -74,7 +74,7 @@ describe("shuttle result", () => {
 
 describe("page wiring", () => {
   it("reads the pose only when the live loop says the athlete is near the line, and only in the 30 m run and the shuttle", () => {
-    expect(page).toMatch(/torsoFinish && poseForFinish && linesOk\(\) && \(!isShuttle \|\| shuttleLengths >= 3\)/);
+    expect(page).toMatch(/if \(!torsoFinish \|\| !poseForFinish \|\| !linesOk\(\)\) return null; if \(isShuttle && shuttleLengths < 3\) return null;/);
     expect(page).toMatch(/wantPose\(recordedFrames, lineX, dir\)/);
     expect(page).toMatch(/torsoFinish = test\.key === "sprint_30m" \|\| test\.key === "shuttle_run"/);
   });

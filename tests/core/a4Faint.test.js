@@ -1,6 +1,7 @@
 // A white sheet on a pale wall (src/vision/sheet/a4Faint.js). Made-up pictures only.
 import { describe, it, expect } from "vitest";
-import { faintPlane, createFaintFinder, tileShift, FAINT_N } from "@src/vision/sheet/a4Faint.js";
+import { faintPlane, createFaintFinder, FAINT_N } from "@src/vision/sheet/a4Faint.js";
+import { tileShift } from "@src/vision/sheet/alignPictures.js";
 import { findA4 } from "@src/vision/sheet/a4Find.js";
 
 const W = 300, H = 400, SHEET = { x: 90, y: 150, w: 75, h: 106 };

@@ -9,7 +9,8 @@ import { median, round1 } from "../../shared/numeric.js";
 import { GP_MAX_PITCH_DEG, GP_MAX_ROLL_DEG, GP_MAX_YAW_DEG } from "../../vision/groundPlane.js";
 import { findFouls } from "./liveFouls.js";
 import { broadScale, findJump, smoothTracks } from "./liveTracks.js";
-import { BJ_MIN_FOOT_SEEN_SHARE, assessTakeOffLine, leftPicture, nearToeAtTakeOff, seenShare } from "./measure.js";
+import { leftPicture } from "./measure.js";
+import { BJ_MIN_FOOT_SEEN_SHARE, assessTakeOffLine, nearToeAtTakeOff, seenShare } from "./takeOffLine.js";
 
 /** The foot further forward ("lead") or further back ("rear") of the two, by one of its points. */
 function footEnd(point, front, dir) {

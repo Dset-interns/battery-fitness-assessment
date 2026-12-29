@@ -2,7 +2,7 @@
 // docs/audit/REJECT_RULES.md V5). KHOJ Test 4: "keeping the dominant arm raised and stretched completely above the head. He/she will then touch
 // the marked scale on the wall with the tip of the middle finger without raising heels". Pure function, synthetic frames only.
 import { describe, it, expect } from "vitest";
-import { findStandingReach, VJ_REACH_SHARE, VJ_REACH_BRIDGE_MS, VJ_REACH_UNSURE_SHARE, STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/measure.js";
+import { findStandingReach, VJ_REACH_SHARE, VJ_REACH_BRIDGE_MS, VJ_REACH_UNSURE_SHARE, STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/standingReach.js";
 
 const CM = 0.25, DT = 1000 / 30;
 /**

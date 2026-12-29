@@ -4,7 +4,8 @@ import { reason as rsn } from "../../scoring/reasons.js";
 import { rejected } from "../../scoring/rejected.js";
 import { ceilTo } from "../../shared/numeric.js";
 import { TIMING_MAX_STALL_MS, longestStallMs } from "../shared/frozenPicture.js";
-import { FINISH_AGREE_MS, HANDHELD_PCT, START_WATCH_MS, camMove, shuttleAnalyze } from "../shared/motionTiming.js";
+import { FINISH_AGREE_MS, HANDHELD_PCT, START_WATCH_MS, camMove } from "../shared/motionTiming.js";
+import { shuttleAnalyze } from "./measure.js";
 import { finishAudit } from "../shared/runFinish.js";
 
 export function shuttleResult(test, ok, lines) {

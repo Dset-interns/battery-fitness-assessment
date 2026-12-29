@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { migrateResult, migrateState, isStructured, legacyBackupDecision, RESULT_SCHEMA, LEGACY_BACKUP_KEY, LEGACY_BACKUP_MAX_CHARS } from "@src/storage/migrate.js";
 import { HEIGHT_GREEN_SPREAD_CM_LEGACY, HEIGHT_VALID_SPREAD_CM, GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO, SITREACH_MIN_EXCURSION_CM } from "@src/scoring/bands.js";
-import { KNEE_AMBER_DEG } from "@src/tests/sit-ups/counter.js";
+import { KNEE_AMBER_DEG } from "@src/tests/sit-ups/limits.js";
 import { CATALOGUE, placeholders, renderReason, renderMethod, renderAudit } from "@src/scoring/reasons.js";
 import { syncAttemptText, englishMethodLine } from "@src/report/syncText.js";
 

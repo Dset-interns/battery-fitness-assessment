@@ -1,7 +1,8 @@
 // A new assessment starts every test empty and loses nothing (src/scoring/newSession.js).
 import { describe, it, expect } from "vitest";
 import { assessedToday, setAsideEarlier, historyForServer, earlierCount } from "@src/scoring/newSession.js";
-import { attemptsView, appendAttempt, cellResult, recountResults, markRetake } from "@src/scoring/attempts.js";
+import { attemptsView, appendAttempt, cellResult, markRetake } from "@src/scoring/attempts.js";
+import { recountResults } from "@src/scoring/recount.js";
 import { syncAttempts } from "@src/sync/attemptRows.js";
 import { planUpload } from "@src/sync/uploadPlan.js";
 import { migrateState } from "@src/storage/migrate.js";

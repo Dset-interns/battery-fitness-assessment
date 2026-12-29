@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Sit and reach: the live frames scored by measure.js, as a stored result.
 import { rejected } from "../../scoring/rejected.js";
-import { scoreSitReach } from "./measure.js";
+import { scoreSitReach } from "./score.js";
 
 export function reachLiveResult(test, ok, options) {
   const scored = scoreSitReach(ok, options);

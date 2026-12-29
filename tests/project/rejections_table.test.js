@@ -4,7 +4,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseCsv, toCsv, RESULT_COLUMNS } from "@src/report/pilotCsv.js";
+import { RESULT_COLUMNS } from "@src/report/pilotCsv.js";
+import { parseCsv, toCsv } from "@src/report/csv.js";
 import { join } from "../../tools/validation/agreement.mjs";
 import { intent, buildTable, toMarkdown, paramStats } from "../../tools/validation/rejections_table.mjs";
 

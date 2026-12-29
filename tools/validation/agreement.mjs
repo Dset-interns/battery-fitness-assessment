@@ -10,7 +10,7 @@
 // share of attempts whose count equals the reference count, against the 95 percent target.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
-import { parseCsv } from "../../web/src/report/pilotCsv.js";
+import { parseCsv } from "../../web/src/report/csv.js";
 import { ACCURACY_TARGETS } from "./targets.js";
 
 /** Multiplier of the standard deviation for the 95 percent limits of agreement (Bland and Altman). */

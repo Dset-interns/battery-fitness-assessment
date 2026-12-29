@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { isSideOn, sideOnShare, MIN_SIDE_ON_SHARE, STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/measure.js";
+import { isSideOn, sideOnShare, MIN_SIDE_ON_SHARE } from "@src/tests/vertical-jump/measure.js";
+import { STANDING_REACH_HOLD_MS } from "@src/tests/vertical-jump/standingReach.js";
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/tests/shared/sideOn.js";
 
 describe("side-on to the wall", () => {

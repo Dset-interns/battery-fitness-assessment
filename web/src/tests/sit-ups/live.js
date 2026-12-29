@@ -16,7 +16,7 @@ import { maskReader } from "../../vision/bodyMask.js";
 import { typicalFocalPx } from "../../vision/groundPlane.js";
 import { playCue, unlockAudio } from "../shared/cues.js";
 import { measuredHeightCm } from "../shared/measuredHeight.js";
-import { notCountedText } from "./counter.js";
+import { notCountedText } from "./countResult.js";
 import { lockOn, newSitupGuide, stepSitupGuide } from "./guide.js";
 import { showSitupsLive } from "./liveWords.js";
 import { situpsPictureOf } from "./pictures.js";

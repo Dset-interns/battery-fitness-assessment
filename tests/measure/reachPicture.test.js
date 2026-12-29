@@ -1,8 +1,9 @@
 // Sit and reach from pictures, the phone in front of the feet: a drawn floor, two feet and two hands through a pinhole camera (no footage). The expected reach is where the hand was drawn.
 import { describe, it, expect } from "vitest";
 import { floorFrom, onFloor, pxPerCm } from "@src/vision/ray.js";
-import { feetBox, reachCm, newSkin, heelsIn, steadyHeels, tipIn, shiftOf, TOES_AHEAD } from "@src/tests/sit-reach/handAndHeels.js";
-import { scoreReachPicture, PICTURE_GAP_WIDE_CM, PICTURE_GAP_FOUL_CM } from "@src/tests/sit-reach/measure.js";
+import { feetBox, reachCm, heelsIn, steadyHeels, tipIn, shiftOf, TOES_AHEAD } from "@src/tests/sit-reach/handAndHeels.js";
+import { newSkin } from "@src/tests/sit-reach/skin.js";
+import { scoreReachPicture, PICTURE_GAP_WIDE_CM, PICTURE_GAP_FOUL_CM } from "@src/tests/sit-reach/pictureResult.js";
 import { sitReachRules } from "@src/protocol/sitReach.js";
 
 const W = 1080, H = 1920, F = 1409, R = Math.PI / 180, CAM = 95, HEEL = 215, TALL = 153, SOLE = [120, 84, 70], HAND = [140, 96, 80], DARK = [12, 11, 11];

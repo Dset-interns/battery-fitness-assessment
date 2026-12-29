@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { sprintAnalyze, shuttleAnalyze, enduranceAnalyze } from "@src/tests/shared/motionTiming.js";
+import { enduranceAnalyze } from "@src/tests/run-800m/measure.js";
+import { sprintAnalyze } from "@src/tests/sprint-30m/measure.js";
+import { shuttleAnalyze } from "@src/tests/shuttle/measure.js";
 import { ok, failed } from "../helpers/narrow.js";
 import { motionFrames, sprintAt, shuttleAt, lapsAt } from "../helpers/gen.js";
 

@@ -46,7 +46,8 @@ export const TURN_LEAN_MAX = 0.07;
  */
 
 /**
- * @param {Edge[]} segs straight pieces of edge (lineSegments of src/vision/sheet/a4Find.js) @param {number} W @param {number} H
+ * @param {Edge[]} segs straight pieces of edge (lineSegments of src/vision/sheet/a4Find.js) @param {number} W @param
+ * {number} H
  * @returns {WallTurn|null} null when the picture has no edges that show it
  */
 export function wallTurn(segs, W, H) {

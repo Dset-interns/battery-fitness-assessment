@@ -15,7 +15,8 @@ import { evalHeightFrame, groundSlope, heelPoint } from "./measure.js";
 import { linesHeight } from "./pictureLines.js";
 import { FOOT_NEAR_CM, createWallFoot } from "./wallFoot.js";
 
-// Height: the background search for a sheet almost the colour of the wall (src/vision/sheet/a4FaintSearch.js); it ends with
+// Height: the background search for a sheet almost the colour of the wall (src/vision/sheet/a4FaintSearch.js); it
+// ends with
 // the camera.
 export const faintSearch = createFaintSearch({
   makeWorker: () => new Worker(new URL("./src/vision/sheet/a4FaintWorker.js", document.baseURI), { type: "module" }),

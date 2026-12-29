@@ -379,7 +379,10 @@ describe("the page cannot grow a result path without a code", () => {
     // The vertical jump, in its own module since 25 Dec 2026: the same check, and every rejection there is a code of the catalogue.
     const vj = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/vertical-jump/result.js"), "utf8"), vl = vj.split("\n"), va = vl.findIndex(l => /\bconfidence:/.test(l) && /"(AMBER|GREEN)"/.test(l));
     expect(va).toBeGreaterThan(0); expect(vl.slice(va, va + 4).join("\n")).toMatch(/reasons:/); expect(body).toMatch(/jumpAttemptResult\(ok, \{\s+calib/);
-    const rejects = [...vj.matchAll(/return \{\s+reject: "(\w+)"/g)].map(m => m[1]); expect(rejects).toHaveLength(8);
+    const rejects = [...vj.matchAll(/reject: "(\w+)"/g), ...(/const MISSES = \[([^\]]*)\]/.exec(vj)?.[1] ?? "").matchAll(/"(\w+)"/g), ...vj.matchAll(/\?\? "(\w+)"/g)].map(m => m[1]); expect(rejects).toHaveLength(8);
+    // every miss the frames can give is in that list: a new one cannot be left out of it
+    const misses = [...fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/vertical-jump/jumpsInFrames.js"), "utf8").matchAll(/miss: "(\w+)"/g)].map(m => m[1]);
+    expect(misses).toHaveLength(6); expect(rejects).toEqual(expect.arrayContaining(misses));
     for (const code of rejects) expect(CATALOGUE[code], code).toMatchObject({ kind: "reject" });
     // Height sets its band in a variable first (src/tests/height/result.js): the conditions of that line, and a reason for each, are in the same place.
     const hsrc = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/tests/height/result.js"), "utf8");

@@ -41,7 +41,7 @@ export default defineConfig({
     include: ["tests/**/*.test.js"],
     environment: "node",
     testTimeout: 20000,
-    maxWorkers: "60%", // all cores at once starves the tests that measure time, and is not faster
+    maxWorkers: "40%", // all cores at once starves the tests that measure time, and is not faster
     coverage: {
       provider: "v8",
       include: ["web/src/**/*.js"],

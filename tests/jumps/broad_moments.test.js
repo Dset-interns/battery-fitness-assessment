@@ -1,6 +1,6 @@
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
-import { broadMoments, lookTimes, stillMoments, LOOK_BEFORE_MS, LOOK_AFTER_MS } from "@src/tests/broad-jump/read.js";
+import { broadMoments, lookTimes, stillMoments, LOOK_BEFORE_MS, LOOK_AFTER_MS } from "@src/tests/broad-jump/moments.js";
 
 const page = appText();
 /** The feet at x 400, leaving at 7500 and landing at 8000 at x 700 (frame times far from zero, as on Android). @param {number} o */
@@ -32,5 +32,5 @@ describe("page wiring", () => {
   it("the frame clock is taken off before a time is looked up in the recording (28 Dec 2026: on the phone the two clocks are days apart and every jump was refused)", () => {
     expect(page).toContain("bgClock = tFrame - now;"); expect(page).toContain("t - bgClock - recStartedAt");
   });
-  it("what happens after the guide said done, such as taking the phone away, is not scored", () => { expect(page).toContain("recordedFrames.filter(f => f.t <= bgDoneAt)"); expect(page).toContain("computeAttemptResult(test, athlete, isBroad ? bgFrames() : recordedFrames,"); });
+  it("what happens after the guide said done, such as taking the phone away, is not scored", () => { expect(page).toContain("recordedFrames.filter(f => f.t <= bgDoneAt)"); expect(page).toContain("const frames = isBroad ? bgFrames() : recordedFrames; return computeAttemptResult(test, athlete, frames,"); });
 });

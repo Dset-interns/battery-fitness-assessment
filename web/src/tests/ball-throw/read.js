@@ -1,5 +1,6 @@
 // The backward ball throw, after the recording: the athlete's size and heels from the still stand, the ball in
-// every picture from the swing to the ground, its flight (src/tests/ball-throw/flight3d.js), the landing, and the moment
+// every picture from the swing to the ground, its flight (src/tests/ball-throw/flight3d.js), the landing, and the
+// moment
 // the ball left the hands. Two distances come out: from the heels (the score; user, 28 Dec 2026) and from the
 // point of release. The pictures stay on the phone.
 import { drawSquare, fromSquare, newAthleteCrop, squareAround } from "../../camera/athleteCrop.js";
@@ -11,17 +12,8 @@ import { onFloor, ray } from "../../vision/ray.js";
 import { upright } from "../../vision/upright.js";
 import { feetOf, floorFromSide } from "../shared/sidePicture.js";
 import { FOOT_EDGE, FOOT_MID } from "../shared/standingSize.js";
-import {
-  BALL_CM,
-  DEPTH_SHARE,
-  dragOf,
-  findFlight,
-  fitFlight,
-  placeAt,
-  releaseOf,
-  spreadOf,
-  touchDown,
-} from "./flight3d.js";
+import { BALL_CM, DEPTH_SHARE, findFlight, releaseOf, touchDown } from "./flight3d.js";
+import { dragOf, fitFlight, placeAt, spreadOf } from "./flightFit.js";
 import { movingSpots } from "./movingSpots.js";
 /** @typedef {import("../../camera/athleteCrop.js").Square} Square */
 /** @typedef {import("./flight3d.js").Spot} Spot */

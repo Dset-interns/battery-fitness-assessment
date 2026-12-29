@@ -27,7 +27,8 @@ export const FOLDERS = [
   ["src/camera", "reading pictures and clips, light, the phone's tilt"],
   ["src/vision", "body points, body outline, floor"],
   ["src/vision/sheet", "finding the A4 sheet"],
-  ["src/scoring", "results, attempts, confidence, reasons in both languages"],
+  ["src/scoring", "results, attempts, confidence, the reasons of a result"],
+  ["src/scoring/texts", "the sentences a result is told in, English and Hindi"],
   ["src/protocol", "SAI rules and limits"],
   ["src/integrity", "signature, location, one continuous take"],
   ["src/storage", "what is kept on the phone"],
@@ -53,7 +54,7 @@ Made by \`npm run map\` from the first line of each file. Do not edit by hand.
 | how the recording is read | \`read.js\` there |
 | the maths of the number | \`measure.js\` there |
 | the result, green or amber | \`result.js\` there, then \`src/scoring/\` |
-| a sentence the user reads after a test | \`src/scoring/reasons.js\` and the text files beside it |
+| a sentence the user reads after a test | \`src/scoring/texts/\` (all languages of one text side by side) |
 | a page of the app | \`src/ui/screens/\` |
 | what a button does | \`src/app/actions.js\` (the button's \`data-act\`) |
 | what happens in every camera frame | \`src/capture/onFrame.js\` |

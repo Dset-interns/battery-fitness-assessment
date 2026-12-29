@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "@src/tests/shared/sideOn.js";
-import { jumpSample, newGuide, stepGuide, readWindow, READ_ARM_BEFORE_MAX_MS, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/tests/vertical-jump/guide.js";
+import { newGuide, stepGuide, GUIDE_STABLE_MS, GUIDE_HOLD_MS, GUIDE_AFTER_LANDING_MS, GUIDE_LOSS_GRACE_MS, GUIDE_HEEL_RESET_MS } from "@src/tests/vertical-jump/guide.js";
+import { readWindow, READ_ARM_BEFORE_MAX_MS, READ_BEFORE_HOLD_MS, READ_AFTER_LANDING_MS } from "@src/tests/vertical-jump/readWindow.js";
+import { jumpSample } from "@src/tests/vertical-jump/sample.js";
 
 const W = 720, H = 1280;
 /** A full set of 33 points, all seen, side-on (shoulders almost on top of each other), the arm up or down. @param {{arm?: boolean, side?: boolean, footY?: number}} [o] */

@@ -17,8 +17,9 @@ import { maskReader } from "../../vision/bodyMask.js";
 import { typicalFocalPx } from "../../vision/groundPlane.js";
 import { refHeightInfo } from "../shared/athleteHeight.js";
 import { unlockAudio } from "../shared/cues.js";
-import { forgetStanding, hasStanding, newReachRun, placeOf } from "./guide.js";
-import { scoreReachPicture } from "./measure.js";
+import { placeOf } from "./guide.js";
+import { forgetStanding, hasStanding, newReachRun } from "./run.js";
+import { scoreReachPicture } from "./pictureResult.js";
 import { readReach } from "./read.js";
 
 /**

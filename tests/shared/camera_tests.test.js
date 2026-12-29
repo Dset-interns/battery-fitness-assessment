@@ -46,8 +46,8 @@ describe("the page", () => {
   it("uses the shared page and set-up screen for these tests, with the same line buttons as before", () => {
     expect(page).toMatch(/return ct \? attemptsPageHtml\(ct\.page,/);
     expect(page).toMatch(/if \(rowsCfg\) document\.querySelector\("\.cam-wrap"\)\.insertAdjacentHTML\("beforeend", rowsSetupHtml\(state\.lang, rowsCfg,/);
-    expect(page).toMatch(/hsUi = bindRowsSetup\(document, rowsCfg, \{/);
-    expect(page).toMatch(/onBack: \(\) => \{ if \(sprintSet\) \{ sprintSet = null;/);      // back while a line is waited for does not close the camera
+    expect(page).toMatch(/return bindRowsSetup\(document, rowsCfg, \{/);
+    expect(page).toMatch(/onBack: \(\) => \{ if \(!sprintSet\) return common\.onBack\(\); sprintSet = null;/);      // back while a line is waited for does not close the camera
   });
   it("a row shows its tick only when its place is set", () => {
     /** @type {Record<string, any>} */ const els = {}, cl = () => { const on = new Set(); return { toggle: (/** @type {string} */ c, /** @type {boolean} */ v) => { if (v) on.add(c); else on.delete(c); }, contains: (/** @type {string} */ c) => on.has(c) }; };

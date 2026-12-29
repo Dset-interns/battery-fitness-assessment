@@ -1,8 +1,10 @@
-// Standing vertical jump: the guide of one recording (src/tests/vertical-jump/guide.js) and what is remembered of it: when
+// Standing vertical jump: the guide of one recording (src/tests/vertical-jump/guide.js) and what is remembered of it:
+// when
 // each step began, one row per frame for the checklist, and the phone's tilt. Moved from jgStart and jgTick in
 // web/index.html with nothing changed. No page in here; the page shows the step.
 import { median } from "../../shared/numeric.js";
-import { NOSE_TO_SOLE, newGuide, stepGuide } from "./guide.js";
+import { newGuide, stepGuide } from "./guide.js";
+import { NOSE_TO_SOLE } from "./sample.js";
 
 /**
  * marks: the guide's times (camera clock): when the recording began, the arm step, the last hold and the jump
@@ -32,7 +34,7 @@ export function lookDue(run, now) {
 /**
  * The live size (cm per px) from the standing athlete, nose to sole; null before anybody stood.
  * @param {JumpRun} run
- * @param {ReturnType<typeof import("./guide.js").jumpSample>} s
+ * @param {ReturnType<typeof import("./sample.js").jumpSample>} s
  * @param {number} heightCm
  */
 export function liveScale(run, s, heightCm) {
@@ -96,7 +98,7 @@ export function newJumpRun(now) {
 /**
  * One camera frame.
  * @param {JumpRun} run changed in place
- * @param {ReturnType<typeof import("./guide.js").jumpSample>} s @param {number} now the frame's time (ms)
+ * @param {ReturnType<typeof import("./sample.js").jumpSample>} s @param {number} now the frame's time (ms)
  * @param {{cmPerPx: number, recStartedAt: number, standFirst?: boolean}} o
  * @returns {ReturnType<typeof stepGuide> & {changed: boolean}} the guide's answer; changed: a new step began
  *   with this frame

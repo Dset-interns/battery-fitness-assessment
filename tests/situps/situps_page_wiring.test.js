@@ -93,15 +93,15 @@ describe("capture limits (rulings C27, C37, C38)", () => {
     expect(page).not.toMatch(/minSec: [1-9]\d*, maxSec: [1-9]/);       // only weight keeps 0 and 0: it has no camera recording
   });
   it("the timed tests do not stop on a finish before the minimum length, so the clip is not short by design", () => {
-    expect(page).toMatch(/doneT && captureElapsed >= test\.minSec/);
+    expect(page).toMatch(/if \(!doneT \|\| captureElapsed < test\.minSec\) return false;/);
   });
   it("a countdown warns before the stop and the recording stops at the maximum", () => {
-    expect(page).toMatch(/lim === "near_max"[\s\S]{0,300}secondsLeft/);
-    expect(page).toMatch(/lim === "at_max"\) finishRecording\(\)/);
+    expect(page).toMatch(/limit === "near_max"[\s\S]{0,300}secondsLeft/);
+    expect(page).toMatch(/return limit === "at_max";/); expect(page).toMatch(/if \(recordingSecond\(\)\) finishRecording\(\);/);
   });
   it("a short clip is capped through the pure rule, and the clip length is stored with the attempt", () => {
     expect(page).toMatch(/applyShortClip\(scored, test\.key, clipSec\)/);
-    expect(page).toMatch(/clipSec: Math\.round\(clipSec \* 10\) \/ 10/);
+    expect(page).toMatch(/clipSec: tenth\(clipSec\)/);
   });
   it("the endurance run's hard stop is the 17 minutes of ruling C38, through the shared table", async () => {
     const { maxSeconds } = await import("@src/protocol/limits.js");

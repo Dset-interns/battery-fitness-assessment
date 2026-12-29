@@ -5,7 +5,8 @@ import { GREEN_FRAME_MS, GREEN_MAX_GAPS, GREEN_MIN_START_RATIO } from "../../sco
 import { rejected } from "../../scoring/rejected.js";
 import { ceilTo, floorTo } from "../../shared/numeric.js";
 import { TIMING_MAX_STALL_MS, longestStallMs } from "../shared/frozenPicture.js";
-import { FINISH_AGREE_MS, HANDHELD_PCT, START_WATCH_MS, camMove, sprintAnalyze } from "../shared/motionTiming.js";
+import { FINISH_AGREE_MS, HANDHELD_PCT, START_WATCH_MS, camMove } from "../shared/motionTiming.js";
+import { sprintAnalyze } from "./measure.js";
 import { finishAudit } from "../shared/runFinish.js";
 
 export function sprintResult(test, ok, lines) {

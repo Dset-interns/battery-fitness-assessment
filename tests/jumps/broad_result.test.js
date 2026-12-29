@@ -1,7 +1,7 @@
 // The broad jump's result from the two lines read in the pictures (src/tests/broad-jump/result.js, bjumpRead.js stillMoments, bjumpLines.js). Numbers only, no footage.
 import { describe, it, expect } from "vitest";
 import { broadResult, NOT_READ, LINE_OUT_CM, LINE_AGREE_CM, PICTURES_AGREE_CM, PHONE_LOW_CM } from "@src/tests/broad-jump/result.js";
-import { stillMoments } from "@src/tests/broad-jump/read.js";
+import { stillMoments } from "@src/tests/broad-jump/moments.js";
 import { newBroadLive, lineEnds, broadSumLines } from "@src/tests/broad-jump/pictures.js";
 import { bjumpSetupWords, bjumpSetupHtml, broadLeans } from "@src/tests/broad-jump/setup.js";
 import { applyMeter } from "@src/scoring/confidenceMeter.js";

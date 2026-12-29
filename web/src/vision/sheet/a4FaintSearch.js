@@ -1,5 +1,6 @@
 // The search for a sheet almost the colour of the wall, as the camera page uses it: it hands the pictures to a
-// worker (src/vision/sheet/a4FaintWorker.js), which keeps the last ones and searches them, and gives out each answer once. A
+// worker (src/vision/sheet/a4FaintWorker.js), which keeps the last ones and searches them, and gives out each answer
+// once. A
 // phone that cannot start the worker simply goes without this search.
 import { FAINT_GRAB_MS, FAINT_N } from "./a4Faint.js";
 

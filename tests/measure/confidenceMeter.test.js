@@ -1,6 +1,7 @@
 // The confidence meter (src/scoring/confidenceMeter.js) and its words on the screen (src/ui/parts/meterView.js). Numbers only.
 import { describe, it, expect } from "vitest";
-import { applyMeter, readMeter, proofShare, POINTS, NEEDS, COST, NOT_COSTED, ROWS, METER_GREEN_MIN, METER_AMBER_MIN, PROOF_AT_LIMIT } from "@src/scoring/confidenceMeter.js";
+import { applyMeter, readMeter, proofShare, POINTS, NEEDS, ROWS, METER_GREEN_MIN, METER_AMBER_MIN, PROOF_AT_LIMIT } from "@src/scoring/confidenceMeter.js";
+import { COST, NOT_COSTED } from "@src/scoring/confidenceCosts.js";
 import { CATALOGUE } from "@src/scoring/reasons.js";
 import { rejectionClass } from "@src/protocol/rejections.js";
 import { meterHtml } from "@src/ui/parts/meterView.js";

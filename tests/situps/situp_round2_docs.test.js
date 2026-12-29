@@ -97,6 +97,6 @@ describe("the page applies the owner's reading", () => {
     expect(page).toMatch(/x\.code === "REP_INCOMPLETE"/);
   });
   it("gives the body outline of the athlete (not the partner's) to the posture gate", () => {
-    expect(page).toMatch(/masks\.unshift\(masks\.splice\(ai, 1\)\[0\]\)/);
+    expect(page).toMatch(/if \(sitUps && masks\.length > at\) masks\.unshift\(masks\.splice\(at, 1\)\[0\]\)/); expect(page).toMatch(/readAthlete\(people\[0\], maskReader\(masks\[0\]\), at\)/);
   });
 });

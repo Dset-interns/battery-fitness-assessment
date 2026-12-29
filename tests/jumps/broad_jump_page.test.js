@@ -139,8 +139,8 @@ describe("the page: the app draws both lines, nothing is set by hand (user, 28 D
     expect(page).toMatch(/if \(isSprint\) \{\s*const armSet/); expect(page.match(/canvasEl\.addEventListener\("pointerdown"/g)?.length).toBe(1);
   });
   it("the live pass judges the fouls, the pictures give the distance; a recording that cannot be read is refused, not guessed", () => {
-    const call = /computeAttemptResult\(test, athlete, isBroad \? bgFrames\(\) : recordedFrames, fps, calibUsed, .*/.exec(page)?.[0] || ""; for (const part of ["standEnds: isBroad ? bgStands.slice() : null", 'scaleMode: isBroad ? "height" : undefined', "camera: isBroad ? bjCam : null"]) expect(call).toContain(part);
-    expect(page).toMatch(/const A = await analyseBroadJump\(await wholeVideo, scored\); scored = A\.scored;/); expect(page).toMatch(/scored = rejected\(test, "BJ_CLIP_NOT_READ"\)/);
+    const call = /const frames = isBroad \? bgFrames\(\) : recordedFrames; return computeAttemptResult\(test, athlete, frames, fps, calibUsed, .*/.exec(page)?.[0] || ""; for (const part of ["standEnds: isBroad ? bgStands.slice() : null", 'scaleMode: isBroad ? "height" : undefined', "camera: isBroad ? bjCam : null"]) expect(call).toContain(part);
+    expect(page).toMatch(/read: async \(video, scored\) => analyseBroadJump\(await video, scored\)/); expect(page).toMatch(/unread: cap => rejected\(test, "BJ_CLIP_NOT_READ"\)/);
   });
   it("both lines are drawn while recording and on the picture kept with the result, and the recording ends by itself when the athlete has landed", () => {
     expect(page).toMatch(/drawBroadLines\(ctx, frameW, frameH, bjLive\.lines\(\), state\.lang\)/); expect(page).toMatch(/rec\.sum\.broad \? broadSumLines/);

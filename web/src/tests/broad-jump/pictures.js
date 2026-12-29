@@ -2,7 +2,8 @@
 // drawn as they would lie there, with the distance between them. On the live picture (about, from the pose points)
 // and on the picture kept with the result (exact, from bjumpRead.js).
 import { onFloor } from "../../vision/ray.js";
-import { floorFromSide, floorToPicture, toB } from "../shared/sidePicture.js";
+import { floorFromSide, floorToPicture } from "../shared/sidePicture.js";
+import { toB } from "../shared/matchPictures.js";
 import { LINE_COLOURS, PICTURE_QUALITY } from "../shared/linePictures.js";
 /** @typedef {import("../sit-reach/handAndHeels.js").Floor} Floor */
 

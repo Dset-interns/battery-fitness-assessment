@@ -1,6 +1,5 @@
 // @ts-nocheck
 // Starts a sync, builds what is sent, and connects the runner to the phone.
-import { BUILD_INFO } from "../app/buildInfo.js";
 import { render } from "../app/render.js";
 import { athletesToSync, cellKey } from "../app/roster.js";
 import { persist } from "../app/save.js";
@@ -8,13 +7,11 @@ import { state } from "../app/state.js";
 import { VW } from "../app/view.js";
 import { rules } from "../protocol/active.js";
 import { permittedAttempts } from "../protocol/profiles.js";
-import { todayISO } from "../shared/dates.js";
 import { t } from "../shared/i18n.js";
 import { errText, logEvent } from "../shared/log.js";
 import { VDB } from "../storage/videoStore.js";
 import { BATTERY_TESTS } from "../tests/batteryTests.js";
-import { storedHeightView } from "../vision/heightVertex.js";
-import { syncAttempts } from "./attemptRows.js";
+import { buildSyncBatch, testResultsOf } from "./batch.js";
 import { athleteFingerprint } from "./fingerprint.js";
 import { markUploaded, mediaItemsFor } from "./mediaItems.js";
 import { enqueue, reconnected, retryByHand } from "./queue.js";
@@ -23,6 +20,7 @@ import { batchSentEffects } from "./removal.js";
 import { runSync } from "./runner.js";
 import { delayAfterRun, reconnectRuns } from "./schedule.js";
 import { checkServerUrl } from "./serverUrl.js";
+import { registerSigningKey } from "./signingKey.js";
 import { refreshSyncMsg, setSyncMsg } from "./syncCard.js";
 
 // ---- Sync to the programme server (rulings C10, C29, C42) ------------------------------------------------------
@@ -40,85 +38,6 @@ export const syncUrlRefusal = () => {
   return !c.ok && !c.empty ? c : null;
 };
 
-const idTypeOut = x => (x === "Aadhaar" ? "AADHAAR" : ["APAAR", "AADHAAR", "NSRS"].includes(x) ? x : "LOCAL");
-
-const b64 = blob =>
-  new Promise(r => {
-    const fr = new FileReader();
-    fr.onload = () => r(String(fr.result).split(",")[1]);
-    fr.readAsDataURL(blob);
-  });
-
-async function buildSyncBatch(list) {
-  const athletes = [];
-  const results = [];
-  for (const a of list) {
-    const c = a.consent;
-    let sig = null;
-    try {
-      const rec = await VDB.get(c.sigKey);
-      if (rec && rec.blob) sig = await b64(rec.blob);
-    } catch (e) {
-      logEvent("error", "SYNC_SIGNATURE_READ_FAILED", { message: errText(e) });
-    }
-    athletes.push({
-      local_id: String(a.id),
-      name: a.name,
-      age_years: a.age,
-      gender: a.gender,
-      school: a.school || "",
-      id_type: idTypeOut(a.idType),
-      id_number: a.externalId || "",
-      assessment_date: a.date || todayISO(),
-      mother_cm: a.motherCm || null,
-      mother_source: a.motherCm ? a.motherSrc || "self" : "",
-      father_cm: a.fatherCm || null,
-      father_source: a.fatherCm ? a.fatherSrc || "self" : "",
-      consent: {
-        version: c.v || 1,
-        signed_at: new Date(c.at).toISOString(),
-        signer_name: c.signer,
-        relationship: c.rel,
-        minor: !!c.minor,
-        items: {
-          assess: !!c.items.assess,
-          video: !!c.items.video,
-          data: !!c.items.data,
-          parent_height: !!c.items.parentHeight,
-          location: !!c.items.location,
-        },
-        assessor: c.assessor || "",
-        signature_png_base64: sig,
-      },
-    });
-    for (const te of BATTERY_TESTS) {
-      const r = state.results[cellKey(a.id, te.key)];
-      if (!r) continue;
-      // Every attempt goes, but one that does not count (set aside by a retake, or beyond the permitted number)
-      // goes as not valid, with its reason, so the server's best-of rule cannot pick it (src/sync/attemptRows.js).
-      // An old height stored as GREEN without a mask-measured head top is sent as AMBER (the stored copy is not
-      // changed)
-      const hist0 = r.attemptsHistory && r.attemptsHistory.length ? r.attemptsHistory : [r];
-      const hist = te.key === "height" ? hist0.map(h => storedHeightView(h)) : hist0;
-      results.push({
-        athlete_local_id: String(a.id),
-        test_key: te.key,
-        attempts: syncAttempts(a.id, te.key, hist, permittedAttempts(rules(a), te.key).count, e =>
-          logEvent("warn", e.code, e),
-        ),
-      });
-    }
-  }
-  return {
-    device_id: state.deviceId,
-    assessor: state.assessor || "",
-    app_version: BUILD_INFO.version,
-    sent_at: new Date().toISOString(),
-    athletes,
-    results,
-  };
-}
-
 // ---- Sync in the background (src/sync/runner.js, queue.js, mediaItems.js, uploader.js)
 // ------------------------------------------------------------------- Results go first, then the signed videos
 // (the one of the attempt that counted in each test, and the scale photo: ruling C42), each upload resumable. A
@@ -132,50 +51,6 @@ async function buildSyncBatch(list) {
 export const SYNC_AFTER_RESULT_MS = 4_000;
 
 const syncOn = () => !!(syncUrl() && state.sync.key.trim());
-
-const testResultsOf = a =>
-  Object.fromEntries(BATTERY_TESTS.map(te => [te.key, state.results[cellKey(a.id, te.key)]]).filter(([, r]) => r));
-
-// The phone's signing key goes to the server before the results: the server checks each attempt's declaration with
-// the key it holds at that moment (backend/app/devices.py).
-async function registerSigningKey(url, headers) {
-  const bridge = window.AndroidBridge;
-  // a browser: the attempts are unsigned and no video is queued
-  if (!bridge || typeof bridge.ensureSigningKey !== "function") return { ok: true };
-  let k;
-  try {
-    k = JSON.parse(bridge.ensureSigningKey());
-  } catch (e) {
-    logEvent("warn", "SYNC_KEY_BRIDGE_FAILED", { message: errText(e) });
-    return { ok: false, code: "BRIDGE_ERROR" };
-  }
-  if (!k || !k.ok || !k.publicKeyRaw) return { ok: false, code: String((k && k.code) || "NO_KEY") };
-  const tag = url + "|" + k.publicKeyRaw;
-  if (state.sync.keyFor === tag) return { ok: true };
-  let res;
-  try {
-    res = await fetch(`${url}/v1/devices/${encodeURIComponent(state.deviceId)}/signing-key`, {
-      method: "PUT",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        public_key_raw: k.publicKeyRaw,
-        alias: k.alias || "",
-        hardware_backed: !!k.hardwareBacked,
-      }),
-    });
-  } catch {
-    return { ok: false, retry: true };
-  }
-  if (res.ok) {
-    state.sync.keyFor = tag;
-    persist();
-    return { ok: true };
-  }
-  if (res.status === 401 || res.status === 403) return { ok: false, auth: true };
-  // another key is registered for this device: an administrator must replace it
-  if (res.status === 409) return { ok: false, code: "KEY_CONFLICT" };
-  return { ok: false, retry: res.status >= 500 || res.status === 429, code: "HTTP_" + res.status };
-}
 
 function syncDeps(manual = false) {
   const url = syncUrl();

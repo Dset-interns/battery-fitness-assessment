@@ -4,7 +4,8 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { legRows, legsCell, validLegs } from "@src/report/legs.js";
 import { present } from "../helpers/narrow.js";
-import { resultRows, toCsv, RESULT_COLUMNS } from "@src/report/pilotCsv.js";
+import { resultRows, RESULT_COLUMNS } from "@src/report/pilotCsv.js";
+import { toCsv } from "@src/report/csv.js";
 
 const page = appText();
 

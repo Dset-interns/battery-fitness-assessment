@@ -10,8 +10,8 @@ describe("the camera source on the capture screen", () => {
   it("reads the camera's name once the stream plays, and caps a green result through applyCameraSource only", () => {
     expect(notImported(["checkCameraSource", "applyCameraSource"])).toEqual([]);
     expect(page).toMatch(/await videoEl\.play\(\);\s*if \(mine !== captureToken\) return;\s*readVideoQuality\(\);\s*const vt = mediaStream\.getVideoTracks\(\)\[0\];\s*camSource = checkCameraSource\(\{ label: vt && vt\.label,/);
-    expect(page).toMatch(/let attemptOut = applyCameraSource\(applyVideoQuality\(/);
-    expect(page).toMatch(/camera: \{ status: camSource\.status, label: camSource\.label \}/);
+    expect(page).toMatch(/return applyCameraSource\(applyVideoQuality\(limited, vq\), camSource\)/);
+    expect(page).toMatch(/const camera = \{ status: camSource\.status, label: camSource\.label \}; if \(out\) out\.meta = \{ \.\.\.\(out\.meta \|\| \{\}\), camera \};/);
   });
 });
 

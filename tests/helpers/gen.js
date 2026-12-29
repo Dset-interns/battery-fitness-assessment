@@ -6,7 +6,10 @@
 /** @typedef {(tSec: number) => AthleteAt} AthleteTrack */
 
 // Small deterministic pseudo-random generator, so every run sees the same noise.
-export function rng(seed = 7) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; }
+export function rng(seed = 7) {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647 - 0.5;
+}
 
 /**
  * Frames as the motion analysers read them: { t (ms), e (motion energy), n (changed cells), cx (0..1 or null), gm (global motion) }.
@@ -15,13 +18,17 @@ export function rng(seed = 7) { let s = seed; return () => ((s = (s * 16807) % 2
  * @returns {MotionFrame[]}
  */
 export function motionFrames({ fps = 30, seconds, at, seed = 3 }) {
-  const r = rng(seed), out = /** @type {MotionFrame[]} */ ([]), dt = 1000 / fps, N = Math.round(seconds * fps);
+  const r = rng(seed),
+    out = /** @type {MotionFrame[]} */ ([]),
+    dt = 1000 / fps,
+    N = Math.round(seconds * fps);
   for (let i = 0; i < N; i++) {
-    const tSec = (i * dt) / 1000, s = at(tSec);
+    const tSec = (i * dt) / 1000,
+      s = at(tSec);
     out.push({
       t: i * dt,
       e: s.active ? 0.012 + 0.002 * r() : 0.0001 + 0.00003 * r(),
-      n: s.active ? 60 : (s.cx == null ? 0 : 2),
+      n: s.active ? 60 : s.cx == null ? 0 : 2,
       cx: s.cx,
       gm: 1 + 0.2 * r(),
     });
@@ -49,13 +56,15 @@ export function sprintAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) {
  * @returns {AthleteTrack}
  */
 export function shuttleAt({ startX = 0.1, finishX = 0.9, t0 = 2, leg = 2.7, legs = null }) {
-  const L = legs || [leg, leg, leg, leg], ends = L.reduce((/** @type {number[]} */ a, v) => (a.push((a.at(-1) || 0) + v), a), []);
+  const L = legs || [leg, leg, leg, leg],
+    ends = L.reduce((/** @type {number[]} */ a, v) => (a.push((a.at(-1) || 0) + v), a), []);
   return tSec => {
     if (tSec < t0) return { cx: startX, active: false };
     const u = tSec - t0;
     const run = ends.findIndex(e => u < e);
     if (run < 0) return { cx: startX, active: false };
-    const f = (u - (run ? ends[run - 1] : 0)) / L[run], p = run % 2 === 0 ? f : 1 - f;
+    const f = (u - (run ? ends[run - 1] : 0)) / L[run],
+      p = run % 2 === 0 ? f : 1 - f;
     return { cx: startX + (finishX - startX) * p, active: true };
   };
 }
@@ -69,8 +78,9 @@ export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
   return tSec => {
     const dep = tSec - t0;
     if (dep < 0) return { cx: 0.42, active: false };
-    if (dep < 1.5) return { cx: 0.42 + 0.16 * (dep / 1.5), active: true };         // departure: crosses the line within 8 s, dropped
-    const k = Math.round(dep / lapSeconds), d = dep - k * lapSeconds;               // k-th pass of the line
+    if (dep < 1.5) return { cx: 0.42 + 0.16 * (dep / 1.5), active: true }; // departure: crosses the line within 8 s, dropped
+    const k = Math.round(dep / lapSeconds),
+      d = dep - k * lapSeconds; // k-th pass of the line
     if (k >= 1 && Math.abs(d) <= 2) return { cx: X + 0.15 * (d / 2), active: true };
     return { cx: null, active: false };
   };
@@ -85,20 +95,61 @@ export function lapsAt({ X = 0.5, t0 = 2, lapSeconds = 90 }) {
  *   elbowKneeTop?: number, noise?: number, seed?: number, startAt?: number, wOf?: ((tSec: number) => number)|null, floorY?: number|null,
  *   heelButtockPx?: number|null, heelSeen?: boolean, legPx?: number }} o
  */
-export function situpFrames({ fps = 30, seconds = 50, period = 2.0, torsoLo = 8, torsoHi = 62, hipTop = 70, knee = 80, wrist = 0.4,
-  elbowKneeTop = 0.4, noise = 0, seed = 11, startAt = 0, wOf = null, floorY = 600, heelButtockPx = 120, heelSeen = true, legPx = 400 }) {
-  const r = rng(seed), out = [], dt = 1000 / fps, N = Math.round(seconds * fps);
+export function situpFrames({
+  fps = 30,
+  seconds = 50,
+  period = 2.0,
+  torsoLo = 8,
+  torsoHi = 62,
+  hipTop = 70,
+  knee = 80,
+  wrist = 0.4,
+  elbowKneeTop = 0.4,
+  noise = 0,
+  seed = 11,
+  startAt = 0,
+  wOf = null,
+  floorY = 600,
+  heelButtockPx = 120,
+  heelSeen = true,
+  legPx = 400,
+}) {
+  const r = rng(seed),
+    out = [],
+    dt = 1000 / fps,
+    N = Math.round(seconds * fps);
   for (let i = 0; i < N; i++) {
-    const tMs = i * dt, tSec = tMs / 1000;
-    const ph = tSec < startAt ? 0 : (((tSec - startAt) % period) / period), w = wOf ? wOf(tSec) : 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);   // 0 flat .. 1 curled
+    const tMs = i * dt,
+      tSec = tMs / 1000;
+    const ph = tSec < startAt ? 0 : ((tSec - startAt) % period) / period,
+      w = wOf ? wOf(tSec) : 0.5 - 0.5 * Math.cos(2 * Math.PI * ph); // 0 flat .. 1 curled
     out.push({
-      postureOk: true, t: tMs,
-      torsoDeg: torsoLo + (torsoHi - torsoLo) * w + noise * r(), hipDeg: 130 - (130 - hipTop) * w + noise * r(),
-      kneeDeg: knee, kneeBentOk: knee <= 100, kneeApexRiseRatio: 0.3,
-      isSupineFlat: w < 0.05, isCurledUp: w > 0.95,
-      elbowKnee: 0.9 - (0.9 - elbowKneeTop) * w, elbowY: 600 - 250 * w, torsoPx: 300, wristEar: wrist,
-      floorY, elbowFwd: -0.2 + 0.8 * w, heelSeen, heelButtockPx: heelSeen ? heelButtockPx : null, legPx,
-      shX: 100, shY: 500, hipX: 260, hipY: 520, knX: 320, knY: 420, anX: 380, anY: 540,
+      postureOk: true,
+      t: tMs,
+      torsoDeg: torsoLo + (torsoHi - torsoLo) * w + noise * r(),
+      hipDeg: 130 - (130 - hipTop) * w + noise * r(),
+      kneeDeg: knee,
+      kneeBentOk: knee <= 100,
+      kneeApexRiseRatio: 0.3,
+      isSupineFlat: w < 0.05,
+      isCurledUp: w > 0.95,
+      elbowKnee: 0.9 - (0.9 - elbowKneeTop) * w,
+      elbowY: 600 - 250 * w,
+      torsoPx: 300,
+      wristEar: wrist,
+      floorY,
+      elbowFwd: -0.2 + 0.8 * w,
+      heelSeen,
+      heelButtockPx: heelSeen ? heelButtockPx : null,
+      legPx,
+      shX: 100,
+      shY: 500,
+      hipX: 260,
+      hipY: 520,
+      knX: 320,
+      knY: 420,
+      anX: 380,
+      anY: 540,
     });
   }
   return out;
@@ -116,17 +167,65 @@ export function pose(points) {
 }
 // Left-side chain: 11 shoulder, 13 elbow, 15 wrist, 7 ear, 23 hip, 25 knee, 27 ankle.
 /** @type {PosePoints} */
-export const LYING_FLAT = [[11, .22, .66], [23, .40, .66], [25, .52, .54], [27, .60, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+export const LYING_FLAT = [
+  [11, 0.22, 0.66],
+  [23, 0.4, 0.66],
+  [25, 0.52, 0.54],
+  [27, 0.6, 0.66],
+  [13, 0.3, 0.68],
+  [15, 0.26, 0.62],
+  [7, 0.15, 0.64],
+];
 /** @type {PosePoints} */
-export const CURLED_UP = [[11, .34, .50], [23, .40, .62], [25, .52, .52], [27, .60, .66], [13, .44, .52], [15, .38, .44], [7, .30, .46]];
+export const CURLED_UP = [
+  [11, 0.34, 0.5],
+  [23, 0.4, 0.62],
+  [25, 0.52, 0.52],
+  [27, 0.6, 0.66],
+  [13, 0.44, 0.52],
+  [15, 0.38, 0.44],
+  [7, 0.3, 0.46],
+];
 /** @type {PosePoints} */
-export const STANDING = [[11, .50, .28], [23, .50, .52], [25, .50, .70], [27, .50, .88], [13, .50, .38], [15, .50, .46], [7, .50, .22]];
+export const STANDING = [
+  [11, 0.5, 0.28],
+  [23, 0.5, 0.52],
+  [25, 0.5, 0.7],
+  [27, 0.5, 0.88],
+  [13, 0.5, 0.38],
+  [15, 0.5, 0.46],
+  [7, 0.5, 0.22],
+];
 /** @type {PosePoints} */
-export const SITTING_LEGS_OUT = [[11, .30, .40], [23, .32, .62], [25, .55, .62], [27, .78, .62], [13, .36, .50], [15, .40, .44], [7, .28, .34]];
+export const SITTING_LEGS_OUT = [
+  [11, 0.3, 0.4],
+  [23, 0.32, 0.62],
+  [25, 0.55, 0.62],
+  [27, 0.78, 0.62],
+  [13, 0.36, 0.5],
+  [15, 0.4, 0.44],
+  [7, 0.28, 0.34],
+];
 /** @type {PosePoints} */
-export const LYING_LEGS_STRAIGHT = [[11, .22, .66], [23, .42, .66], [25, .62, .66], [27, .82, .66], [13, .30, .68], [15, .26, .62], [7, .15, .64]];
+export const LYING_LEGS_STRAIGHT = [
+  [11, 0.22, 0.66],
+  [23, 0.42, 0.66],
+  [25, 0.62, 0.66],
+  [27, 0.82, 0.66],
+  [13, 0.3, 0.68],
+  [15, 0.26, 0.62],
+  [7, 0.15, 0.64],
+];
 /** @type {PosePoints} */
-export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, .52], [27, .66, .60], [13, .66, .30], [15, .66, .26], [7, .66, .14]];
+export const LYING_PICTURE_ROTATED = [
+  [11, 0.66, 0.2],
+  [23, 0.66, 0.4],
+  [25, 0.5, 0.52],
+  [27, 0.66, 0.6],
+  [13, 0.66, 0.3],
+  [15, 0.66, 0.26],
+  [7, 0.66, 0.14],
+];
 
 /**
  * Vertical jump frames as the live loop records them (the result of evalJump plus a time). The athlete stands, raises the arm, dips, jumps
@@ -139,20 +238,70 @@ export const LYING_PICTURE_ROTATED = [[11, .66, .20], [23, .66, .40], [25, .50, 
  * @param {{ fps?: number, cmPerPx?: number, standSec?: number, armUpSec?: number, dipSec?: number, flightSec?: number, dipCm?: number,
  *   driftCm?: number, shoulderRatio?: number, reachExtraCm?: number, afterSec?: number, heelRaiseCm?: number, ankleLiftsWithHeels?: boolean|number, heelsSeen?: boolean, elbowSeen?: boolean }} o
  */
-export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec = 3.0, dipSec = 0.35, flightSec = 0.5, dipCm = 8, driftCm = 0, shoulderRatio = 0.3, reachExtraCm = 0, afterSec = 2.5, heelRaiseCm = 1, ankleLiftsWithHeels = false, heelsSeen = true, elbowSeen = true }) {
-  const out = [], dt = 1000 / fps, FLOOR = 1000, HIP = 700, SH = 450, TIP = 150, SIZE = 550;
-  const riseCm = 9.81 * flightSec * flightSec / 8 * 100, risePx = riseCm / cmPerPx;
-  const tTake = standSec + dipSec, tLand = tTake + flightSec, total = tLand + afterSec, N = Math.round(total * fps);
+export function jumpFrames({
+  fps = 30,
+  cmPerPx = 0.25,
+  standSec = 3.5,
+  armUpSec = 3.0,
+  dipSec = 0.35,
+  flightSec = 0.5,
+  dipCm = 8,
+  driftCm = 0,
+  shoulderRatio = 0.3,
+  reachExtraCm = 0,
+  afterSec = 2.5,
+  heelRaiseCm = 1,
+  ankleLiftsWithHeels = false,
+  heelsSeen = true,
+  elbowSeen = true,
+}) {
+  const out = [],
+    dt = 1000 / fps,
+    FLOOR = 1000,
+    HIP = 700,
+    SH = 450,
+    TIP = 150,
+    SIZE = 550;
+  const riseCm = ((9.81 * flightSec * flightSec) / 8) * 100,
+    risePx = riseCm / cmPerPx;
+  const tTake = standSec + dipSec,
+    tLand = tTake + flightSec,
+    total = tLand + afterSec,
+    N = Math.round(total * fps);
   for (let i = 0; i < N; i++) {
     const t = (i * dt) / 1000;
-    let lift = 0, dip = 0, armUp = t >= standSec - armUpSec && t < tLand + 0.3, drift = t >= tLand ? driftCm / cmPerPx : 0;
-    if (t >= standSec && t < tTake) dip = (dipCm / cmPerPx) * Math.sin(Math.PI * (t - standSec) / dipSec);
-    if (t >= tTake && t < tLand) { const u = (t - tTake) / flightSec; lift = risePx * 4 * u * (1 - u); }
-    const reach = t >= tTake && t < tLand ? (reachExtraCm / cmPerPx) * Math.sin(Math.PI * (t - tTake) / flightSec) : 0;
+    let lift = 0,
+      dip = 0,
+      armUp = t >= standSec - armUpSec && t < tLand + 0.3,
+      drift = t >= tLand ? driftCm / cmPerPx : 0;
+    if (t >= standSec && t < tTake) dip = (dipCm / cmPerPx) * Math.sin((Math.PI * (t - standSec)) / dipSec);
+    if (t >= tTake && t < tLand) {
+      const u = (t - tTake) / flightSec;
+      lift = risePx * 4 * u * (1 - u);
+    }
+    const reach =
+      t >= tTake && t < tLand ? (reachExtraCm / cmPerPx) * Math.sin((Math.PI * (t - tTake)) / flightSec) : 0;
     out.push({
-      postureOk: true, t: i * dt, footY: FLOOR - lift - (ankleLiftsWithHeels && t < tTake ? ((ankleLiftsWithHeels === true ? heelRaiseCm : ankleLiftsWithHeels) / cmPerPx) * (1 - Math.min(1, Math.max(0, (t - standSec) / dipSec))) : 0), hipY: HIP - lift + dip, hipX: 300 + drift, shY: SH - lift + 0.8 * dip, shToFootPx: SIZE,
-      tipY: armUp ? TIP - lift - reach + 0.8 * dip * 0 : null, armUp, shoulderRatio, kneeDeg: 170, ankX: 300 + drift,
-      heelRaisePx: heelsSeen ? (t >= tTake && t < tLand ? 12 : heelRaiseCm) / cmPerPx : null, elbowSeen,
+      postureOk: true,
+      t: i * dt,
+      footY:
+        FLOOR -
+        lift -
+        (ankleLiftsWithHeels && t < tTake
+          ? ((ankleLiftsWithHeels === true ? heelRaiseCm : ankleLiftsWithHeels) / cmPerPx) *
+            (1 - Math.min(1, Math.max(0, (t - standSec) / dipSec)))
+          : 0),
+      hipY: HIP - lift + dip,
+      hipX: 300 + drift,
+      shY: SH - lift + 0.8 * dip,
+      shToFootPx: SIZE,
+      tipY: armUp ? TIP - lift - reach + 0.8 * dip * 0 : null,
+      armUp,
+      shoulderRatio,
+      kneeDeg: 170,
+      ankX: 300 + drift,
+      heelRaisePx: heelsSeen ? (t >= tTake && t < tLand ? 12 : heelRaiseCm) / cmPerPx : null,
+      elbowSeen,
     });
   }
   return out;
@@ -167,7 +316,8 @@ export function jumpFrames({ fps = 30, cmPerPx = 0.25, standSec = 3.5, armUpSec 
  * @returns {MotionFrame[]}
  */
 export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, seed = 5 }) {
-  const r = rng(seed); let k = 0;
+  const r = rng(seed);
+  let k = 0;
   return frames.map(f => {
     if (f.t < from || f.t > to) return f;
     const use = k++ % every === 0;
@@ -180,7 +330,10 @@ export function withPose(frames, { torsoAt, from, to, every = 1, jitter = 0, see
  * @param {{ startX?: number, finishX?: number, t0?: number, T?: number }} o
  * @returns {(tSec: number) => number}
  */
-export const linearTorso = ({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) => tSec => startX + (finishX - startX) * Math.max(0, (tSec - t0) / T);
+export const linearTorso =
+  ({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) =>
+  tSec =>
+    startX + (finishX - startX) * Math.max(0, (tSec - t0) / T);
 
 /**
  * Like sprintAt, but the runner carries on past the finish line for `overrun` of the frame width before stopping; `lead` shifts the motion centre ahead of the torso.
@@ -188,10 +341,13 @@ export const linearTorso = ({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5 }) => t
  * @returns {AthleteTrack}
  */
 export function overrunAt({ startX = 0.1, finishX = 0.9, t0 = 2, T = 5, overrun = 0.06, lead = 0 }) {
-  const torso = linearTorso({ startX, finishX, t0, T }), dir = Math.sign(finishX - startX), stop = finishX + dir * overrun;
+  const torso = linearTorso({ startX, finishX, t0, T }),
+    dir = Math.sign(finishX - startX),
+    stop = finishX + dir * overrun;
   return tSec => {
     if (tSec < t0) return { cx: startX, active: false };
-    const x = torso(tSec), over = (x - stop) * dir >= 0;
+    const x = torso(tSec),
+      over = (x - stop) * dir >= 0;
     return { cx: (over ? stop : x) + lead, active: !over };
   };
 }

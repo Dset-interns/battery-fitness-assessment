@@ -1,7 +1,8 @@
 // @ts-nocheck
 // What every button of the pages does, by its data-act name.
 import { exportPdf } from "../report/exportPdf.js";
-import { REFERENCE_COLUMNS, RESULT_COLUMNS, referenceRows, resultRows, toCsv } from "../report/pilotCsv.js";
+import { REFERENCE_COLUMNS, RESULT_COLUMNS, referenceRows, resultRows } from "../report/pilotCsv.js";
+import { toCsv } from "../report/csv.js";
 import { consentPage, printPage } from "../report/printPages.js";
 import { csvInput, saveTextFile } from "../report/saveFile.js";
 import { assessedToday } from "../scoring/newSession.js";

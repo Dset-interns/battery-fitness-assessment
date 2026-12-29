@@ -136,7 +136,8 @@ function newCapture(root) {
   cap.ALIGN_EVERY_N_FRAMES = 3;
   cap.lastAlign = null;
   cap.alignCount = 0;
-  // ---- Vertical jump: the guided steps (src/tests/vertical-jump/guide.js) run on the raw body points while recording; none
+  // ---- Vertical jump: the guided steps (src/tests/vertical-jump/guide.js) run on the raw body points while
+  // recording; none
   // of this feeds the scoring ----
   cap.jgTiltOn = null; // the tilt listener of the recording in progress
   cap.run = newJumpRun(0);

@@ -23,10 +23,12 @@ describe('KHOJ "best of the permitted attempts": the screens follow the permitte
     expect(page).not.toMatch(/extra attempt/);
   });
   it("recording is refused at the camera when no attempt is left (fail closed), before anything is recorded", () => {
-    expect(page).toMatch(/btnRec\.onclick[\s\S]{0,1500}attemptsView\([\s\S]{0,300}canRecord[\s\S]{0,200}return capHint/);
+    expect(page).toMatch(/btnRec\.onclick[\s\S]{0,200}startRecording\(\)/);
+    expect(page).toMatch(/function cannotRecord[^{]*\{\s*if \(!attemptsView\([^;]{0,120}\.canRecord\) \{/);
+    expect(page).toMatch(/const why = cannotRecord\(\);\s*if \(why\) return capHint\(why\);[\s\S]*?isRecording = true;/);
   });
   it("a finished recording joins the history only through appendAttempt, and the stored result comes from cellResult", () => {
-    expect(page).toMatch(/appendAttempt\(prevHistory, attemptOut, permittedN\)/);
+    expect(page).toMatch(/appendAttempt\(prevHistory, attempt, permittedN\)/);
     expect(page).toMatch(/cellResult\(test\.key, ap\.history, permittedN\)/);
     expect(page).not.toMatch(/const newHistory = \[\.\.\.prevHistory, attemptOut\]/);
   });

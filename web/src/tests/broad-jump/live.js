@@ -16,7 +16,8 @@ import { jgBeep } from "../shared/beep.js";
 import { unlockAudio } from "../shared/cues.js";
 import { BROAD_PHASES, broadOverlayText, broadSample, newBroadGuide, stepBroad } from "./guide.js";
 import { broadPictureOf, newBroadLive } from "./pictures.js";
-import { broadMoments, readBroad } from "./read.js";
+import { readBroad } from "./read.js";
+import { broadMoments } from "./moments.js";
 import { broadResult } from "./result.js";
 
 export function bgStart(cap) {

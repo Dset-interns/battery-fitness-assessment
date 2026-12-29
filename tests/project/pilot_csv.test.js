@@ -1,7 +1,8 @@
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { csvCell, toCsv, parseCsv, participantCode, resultRows, referenceRows, RESULT_COLUMNS, REFERENCE_COLUMNS } from "@src/report/pilotCsv.js";
+import { participantCode, resultRows, referenceRows, RESULT_COLUMNS, REFERENCE_COLUMNS } from "@src/report/pilotCsv.js";
+import { csvCell, toCsv, parseCsv } from "@src/report/csv.js";
 import { join, agreement } from "../../tools/validation/agreement.mjs";
 
 describe("one CSV cell", () => {
@@ -311,9 +312,9 @@ describe("the numbers behind the jump and Sit and Reach checks are in the result
 describe("the page records the camera movement of every attempt for the export (calibration, 11 Dec)", () => {
   it("the attempt's meta gets camPct (the same camMove as the HAND_HELD rule) and camShiftMaxPx, whatever the result was", async () => {
     const page = appText();
-    expect(page).toMatch(/attemptOut\.meta\.camPct = Math\.round\(camMove\(usable\) \* 100\) \/ 100/);
-    expect(page).toMatch(/attemptOut\.meta\.camShiftMaxPx = Math\.round\(shiftMax \* 10\) \/ 10/);
-    expect(page).toMatch(/attemptOut\.meta\.camFrameW = frameW; attemptOut\.meta\.camFrameH = frameH/);
-    expect(page).toMatch(/if \(attemptOut\) \{[\s\S]{0,3000}camShiftMaxPx/);      // inside the block that runs for every attempt with a result
+    expect(page).toMatch(/meta\.camPct = Math\.round\(camMove\(usable\) \* 100\) \/ 100/);
+    expect(page).toMatch(/meta\.camShiftMaxPx = tenth\(shiftMax\)/); expect(page).toMatch(/const tenth = v => \(?v === null \? null : Math\.round\(v \* 10\) \/ 10\)?;/);
+    expect(page).toMatch(/meta\.camFrameW = frameW;[\s\S]{0,60}meta\.camFrameH = frameH/);
+    expect(page).toMatch(/if \(attemptOut\) \{[\s\S]{0,200}attemptOut\.meta = attemptMeta\(/); expect(page).toMatch(/Object\.assign\(meta, cameraMovement\(recordedFrames\)\);/);      // inside the block that runs for every attempt with a result
   });
 });

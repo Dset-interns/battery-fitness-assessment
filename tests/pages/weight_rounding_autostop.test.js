@@ -36,10 +36,12 @@ describe("a recording stops by itself at its maximum length (C27, C38)", () => {
   }
   it("the endurance run hard-stops at 17 minutes (C38), not the Concept Note's 15", () => { expect(maxSeconds("endurance_run")).toBe(1020); });
   it("the page ends the recording when the state is at_max, from the one-second timer, on every branch that returns early too", () => {
-    expect(page).toMatch(/if \(lim === "at_max"\) finishRecording\(\);/);
-    const timer = /captureTimer = setInterval\(\(\) => \{([\s\S]*?)\}, 1000\);/.exec(page)?.[1] ?? "";
-    expect(timer.length).toBeGreaterThan(500);
-    expect((timer.match(/limitWarning\(\)/g) || []).length).toBeGreaterThanOrEqual(2);      // after the hold branch and at the end of the tick
-    expect(timer).toMatch(/finishRecording\(\); return;/);      // the early finish of the timed tests
+    expect(page).toMatch(/captureTimer = setInterval\(\(\) => \{\s*if \(recordingSecond\(\)\) finishRecording\(\);\s*\}, 1000\);/);
+    expect(page).toMatch(/return limit === "at_max";/);
+    const second = /function recordingSecond\(\) \{([\s\S]*?)return limitReached\(\);\s*\}/.exec(page)?.[1] ?? "";
+    expect(second.length).toBeGreaterThan(300);
+    // before the maximum is looked at, only an end of the recording may leave the function
+    expect(second.match(/return[^;]*;/g)).toEqual(["return true;", "return true;"]);
+    expect(second).toMatch(/if \(runFinished\(\)\) return true;/);      // the early finish of the timed tests
   });
 });

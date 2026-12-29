@@ -3,7 +3,8 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { torsoMidX, pickAthleteByMotion, wantPose, torsoCrossing, refineFinish, POSE_WINDOW_MS, POSE_MAX_GAP_MS, POSE_MAX_DISAGREE_MS, FINISH_REASONS } from "@src/tests/shared/runFinish.js";
-import { sprintAnalyze, shuttleAnalyze } from "@src/tests/shared/motionTiming.js";
+import { sprintAnalyze } from "@src/tests/sprint-30m/measure.js";
+import { shuttleAnalyze } from "@src/tests/shuttle/measure.js";
 import { motionFrames, shuttleAt, withPose, linearTorso, overrunAt } from "../helpers/gen.js";
 import { ok, crossed } from "../helpers/narrow.js";
 

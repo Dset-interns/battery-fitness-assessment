@@ -1,5 +1,6 @@
 // Standing vertical jump: the result from the saved clip, read again frame by frame after the recording
-// (src/camera/clipReader.js reads it, src/tests/vertical-jump/analysis.js measures it). Moved from analyseVerticalJump in
+// (src/camera/clipReader.js reads it, src/tests/vertical-jump/analysis.js measures it). Moved from
+// analyseVerticalJump in
 // web/index.html with nothing changed. Pure except for the phone's saved tilt fit, which the page's
 // storage gives.
 import { fitGyro, gyroShifts } from "../../camera/gyroShift.js";
@@ -11,7 +12,8 @@ import { horizonRow, typicalFocalPx } from "../../vision/groundPlane.js";
 import { STANDS_LOOK, STAND_KNEE_DEG, STAND_SPOT_CM, sizeFromStands } from "../shared/standingSize.js";
 import { AIR_AGREE_CM, jumpByAirTime } from "./airTime.js";
 import { analyzeJump } from "./analysis.js";
-import { jumpSample, readWindow } from "./guide.js";
+import { readWindow } from "./readWindow.js";
+import { jumpSample } from "./sample.js";
 
 /**
  * The times of the pictures that show the athlete standing straight on the jump spot, arms down, before the
@@ -176,7 +178,8 @@ export function jumpFromClip(
     size,
     lens: tiltDeg === null ? null : { focalPx: fPx, horizonY: horizonRow(tiltDeg, fPx, clip.H) },
   });
-  // The second check: the same jump by the time in the air (src/tests/vertical-jump/airTime.js). The feet are not compared
+  // The second check: the same jump by the time in the air (src/tests/vertical-jump/airTime.js). The feet are not
+  // compared
   // with the hand any more: bent knees in the air are normal (user, 28 Dec 2026).
   const N = an.numbers;
   const gravity = an.ok

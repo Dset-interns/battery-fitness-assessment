@@ -8,7 +8,7 @@ import { median } from "../../shared/numeric.js";
 import { rearOfBodyX } from "../../vision/bodyOutline.js";
 import { ray } from "../../vision/ray.js";
 import { upright } from "../../vision/upright.js";
-import { ELBOW_LAND_WAIT_MS, TOP_TORSO_MIN_DEG } from "./counter.js";
+import { ELBOW_LAND_WAIT_MS, TOP_TORSO_MIN_DEG } from "./limits.js";
 import { athleteOf, lockOn } from "./guide.js";
 /** @typedef {import("./judge.js").Look} Look */
 

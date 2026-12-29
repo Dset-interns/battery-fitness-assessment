@@ -6,7 +6,7 @@ import { jumpFrame } from "@src/tests/vertical-jump/frame.js";
 import { jumpAttemptResult } from "@src/tests/vertical-jump/result.js";
 import { recordedPitch, jumpFromClip, standTimes, gyroCalStore } from "@src/tests/vertical-jump/read.js";
 import { newJumpRun, stepJumpRun, lookDue, liveScale } from "@src/tests/vertical-jump/run.js";
-import { jumpSample } from "@src/tests/vertical-jump/guide.js";
+import { jumpSample } from "@src/tests/vertical-jump/sample.js";
 import { jumpFrames } from "../helpers/gen.js";
 import { jumpScenario, e2eJumpLandmarks } from "../../e2e/helpers/fakePose.mjs";
 

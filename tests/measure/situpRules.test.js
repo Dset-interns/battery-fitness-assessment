@@ -6,7 +6,9 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { newSitUpCount, stepSitUpCount, sitUpResult, scoreSitUpFrames, notCountedText, FLAT_TORSO_MAX_DEG, TOP_HIP_MAX_DEG, PUSHOFF_DROP_RATIO, PUSHOFF_TORSO_RISE_DEG, SITUP_THRESHOLDS, ELBOW_FLAT_TOLERANCE_RATIO, WRIST_EAR_MAX_RATIO, MIN_LANDMARK_SHARE, HEEL_BUTTOCK_MAX_CM, MIN_USABLE_FRAME_SHARE, MIN_BUTTOCK_SAMPLES } from "@src/tests/sit-ups/counter.js";
+import { newSitUpCount, stepSitUpCount } from "@src/tests/sit-ups/counter.js";
+import { sitUpResult, scoreSitUpFrames, notCountedText } from "@src/tests/sit-ups/countResult.js";
+import { FLAT_TORSO_MAX_DEG, TOP_HIP_MAX_DEG, PUSHOFF_DROP_RATIO, PUSHOFF_TORSO_RISE_DEG, SITUP_THRESHOLDS, ELBOW_FLAT_TOLERANCE_RATIO, WRIST_EAR_MAX_RATIO, MIN_LANDMARK_SHARE, HEEL_BUTTOCK_MAX_CM, MIN_USABLE_FRAME_SHARE, MIN_BUTTOCK_SAMPLES } from "@src/tests/sit-ups/limits.js";
 import { evalSitUps } from "@src/tests/sit-ups/measure.js";
 import { renderReason, renderAudit, CATALOGUE } from "@src/scoring/reasons.js";
 import { situpFrames, pose, LYING_FLAT, CURLED_UP } from "../helpers/gen.js";
@@ -35,11 +37,11 @@ describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" 
   it("PUSHOFF_DROP_RATIO (0.35) stays defined but is not used by the counter until the teammate confirms what it meant", () => {
     expect(PUSHOFF_DROP_RATIO).toBe(0.35);
     expect(Object.keys(SITUP_THRESHOLDS)).not.toContain("PUSHOFF_DROP_RATIO");
-    // nothing reads it: outside comments the name appears once in the counter (its definition) and nowhere else the app runs
+    // nothing reads it: outside comments the name appears once in the limits (its definition) and nowhere else the app runs
     /** @param {string} f @returns {string} the file's code without comments */
     const code = f => fs.readFileSync(path.resolve(import.meta.dirname, "../../", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
-    expect(code("web/src/tests/sit-ups/counter.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
-    for (const f of ["web/src/tests/sit-ups/measure.js", "web/src/vision/bodyOutline.js", "web/src/storage/migrate.js", "web/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
+    expect(code("web/src/tests/sit-ups/limits.js").match(/PUSHOFF_DROP_RATIO/g)).toHaveLength(1);
+    for (const f of ["web/src/tests/sit-ups/counter.js", "web/src/tests/sit-ups/countResult.js", "web/src/tests/sit-ups/measure.js", "web/src/vision/bodyOutline.js", "web/src/storage/migrate.js", "web/debug/situpTrace.js", "tools/validation/situp_replay.mjs"]) {
       expect(code(f), f).not.toContain("PUSHOFF_DROP_RATIO");
     }
     const page = code("web/index.html");

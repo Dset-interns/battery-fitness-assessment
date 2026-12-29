@@ -2,7 +2,9 @@
 //
 // A record is what the capture loop keeps for each frame: { t (ms), e, n, cx, gm, gx, gy } and, near the finish, tx (the torso x read with the
 // pose model). Nothing in a record is an image.
-import { sprintAnalyze, shuttleAnalyze, camMove } from "../../web/src/tests/shared/motionTiming.js";
+import { camMove } from "../../web/src/tests/shared/motionTiming.js";
+import { sprintAnalyze } from "../../web/src/tests/sprint-30m/measure.js";
+import { shuttleAnalyze } from "../../web/src/tests/shuttle/measure.js";
 import { effectiveFps } from "../../web/src/scoring/confidence.js";
 import { finishNote } from "../../web/src/tests/shared/runFinish.js";
 

@@ -4,14 +4,8 @@ import { P, angleDeg, dist2D, sideChain, vis } from "../../shared/geometry.js";
 import { t } from "../../shared/i18n.js";
 import { fail } from "../../shared/result.js";
 import { rearOfBodyX } from "../../vision/bodyOutline.js";
-import {
-  FLAT_HIP_MIN_DEG,
-  FLAT_TORSO_MAX_DEG,
-  KNEE_AMBER_DEG,
-  TOP_HIP_MAX_DEG,
-  TOP_TORSO_MIN_DEG,
-  scoreSitUpFrames,
-} from "./counter.js";
+import { scoreSitUpFrames } from "./countResult.js";
+import { FLAT_HIP_MIN_DEG, FLAT_TORSO_MAX_DEG, KNEE_AMBER_DEG, TOP_HIP_MAX_DEG, TOP_TORSO_MIN_DEG } from "./limits.js";
 
 /**
  * Least visibility of the four landmarks the posture gate needs (shoulder, hip, knee, ankle). Moved here

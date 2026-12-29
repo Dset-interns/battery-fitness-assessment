@@ -2,7 +2,7 @@
 // and stays so for a moment. It also says who the athlete is: the one who lies, and from then on the one whose
 // hips are where theirs were; the partner at the feet is never taken. Pure: no DOM, no clock.
 import { ray } from "../../vision/ray.js";
-import { FLAT_TORSO_MAX_DEG, KNEE_AMBER_DEG, WRIST_EAR_MAX_RATIO } from "./counter.js";
+import { FLAT_TORSO_MAX_DEG, KNEE_AMBER_DEG, WRIST_EAR_MAX_RATIO } from "./limits.js";
 
 /**
  * Lying ready for this long (ms) gives "ready", and this long after it "go"; a shorter slip than SLIP_MS does

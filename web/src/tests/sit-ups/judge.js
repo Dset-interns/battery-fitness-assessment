@@ -12,7 +12,7 @@ import {
   PUSHOFF_MIN_FRAMES,
   WRIST_EAR_MAX_RATIO,
   WRIST_EAR_PERCENTILE,
-} from "./counter.js";
+} from "./limits.js";
 import { turns } from "./secondCount.js";
 
 /**
