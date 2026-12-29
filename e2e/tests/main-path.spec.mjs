@@ -111,31 +111,37 @@ for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
     context,
     watch,
   }) => {
-    // Offline, the service worker still asks the network first for the page and for the app's own modules
-    // (src/...js), then answers from its cache: those tries of
+    // Offline, the service worker still asks the network first for the page, for the app's own modules (src/...js) and
+    // for its styles (styles/...css), then answers from its cache: those tries of
     // its own fail by design, and so does the browser's request for /favicon.ico (not in the cache). Nothing else may
-    // fail, and no request of the page itself for a module.
+    // fail, and no request of the page itself for a module or a style.
     watch.tolerate.push(
       /\/(index\.html)? net::ERR_INTERNET_DISCONNECTED/,
       /\/src\/[^?]+\.js net::ERR_INTERNET_DISCONNECTED \[service worker\]$/,
+      /\/styles\/[^?/]+\.css net::ERR_INTERNET_DISCONNECTED \[service worker\]$/,
       /favicon\.ico/,
     );
     await openApp(page);
     await waitForServiceWorker(page);
     const modules = /** @type {string[]} */ ([]),
-      notFromCache = /** @type {string[]} */ ([]); // what the page was given for its own modules while offline
+      styles = /** @type {string[]} */ ([]),
+      notFromCache = /** @type {string[]} */ ([]); // what the page was given for its own files while offline
     page.on("response", r => {
-      if (!/\/src\/.+\.js$/.test(new URL(r.url()).pathname)) return;
-      modules.push(r.url());
-      if (!r.ok() || !r.fromServiceWorker() || !/javascript/.test(r.headers()["content-type"] ?? ""))
+      const file = new URL(r.url()).pathname;
+      const isStyle = /\/styles\/.+\.css$/.test(file);
+      if (!isStyle && !/\/src\/.+\.js$/.test(file)) return;
+      (isStyle ? styles : modules).push(r.url());
+      const type = isStyle ? /text\/css/ : /javascript/;
+      if (!r.ok() || !r.fromServiceWorker() || !type.test(r.headers()["content-type"] ?? ""))
         notFromCache.push(`${r.status()} ${r.url()}`);
     });
     await context.setOffline(true);
     await page.reload(); // the page itself now comes from the service worker's cache
     await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
     expect(modules.length, "the app's modules were asked for").toBeGreaterThan(50);
+    expect(styles.length, "the styles were asked for").toBeGreaterThan(20);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await mainPath(page, lang, "ATHLETE_WISE");
-    expect(notFromCache, "every module came whole from the service worker's cache").toEqual([]);
+    expect(notFromCache, "every module and style came whole from the service worker's cache").toEqual([]);
   });
 }
