@@ -5,7 +5,7 @@ designed or partly built but not in use, the text says **planned** and says what
 repository root; the web app is under `web/` and its modules under `web/src/` (written `src/` below).
 Thresholds are the values in the code; none is a validated accuracy figure (see [MODEL_CARDS.md](MODEL_CARDS.md) and
 [VALIDATION.md](VALIDATION.md)). Results are stored as structured data (`resultSchema` 2: reasons, method and audit as codes with parameters, translated when shown, merged 3 Dec), which this document does
-not describe in detail: **structured results, see docs/reviews/structured-results** and the catalogue in `src/scoring/reasons.js`. A shorter description of the whole system is in
+not describe in detail: **structured results, see docs/history/reviews/structured-results** and the catalogue in `src/scoring/reasons.js`. A shorter description of the whole system is in
 [HLD.md](HLD.md).
 
 Contents: A module map, B state machines, C per-test model integration, D video pipeline, E integrity and storage, F sync queue
@@ -166,7 +166,7 @@ recording 0.7 s later. **`judgeRep`** decides a finished rep (flat, curl, flat) 
 
 A foul voids that rep only. A knee angle over 90 degrees never cancels a rep: the set is shown amber with the measured angle (owner
 answer of 30 Nov). With no counted rep the result is rejected with a reason (no usable frames, never lay flat, no curl cycle, or every rep
-fouled). Each threshold is a named constant with its source in the file header and in [TUNABLES.md](TUNABLES.md).
+fouled). Each threshold is a named constant with its source in the file header and in [TUNABLES.md](development/TUNABLES.md).
 
 ### B4. Shuttle turns (`shuttleAnalyze` in `src/tests/shared/motionTiming.js`)
 
@@ -259,7 +259,7 @@ are compared after that shift is removed, and the jump tests align each frame (`
 for sit-ups, 15 for the 800 m run, 5 and 8 for Height and Sit & Reach; one fps of tolerance), or when the phone ran the pose model on the
 CPU for a jump (`deviceTier`). It never raises a confidence. Which attempt counts is decided by `best.js`: the latest for Height, the
 lowest time for the three runs, the highest value for the rest. The number of attempts per test comes from the profile
-(`permittedAttempts`). The constants are listed with their sources in [TUNABLES.md](TUNABLES.md); none has been validated against real
+(`permittedAttempts`). The constants are listed with their sources in [TUNABLES.md](development/TUNABLES.md); none has been validated against real
 athletes (KI-002, KI-003). The model cards are in [MODEL_CARDS.md](MODEL_CARDS.md).
 
 ---
@@ -324,7 +324,7 @@ of the location sidecar or the reason there is no fix; and names the app build a
 **fails closed**: without both confirmations, a well-formed 64-hex video hash, a positive size, a known test, and either a location hash
 or a reason, it throws a `DECL_*` error and nothing is signed. The layout version is `DECLARATION_VERSION`.
 
-**Signing** (`signer.js: signDeclaration`; contract in [BRIDGE_SIGNING.md](BRIDGE_SIGNING.md)). The page asks the Android bridge
+**Signing** (`signer.js: signDeclaration`; contract in [BRIDGE_SIGNING.md](development/BRIDGE_SIGNING.md)). The page asks the Android bridge
 (`ensureSigningKey`, `signDeclaration`) to sign the canonical bytes with an ECDSA P-256 key that lives in the Android Keystore and never
 leaves it (StrongBox when the phone has one). The page then **checks the answer itself**: the signature must be well-formed DER
 (`derToRaw`), the public key a 65-byte uncompressed point, and the signature must verify (`verifySignature`, Web Crypto) against those

@@ -19,7 +19,7 @@
 
 /**
  * The class of a code in neither list: it uses an attempt (fail closed). Owner decision pending:
- * docs/reviews/attempts/01-developer.md.
+ * docs/history/reviews/attempts/01-developer.md.
  */
 export const UNKNOWN_REJECTION_CLASS = /** @type {RejectionClass} */ ("athlete_foul");
 
@@ -112,7 +112,7 @@ const TABLE = {
   SITUP_AGE_NEEDED: "technical",
   // The app could not read the attempt, or nothing measurable happened: it cannot tell the athlete's
   // non-performance from a tracking failure, so it does not take an attempt from the athlete. Owner decision
-  // pending (docs/reviews/attempts/01-developer.md): the alternative is "athlete_foul".
+  // pending (docs/history/reviews/attempts/01-developer.md): the alternative is "athlete_foul".
   NO_START: "technical",
   NO_FINISH: "technical",
   SHUTTLE_TURNS: "technical",

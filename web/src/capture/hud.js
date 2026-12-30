@@ -8,7 +8,7 @@ import { noEmoji } from "../ui/parts/kit.js";
 export function prepareHud(cap) {
   // The status line over the camera: one line in a panel of one fixed size. It changes calmly: a flip between fine
   // and foul is shown only after it has held HUD_FLIP_MS, and the words or numbers are renewed at most every
-  // HUD_TEXT_MS, so the panel does not flicker from frame to frame (provisional, docs/TUNABLES.md).
+  // HUD_TEXT_MS, so the panel does not flicker from frame to frame (provisional, docs/development/TUNABLES.md).
   cap.HUD_FLIP_MS = 300;
   cap.HUD_TEXT_MS = 400;
   cap.hudShown = null;

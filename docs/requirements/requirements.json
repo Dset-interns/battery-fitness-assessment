@@ -482,7 +482,7 @@
   "code": [
    "web/src/protocol/active.js",
    "web/src/protocol/profiles.js",
-   "docs/ORGANISER_QUESTIONS.md"
+   "docs/requirements/ORGANISER_QUESTIONS.md"
   ],
   "tests": [
    "the active profile is KHOJ_2026 and one line in active.js changes it",
@@ -920,7 +920,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/report/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/report/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
+  "evidence": "The universal scale (under 18.5, 18.5 to 25, 25 to 30, over 30; a score on an edge is in the band above) is shown with the BMI score on the report card and in its PDF for EVERY age, marked indicative and not a diagnosis (src/report/bmiScale.js, pure; bmiH in the page, in both languages). For an athlete under 18 the card adds that an age- and sex-specific reference is not applied. Tests: tests/report/bmiScale.test.js (boundaries 18.5, 25, 30; ages 5, 17, 18, 25; property tests), tests/report/report_card_page.test.js (the markup for ages 5, 17, 18 and 25, English and Hindi), and e2e/tests/report-pdf.spec.mjs (the markup that goes into the PDF). Open, not part of C44: the Concept Note asks for a scale appropriate to age and gender; which reference the organisers want for under-18s is unanswered (docs/requirements/ORGANISER_QUESTIONS.md question c, KI-022). Status Partly (senior review 9 Dec): the ruling is met as written (the universal scale with the score, every age); organiser question c (the reference for under-18s) is open.",
   "see": []
  },
  {
@@ -1382,7 +1382,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The Height frame check (src/tests/height/measure.js) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/vision/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs every frame measured against the A4 sheet on the wall, the only scale since the owner decision of 23 Dec 2026 (any other scale is amber: HEIGHT_NO_REFERENCE; with no sheet set there is no reading: GATE_A4_MARKER) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/vision/heightVertex.test.js, tests/height/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
+  "evidence": "The Height frame check (src/tests/height/measure.js) finds the vertex from the person mask when there is one and otherwise estimates it from body proportions (src/vision/heightVertex.js: maskTopInBand, selectVertex, vertexVerdict). GREEN needs every frame measured against the A4 sheet on the wall, the only scale since the owner decision of 23 Dec 2026 (any other scale is amber: HEIGHT_NO_REFERENCE; with no sheet set there is no reading: GATE_A4_MARKER) and a head top measured from the person mask, judged on the frames of the steadiest window that gave the number. An estimated head top is never green (HEIGHT_VERTEX_ESTIMATED); a mask more than VERTEX_DISAGREE_MAX_CM from the estimate is amber (HEIGHT_VERTEX_DISAGREE), no longer clamped away silently; ears or eyes not seen are amber with a reason. A height stored as GREEN before this change, whose audit does not show a mask-measured head top, is shown as AMBER with HEIGHT_VERTEX_ESTIMATED at render time (the stored record is not changed; the pilot CSV and the sync batch apply the same view per attempt, so an old estimated-vertex green is not exported as GREEN; an old green made with a typed-height scale cannot be told from a tape one and stays a documented limit). Tested on synthetic frames and a synthetic mask only (tests/vision/heightVertex.test.js, tests/height/height_vertex_page.test.js); nothing validated on real athletes, and the mask-top vertex is not checked against a ruler. Green needs a spread of at most 2.0 cm (HEIGHT_GREEN_SPREAD_CM, owner decision of 8 Dec 2026, was 3.5; rejection stays at 5.0); this is repeatability, not accuracy. Field validation must report whether green height errors are within +-1 cm of the tape and the green rate (docs/development/TUNABLES.md, Height section); ears or eyes not seen cost a green and stay fail-closed. Records stored by the builds before this change keep the band they were stored with (a stored green with a spread of 2.0 to 3.5 cm stays green), and old text records are explained by the 3.5 cm limit they were made under."
  },
  {
   "id": "K-1.2",
@@ -1707,7 +1707,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Both knees are measured; an attempt is fouled (SITREACH_KNEES) if the knee goes under 165 degrees or lifts off the floor line during the hold. A far knee that is not seen is no longer taken as straight: the result is amber (SITREACH_KNEE_UNVERIFIED). Knee angles 165, 162 and 15 % are invented (docs/TUNABLES.md)."
+  "evidence": "Both knees are measured; an attempt is fouled (SITREACH_KNEES) if the knee goes under 165 degrees or lifts off the floor line during the hold. A far knee that is not seen is no longer taken as straight: the result is amber (SITREACH_KNEE_UNVERIFIED). Knee angles 165, 162 and 15 % are invented (docs/development/TUNABLES.md)."
  },
  {
   "id": "K-3.9",
@@ -1727,7 +1727,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Toes up is read from the angle of the foot (heel to toe) above the floor line: under 35 degrees is rejected (SITREACH_TOES_NOT_UP), 55 or more is verified, between them or not seen is amber (SITREACH_TOES_UNVERIFIED). Both limits are invented (docs/TUNABLES.md). That the feet stay fixed is not checked."
+  "evidence": "Toes up is read from the angle of the foot (heel to toe) above the floor line: under 35 degrees is rejected (SITREACH_TOES_NOT_UP), 55 or more is verified, between them or not seen is amber (SITREACH_TOES_UNVERIFIED). Both limits are invented (docs/development/TUNABLES.md). That the feet stay fixed is not checked."
  },
  {
   "id": "K-3.10",
@@ -1828,7 +1828,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Two or more swings of 3 cm or more, each within 1 s, between the first reaching frame and the end of the hold are rejected (SITREACH_BOUNCING); a reach that drifts more than 3.5 cm in the 2 s hold is not counted. Numbers invented (docs/TUNABLES.md); not validated on athletes."
+  "evidence": "Two or more swings of 3 cm or more, each within 1 s, between the first reaching frame and the end of the hold are rejected (SITREACH_BOUNCING); a reach that drifts more than 3.5 cm in the 2 s hold is not counted. Numbers invented (docs/development/TUNABLES.md); not validated on athletes."
  },
  {
   "id": "K-3.15",
@@ -2441,7 +2441,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The ball allows three attempts (owner decision 8 Dec: stays 3); a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons), and a technical rejection uses no attempt. Whether 'a third attempt will be granted' means three in all or two plus one stays an open question for the organisers (docs/ORGANISER_QUESTIONS.md (f)).",
+  "evidence": "The ball allows three attempts (owner decision 8 Dec: stays 3); a further one is possible after the assessor sets an attempt aside with a reason (faults and interruptions are among the reasons), and a technical rejection uses no attempt. Whether 'a third attempt will be granted' means three in all or two plus one stays an open question for the organisers (docs/requirements/ORGANISER_QUESTIONS.md (f)).",
   "see": [
    "K-6.7"
   ]
@@ -2869,7 +2869,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "At the start the heel-to-BUTTOCKS distance along the floor is read in cm (owner decision of 8 Dec): the buttocks are the end of the body outline (the segmentation mask) away from the feet at the hip rows, read while the athlete is curled up, in the frames of the first 3 reps; the scale is the athlete's camera-measured height of this session (a typed height, another session's height and the age table do not count). Over 30 cm is amber with SITUP_HEEL_GAP and the distance; a heel not seen, no measured height, or no outline found is amber with SITUP_HEEL_GAP_UNVERIFIED and the reason; it never cancels a rep. No sourced hip-to-buttock offset exists, so none is used. Not Done: the outline-based buttocks have not been compared with a tape on real athletes (docs/validation/SITUP_TRACE_PLAN.md)."
+  "evidence": "At the start the heel-to-BUTTOCKS distance along the floor is read in cm (owner decision of 8 Dec): the buttocks are the end of the body outline (the segmentation mask) away from the feet at the hip rows, read while the athlete is curled up, in the frames of the first 3 reps; the scale is the athlete's camera-measured height of this session (a typed height, another session's height and the age table do not count). Over 30 cm is amber with SITUP_HEEL_GAP and the distance; a heel not seen, no measured height, or no outline found is amber with SITUP_HEEL_GAP_UNVERIFIED and the reason; it never cancels a rep. No sourced hip-to-buttock offset exists, so none is used. Not Done: the outline-based buttocks have not been compared with a tape on real athletes (docs/field/SITUP_TRACE_PLAN.md)."
  },
  {
   "id": "K-9.4",
@@ -3702,7 +3702,7 @@
  },
  {
   "id": "CN-5.6-ATTEMPTS",
-  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.6",
   "text": "Medicine ball: best of 2 attempts",
   "secondHand": false,
@@ -3714,11 +3714,11 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Under the Concept Note profile the ball allows 2 attempts (tested in profiles); the active profile is KHOJ (3)."
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: Under the Concept Note profile the ball allows 2 attempts (tested in profiles); the active profile is KHOJ (3)."
  },
  {
   "id": "CN-5.6-BALLKG",
-  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.6",
   "text": "Medicine ball: 1 kg for girls and for boys under 12, 2 kg for boys above 12",
   "secondHand": false,
@@ -3731,7 +3731,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.6. Tested behind CONCEPT_NOTE_V3; the active KHOJ profile says male 2 kg and female 1 kg regardless of age, and the page shows a gender-only ball weight (ballWeightHtml), so the shipping app does not apply the under-12 boy rule."
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.6. Tested behind CONCEPT_NOTE_V3; the active KHOJ profile says male 2 kg and female 1 kg regardless of age, and the page shows a gender-only ball weight (ballWeightHtml), so the shipping app does not apply the under-12 boy rule."
  },
  {
   "id": "CN-5.7-ATTEMPTS",
@@ -3753,7 +3753,7 @@
  },
  {
   "id": "CN-5.8-SPLITS",
-  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "5.8",
   "text": "Shuttle run: per-leg splits for all four legs",
   "secondHand": false,
@@ -3771,11 +3771,11 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: Per-leg splits for all four legs: each leg ends at the turn (the middle of the time at the line end; the last at the start line); legs, total and cumulative splits agree. Synthetic runners with known leg times; not compared with gates on real footage. The report card markup that goes into the PDF holds the legs box (tests/report/report_card_page.test.js, and e2e/tests/report-pdf.spec.mjs for the markup handed to the PDF)."
  },
  {
   "id": "CN-5.9-WINDOW",
-  "source": "Concept Note v3.0 5.9 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.9 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.9",
   "text": "Sit-ups window: 30 s under age 12, 45 s from age 12",
   "secondHand": false,
@@ -3790,14 +3790,14 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.9. Implemented and tested behind the CONCEPT_NOTE_V3 profile and wired to the page, but the active profile is KHOJ_2026 (45 s for all, revised handbook wins), so the shipping app does not apply the 30 s rule.",
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.9. Implemented and tested behind the CONCEPT_NOTE_V3 profile and wired to the page, but the active profile is KHOJ_2026 (45 s for all, revised handbook wins), so the shipping app does not apply the 30 s rule.",
   "see": [
    "CN-5.10-DISTANCE"
   ]
  },
  {
   "id": "CN-5.10-DISTANCE",
-  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "2, 5.10",
   "text": "Endurance run: 800 m under age 12, 1.6 km from age 12",
   "secondHand": false,
@@ -3809,14 +3809,14 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.10. Pinned and tested in the CONCEPT_NOTE_V3 profile only; the active profile is KHOJ_2026 (800 m for everyone) and the page has no 1.6 km run flow.",
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: values from the project owner's quote of 2 and 5.10. Pinned and tested in the CONCEPT_NOTE_V3 profile only; the active profile is KHOJ_2026 (800 m for everyone) and the page has no 1.6 km run flow.",
   "see": [
    "CN-5.9-WINDOW"
   ]
  },
  {
   "id": "CN-5.ENDURANCE",
-  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.10 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "5 (endurance; sub-clause not stated in the second-hand text)",
   "text": "Endurance run: automatic start and finish, nothing worn by the athlete",
   "secondHand": false,
@@ -3828,7 +3828,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: from the 30 Nov checklist. Lap counting from a line crossing is tested on synthetic frames; no device is worn by the athlete; the start is detected automatically, but this was never tried on a real 800 m run."
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: from the 30 Nov checklist. Lap counting from a line crossing is tested on synthetic frames; no device is worn by the athlete; the start is detected automatically, but this was never tried on a real 800 m run."
  },
  {
   "id": "CN-5.HEIGHT",
@@ -3852,7 +3852,7 @@
  },
  {
   "id": "CN-5.SHUTTLE",
-  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md)",
+  "source": "Concept Note v3.0 5.8 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md)",
   "clause": "5 (shuttle; sub-clause not stated in the second-hand text)",
   "text": "Shuttle run: turns detected, total time and per-leg splits shown",
   "secondHand": false,
@@ -3867,7 +3867,7 @@
   ],
   "status": "Done",
   "tier": "scored",
-  "evidence": "Owner-read (25 Oct email), see docs/CONCEPT_NOTE_FACTS.md: Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/report/legs.test.js, tests/runs/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
+  "evidence": "Owner-read (25 Oct email), see docs/requirements/CONCEPT_NOTE_FACTS.md: Turns are detected; the four legs and the total are in the result, its audit line, the report card, the PDF (English and Hindi) and the pilot results file (legs_s). Tested: tests/report/legs.test.js, tests/runs/motionTiming.test.js; seen in a browser in both languages (docs/test-evidence/LEGS-001.md). The Hindi wording needs a native-speaker check.",
   "see": [
    "CN-5.8-SPLITS"
   ]
@@ -4019,7 +4019,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist (report card). The card is built on the phone from stored results and saved as a PDF file by exportPdf. Measured on the DEVELOPMENT LAPTOP only (Chrome, synthetic athlete, 3 runs per language, e2e/tests/report-pdf.spec.mjs, which fails above 10 000 ms): see docs/reviews/report-card/00-developer.md for the figures. NOT measured on a phone: each save writes PDF_REPORT_SAVED with the milliseconds, and the field team reads it on each phone (KI-021). The Playwright test is not in `npm run verify`, so the status stays Partly."
+  "evidence": "SECOND-HAND (document not available): second-hand: from the 30 Nov checklist (report card). The card is built on the phone from stored results and saved as a PDF file by exportPdf. Measured on the DEVELOPMENT LAPTOP only (Chrome, synthetic athlete, 3 runs per language, e2e/tests/report-pdf.spec.mjs, which fails above 10 000 ms): see docs/history/reviews/report-card/00-developer.md for the figures. NOT measured on a phone: each save writes PDF_REPORT_SAVED with the milliseconds, and the field team reads it on each phone (KI-021). The Playwright test is not in `npm run verify`, so the status stays Partly."
  },
  {
   "id": "CN-6.1.RC-2",
@@ -4809,7 +4809,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake in web/src/capture/takeWatch.js and onFrame in web/src/capture/onFrame.js, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
+  "evidence": "Read directly from the Concept Note on 7 Dec 2026, section 6.3: \"Continuous, unedited single take from an appropriate angle that clearly captures the full performance. Each video should be detected by the model itself whether the uploaded is uncut or edited or not.\" Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake in web/src/capture/takeWatch.js and onFrame in web/src/capture/onFrame.js, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/development/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "CN-6.3.6",
@@ -5734,7 +5734,7 @@
   "secondHand": true,
   "code": [
    "docs/HLD.md",
-   "docs/DOCUMENT_SCHEDULE.md"
+   "docs/requirements/DOCUMENT_SCHEDULE.md"
   ],
   "tests": [
    "cites only what exists"
@@ -6600,7 +6600,7 @@
   "text": "The section 13 checklist is completed against the submission",
   "secondHand": true,
   "code": [
-   "docs/REQUIREMENTS_CHECKLIST.md"
+   "docs/requirements/REQUIREMENTS_CHECKLIST.md"
   ],
   "tests": [],
   "status": "Partly",
@@ -7133,7 +7133,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Wired 2 Dec: with the person's consent to location the phone is asked for a position when recording starts (src/integrity/position.js); the sidecar (position, accuracy, time) is kept next to the video under the same athlete, and its SHA-256 is inside the signed declaration. Tested end to end with Chrome's geolocation (e2e camera-location). The Android side (manifest permission, WebView geolocation prompt) is specified in docs/BRIDGE_SIGNING.md and not built. Android side drafted 3 Dec: ACCESS_FINE_LOCATION in the manifest, geolocation enabled, and a permission prompt in WebAppActivity that is asked per use and not remembered; not run on a phone.",
+  "evidence": "Wired 2 Dec: with the person's consent to location the phone is asked for a position when recording starts (src/integrity/position.js); the sidecar (position, accuracy, time) is kept next to the video under the same athlete, and its SHA-256 is inside the signed declaration. Tested end to end with Chrome's geolocation (e2e camera-location). The Android side (manifest permission, WebView geolocation prompt) is specified in docs/development/BRIDGE_SIGNING.md and not built. Android side drafted 3 Dec: ACCESS_FINE_LOCATION in the manifest, geolocation enabled, and a permission prompt in WebAppActivity that is asked per use and not remembered; not run on a phone.",
   "see": [
    "U-VID.7"
   ],
@@ -9232,7 +9232,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate of the sync requests is over 0.1 percent (the rate over all requests is reported too); pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). The 500 ms is the requirement's number; p95 and 0.1 percent are the team's own choices (docs/TUNABLES.md, Load test). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
+  "evidence": "The script now reports p50, p95, p99 and max per endpoint and exits non-zero when the sync p95 is over --budget-ms (default 500) or the error rate of the sync requests is over 0.1 percent (the rate over all requests is reported too); pytest checks the arithmetic, the boundaries and the exit codes (in process on SQLite: a SQLite floor, not a production figure). The 500 ms is the requirement's number; p95 and 0.1 percent are the team's own choices (docs/development/TUNABLES.md, Load test). Still missing: any measured latency on PostgreSQL; backend/LOAD_TEST.md is the procedure and its results table is empty on purpose.",
   "see": [
    "U-ANS.32"
   ]
@@ -9856,7 +9856,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake in web/src/capture/takeWatch.js and onFrame in web/src/capture/onFrame.js, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
+  "evidence": "SECOND-HAND (document not available): Built: while recording, the page notes when the app goes to the background and comes back, when the camera track is muted or ends, when the recorder pauses or fails, and the time of every frame the analysis loop sees (watchTake in web/src/capture/takeWatch.js and onFrame in web/src/capture/onFrame.js, newTake in src/integrity/continuity.js). checkContinuity judges this when the recording stops and the verdict is kept with the attempt (meta.take: continuous, findings with when and for how long, the longest frame gap), logged as TAKE_NOT_CONTINUOUS when broken, and written to the pilot results CSV (take_continuous, take_breaks, max_frame_gap_ms). An edit after the take is covered separately by the video SHA-256 inside the signed declaration. The duration the stored file reports is read after the video is stored (blobDurationMs, at most 1.5 s) and compared with the recording time; a file that gives no duration is not checked. A break the phone itself reported (app in the background, camera interrupted or stopped, recorder paused or failed) now caps a green result at amber with that break as the reason, and never rejects or raises a result (applyTakeBreak in src/integrity/continuity.js, owner decision of 9 Dec 2026); the assessor is told once after the attempt is saved, in English or Hindi, with the same sentence (tellTakeBreak). The two findings that rest on an own design limit (frames stopped for more than 1 s, file shorter than recorded) are recorded in the pilot CSV and never change a result, because the limits are not measured on a phone (docs/development/TUNABLES.md). Screen-recording detection (the bonus) is only partly covered: a virtual camera is looked for by the name the camera gives itself (U-VID.19); a screen recording made some other way is not detected. The Hindi phrases have not been read by a native speaker. Tested on synthetic data and by page-wiring tests only; never run on a phone."
  },
  {
   "id": "U-VID.19",
@@ -10107,7 +10107,7 @@
   ],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "Partly. Named, with a TUNABLES.md entry, and used once each by the band, the reason and the migration of old records: the sit-up angles and the knee limit (situpCounter.js), and since this job the band limits of the Height, 30 m, 800 m, ball, sit-and-reach, vertical-jump and broad-jump results (src/scoring/bands.js); a test fails if a bare copy of one comes back into the page or migrate.js. Still inline numbers with comments, not named constants with a source: the visibility 0.38, the Height plateau window, the jump, ball-blob and sprint-detection thresholds listed in docs/TUNABLES.md under 'Not yet named constants'."
+  "evidence": "Partly. Named, with a TUNABLES.md entry, and used once each by the band, the reason and the migration of old records: the sit-up angles and the knee limit (situpCounter.js), and since this job the band limits of the Height, 30 m, 800 m, ball, sit-and-reach, vertical-jump and broad-jump results (src/scoring/bands.js); a test fails if a bare copy of one comes back into the page or migrate.js. Still inline numbers with comments, not named constants with a source: the visibility 0.38, the Height plateau window, the jump, ball-blob and sprint-detection thresholds listed in docs/development/TUNABLES.md under 'Not yet named constants'."
  },
  {
   "id": "S-CONST.2",
@@ -10315,7 +10315,7 @@
   "secondHand": false,
   "code": [
    "tools/validation/targets.js",
-   "tools/probe/run_probe.sh"
+   "tools/android/run_probe.sh"
   ],
   "tests": [],
   "status": "Missing",
@@ -10748,8 +10748,8 @@
   "text": "An adb smoke script.",
   "secondHand": false,
   "code": [
-   "tools/adb/smoke.sh",
-   "tools/adb/webview_smoke.mjs"
+   "tools/android/smoke.sh",
+   "tools/android/webview_smoke.mjs"
   ],
   "tests": [],
   "status": "Partly",
@@ -11154,7 +11154,7 @@
   "secondHand": false,
   "code": [
    "tools/validation/agreement.mjs",
-   "docs/PILOT.md"
+   "docs/field/PILOT.md"
   ],
   "tests": [
    "height: differences +1, -1, 0, +2 give bias 0.5, sd 1.291, limits -2.030 to 3.030, three of four within 1 cm",
@@ -11230,7 +11230,7 @@
  },
  {
   "id": "CN-5.6-RELEASE",
-  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/CONCEPT_NOTE_FACTS.md) and KHOJ Test 6",
+  "source": "Concept Note v3.0 5.6 (read by the owner from the 25 Oct email, 12 Dec; docs/requirements/CONCEPT_NOTE_FACTS.md) and KHOJ Test 6",
   "clause": "2, 5.6",
   "text": "Medicine ball: measure throw distance from the point of release to the first landing (the handbook says the same: \"from the point of release to the nearest breaking point on the ground\")",
   "secondHand": false,

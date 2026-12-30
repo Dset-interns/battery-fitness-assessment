@@ -5,7 +5,7 @@
 // - 27 fps up to (not including) 29: recording is allowed and a green result is capped at amber, with the reason;
 // - 29 fps and above counts as 30 fps (cameras deliver 29.97 and a short measurement jitters). A fact that could
 // not be read (no frame rate, no size) is never counted against the phone. The 27 and 29 are "confirm from probe":
-// they are checked against the device probe results (docs/TUNABLES.md).
+// they are checked against the device probe results (docs/development/TUNABLES.md).
 //
 // Pure: no DOM, no clock.
 import { reason, withReasons } from "../scoring/reasons.js";

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runs the device probe inside the real WebView of the DEBUG build on a connected Android phone, and saves the numbers.
 #
-#   tools/probe/run_probe.sh [adb-serial]
+#   tools/android/run_probe.sh [adb-serial]
 #
 # Needs: the debug APK installed (cd app && ./gradlew :webapp:installDebug, or adb install -r), USB debugging on, the phone unlocked.
-# The phone asks for the camera once: tap Allow. The probe takes about 40 s. It writes tools/probe/results/probe-<model>-<time>.json
+# The phone asks for the camera once: tap Allow. The probe takes about 40 s. It writes tools/android/results/probe-<model>-<time>.json
 # and prints a summary. The file holds device numbers only: no pictures, no names.
 set -euo pipefail
 ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"

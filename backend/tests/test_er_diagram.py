@@ -1,6 +1,8 @@
-"""The ER diagram in docs/LLD.md must match backend/app/models.py (tables, columns, key markers, foreign keys and cascades).
+"""The ER diagram in docs/LLD.md must match backend/app/models.py (tables, columns, key markers, foreign keys and
+cascades).
 
-The diagram is generated from the models; this test fails if a model changes and the document is not updated, or the other way round.
+The diagram is generated from the models; this test fails if a model changes and the document is not updated, or the
+other way round.
 """
 
 from __future__ import annotations
@@ -14,8 +16,17 @@ from app.models import Base
 from conftest import MakeClient
 
 LLD = Path(__file__).resolve().parent.parent.parent / "docs" / "LLD.md"
-TYPES = {"varchar": "string", "datetime": "datetime", "integer": "int", "boolean": "bool", "text": "text", "float": "float", "json": "json",
-         "date": "date", "blob": "blob"}
+TYPES = {
+    "varchar": "string",
+    "datetime": "datetime",
+    "integer": "int",
+    "boolean": "bool",
+    "text": "text",
+    "float": "float",
+    "json": "json",
+    "date": "date",
+    "blob": "blob",
+}
 
 
 def diagram() -> str:
@@ -31,13 +42,27 @@ def from_models() -> tuple[dict[str, list[str]], set[str]]:
         uniq = {c.name for uc in t.constraints if isinstance(uc, UniqueConstraint) for c in uc.columns}
         rows = []
         for c in t.columns:
-            keys = [k for k, on in (("PK", c.primary_key), ("FK", bool(c.foreign_keys)), ("UK", bool(c.unique) or c.name in uniq)) if on]
-            row = f"{TYPES[str(c.type).split('(')[0].lower()]} {c.name}" + (" " + ",".join(keys) if keys else "") + (' "nullable"' if c.nullable and not c.primary_key else "")
+            keys = [
+                k
+                for k, on in (
+                    ("PK", c.primary_key),
+                    ("FK", bool(c.foreign_keys)),
+                    ("UK", bool(c.unique) or c.name in uniq),
+                )
+                if on
+            ]
+            row = (
+                f"{TYPES[str(c.type).split('(')[0].lower()]} {c.name}"
+                + (" " + ",".join(keys) if keys else "")
+                + (' "nullable"' if c.nullable and not c.primary_key else "")
+            )
             rows.append(row)
         tables[name] = rows
         for c in t.columns:
             for fk in c.foreign_keys:
-                rels.add(f'{fk.column.table.name} ||--o{{ {name} : "{c.name}{" (cascade)" if fk.ondelete == "CASCADE" else ""}"')
+                rels.add(
+                    f'{fk.column.table.name} ||--o{{ {name} : "{c.name}{" (cascade)" if fk.ondelete == "CASCADE" else ""}"'
+                )
     return tables, rels
 
 
@@ -76,9 +101,11 @@ def test_the_comparison_catches_a_change() -> None:
 
 
 def test_lld_names_every_route_of_the_api(make_client: MakeClient) -> None:
-    """docs/LLD.md section H must mention every path of the real API (parameter names aside), so a new route cannot be left out of the document."""
+    """docs/LLD.md section H must mention every path of the real API (parameter names aside), so a new route cannot be
+    left out of the document.
+    """
     spec = make_client().get("/openapi.json").json()
     text = re.sub(r"\{[^}]*\}", "{}", LLD.read_text())
     missing = [p for p in spec["paths"] if re.sub(r"\{[^}]*\}", "{}", p) not in text]
     assert missing == []
-    assert len(spec["paths"]) >= 15          # the loop above must have something to check
+    assert len(spec["paths"]) >= 15  # the loop above must have something to check

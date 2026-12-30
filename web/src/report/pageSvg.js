@@ -23,8 +23,8 @@ export const rasterSize = dpi => ({ width: Math.round((210 / 25.4) * dpi), heigh
 /**
  * The smallest scale a report page may be shrunk to when its content is taller than A4. The smallest text on
  * the page is 6.4 pt (`.page .rec-r .a em`); at 0.75 it is 4.8 pt, about the least that stays legible at 150
- * dpi. A judgement of the developer, to be confirmed on the phones: docs/TUNABLES.md, "Report PDF: smallest fit
- * scale". Below it the PDF is refused and the print screen opens instead.
+ * dpi. A judgement of the developer, to be confirmed on the phones: docs/development/TUNABLES.md, "Report PDF:
+ * smallest fit scale". Below it the PDF is refused and the print screen opens instead.
  */
 export const MIN_FIT_SCALE = 0.75;
 
@@ -66,7 +66,7 @@ export function pageSvg(xhtml, css, scale = 1) {
 /**
  * The least share of a page image that must be ink (pixels that are not near white) for the page to be saved. A
  * drawn page measured about 10 percent; a blank canvas (a WebView that cannot draw the SVG foreignObject) has
- * none. The floor is a judgement, low so that a short, mostly empty page is not refused: docs/TUNABLES.md
+ * none. The floor is a judgement, low so that a short, mostly empty page is not refused: docs/development/TUNABLES.md
  * "Report PDF: smallest ink share", tune from the phones.
  */
 export const MIN_INK_FRACTION = 0.01;

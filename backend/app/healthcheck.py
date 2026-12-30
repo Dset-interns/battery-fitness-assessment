@@ -1,7 +1,10 @@
-"""The container's health probe (Dockerfile HEALTHCHECK): GET /healthz on this machine, over HTTPS when the service itself serves HTTPS.
+"""The container's health probe (Dockerfile HEALTHCHECK): GET /healthz on this machine, over HTTPS when the service
+itself serves HTTPS.
 
-With BFA_TLS_CERT and BFA_TLS_KEY the process speaks HTTPS only (app/serve.py), so a plain-HTTP probe would report a healthy service as unhealthy and an orchestrator could
-restart it in a loop. The probe talks to the loopback address only and the certificate is made for the service's public name, so the probe does not verify it
+With BFA_TLS_CERT and BFA_TLS_KEY the process speaks HTTPS only (app/serve.py), so a plain-HTTP probe would report a
+healthy service as unhealthy and an orchestrator could
+restart it in a loop. The probe talks to the loopback address only and the certificate is made for the service's public
+name, so the probe does not verify it
 (an unverified context); it checks that the service answers, not who it is.
 """
 
@@ -23,7 +26,9 @@ def probe_url(env: Mapping[str, str]) -> str:
 def probe(env: Mapping[str, str], timeout: float = 3.0) -> int:
     """0 when the service answers 200, 1 otherwise (an HTTP error, no connection, a TLS failure)."""
     url = probe_url(env)
-    context = ssl._create_unverified_context() if url.startswith("https") else None  # noqa: S323 - loopback only, see the module text
+    context = (
+        ssl._create_unverified_context() if url.startswith("https") else None
+    )  # noqa: S323 - loopback only, see the module text
     try:
         with urllib.request.urlopen(url, timeout=timeout, context=context) as r:  # noqa: S310 - a fixed loopback URL
             return 0 if r.status == 200 else 1

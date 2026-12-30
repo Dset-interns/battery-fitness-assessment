@@ -13,8 +13,8 @@
 // nothing is saved (technical: no attempt is used). The meter never makes a result better than the scorer did.
 //
 // The points say how much was checked. They are NOT the chance that the result is right and not an accuracy:
-// nobody has measured that yet. Every number is our own design (docs/TUNABLES.md, "Confidence meter"), to be tuned
-// on real recordings with a tape and a stopwatch.
+// nobody has measured that yet. Every number is our own design (docs/development/TUNABLES.md, "Confidence meter"), to
+// be tuned on real recordings with a tape and a stopwatch.
 //
 // Pure: no DOM, no clock.
 import { COST, NOT_COSTED } from "./confidenceCosts.js";

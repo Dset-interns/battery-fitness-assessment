@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { verifySums, manifestSource, parseSums } from "../../tools/models/make_manifest.mjs";
+import { verifySums, manifestSource, parseSums } from "../../tools/generate/make_manifest.mjs";
 import { fetchVerified, sha256Hex, ModelError } from "@src/vision/modelVerify.js";
 import { MODEL_MANIFEST } from "@src/vision/modelManifest.js";
 import { bindLang } from "@src/shared/i18n.js";

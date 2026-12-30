@@ -6,7 +6,7 @@
 // languages agree on the bytes and the signature form. The key is made here and discarded; only the PUBLIC key is
 // written.
 //
-//   node tools/integrity/make_vector.mjs > backend/tests/fixtures/declaration_vector.json
+//   node tools/generate/make_vector.mjs > backend/tests/fixtures/declaration_vector.json
 import { webcrypto } from "node:crypto";
 import { buildDeclaration, declarationBytes } from "../../web/src/integrity/declaration.js";
 import { rawToDer } from "../../web/src/integrity/signatureFormat.js";
@@ -35,7 +35,7 @@ const b64 = (/** @type {Uint8Array} */ u) => Buffer.from(u).toString("base64");
 process.stdout.write(
   JSON.stringify(
     {
-      note: "Made by tools/integrity/make_vector.mjs with a throw-away key. canonical_b64 is the exact bytes that were signed.",
+      note: "Made by tools/generate/make_vector.mjs with a throw-away key. canonical_b64 is the exact bytes that were signed.",
       canonical_b64: b64(bytes),
       signature_der_b64: b64(rawToDer(sig)),
       public_key_raw_b64: b64(new Uint8Array(await subtle.exportKey("raw", key.publicKey))),

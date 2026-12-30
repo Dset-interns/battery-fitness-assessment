@@ -22,8 +22,8 @@ Shuttle Run, Sit-ups, 800 m Endurance Run. Nine are recorded on camera; Weight i
 
 Where the sources disagree, the rule sits behind one protocol profile switch (`web/src/protocol/profiles.js`, default
 `KHOJ_2026`); no other file hard-codes a sit-up window, an endurance distance, a ball weight or an attempt count. The questions put to the
-organisers are in [ORGANISER_QUESTIONS.md](ORGANISER_QUESTIONS.md). Every requirement is a row of
-[REQUIREMENTS_MATRIX.md](REQUIREMENTS_MATRIX.md) with its status, code and tests.
+organisers are in [ORGANISER_QUESTIONS.md](requirements/ORGANISER_QUESTIONS.md). Every requirement is a row of
+[REQUIREMENTS_MATRIX.md](requirements/REQUIREMENTS_MATRIX.md) with its status, code and tests.
 
 **Out of scope (design level only, nothing built):** integration with APAAR, Aadhaar e-KYC, the NSRS and the Khelo India Portal. The app
 stores an ID number and its type (`LOCAL`, `APAAR`, `AADHAAR`, `NSRS`) as text and uses it only to make a stable pseudonym; it calls none of
@@ -98,7 +98,7 @@ started**: there is no Docker on the development machine.
 | Rules that differ between the handbook and the Concept Note sit behind one profile switch | the sources conflict and the organisers may choose either; changing one line changes the rules | section 1 |
 | Measurement rules are pure modules and the page only wires them | every rule can be tested on synthetic data with no camera, and a rule is written once | [LLD.md](LLD.md) section A |
 | The video is stored and read back before a result is counted | no video, no result: a result with no evidence is not shown as a result | [LLD.md](LLD.md) section D |
-| Structured results, translated only when shown: **built** (job structured-results, merged 3 Dec; `resultSchema` 2: reasons, method and audit as codes with parameters, text made when shown, older results migrated at start, KI-007 and KI-009) | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/reviews/structured-results` |
+| Structured results, translated only when shown: **built** (job structured-results, merged 3 Dec; `resultSchema` 2: reasons, method and audit as codes with parameters, text made when shown, older results migrated at start, KI-007 and KI-009) | a stored result must read the same in either language and be comparable; text stored in one language is a known defect (KI-007) | `docs/history/reviews/structured-results` |
 | A signed declaration binds each video to its metadata | one signature covers the video's hash and the confirmations, so changing either breaks it | section 6 |
 | Two data zones joined only by a keyed pseudonym | analysts need results, not identities; one person on two phones must still be one subject | section 5 |
 | A stateless service over PostgreSQL, with schema changes only through migrations | scale by adding replicas; a schema change is a reviewed step, never a side effect of a deployment | section 7, [LLD.md](LLD.md) section H |
@@ -164,7 +164,7 @@ because a hand touching the line cannot be seen from video. The bands are engine
 one record each in IndexedDB. Each recording is a journal, one-second pieces while recording, then the whole video, written and **read back before
 the result is counted**; a crash loses at most the last second, and `recover` puts every unfinished recording right at the next start. Results
 are stored as structured data (job structured-results, merged 3 Dec; `resultSchema` 2): value, unit, band, reason codes and parameters, translated to English or Hindi
-only when shown (see `docs/reviews/structured-results`, KI-007 fixed, KI-009 for the migration). **Planned:** the state store (`planned/stateStore.js`: one IndexedDB record per
+only when shown (see `docs/history/reviews/structured-results`, KI-007 fixed, KI-009 for the migration). **Planned:** the state store (`planned/stateStore.js`: one IndexedDB record per
 athlete, atomic writes, tombstones for withdrawn athletes, so that at least 500 athletes fit and a crash can neither lose nor resurrect one) is
 built and tested but not yet used by the page. A single `localStorage` string holds about 5 million characters, which does not reach 500 athletes
 with their attempts.
@@ -255,8 +255,8 @@ the API, declaration verification, the resumable upload, the migrations, the gen
 against the models, and the load-test reporting. End-to-end browser tests (`npm run e2e`) drive the real page with injected landmarks. No test uses
 a video or photo of a person; real footage is analysed only by local scripts that print numbers.
 
-**Device tests.** Smoke tests over adb on a test phone (`tools/adb/smoke.sh`, `tools/adb/webview_smoke.mjs`). The Keystore signing check described
-in [BRIDGE_SIGNING.md](BRIDGE_SIGNING.md) is **planned**: the native side is new and has not been run on a phone.
+**Device tests.** Smoke tests over adb on a test phone (`tools/android/smoke.sh`, `tools/android/webview_smoke.mjs`). The Keystore signing check described
+in [BRIDGE_SIGNING.md](development/BRIDGE_SIGNING.md) is **planned**: the native side is new and has not been run on a phone.
 
 **Validation, and where its results are.** The validation plan ([VALIDATION.md](VALIDATION.md)) calls for at least 50 subjects, reference
 measurements taken at the same time (a stadiometer or tape, gates or a stopwatch, a second counter for sit-ups), a device matrix, four conditions,
@@ -269,7 +269,7 @@ runs are done, their numbers go into the validation report, and no figure is quo
 Taken from [Known_Issues.md](Known_Issues.md) and the requirements matrix.
 
 - **Not validated on real athletes.** The torso finish of the 30 m run and the shuttle has not been compared with a stopwatch or gates (KI-002);
-  the video-quality thresholds are not checked on real phones (KI-003); every threshold is an engineering value ([TUNABLES.md](TUNABLES.md)), not
+  the video-quality thresholds are not checked on real phones (KI-003); every threshold is an engineering value ([TUNABLES.md](development/TUNABLES.md)), not
   a validated one.
 - **The video methods assume one athlete in view and a clear scene.** A phone held in the hand is allowed and its movement is measured and removed,
   and the result is amber; only a shift is seen, not a turn or a zoom (KI-004). Two runners cannot be told apart by the motion methods. There is

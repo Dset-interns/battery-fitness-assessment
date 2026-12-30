@@ -1,4 +1,7 @@
-"""Which attempt counts for a test on the server (app/deid.py best_attempt): Height and Weight take the LATEST valid reading."""
+"""Which attempt counts for a test on the server (app/deid.py best_attempt): Height and Weight take the LATEST valid
+reading.
+"""
+
 from __future__ import annotations
 
 from app.deid import best_attempt
@@ -9,7 +12,8 @@ def _a(no: int, value: float | None, valid: bool = True) -> dict:
 
 
 def test_weight_takes_the_latest_valid_reading_not_the_highest() -> None:
-    # owner decision of 8 Dec 2026: the latest value stands. The phone sends earlier readings as not valid, but a stale valid row must not win either.
+    # owner decision of 8 Dec 2026: the latest value stands. The phone sends earlier readings as not valid, but a
+    # stale valid row must not win either.
     assert best_attempt("weight", [_a(1, 52.0), _a(2, 50.0)])["value"] == 50.0
 
 

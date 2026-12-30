@@ -54,7 +54,7 @@ export function manifestSource(dir) {
       "  }),",
     ].join("\n");
   });
-  return `// GENERATED from models/SHA256SUMS by tools/models/make_manifest.mjs. Do not edit by hand: run npm run
+  return `// GENERATED from models/SHA256SUMS by tools/generate/make_manifest.mjs. Do not edit by hand: run npm run
 // models:manifest. The pose models the page may load, with the SHA-256 each must have. See src/vision/modelVerify.js.
 export const MODEL_MANIFEST = Object.freeze({
 ${entries.join("\n")}

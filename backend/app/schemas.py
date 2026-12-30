@@ -7,17 +7,33 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-TestKey = Literal["height", "weight", "sit_and_reach", "vertical_jump", "broad_jump", "medicine_ball_throw",
-                  "sprint_30m", "shuttle_run", "sit_ups", "endurance_run"]
+TestKey = Literal[
+    "height",
+    "weight",
+    "sit_and_reach",
+    "vertical_jump",
+    "broad_jump",
+    "medicine_ball_throw",
+    "sprint_30m",
+    "shuttle_run",
+    "sit_ups",
+    "endurance_run",
+]
 Confidence = Literal["GREEN", "AMBER", "RED"]
 
 
 class ConsentItems(BaseModel):
     assess: bool = Field(description="Taking part in the assessment and recording the results")
-    video: bool = Field(description="Video (and, if taken, the weight photo) kept on the assessor's phone for audit; uploaded to the SAI or NeGD servers only if the assessor chooses; never sent to a commercial cloud")
-    data: bool = Field(description="Sending the identifying details and results to the programme's secure server, kept apart from the de-identified data used for analysis, and sharing results with the athlete, guardian and school")
+    video: bool = Field(
+        description="Video (and, if taken, the weight photo) kept on the assessor's phone for audit; uploaded to the SAI or NeGD servers only if the assessor chooses; never sent to a commercial cloud"
+    )
+    data: bool = Field(
+        description="Sending the identifying details and results to the programme's secure server, kept apart from the de-identified data used for analysis, and sharing results with the athlete, guardian and school"
+    )
     parent_height: bool = Field(False, description="Optional: parental height recorded")
-    location: bool = Field(False, description="Optional: the phone's location (GPS) saved with each video; consent wording version 2")
+    location: bool = Field(
+        False, description="Optional: the phone's location (GPS) saved with each video; consent wording version 2"
+    )
 
 
 class ConsentIn(BaseModel):
@@ -34,7 +50,9 @@ class ConsentIn(BaseModel):
 class AthleteIn(BaseModel):
     local_id: str = Field(min_length=1, max_length=40, description="The app's own id for the athlete on that phone")
     name: str = Field(min_length=1, max_length=160)
-    age_years: int = Field(ge=5, le=25, description="Age at registration; 12 and over follows the 12+ rules (ruling C30)")
+    age_years: int = Field(
+        ge=5, le=25, description="Age at registration; 12 and over follows the 12+ rules (ruling C30)"
+    )
     gender: Literal["F", "M", "O"]
     school: str = Field("", max_length=200)
     id_type: Literal["APAAR", "AADHAAR", "NSRS", "LOCAL"] = "LOCAL"
@@ -58,16 +76,21 @@ class VideoMeta(BaseModel):
     key: str = Field(max_length=120)
     duration_s: float | None = None
     size_bytes: int | None = None
-    declaration: dict[str, Any] | None = Field(None, description="Athlete and coach authenticity declaration (ruling C43)")
+    declaration: dict[str, Any] | None = Field(
+        None, description="Athlete and coach authenticity declaration (ruling C43)"
+    )
 
 
 class SignedDeclaration(BaseModel):
     """What the phone sends for each recording (src/integrity/signer.js). The server verifies `canonical` with the device's registered public key."""
+
     signed: bool
     reason: str = Field("", max_length=60, description="When unsigned: why (NO_BRIDGE, KEY_INVALIDATED, ...)")
     canonical: str | None = Field(None, max_length=8192, description="The exact bytes that were signed, as UTF-8 text")
     signature_der: str | None = Field(None, max_length=200, description="Base64 of the ASN.1 DER ECDSA signature")
-    public_key_raw: str | None = Field(None, max_length=100, description="Base64 of the 65-byte uncompressed P-256 point that signed")
+    public_key_raw: str | None = Field(
+        None, max_length=100, description="Base64 of the 65-byte uncompressed P-256 point that signed"
+    )
 
 
 class AttemptIn(BaseModel):
@@ -79,7 +102,9 @@ class AttemptIn(BaseModel):
     confidence: Confidence
     method: str = ""
     audit: list[AuditItem] = []
-    reasons: list[dict[str, Any]] = Field([], max_length=20, description="Structured reasons for an amber or red result: {code, params}")
+    reasons: list[dict[str, Any]] = Field(
+        [], max_length=20, description="Structured reasons for an amber or red result: {code, params}"
+    )
     video: VideoMeta | None = None
     declaration: SignedDeclaration | None = None
 
@@ -172,7 +197,12 @@ class ServerConfig(BaseModel):
 
 class WithdrawIn(BaseModel):
     """The phone withdraws an athlete it sent. The device id is the one the phone generated on first run (the same one it sent with the sync)."""
-    device_id: str = Field(min_length=8, max_length=64, description="The phone that sent the athlete: a withdrawal from any other device is refused")
+
+    device_id: str = Field(
+        min_length=8,
+        max_length=64,
+        description="The phone that sent the athlete: a withdrawal from any other device is refused",
+    )
 
 
 class Erased(BaseModel):
@@ -181,7 +211,9 @@ class Erased(BaseModel):
 
 
 class SigningKeyIn(BaseModel):
-    public_key_raw: str = Field(max_length=100, description="Base64 of the 65-byte uncompressed P-256 point from the Android Keystore")
+    public_key_raw: str = Field(
+        max_length=100, description="Base64 of the 65-byte uncompressed P-256 point from the Android Keystore"
+    )
     alias: str = Field("", max_length=60)
     hardware_backed: bool = False
 
@@ -209,7 +241,9 @@ class UploadStart(BaseModel):
     test_key: TestKey
     kind: Literal["video", "photo"]
     key: str = Field(max_length=120)
-    attempt_id: str | None = Field(None, max_length=120, description="Required for a video: the attempt whose signed declaration covers it")
+    attempt_id: str | None = Field(
+        None, max_length=120, description="Required for a video: the attempt whose signed declaration covers it"
+    )
     mime: str = Field("", max_length=60)
     size_bytes: int = Field(ge=1)
     sha256: str = Field(pattern="^[0-9a-f]{64}$")
@@ -220,11 +254,14 @@ class UploadState(BaseModel):
     status: Literal["open", "complete"]
     offset: int = Field(description="Bytes received so far: the next chunk must start here")
     size_bytes: int
-    chunk_bytes: int = Field(description="The size the phone should send per request (the server accepts any size up to 8 MiB)")
+    chunk_bytes: int = Field(
+        description="The size the phone should send per request (the server accepts any size up to 8 MiB)"
+    )
 
 
 class UploadConfirmation(BaseModel):
     """The server's confirmation that it holds exactly the bytes the signed declaration describes. The phone may delete its copy only on this."""
+
     key: str
     kind: Literal["video", "photo"]
     size_bytes: int

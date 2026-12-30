@@ -12,7 +12,7 @@
 import { RECONNECT_SPREAD_MS } from "./queue.js";
 /** @typedef {import("./queue.js").Item} Item */
 
-/** How often an online phone looks for something unsent. Own design (docs/TUNABLES.md, sync). */
+/** How often an online phone looks for something unsent. Own design (docs/development/TUNABLES.md, sync). */
 export const SYNC_TICK_MS = 30_000;
 
 /** The first run after the online event: a moment for the network to settle. Own design. */

@@ -58,7 +58,7 @@ const edit = (fr, from, to, change) => {
 const bad = (/** @type {import("@src/tests/sit-ups/counter.js").SitUpState} */ S) =>
   S.reps.filter(r => !r.valid).map(r => r.fouls);
 
-describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" in docs/TUNABLES.md', () => {
+describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" in docs/development/TUNABLES.md', () => {
   it("holds the starting values from the review (the push-off rise is the owner's round-2 reading, in degrees)", () => {
     expect([FLAT_TORSO_MAX_DEG, TOP_HIP_MAX_DEG, ELBOW_FLAT_TOLERANCE_RATIO, WRIST_EAR_MAX_RATIO]).toEqual([
       20, 75, 0.25, 0.45,
@@ -92,8 +92,8 @@ describe('KHOJ Test 9 starting values (STEP2 brief J-E): "tune from validation" 
     expect(page).not.toContain("PUSHOFF_DROP_RATIO");
     expect(Object.keys(SITUP_THRESHOLDS)).toContain("PUSHOFF_TORSO_RISE_DEG");
   });
-  it("lists each in docs/TUNABLES.md with the status 'tune from validation'", () => {
-    const text = fs.readFileSync(path.resolve(import.meta.dirname, "../../docs/TUNABLES.md"), "utf8");
+  it("lists each in docs/development/TUNABLES.md with the status 'tune from validation'", () => {
+    const text = fs.readFileSync(path.resolve(import.meta.dirname, "../../docs/development/TUNABLES.md"), "utf8");
     for (const name of [
       "FLAT_TORSO_MAX_DEG",
       "TOP_HIP_MAX_DEG",

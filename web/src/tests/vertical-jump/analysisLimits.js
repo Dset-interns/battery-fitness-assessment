@@ -67,7 +67,7 @@ export const JA_SHAKE_JUMP_PAD_MS = 150;
 // ---- Was it a jump on the spot, with a stretched arm? The live reading always asked this; the reading of the
 // saved clip, which replaces it, did not, so a step, a box and a bent arm came out green (virtual tests, 27 Dec
 // 2026). Limits marked "live" are the ones of src/tests/vertical-jump/result.js; the others are our own design
-// (docs/TUNABLES.md).
+// (docs/development/TUNABLES.md).
 /**
  * Nobody stays in the air longer than this (ms, live: 0.75 s, a jump of about 70 cm by the ankles). Longer is a
  * box, a step or a phone that moved.

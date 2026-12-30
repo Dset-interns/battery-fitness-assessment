@@ -8,6 +8,7 @@ Revision ID: 0001
 Revises:
 Create Date: 2026-12-01
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

@@ -37,7 +37,7 @@ describe("every module the page can import is shipped", () => {
     const code = fs.readFileSync(path.resolve(import.meta.dirname, kt), "utf8");
     /** @type {Record<string, string>} */
     const types = {};
-    for (const m of code.matchAll(/^\s*((?:"\w+"(?:, )?)+) -> "([\w/+-]+)"$/gm))
+    for (const m of code.matchAll(/^\s*((?:"\w+"(?:,\s+)?)+) -> "([\w/+-]+)"$/gm))
       for (const ending of m[1].matchAll(/\w+/g)) types[ending[0]] = m[2];
     expect(types).toMatchObject({ html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css" });
     const used = walk(WEB).map(f => path.extname(f).slice(1));

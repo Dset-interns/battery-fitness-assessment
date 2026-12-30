@@ -1,6 +1,6 @@
 # Concept Note v3.0: facts read by the owner (25 Oct 2026 email)
 
-The Concept Note is **not on this machine**. These are the facts the owner read in it (from the 25 Oct email) and gave on 12 Dec 2026. They replace the earlier "second-hand" quotes for the points below; the matrix rows (`docs/matrix/requirements.json`, ids in brackets) cite them. Ruling C24 says the Concept Note prevails over the handbook where they differ; the default profile is still `KHOJ_2026` (owner decision: the revised handbook wins), and `CONCEPT_NOTE_V3` is the profile that follows this page.
+The Concept Note is **not on this machine**. These are the facts the owner read in it (from the 25 Oct email) and gave on 12 Dec 2026. They replace the earlier "second-hand" quotes for the points below; the matrix rows (`docs/requirements/requirements.json`, ids in brackets) cite them. Ruling C24 says the Concept Note prevails over the handbook where they differ; the default profile is still `KHOJ_2026` (owner decision: the revised handbook wins), and `CONCEPT_NOTE_V3` is the profile that follows this page.
 
 | Section | Fact | Matrix row | Default profile `KHOJ_2026` | Profile `CONCEPT_NOTE_V3` |
 |---|---|---|---|---|

@@ -3,7 +3,7 @@
 //   npm run dev           then open http://localhost:8080 (the app) or http://localhost:8080/__dev/ (the app in a
 // phone-sized frame)
 // Options: DEV_PORT=8090 npm run dev   |   DEV_HOST=0.0.0.0 npm run dev (reachable from the network; a phone camera
-// needs HTTPS or localhost, see docs/DEV.md)
+// needs HTTPS or localhost, see docs/development/DEV.md)
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";

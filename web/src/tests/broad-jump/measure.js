@@ -19,7 +19,7 @@ import { medianOf } from "./takeOffLine.js";
 /**
  * Stepping or falling backward after landing is judged only in the first BJ_STEPBACK_WINDOW_MS after the
  * landing frame: the walk back to the line after a jump is normal and must not cost the attempt (reject audit
- * B4). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ * B4). Own design, invented, tune from calibration (docs/development/TUNABLES.md).
  */
 export const BJ_STEPBACK_WINDOW_MS = 1500;
 
@@ -213,7 +213,7 @@ export function assessWalkUp({ ankX, tMs, takeIdx, startAnkX, dir, cmPerPx, from
 /**
  * The two feet are read for the landing spread only after the legs have settled: the BJ_LANDING_SETTLE_MS after
  * the landing frame, not from the landing frame itself (reject audit B3b). Own design, invented, tune from
- * calibration (docs/TUNABLES.md).
+ * calibration (docs/development/TUNABLES.md).
  */
 export const BJ_LANDING_SETTLE_MS = 300;
 

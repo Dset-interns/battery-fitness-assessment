@@ -1,7 +1,7 @@
 // The guided steps of the backward ball throw: side-on -> stand still with the back to the throw -> throw -> the
 // ball flies -> done. Pure: one sample per analysed frame in, the step and its words out. Nothing here scores a
 // throw; the ball is read from the recording afterwards (src/tests/ball-throw/read.js). This only says what to do
-// next, and about when the ball was let go. Values are provisional, docs/TUNABLES.md.
+// next, and about when the ball was let go. Values are provisional, docs/development/TUNABLES.md.
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "../shared/sideOn.js";
 
 /**

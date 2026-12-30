@@ -4,7 +4,7 @@
 // followed).
 // CONCEPT_NOTE_V3 the Concept Note & Participant Guide v3.0, July 2026 (ruling C24 says it prevails, so the
 // organisers may
-// still choose it). The question to the organisers is in docs/ORGANISER_QUESTIONS.md.
+// still choose it). The question to the organisers is in docs/requirements/ORGANISER_QUESTIONS.md.
 //
 // Switching is a one-line change in active.js. Nothing else in the code may hard-code a sit-up window, an
 // endurance distance, a ball weight or an attempt count: it asks rulesFor(profile, athlete).
@@ -38,7 +38,7 @@ const KHOJ = "KHOJ Oct 2026";
 const CN = "Concept Note v3.0 (Jul 2026)";
 
 // Attempts per test under KHOJ, each from the handbook sentence (the table is in
-// docs/reviews/attempts/01-developer.md):
+// docs/history/reviews/attempts/01-developer.md):
 // Test 3 Sit and Reach 3 "The athlete is allowed three attempts"
 // Test 4 Vertical Jump 3 "The athlete is permitted three attempts"
 // Test 5 Broad Jump 3 "Three attempts are allowed"

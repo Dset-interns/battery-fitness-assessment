@@ -1,6 +1,6 @@
 // The standing reach of the Standing Vertical Jump found from sustained evidence, not from every frame passing (rule
 // 2a, owner 11 Dec 2026;
-// docs/audit/REJECT_RULES.md V5). KHOJ Test 4: "keeping the dominant arm raised and stretched completely above the
+// docs/history/REJECT_RULES.md V5). KHOJ Test 4: "keeping the dominant arm raised and stretched completely above the
 // head. He/she will then touch
 // the marked scale on the wall with the tip of the middle finger without raising heels". Pure function, synthetic
 // frames only.

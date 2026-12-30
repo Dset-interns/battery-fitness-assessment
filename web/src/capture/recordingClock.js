@@ -63,7 +63,7 @@ function runFinished(cap) {
 /**
  * Height. The hold the measurement needs (a few seconds standing correctly) is separate from the recording minimum
  * (10 s): the athlete is not asked to stand still for the whole minimum, the recording just runs on to it
- * (docs/TUNABLES.md, HOLD_REQUIRED).
+ * (docs/development/TUNABLES.md, HOLD_REQUIRED).
  * @returns {boolean} stood long enough
  */
 function heightSecond(cap, validFrames) {

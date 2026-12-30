@@ -1,4 +1,5 @@
-// Signing a declaration through the native bridge (docs/BRIDGE_SIGNING.md). The page never holds the signing key:
+// Signing a declaration through the native bridge (docs/development/BRIDGE_SIGNING.md). The page never holds the
+// signing key:
 // the Android Keystore does. This module builds the document, asks the bridge to sign its canonical bytes, and
 // then CHECKS the answer (a signature that does not verify is refused) before the page stores it. Fails closed:
 // with no bridge, a failing bridge, or an answer that does not check out, the result says "unsigned" with the
@@ -9,7 +10,7 @@
 import { DeclarationError, buildDeclaration, declarationBytes, verifySignature } from "./declaration.js";
 import { derToRaw } from "./signatureFormat.js";
 
-/** The methods the native side offers (see docs/BRIDGE_SIGNING.md). All answer with a JSON string.
+/** The methods the native side offers (see docs/development/BRIDGE_SIGNING.md). All answer with a JSON string.
  * @typedef {object} SigningBridge
  * @property {() => string} ensureSigningKey
  * @property {(canonicalBase64: string) => string} signDeclaration

@@ -43,7 +43,7 @@ describe("B4 stepping back after landing: judged only in a window after landing,
     return assessStepBack({ ankX, tMs, landIdx: 90, dir: 1, cmPerPx: CM, ...o });
   };
   const landT = 90 * DT;
-  it("named constants: window 1500 ms, reject 15 cm, amber from 8 cm, 10th percentile (own design, docs/TUNABLES.md)", () => {
+  it("named constants: window 1500 ms, reject 15 cm, amber from 8 cm, 10th percentile (own design, docs/development/TUNABLES.md)", () => {
     expect([BJ_STEPBACK_WINDOW_MS, BJ_STEPBACK_REJECT_CM, BJ_STEPBACK_AMBER_CM, BJ_STEPBACK_PCT]).toEqual([
       1500, 15, 8, 0.1,
     ]);
@@ -123,7 +123,7 @@ describe("B5 toe over the take-off line: a foul only when a sustained share of t
     behind = 400 - 8 / CM;
   const mix = (/** @type {number} */ nOver, /** @type {number} */ total, cm = 10) =>
     Array.from({ length: total }, (_, i) => (i < nOver ? over(cm) : behind));
-  it("named constants: share 0.75 (own design, docs/TUNABLES.md), the limit is the existing 3 cm", () => {
+  it("named constants: share 0.75 (own design, docs/development/TUNABLES.md), the limit is the existing 3 cm", () => {
     expect([BJ_TOE_OVER_SHARE, BJ_TOE_OVER_LINE_REJECT_CM]).toEqual([0.75, 3]);
   });
   it("every frame 10 cm over the line: the foul", () => {
@@ -223,7 +223,7 @@ describe("B2 walk-up before take-off: judged in the 1.5 s before take-off, on a 
     return assessWalkUp({ ankX, tMs, takeIdx: 150, startAnkX: 800, dir: 1, cmPerPx: CM, ...o });
   };
   const takeT = 150 * DT;
-  it("named constants: window 1500 ms, limit 25 cm (the old one), amber from half of it, share 0.6, at least 5 frames (own design, docs/TUNABLES.md)", () => {
+  it("named constants: window 1500 ms, limit 25 cm (the old one), amber from half of it, share 0.6, at least 5 frames (own design, docs/development/TUNABLES.md)", () => {
     expect([
       BJ_WALKUP_WINDOW_MS,
       BJ_WALKUP_REJECT_CM,
@@ -280,7 +280,7 @@ describe("B3 two-foot landing: the spread is read after the legs have settled, a
     return landingSpread({ spreadPx: tMs.map((t, i) => mod(i, t)), tMs, landIdx: 90, cmPerPx: CM });
   };
   const landT = 90 * DT;
-  it("named constants: settle 300 ms, 12 frames, at least 3, limit 28 cm (the old one) (own design, docs/TUNABLES.md)", () => {
+  it("named constants: settle 300 ms, 12 frames, at least 3, limit 28 cm (the old one) (own design, docs/development/TUNABLES.md)", () => {
     expect([
       BJ_LANDING_SETTLE_MS,
       BJ_LANDING_SPREAD_FRAMES,

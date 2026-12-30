@@ -81,7 +81,11 @@ const IGNORE = new Set([
 // device run is to write, and the review folder of
 // the structured-results job (another branch), and DEPENDENCIES.md (on the document schedule, not yet written). Each
 // is said to be planned or elsewhere in the text.
-const NOT_YET = new Set(["docs/test-evidence/KEYSTORE-001.md", "docs/reviews/structured-results", "DEPENDENCIES.md"]);
+const NOT_YET = new Set([
+  "docs/test-evidence/KEYSTORE-001.md",
+  "docs/history/reviews/structured-results",
+  "DEPENDENCIES.md",
+]);
 
 /**
  * The names in `tokens` (calls, constants, camelCase) that no code file contains.

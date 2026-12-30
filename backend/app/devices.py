@@ -65,9 +65,15 @@ def check_bound(request: Request, device_id: str) -> None:
 router = APIRouter(tags=["devices"])
 
 
-@router.put("/v1/devices/{device_id}/signing-key", response_model=schemas.SigningKeyOut, dependencies=[require("device")],
-            summary="Register the public half of the phone's signing key")
-def register_signing_key(device_id: str, body: schemas.SigningKeyIn, request: Request, s: Session = Depends(get_session)) -> schemas.SigningKeyOut:
+@router.put(
+    "/v1/devices/{device_id}/signing-key",
+    response_model=schemas.SigningKeyOut,
+    dependencies=[require("device")],
+    summary="Register the public half of the phone's signing key",
+)
+def register_signing_key(
+    device_id: str, body: schemas.SigningKeyIn, request: Request, s: Session = Depends(get_session)
+) -> schemas.SigningKeyOut:
     """Trust on first registration: the first key is pinned; the same key again is a no-op; a different key is refused (409) until an admin replaces it."""
     check_bound(request, device_id)
     parse_public_key(body.public_key_raw)
@@ -77,15 +83,30 @@ def register_signing_key(device_id: str, body: schemas.SigningKeyIn, request: Re
     if same is None and live:
         raise HTTPException(409, "KEY_ROTATION_REQUIRES_ADMIN: this device already has a registered signing key")
     if same is None:
-        same = DeviceKey(device_id=device_id, public_key_raw=body.public_key_raw, alias=body.alias, hardware_backed=body.hardware_backed)
+        same = DeviceKey(
+            device_id=device_id,
+            public_key_raw=body.public_key_raw,
+            alias=body.alias,
+            hardware_backed=body.hardware_backed,
+        )
         s.add(same)
         s.commit()
-    return schemas.SigningKeyOut(device_id=device_id, public_key_raw=same.public_key_raw, alias=same.alias,
-                                 hardware_backed=same.hardware_backed, registered_at=same.registered_at)
+    return schemas.SigningKeyOut(
+        device_id=device_id,
+        public_key_raw=same.public_key_raw,
+        alias=same.alias,
+        hardware_backed=same.hardware_backed,
+        registered_at=same.registered_at,
+    )
 
 
-@router.post("/v1/admin/devices", response_model=schemas.DeviceTokenOut, dependencies=[require()], tags=["admin"],
-             summary="Issue a per-device API token (shown once)")
+@router.post(
+    "/v1/admin/devices",
+    response_model=schemas.DeviceTokenOut,
+    dependencies=[require()],
+    tags=["admin"],
+    summary="Issue a per-device API token (shown once)",
+)
 def issue_token(body: schemas.DeviceIssue, s: Session = Depends(get_session)) -> schemas.DeviceTokenOut:
     ensure_device(s, body.device_id)
     token = secrets.token_urlsafe(32)
@@ -94,7 +115,12 @@ def issue_token(body: schemas.DeviceIssue, s: Session = Depends(get_session)) ->
     return schemas.DeviceTokenOut(device_id=body.device_id, token=token)
 
 
-@router.delete("/v1/admin/devices/{device_id}/tokens", dependencies=[require()], tags=["admin"], summary="Revoke every token of a device")
+@router.delete(
+    "/v1/admin/devices/{device_id}/tokens",
+    dependencies=[require()],
+    tags=["admin"],
+    summary="Revoke every token of a device",
+)
 def revoke_tokens(device_id: str, s: Session = Depends(get_session)) -> dict[str, int]:
     n = 0
     for t in s.scalars(select(DeviceToken).where(DeviceToken.device_id == device_id, DeviceToken.revoked_at.is_(None))):
@@ -104,20 +130,39 @@ def revoke_tokens(device_id: str, s: Session = Depends(get_session)) -> dict[str
     return {"revoked": n}
 
 
-@router.post("/v1/admin/devices/{device_id}/signing-key", response_model=schemas.SigningKeyOut, dependencies=[require()], tags=["admin"],
-             summary="Replace a device's signing key (revokes the old one)")
-def replace_signing_key(device_id: str, body: schemas.SigningKeyIn, s: Session = Depends(get_session)) -> schemas.SigningKeyOut:
+@router.post(
+    "/v1/admin/devices/{device_id}/signing-key",
+    response_model=schemas.SigningKeyOut,
+    dependencies=[require()],
+    tags=["admin"],
+    summary="Replace a device's signing key (revokes the old one)",
+)
+def replace_signing_key(
+    device_id: str, body: schemas.SigningKeyIn, s: Session = Depends(get_session)
+) -> schemas.SigningKeyOut:
     parse_public_key(body.public_key_raw)
     ensure_device(s, device_id)
     for k in active_keys(s, device_id):
         if k.public_key_raw != body.public_key_raw:
             k.revoked_at = utcnow()
-    row = s.scalar(select(DeviceKey).where(DeviceKey.device_id == device_id, DeviceKey.public_key_raw == body.public_key_raw))
+    row = s.scalar(
+        select(DeviceKey).where(DeviceKey.device_id == device_id, DeviceKey.public_key_raw == body.public_key_raw)
+    )
     if row is None:
-        row = DeviceKey(device_id=device_id, public_key_raw=body.public_key_raw, alias=body.alias, hardware_backed=body.hardware_backed)
+        row = DeviceKey(
+            device_id=device_id,
+            public_key_raw=body.public_key_raw,
+            alias=body.alias,
+            hardware_backed=body.hardware_backed,
+        )
         s.add(row)
     else:
         row.revoked_at = None
     s.commit()
-    return schemas.SigningKeyOut(device_id=device_id, public_key_raw=row.public_key_raw, alias=row.alias,
-                                 hardware_backed=row.hardware_backed, registered_at=row.registered_at)
+    return schemas.SigningKeyOut(
+        device_id=device_id,
+        public_key_raw=row.public_key_raw,
+        alias=row.alias,
+        hardware_backed=row.hardware_backed,
+        registered_at=row.registered_at,
+    )

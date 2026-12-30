@@ -2,10 +2,10 @@
 # adb smoke test of the DEBUG build on a connected Android phone: launch time against the 3 s budget, no crash, and the two pilot CSV files
 # saved through the real Android bridge (they must appear in Downloads). Prints numbers and pass/fail lines; no pictures.
 #
-#   tools/adb/smoke.sh [adb-serial]
+#   tools/android/smoke.sh [adb-serial]
 #
 # Needs: the debug APK (cd app && ./gradlew :webapp:installDebug, or adb install -r app/webapp/build/outputs/apk/debug/*.apk; NOT -g, this phone refuses it),
-# USB debugging on, the phone unlocked. The WebView of the debug build is driven over adb forward by tools/adb/webview_smoke.mjs.
+# USB debugging on, the phone unlocked. The WebView of the debug build is driven over adb forward by tools/android/webview_smoke.mjs.
 set -euo pipefail
 ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
 SER=(); [ -n "${1:-}" ] && SER=(-s "$1")

@@ -23,7 +23,7 @@ export const SHEET_LOOKS_MIN = 6;
 
 /**
  * The sheet's length may vary by this share over the recording (10th to 90th of 100 looks). 1 % is about 1.6 cm
- * of height. Own design (docs/TUNABLES.md).
+ * of height. Own design (docs/development/TUNABLES.md).
  */
 export const SHEET_VARY_MAX = 0.01;
 

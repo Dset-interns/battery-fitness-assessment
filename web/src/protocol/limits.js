@@ -119,7 +119,7 @@ export function secondsLeft(testKey, seconds) {
  * seconds in total (not necessarily in one piece) with at least `frames` valid frames, and the recording then
  * runs on to the minimum without asking the athlete to hold still any longer. Own design: 3 s and 18 frames
  * keep the median of the plateau on a few dozen frames even at a low frame rate. To be tuned from the pilot
- * (docs/TUNABLES.md).
+ * (docs/development/TUNABLES.md).
  */
 export const HOLD_REQUIRED = Object.freeze({ height: Object.freeze({ sec: 3, frames: 18 }) });
 

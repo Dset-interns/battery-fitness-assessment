@@ -7,13 +7,13 @@
 //
 // Every number is our own design (the rulings, the handbook and the Concept Note give none): a first guess that
 // keeps a result from being claimed more precise than the measurement could make it. Source for each:
-// docs/TUNABLES.md, section "Result bands". All "tune from pilot".
+// docs/development/TUNABLES.md, section "Result bands". All "tune from pilot".
 //
 // Pure: constants only.
 
 /**
  * Green needs the readings of the steadiest window to spread no more than this many cm (Height). Owner decision
- * of 8 Dec 2026: 2.0 cm (was 3.5), proposed in docs/reviews/height/01-developer.md against the +-1 cm target
+ * of 8 Dec 2026: 2.0 cm (was 3.5), proposed in docs/history/reviews/height/01-developer.md against the +-1 cm target
  * (Concept Note 2). Green says repeatability only, not accuracy: the validation report must show whether green
  * heights are within +-1 cm of the tape, and the green rate. TUNABLES.md: HEIGHT_GREEN_SPREAD_CM (tune from
  * validation).

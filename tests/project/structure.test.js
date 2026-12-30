@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "acorn";
-import { FOLDERS, filesOf, makeMap, summary } from "../../tools/map/make_map.mjs";
+import { FOLDERS, filesOf, makeMap, summary } from "../../tools/generate/make_map.mjs";
 
 const WEB = path.resolve(import.meta.dirname, "../../web");
 const MAX_FILE = 300;

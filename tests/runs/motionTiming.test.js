@@ -71,7 +71,7 @@ describe("shuttle legs", () => {
   });
   // Realistic legs only (a 10 m run in 2.0 to 3.6 s). With legs as unlike as 1.8 s and 4.5 s side by side the turn
   // time, read as the middle of the time within 3% of the line, is off by up to 0.13 s; that is a limit of the
-  // method, to be checked on real runs (docs/TUNABLES.md, VERTEX_BAND).
+  // method, to be checked on real runs (docs/development/TUNABLES.md, VERTEX_BAND).
   it("legs are right at any start delay and run direction (property)", () => {
     const arb = fc.record({
       legs: fc.array(fc.double({ min: 2.0, max: 3.6, noNaN: true }), { minLength: 4, maxLength: 4 }),

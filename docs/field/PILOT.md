@@ -65,7 +65,7 @@ For the 5-volunteer pilot on **Sat 5 Dec 2026**, build tag `pilot-2026-12-05` (m
 # Details
 
 
-For the 5-volunteer pilot (5 Dec) and the larger validation in [VALIDATION.md](VALIDATION.md). The app writes two CSV files; you fill one in
+For the 5-volunteer pilot (5 Dec) and the larger validation in [VALIDATION.md](../VALIDATION.md). The app writes two CSV files; you fill one in
 with the reference measurements; a script on a laptop compares them. Nothing here uses or shows a video.
 
 ## Before the day
@@ -102,7 +102,7 @@ These four are the last columns of the file, after `reason_params` (added after 
 `TAKE_APP_IN_BACKGROUND`, `TAKE_CAMERA_INTERRUPTED`, `TAKE_RECORDER_PAUSED`, `TAKE_CAMERA_LOST`, `TAKE_RECORDER_FAILED` (the phone itself reported these) and `TAKE_FRAMES_STOPPED`,
 `TAKE_FILE_SHORTER` (the app's own limits: no frame analysed for over 1 s; the saved video shorter than the recording by more than 1 s or 3 %). `max_frame_gap_ms` is the longest gap between
 analysed frames and `file_missing_ms` how much shorter the saved video is than the time recorded (empty when the file reports no length). The two limits are estimates, not measured on a phone:
-take these two columns from recordings nobody interrupted to see where the limits should sit (`docs/TUNABLES.md`). Then nine columns of the jump and Sit and Reach checks.
+take these two columns from recordings nobody interrupted to see where the limits should sit (`docs/development/TUNABLES.md`). Then nine columns of the jump and Sit and Reach checks.
 
 ## Checking the 30 m and shuttle finish on real clips (numbers only)
 The finish of the 30 m run and the shuttle is read from the torso crossing the line (ruling C48), with the pose model used only near the line. To see how

@@ -3,8 +3,8 @@
 // wants both sides of the body in view, which a side-on athlete never gives). It reads the near side of the body
 // on every frame of the recording, after it, with the camera's own shake taken out, and it reuses the existing
 // reason codes so a result reads the same everywhere. Thresholds that exist already are imported from
-// src/tests/vertical-jump/measure.js; the few new ones are named here and marked provisional (docs/TUNABLES.md): they
-// are
+// src/tests/vertical-jump/measure.js; the few new ones are named here and marked provisional
+// (docs/development/TUNABLES.md): they are
 // not validated against a tape measure yet.
 import { median } from "../../shared/numeric.js";
 import {

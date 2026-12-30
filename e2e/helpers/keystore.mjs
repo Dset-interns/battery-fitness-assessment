@@ -1,5 +1,5 @@
-// TEST ONLY: a bridge object with the shape of the Android Keystore bridge (docs/BRIDGE_SIGNING.md), installed in the
-// page before it runs. The real bridge
+// TEST ONLY: a bridge object with the shape of the Android Keystore bridge (docs/development/BRIDGE_SIGNING.md),
+// installed in the page before it runs. The real bridge
 // answers synchronously, so this one asks the test server (e2e/server.mjs) with synchronous requests; the server
 // signs with a software P-256 key.
 // Nothing here is part of the app, and the release-hygiene check proves none of it is in the APK.

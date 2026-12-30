@@ -1,6 +1,6 @@
 # Field day runbook: validation of the battery app, Mon 14 to Wed 16 Dec 2026 (calibration day Sat 12 Dec)
 
-One guide for the field team. It merges the three field test briefs (`docs/reviews/freeze1`, `freeze2`, `freeze3`) and `docs/PILOT.md`; where they differ, **this page is the newer one** (the freeze 3 decisions of 9 Dec replace the freeze 2 rules for the broad jump and the standing reach). Key parts are repeated in Hindi at the end (needs a native-speaker check before printing). Printable sheets: `docs/field/` (section 12).
+One guide for the field team. It merges the three field test briefs (`docs/history/reviews/freeze1`, `freeze2`, `freeze3`) and `docs/field/PILOT.md`; where they differ, **this page is the newer one** (the freeze 3 decisions of 9 Dec replace the freeze 2 rules for the broad jump and the standing reach). Key parts are repeated in Hindi at the end (needs a native-speaker check before printing). Printable sheets: `docs/field/` (section 12).
 
 **The one rule above all:** no recording without a signed consent. **Never film or photograph a person with anything except the app on a field phone. Videos stay on the phones and the laptop and never go online.**
 
@@ -9,12 +9,12 @@ One guide for the field team. It merges the three field test briefs (`docs/revie
 | When | What |
 |---|---|
 | **Sat 12 Dec** | **Team calibration day**: team adults, phones on stands, all tests, deliberate faults, CSVs exported. Build `measurement-freeze-2026-12-10` (already on the phones). Sheet: `docs/field/CALIBRATION_DAY.md`. Replaces the Thursday dry run |
-| Sun 13 Dec evening | New freeze build, tag `measurement-freeze-2026-12-13`: verify green, full Playwright once, SHA-256 in `docs/FIELD_BUILDS.md`, installed on every phone, hash proven on each (section 1), go/no-go (section 9) |
+| Sun 13 Dec evening | New freeze build, tag `measurement-freeze-2026-12-13`: verify green, full Playwright once, SHA-256 in `docs/field/FIELD_BUILDS.md`, installed on every phone, hash proven on each (section 1), go/no-go (section 9) |
 | **Mon 14 to Wed 16 Dec** | **Field validation** on the 13 Dec build |
 | Wed 16 Dec evening | Code freeze (non-measurement changes only after Sun 13) |
 | Thu 17 Dec | Validation report |
 
-The field build is `field-2026-12-13` (= the freeze `measurement-freeze-2026-12-13` plus text-only guides; SHA-256 `a7a69eda5ec14c3bca1a873e448cab5745c045eb1dccddcca8d7818e283bedbb`; what it contains and does not contain: `docs/FIELD_BUILDS.md`; counts to take: `docs/reviews/freeze13/FIELD_TEST_BRIEF.md`).
+The field build is `field-2026-12-13` (= the freeze `measurement-freeze-2026-12-13` plus text-only guides; SHA-256 `a7a69eda5ec14c3bca1a873e448cab5745c045eb1dccddcca8d7818e283bedbb`; what it contains and does not contain: `docs/field/FIELD_BUILDS.md`; counts to take: `docs/history/reviews/freeze13/FIELD_TEST_BRIEF.md`).
 
 Wherever the sections below say "Sat 12 to Tue 15 Dec", "the Thursday dry run", "Friday 11 Dec evening" or "the field build `measurement-freeze-2026-12-10`", read: calibration day Sat 12 Dec, Sun 13 Dec evening, and the build `measurement-freeze-2026-12-13`. The camera distances stay "to confirm" until Saturday's calibration day. The 15 Dec re-check of section 10b is **postponed**: the medicine-ball release-point work waits until after this sprint (owner, 11 Dec).
 
@@ -28,12 +28,12 @@ Wherever the sections below say "Sat 12 to Tue 15 Dec", "the Thursday dry run", 
 
 | | |
 |---|---|
-| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023`, also in `docs/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
+| Field build | debug APK `DSeT_BatteryTest_v0.2.0-debug.apk` from tag **`measurement-freeze-2026-12-10`** (SHA-256 `c0418843a9be159f655fc830fe27f727e716fb7d3b4deebc0e10351b6ba31023`, also in `docs/field/FIELD_BUILDS.md`). Do **not** use the `measurement-freeze-2026-12-09` APK: it does not show the participant code. If the Thursday dry run finds a blocker, the fix is rebuilt as `measurement-freeze-2026-12-10b` (blocker fixes only) and the newer row of that file replaces this one on every phone |
 | Calibration day | Sat 12 Dec, team adults, all tests (replaces the Thursday dry run) |
 | Field days | Mon 14 to Wed 16 Dec |
-| Check on each phone, **before the first subject** | **About** shows the version and build date: write them on the session-conditions sheet. They are the same for both field builds, so also prove the build by its hash: `adb shell pm path com.batteryfitness.app`, `adb pull` that path, `shasum -a 256` the file: it must equal the SHA-256 above (steps in `docs/FIELD_BUILDS.md`), and the athlete row must show the participant code. Write "SHA checked" on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
+| Check on each phone, **before the first subject** | **About** shows the version and build date: write them on the session-conditions sheet. They are the same for both field builds, so also prove the build by its hash: `adb shell pm path com.batteryfitness.app`, `adb pull` that path, `shasum -a 256` the file: it must equal the SHA-256 above (steps in `docs/field/FIELD_BUILDS.md`), and the athlete row must show the participant code. Write "SHA checked" on the session-conditions sheet. Aeroplane mode **on** all session: everything must work with no network |
 | Never | change a setting "to make it pass"; install another build without exporting both CSV files first (uninstalling deletes the phone's data) |
-| Sit-up trace | **off** (default). Switch on only on the About screen for the sit-up trace recordings the team has planned (`docs/validation/SITUP_TRACE_PLAN.md`); the trace files hold body numbers: keep them off shared drives and out of git |
+| Sit-up trace | **off** (default). Switch on only on the About screen for the sit-up trace recordings the team has planned (`docs/field/SITUP_TRACE_PLAN.md`); the trace files hold body numbers: keep them off shared drives and out of git |
 
 ## 2. Kit list (per station; multiply by the number of stations running at once)
 
@@ -197,7 +197,7 @@ Write every message on the screen (time and words) on the reference sheet notes.
 
 ## 9. Go / no-go checklist (Sunday 13 Dec evening, lead signs)
 
-- [ ] The tagged build is installed on **every** field phone; About shows the same version and build date; the hash of the **installed** APK pulled from each phone (`adb pull`, section 1) equals the SHA-256 in `docs/FIELD_BUILDS.md`; the athlete row shows the participant code.
+- [ ] The tagged build is installed on **every** field phone; About shows the same version and build date; the hash of the **installed** APK pulled from each phone (`adb pull`, section 1) equals the SHA-256 in `docs/field/FIELD_BUILDS.md`; the athlete row shows the participant code.
 - [ ] Every phone: aeroplane mode on, the app starts and records one test with no network; Results and Reference CSV each exported once and found in Downloads; free space written down and no storage warning; fully charged; a power bank each.
 - [ ] Sit-ups: Start gives "ready", "go", "stop" on every phone, volume up; trace switch **off** in About, and after a test sit-up attempt **no** `situp_trace_*.csv` appears in Downloads.
 - [ ] Every phone shows the **participant code** on the athlete row and the consent screen (Thursday build), and the code on the phone is the one in its CSV.
@@ -225,7 +225,7 @@ Write every message on the screen (time and words) on the reference sheet notes.
 
 ## 10b. Re-check: medicine ball (from the release point) and two-athlete shuttle (separate build; POSTPONED, date to be set)
 
-**Postponed by the owner on 11 Dec: it waits until after the field-usability sprint.** Draft until the build exists. The ball and the shuttle are changed after the measurement freeze (owner order of 9 Dec) and are **not in the field build** `measurement-freeze-2026-12-10`. They go into a separate build `measurement-2026-12-15` (to be tagged, hashed and recorded in `docs/FIELD_BUILDS.md` before the session; prove each phone has it as in section 1). The session is short: **only these two tests**, on phones with the new build. **Report these numbers separately from the frozen build's numbers** (separate files, separate agreement run, separate table): the two builds measure the ball and the shuttle differently.
+**Postponed by the owner on 11 Dec: it waits until after the field-usability sprint.** Draft until the build exists. The ball and the shuttle are changed after the measurement freeze (owner order of 9 Dec) and are **not in the field build** `measurement-freeze-2026-12-10`. They go into a separate build `measurement-2026-12-15` (to be tagged, hashed and recorded in `docs/field/FIELD_BUILDS.md` before the session; prove each phone has it as in section 1). The session is short: **only these two tests**, on phones with the new build. **Report these numbers separately from the frozen build's numbers** (separate files, separate agreement run, separate table): the two builds measure the ball and the shuttle differently.
 
 Everything in sections 4, 6, 7 and 8 applies (consent first, IDs, end of day). Consent forms already signed on 12 to 14 Dec stay valid for the same participants; a new participant signs first.
 

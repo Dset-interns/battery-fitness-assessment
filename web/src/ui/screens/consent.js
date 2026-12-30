@@ -51,7 +51,7 @@ export function recordConsent(a, consent, clearParentHeights) {
 
 // Removes the signature image of a consent that was not saved. A failure is logged (no personal data) and does not
 // stop the caller: the image is then an orphan, which removeAthlete / VDB.removeFor(athleteId) deletes later
-// (known limit, docs/reviews/consent-save/01-developer.md).
+// (known limit, docs/history/reviews/consent-save/01-developer.md).
 export async function discardUnsavedSignature(sigKey) {
   try {
     await VDB.del(sigKey);

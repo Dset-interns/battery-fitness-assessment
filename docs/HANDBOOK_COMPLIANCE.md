@@ -1,1 +1,0 @@
-This page has been replaced by [HANDBOOK_AUDIT.md](HANDBOOK_AUDIT.md) (every handbook sentence, ruling and FSR section 13 item against what the code does); the plan to the submission is in [SUBMISSION_PLAN.md](SUBMISSION_PLAN.md).

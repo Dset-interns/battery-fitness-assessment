@@ -5,6 +5,7 @@
 - The app is `web/`: `src/tests/<fitness test>/` holds everything about one test, `src/scoring/texts/` the sentences of the results,
   `src/capture/` the camera screen, `src/ui/screens/` the pages, `src/app/actions/` what each button does.
 - A new file starts with one line that says what it is for; then run `npm run map`.
+- Outside the app: `README.md` lists the folders, `tools/README.md` the helper programs, `docs/README.md` the documents.
 - `planned/` holds two finished parts that the app does not use yet (one record per athlete, file encryption).
 - `tests/project/structure.test.js` keeps the order: rules never import screens or the camera, no fitness test imports another, files up to 300
   lines, functions up to 60, lines up to 120. Its lists of older, longer files and functions may only get shorter.
@@ -21,7 +22,7 @@
 
 ## Token hygiene
 - Run test suites directly with Bash, not through a subagent. Read only the summary and the failures.
-- Never read `docs/REQUIREMENTS_MATRIX.md`, `docs/HANDBOOK_AUDIT.md` or `docs/TUNABLES.md` whole. Use grep and
+- Never read `docs/requirements/REQUIREMENTS_MATRIX.md`, `docs/requirements/HANDBOOK_AUDIT.md` or `docs/development/TUNABLES.md` whole. Use grep and
   line ranges. Update matrix and audit rows with a small script that edits only the target rows.
 - **One agent at a time.** Never run two agents in parallel. Finish (or stop cleanly) before starting the next, so a usage cut-off never loses
   half-done work.
@@ -57,12 +58,12 @@ outside it.
 
 ## Engineering standards
 - Measurement functions are pure (no DOM, clock or global state); the page only wires them together.
-- Every threshold is a named constant with its source cited (clause, ruling, or `docs/TUNABLES.md` entry).
+- Every threshold is a named constant with its source cited (clause, ruling, or `docs/development/TUNABLES.md` entry).
 - Every non-green result carries a reason code. Results are stored as structured data and translated only at render
   time.
 - No empty catch blocks. Failures give a bilingual user message and a structured log entry. Integrity, signing and
   consent fail closed.
-- Update `docs/REQUIREMENTS_MATRIX.md` in the same commit as the code it covers.
+- Update `docs/requirements/REQUIREMENTS_MATRIX.md` in the same commit as the code it covers.
 - A regression test comes first for every bug fix.
 - Long subagent jobs run on their own branch in a separate git worktree (`git worktree add ../bfa-<job> -b job/<job>`).
   The main working tree stays green at all times. A job merges into `dev-hemanth` only after `npm run verify` is green on

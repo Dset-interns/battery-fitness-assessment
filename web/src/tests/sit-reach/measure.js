@@ -6,7 +6,7 @@
 // reason; the number is never taken from another landmark without saying so. Every threshold is a named constant
 // with its source. The numbers that come from the governing document (the 53 cm scale, the 23 cm heel line, the 2
 // s hold, the 30 cm heel gap) are in src/protocol/sitReach.js; the ones below are our own ("invented, tune from
-// validation", docs/TUNABLES.md, section "Sit and Reach") unless a comment names a handbook sentence.
+// validation", docs/development/TUNABLES.md, section "Sit and Reach") unless a comment names a handbook sentence.
 import { median } from "../../shared/numeric.js";
 
 /**
@@ -62,7 +62,8 @@ export const SITREACH_KNEE_FOUL_SHARE = 0.15;
  * Knees: at most this share of the reaching frames may be under SITREACH_KNEE_REACH_MIN_DEG. Sustained
  * evidence: a bend rejects only when it lasts for this share of the reach, never on one noisy frame (owner
  * decision 11 Dec, rule 2a: a straight leg read about 150 degrees once and the attempt was rejected). A dip
- * that does not last is amber SITREACH_KNEE_DIP. Invented, tune from the calibration day (docs/TUNABLES.md).
+ * that does not last is amber SITREACH_KNEE_DIP. Invented, tune from the calibration day
+ * (docs/development/TUNABLES.md).
  */
 export const SITREACH_KNEE_REACH_FOUL_SHARE = 0.15;
 

@@ -7,7 +7,7 @@ import {
   passedTitles,
   pytestNamesOf,
   sortRows,
-} from "../../tools/matrix/matrix.mjs";
+} from "../../tools/requirements/matrix.mjs";
 
 const ctx = (over = {}) => ({
   /** @param {string} p */
@@ -161,7 +161,7 @@ describe("priority tiers", () => {
     evidence: "e",
   });
   it("counts the statuses of each tier", async () => {
-    const { tierTotals } = await import("../../tools/matrix/matrix.mjs");
+    const { tierTotals } = await import("../../tools/requirements/matrix.mjs");
     const t = tierTotals([
       tierRow("A-1", "blocker", "Done"),
       tierRow("A-2", "blocker", "Missing"),
@@ -171,7 +171,7 @@ describe("priority tiers", () => {
     expect([t.blocker.Done, t.blocker.Missing, t.scored.Partly, t.info["N/A"], t.nice.Done]).toEqual([1, 1, 1, 1, 0]);
   });
   it("rejects a row with no tier, an unknown tier, or info on a row that is not N/A", async () => {
-    const { validateRows } = await import("../../tools/matrix/matrix.mjs");
+    const { validateRows } = await import("../../tools/requirements/matrix.mjs");
     const ctx = {
       exists: () => true,
       lineCount: () => 100,
@@ -192,7 +192,9 @@ describe("priority tiers", () => {
   });
   it("every row of the real matrix has a tier", async () => {
     const fs = await import("node:fs");
-    const rows = JSON.parse(fs.readFileSync(new URL("../../docs/matrix/requirements.json", import.meta.url), "utf8"));
+    const rows = JSON.parse(
+      fs.readFileSync(new URL("../../docs/requirements/requirements.json", import.meta.url), "utf8"),
+    );
     expect(
       rows.filter((/** @type {{ tier: string }} */ r) => !["blocker", "scored", "nice", "info"].includes(r.tier)),
     ).toEqual([]);

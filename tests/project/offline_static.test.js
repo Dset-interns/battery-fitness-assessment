@@ -110,7 +110,7 @@ describe("privacy statements match behaviour (FSR 9, Concept Note 7.1)", () => {
     const h = html();
     expect(h).toContain("location: !!C.location }");
     expect(h).toContain("location: !!c.items.location }");
-    expect(read("backend/app/schemas.py")).toMatch(/location: bool = Field\(False/);
+    expect(read("backend/app/schemas.py")).toMatch(/location: bool = Field\(\s*False/);
   });
   it("the consent text in the docs is the text the app shows", () => {
     const doc = read("docs/DATA_PROTECTION.md");

@@ -61,4 +61,4 @@ With PostgreSQL: `docker compose up --build` (see [`../backend/README.md`](../ba
 ## Not tested
 
 Real athletes on real footage; real phones (iPhone Safari, the Android APK on a device or emulator); PostgreSQL under load; the
-Docker image; any run at 10,000 users. These are the open items in [HANDBOOK_AUDIT.md](HANDBOOK_AUDIT.md).
+Docker image; any run at 10,000 users. These are the open items in [HANDBOOK_AUDIT.md](requirements/HANDBOOK_AUDIT.md).

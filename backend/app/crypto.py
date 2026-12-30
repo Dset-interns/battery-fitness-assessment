@@ -1,16 +1,23 @@
 """Encryption at rest for the identity number of an athlete (APAAR, Aadhaar-linked or NSRS number).
 
-The number is the most sensitive value the service stores: it identifies a child. It is encrypted before it is written to the database and decrypted
-only when an identified read asks for it, so a copy of the database, a backup or a stolen disk does not hold it in the clear. The key lives in the
+The number is the most sensitive value the service stores: it identifies a child. It is encrypted before it is written
+to the database and decrypted
+only when an identified read asks for it, so a copy of the database, a backup or a stolen disk does not hold it in the
+clear. The key lives in the
 environment (BFA_DATA_KEY), never in the database or the image.
 
-* AES-256-GCM, a fresh random nonce for every value, and the column's own name as the associated data: a value cannot be moved to another column, and
+* AES-256-GCM, a fresh random nonce for every value, and the column's own name as the associated data: a value cannot be
+moved to another column, and
   a value that was altered is refused (the tag does not match). Nothing is ever "repaired" or guessed.
-* The stored form is `enc1:` and the URL-safe base64 of nonce + ciphertext + tag. The prefix names the scheme, so a later one can be told apart.
+* The stored form is `enc1:` and the URL-safe base64 of nonce + ciphertext + tag. The prefix names the scheme, so a
+later one can be told apart.
 * An empty value stays empty: "no number" is not a secret, and an empty string needs no key.
-* A row written before the key was set still holds plain text and is read as it is. Nothing here rewrites old rows: the next sync of that athlete does, because the
-  sync writes the number again and the column encrypts on the way in. An athlete whose phone never syncs again keeps the plain value until then.
-* With no key configured, new values are stored as plain text and the service says so when it starts. Production sets the key: docker-compose.yml refuses to start without it.
+* A row written before the key was set still holds plain text and is read as it is. Nothing here rewrites old rows: the
+next sync of that athlete does, because the
+  sync writes the number again and the column encrypts on the way in. An athlete whose phone never syncs again keeps the
+  plain value until then.
+* With no key configured, new values are stored as plain text and the service says so when it starts. Production sets
+the key: docker-compose.yml refuses to start without it.
 """
 
 from __future__ import annotations
@@ -37,7 +44,9 @@ _key: bytes | None = None
 
 
 def parse_data_key(raw: str) -> bytes | None:
-    """The 32-byte key from its text form: 64 hexadecimal characters, or base64 (standard or URL-safe) of 32 bytes. Empty means no key. Anything else is refused."""
+    """The 32-byte key from its text form: 64 hexadecimal characters, or base64 (standard or URL-safe) of 32 bytes.
+    Empty means no key. Anything else is refused.
+    """
     text = (raw or "").strip()
     if not text:
         return None
@@ -81,21 +90,25 @@ def encrypt(value: str, context: str, key: bytes | None = None) -> str:
 
 def decrypt(stored: str, context: str, key: bytes | None = None) -> str:
     if not stored.startswith(PREFIX):
-        return stored                                     # written before the key was set: plain text
+        return stored  # written before the key was set: plain text
     k = key if key is not None else _key
     if k is None:
         raise DataKeyError("a stored value is encrypted and no data key is configured")
     try:
-        raw = base64.urlsafe_b64decode(stored[len(PREFIX):] + "=" * (-len(stored[len(PREFIX):]) % 4))
+        raw = base64.urlsafe_b64decode(stored[len(PREFIX) :] + "=" * (-len(stored[len(PREFIX) :]) % 4))
         if len(raw) <= NONCE_BYTES:
             raise DataKeyError("a stored value is too short to be encrypted data")
         return AESGCM(k).decrypt(raw[:NONCE_BYTES], raw[NONCE_BYTES:], context.encode("utf-8")).decode("utf-8")
     except (InvalidTag, binascii.Error, ValueError):
-        raise DataKeyError("a stored value does not open with this key (wrong key, a different column, or the value was altered)") from None
+        raise DataKeyError(
+            "a stored value does not open with this key (wrong key, a different column, or the value was altered)"
+        ) from None
 
 
 class EncryptedString(TypeDecorator[str]):
-    """A text column whose value is encrypted on the way in and decrypted on the way out. `context` names the column and is bound into every value."""
+    """A text column whose value is encrypted on the way in and decrypted on the way out. `context` names the column and
+    is bound into every value.
+    """
 
     impl = String
     cache_ok = True

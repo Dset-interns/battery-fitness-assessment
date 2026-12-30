@@ -12,8 +12,8 @@
 // the estimate counts as estimated.
 //
 // Pure: numbers in, numbers out. No DOM, clock or global state. Every limit below is "invented, tune from
-// validation" (docs/TUNABLES.md, section "Height: vertex and head checks"); the handbook gives no number for any
-// of them.
+// validation" (docs/development/TUNABLES.md, section "Height: vertex and head checks"); the handbook gives no number
+// for any of them.
 import { reason, withReasons } from "../scoring/reasons.js";
 
 /**

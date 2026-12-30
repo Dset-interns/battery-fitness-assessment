@@ -40,7 +40,7 @@ export function sideOnShare(frames) {
 /**
  * How far the heels may be above the toes (cm) during the standing reach and still count as "heels down". A
  * flat foot reads a centimetre or two (the heel and toe landmarks are not at one height); standing on the toes
- * reads several. The handbook gives no number. Invented, tune from validation (docs/TUNABLES.md).
+ * reads several. The handbook gives no number. Invented, tune from validation (docs/development/TUNABLES.md).
  */
 export const VJ_HEEL_RAISE_MAX_CM = 4.0;
 
@@ -87,9 +87,9 @@ export function armVerifiedAtStandingReach(frames) {
   return { verified: seenShare >= VJ_MIN_STANDING_SEEN_SHARE, seenShare };
 }
 
-// ---- Rule 2a: no rule rejects an attempt on a single noisy frame (owner, 11 Dec 2026; docs/audit/REJECT_RULES.md
-// V1, V2, V3, V5) ----------------- All numbers below are our own design (docs/TUNABLES.md, KI-030): tune from
-// calibration, Sat 12 Dec table.
+// ---- Rule 2a: no rule rejects an attempt on a single noisy frame (owner, 11 Dec 2026; docs/history/REJECT_RULES.md
+// V1, V2, V3, V5) ----------------- All numbers below are our own design (docs/development/TUNABLES.md, KI-030): tune
+// from calibration, Sat 12 Dec table.
 
 /**
  * A hip drop before take-off of less than this (cm) is "no knee dip seen". It is an engineering guard, not a

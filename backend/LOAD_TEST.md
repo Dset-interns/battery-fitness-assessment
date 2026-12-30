@@ -6,7 +6,7 @@ Nothing below is a measurement. The only runs so far were on SQLite and are labe
 
 The question the run answers: **does `POST /v1/sync` answer within 500 ms at the 95th percentile, with at most 0.1 percent of sync requests failing, when 50 phones
 sync at the same time and 500 athletes arrive in batches?** The 500 ms is the target of requirement U-SYNC.11; taking it at the 95th percentile, and the 0.1 percent, are the team's
-own engineering choices (see `docs/TUNABLES.md`, "Load test"), not figures given by the programme. (Requirement U-SYNC.11, U-SYNC.13; the plan for 10,000 sessions is U-SYNC.10 and is not
+own engineering choices (see `docs/development/TUNABLES.md`, "Load test"), not figures given by the programme. (Requirement U-SYNC.11, U-SYNC.13; the plan for 10,000 sessions is U-SYNC.10 and is not
 answered by this run: see "What this run does not show".)
 
 ## What you need

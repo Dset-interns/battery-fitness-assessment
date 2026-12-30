@@ -11,7 +11,7 @@ export const KNEE_AMBER_DEG = 90;
 
 /**
  * Flat on the back: torso at most this many degrees above the floor (start position, K-9.2). Starting value
- * from the STEP2 brief J-E; tune from validation (docs/TUNABLES.md).
+ * from the STEP2 brief J-E; tune from validation (docs/development/TUNABLES.md).
  */
 export const FLAT_TORSO_MAX_DEG = 20;
 
@@ -68,7 +68,8 @@ export const PUSHOFF_TORSO_RISE_DEG = 15;
 
 /**
  * The review's PUSHOFF_DROP_RATIO (0.35). Its meaning is TO BE CONFIRMED by the teammate who wrote it ("drop"
- * of what, as a share of what). Until then nothing reads it: it is defined here and listed in docs/TUNABLES.md,
+ * of what, as a share of what). Until then nothing reads it: it is defined here and listed in
+ * docs/development/TUNABLES.md,
  * and is not in SITUP_THRESHOLDS. Do not use it as a torso rise (owner decision of 8 Dec).
  */
 export const PUSHOFF_DROP_RATIO = 0.35;

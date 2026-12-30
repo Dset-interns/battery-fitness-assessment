@@ -68,11 +68,15 @@ def test_every_operation_outside_ops_has_a_security_requirement(spec: dict[str, 
         assert "admin" in {r["ApiKeyAuth"][0] for r in op["security"]}, f"{label}: admin passes every scope check"
         assert "**Access:**" in op["description"], label
         assert {"401", "403"} <= set(op["responses"]), label
-        assert not [p for p in op.get("parameters", []) if p["name"].lower() == "x-api-key"], f"{label}: the key belongs to the scheme"
+        assert not [
+            p for p in op.get("parameters", []) if p["name"].lower() == "x-api-key"
+        ], f"{label}: the key belongs to the scheme"
 
 
 def test_the_scopes_in_the_document_are_the_ones_the_server_enforces(client: TestClient, spec: dict[str, Any]) -> None:
-    """Call every secured operation with each kind of key: a key outside the documented scopes gets 401/403, never a pass."""
+    """Call every secured operation with each kind of key: a key outside the documented scopes gets 401/403, never a
+    pass.
+    """
     keys = {"device": DEV, "export": EXP, "admin": ADM}
     for path, method, op in operations(spec):
         if "ops" in op.get("tags", []):
@@ -82,7 +86,9 @@ def test_the_scopes_in_the_document_are_the_ones_the_server_enforces(client: Tes
         assert client.request(method.upper(), url).status_code == 401, f"{method.upper()} {path} without a key"
         for scope, headers in keys.items():
             if scope not in allowed:
-                assert client.request(method.upper(), url, headers=headers).status_code == 403, f"{method.upper()} {path} with scope {scope}"
+                assert (
+                    client.request(method.upper(), url, headers=headers).status_code == 403
+                ), f"{method.upper()} {path} with scope {scope}"
 
 
 def test_the_yaml_says_the_same_as_the_json(spec: dict[str, Any]) -> None:
@@ -100,7 +106,9 @@ def test_the_generated_files_are_up_to_date_with_the_code() -> None:
     exporter = load_exporter()
     for path, text in exporter.render().items():
         assert os.path.exists(path), path
-        assert Path(path).read_text(encoding="utf-8") == text, f"{path} is out of date: run python backend/scripts/export_contract.py"
+        assert (
+            Path(path).read_text(encoding="utf-8") == text
+        ), f"{path} is out of date: run python backend/scripts/export_contract.py"
 
 
 def test_the_check_flag_agrees() -> None:
@@ -113,6 +121,7 @@ def test_the_database_schema_in_docs_is_a_copy_of_the_backend_one() -> None:
 
 def test_the_schema_file_names_every_table_the_models_declare() -> None:
     from app.models import Base
+
     sql = (DOCS / "DB_Schema.sql").read_text(encoding="utf-8")
     for name in Base.metadata.tables:
         assert f"CREATE TABLE {name} (" in sql, name

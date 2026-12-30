@@ -1,6 +1,7 @@
 """The Alembic migration and app/models.py must describe the same schema.
 
-If someone changes models.py without writing a revision, test_the_models_and_the_migration_agree fails (and so does `alembic check`).
+If someone changes models.py without writing a revision, test_the_models_and_the_migration_agree fails (and so does
+`alembic check`).
 The migrations are run here on SQLite; they have not been run against PostgreSQL in this environment (see README.md).
 """
 
@@ -27,7 +28,7 @@ Schema = dict[str, dict[str, Any]]
 
 def config() -> Config:
     cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.attributes["configure_logger"] = False        # leave pytest's logging handlers alone
+    cfg.attributes["configure_logger"] = False  # leave pytest's logging handlers alone
     return cfg
 
 
@@ -46,12 +47,22 @@ def reflected(engine: Engine) -> Schema:
         if name == "alembic_version":
             continue
         out[name] = {
-            "columns": {c["name"]: (c["type"].compile(dialect=sqlite.dialect()), bool(c["nullable"])) for c in insp.get_columns(name)},
+            "columns": {
+                c["name"]: (c["type"].compile(dialect=sqlite.dialect()), bool(c["nullable"]))
+                for c in insp.get_columns(name)
+            },
             "pk": tuple(insp.get_pk_constraint(name)["constrained_columns"]),
             "indexes": {(i["name"], tuple(i["column_names"]), bool(i["unique"])) for i in insp.get_indexes(name)},
             "uniques": {(u["name"], tuple(u["column_names"])) for u in insp.get_unique_constraints(name)},
-            "fks": {(tuple(f["constrained_columns"]), f["referred_table"], tuple(f["referred_columns"]), (f["options"] or {}).get("ondelete"))
-                    for f in insp.get_foreign_keys(name)},
+            "fks": {
+                (
+                    tuple(f["constrained_columns"]),
+                    f["referred_table"],
+                    tuple(f["referred_columns"]),
+                    (f["options"] or {}).get("ondelete"),
+                )
+                for f in insp.get_foreign_keys(name)
+            },
         }
     return out
 
@@ -68,9 +79,19 @@ def describe(t: Table) -> dict[str, Any]:
         "columns": {c.name: (c.type.compile(dialect=sqlite.dialect()), bool(c.nullable)) for c in t.columns},
         "pk": tuple(c.name for c in t.primary_key.columns),
         "indexes": {(i.name, tuple(c.name for c in i.columns), bool(i.unique)) for i in t.indexes},
-        "uniques": {(u.name, tuple(c.name for c in u.columns)) for u in t.constraints if isinstance(u, UniqueConstraint)},
-        "fks": {(tuple(c.parent.name for c in f.elements), f.elements[0].column.table.name, tuple(c.column.name for c in f.elements), f.ondelete)
-                for f in t.constraints if isinstance(f, ForeignKeyConstraint)},
+        "uniques": {
+            (u.name, tuple(c.name for c in u.columns)) for u in t.constraints if isinstance(u, UniqueConstraint)
+        },
+        "fks": {
+            (
+                tuple(c.parent.name for c in f.elements),
+                f.elements[0].column.table.name,
+                tuple(c.column.name for c in f.elements),
+                f.ondelete,
+            )
+            for f in t.constraints
+            if isinstance(f, ForeignKeyConstraint)
+        },
     }
 
 
@@ -93,7 +114,7 @@ def tables(engine: Engine) -> set[str]:
 def test_the_revisions_form_one_line_ending_at_the_head() -> None:
     script = ScriptDirectory.from_config(config())
     assert script.get_heads() == ["0003"]
-    assert [r.revision for r in script.walk_revisions()] == ["0003", "0002", "0001"]      # newest first: no branch, no gap
+    assert [r.revision for r in script.walk_revisions()] == ["0003", "0002", "0001"]  # newest first: no branch, no gap
 
 
 def test_upgrade_head_creates_every_table_and_column_the_models_declare(url: str) -> None:
@@ -113,7 +134,9 @@ def test_upgrade_head_creates_every_table_and_column_the_models_declare(url: str
 
 
 def test_the_models_and_the_migration_agree(url: str) -> None:
-    """Columns, types, nullability, primary keys, indexes, unique constraints and foreign keys: reflected from the migrated database against Base.metadata."""
+    """Columns, types, nullability, primary keys, indexes, unique constraints and foreign keys: reflected from the
+    migrated database against Base.metadata.
+    """
     command.upgrade(config(), "head")
     engine = create_engine(url)
     try:
@@ -179,9 +202,17 @@ def test_the_downgrade_works_on_a_database_that_holds_rows(url: str) -> None:
     try:
         with engine.begin() as conn:
             conn.execute(text("PRAGMA foreign_keys=ON"))
-            conn.execute(text("INSERT INTO devices (id, assessor, app_version, first_seen, last_seen) VALUES ('d', '', '', '2026-01-01', '2026-01-01')"))
-            conn.execute(text("INSERT INTO deid_subjects (pseudonym, age_years, age_band, gender, assessment_month, updated_at) "
-                              "VALUES ('S-1', 9, '9-11', 'F', '2026-11', '2026-01-01')"))
+            conn.execute(
+                text(
+                    "INSERT INTO devices (id, assessor, app_version, first_seen, last_seen) VALUES ('d', '', '', '2026-01-01', '2026-01-01')"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO deid_subjects (pseudonym, age_years, age_band, gender, assessment_month, updated_at) "
+                    "VALUES ('S-1', 9, '9-11', 'F', '2026-11', '2026-01-01')"
+                )
+            )
         engine.dispose()
         command.downgrade(config(), "base")
         assert tables(engine) <= {"alembic_version"}
@@ -190,20 +221,36 @@ def test_the_downgrade_works_on_a_database_that_holds_rows(url: str) -> None:
 
 
 def test_a_migrated_database_is_usable_by_the_service(url: str, tmp_path: Path) -> None:
-    """The service (which also runs create_all on start-up) comes up against a migrated database and answers /healthz and a sync."""
+    """The service (which also runs create_all on start-up) comes up against a migrated database and answers /healthz
+    and a sync.
+    """
     from fastapi.testclient import TestClient
 
     from app.config import Settings
     from app.main import create_app
+
     command.upgrade(config(), "head")
-    c = TestClient(create_app(Settings(database_url=url, api_keys="dk:device,ek:export,ak:admin", pseudonym_secret="s",
-                                      media_dir=str(tmp_path / "media"), dev_open=False)))
+    c = TestClient(
+        create_app(
+            Settings(
+                database_url=url,
+                api_keys="dk:device,ek:export,ak:admin",
+                pseudonym_secret="s",
+                media_dir=str(tmp_path / "media"),
+                dev_open=False,
+            )
+        )
+    )
     assert c.get("/healthz").json()["database"] == "up"
     assert c.get("/v1/stats", headers={"X-API-Key": "ek"}).json()["athletes"] == 0
 
 
 def test_env_reads_the_url_from_the_bfa_settings_not_from_alembic_ini(url: str) -> None:
-    live = [ln for ln in (BACKEND / "alembic.ini").read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    live = [
+        ln
+        for ln in (BACKEND / "alembic.ini").read_text().splitlines()
+        if ln.strip() and not ln.lstrip().startswith("#")
+    ]
     assert not any(ln.startswith("sqlalchemy.url") for ln in live)
     cfg = config()
     assert cfg.get_main_option("sqlalchemy.url") is None

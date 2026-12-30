@@ -15,7 +15,7 @@ const TEST = { key: "sit_and_reach", number: 3, attempts: 3, unit: "cm", mode: "
 const TAPE = { cmPerPx: 0.25, method: "tape", frameW: 720, frameH: 1280, at: NOW - 1000 };
 /**
  * The assessor has checked the V position and the heel gap: the one thing a side view cannot see (see
- * docs/reviews/sitreach/01-developer.md).
+ * docs/history/reviews/sitreach/01-developer.md).
  */
 const CONFIRMED = { sitReachSetupConfirmed: true };
 

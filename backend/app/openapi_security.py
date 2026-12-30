@@ -25,7 +25,7 @@ _METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 
 def add_security(schema: dict[str, Any]) -> dict[str, Any]:
-    schema["security"] = [{SCHEME: []}]                  # the default: every operation needs a key unless it says otherwise
+    schema["security"] = [{SCHEME: []}]  # the default: every operation needs a key unless it says otherwise
     for item in schema["paths"].values():
         for method in _METHODS:
             op = item.get(method)
@@ -33,15 +33,22 @@ def add_security(schema: dict[str, Any]) -> dict[str, Any]:
                 continue
             required = op.get("security")
             if not required:
-                op["security"] = []                      # explicitly public (health and configuration)
+                op["security"] = []  # explicitly public (health and configuration)
                 continue
             scope = required[0][SCHEME][0]
             if scope != "admin":
-                required.append({SCHEME: ["admin"]})     # admin passes every scope check
+                required.append({SCHEME: ["admin"]})  # admin passes every scope check
             who = _WHO[scope]
-            op["description"] = f"{op['description'].rstrip()}\n\n**Access:** {who}" if op.get("description") else f"**Access:** {who}"
+            op["description"] = (
+                f"{op['description'].rstrip()}\n\n**Access:** {who}" if op.get("description") else f"**Access:** {who}"
+            )
             op["responses"].setdefault("401", {"description": "Missing or invalid API key"})
-            op["responses"].setdefault("403", {"description": "The key's scope does not allow this operation, or a device token was used for another device"})
+            op["responses"].setdefault(
+                "403",
+                {
+                    "description": "The key's scope does not allow this operation, or a device token was used for another device"
+                },
+            )
     return schema
 
 

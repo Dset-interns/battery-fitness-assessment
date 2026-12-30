@@ -32,7 +32,7 @@ Planned contract: an AES-256 key `bfa_state_wrap_v1` in the Keystore; `wrapNewDa
 5. If there is no bridge (a plain browser, the iPhone build), or the bridge answers `ok:false`, the attempt is **marked unsigned with the reason**; it stays on the phone and is never uploaded as if it were signed.
 
 ## Test for the native side (tamper test on a real device)
-`tools/adb/signing_check.mjs` (written with the web side) drives the real WebView over adb: asks the bridge for the key and a signature of a known declaration, verifies it in the page, flips one byte and shows the verification fail, and prints the key's `hardwareBacked` flag. Run it on the Narzo once `ensureSigningKey` and `signDeclaration` exist.
+`tools/android/signing_check.mjs` (written with the web side) drives the real WebView over adb: asks the bridge for the key and a signature of a known declaration, verifies it in the page, flips one byte and shows the verification fail, and prints the key's `hardwareBacked` flag. Run it on the Narzo once `ensureSigningKey` and `signDeclaration` exist.
 
 ## Location for the sidecar (block C step 4: native part)
 The page asks for the position with `navigator.geolocation.getCurrentPosition` **only for a person who ticked the optional location item of the consent form** (`src/integrity/position.js`); for everyone else the phone is never asked. For the WebView to answer, the native side needs:

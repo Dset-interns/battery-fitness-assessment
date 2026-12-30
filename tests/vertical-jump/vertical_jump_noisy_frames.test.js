@@ -3,7 +3,7 @@
 // (a share, a low percentile, a minimum duration, a bridged dropout), and when it is unsure the result is AMBER with
 // a reason, never a foul that
 // uses an attempt. Through the page's scorer on synthetic frames with a known answer; no footage. Job B of the
-// reject-rule fixes (docs/audit/REJECT_RULES.md V1, V2, V3, V5).
+// reject-rule fixes (docs/history/REJECT_RULES.md V1, V2, V3, V5).
 import { describe, it, expect, beforeAll } from "vitest";
 import { loadLegacy, tEn, moduleGlobals } from "../helpers/legacy.js";
 import { jumpFrames } from "../helpers/gen.js";

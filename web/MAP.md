@@ -23,7 +23,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `actions.js`: What every button of the pages does, by its data-act name.
 - `athleteEdit.js`: Editing the details of a registered athlete, with an audit trail (owner decision 8 Dec: "athlete details editable after saving, with each change in an audit trail (who, when, old ...
 - `buildId.js`: The version and build date the app shows and sends, from version.json.
-- `buildInfo.js`: GENERATED from version.json by tools/version/make_build_info.mjs.
+- `buildInfo.js`: GENERATED from version.json by tools/generate/make_build_info.mjs.
 - `main.js`: Start: loads the saved state, listens to taps and typing, draws the first page.
 - `navStack.js`: The phone's Back always goes up the page tree.
 - `navTrail.js`: Which page Back returns to: the one the user really came from (field test 25 Dec 2026: Reports opened from home went back to the session).
@@ -291,7 +291,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `groundPlane.js`: The ground plane of the broad jump: a pinhole camera over a flat ground, from the phone's tilt sensor and the lens's focal length. - focal length in picture pixels: from the lens ...
 - `heightVertex.js`: Height: where the top of the head (the vertex) came from, and whether the head checks could be done.
 - `landmarkSmoother.js`: Smoothing of the pose landmarks before anything reads them (Hemanth, 9 Dec: the vision model is MediaPipe and cannot be retrained before the 20th, so the signal is improved around ...
-- `modelManifest.js`: GENERATED from models/SHA256SUMS by tools/models/make_manifest.mjs.
+- `modelManifest.js`: GENERATED from models/SHA256SUMS by tools/generate/make_manifest.mjs.
 - `modelVerify.js`: Loads a model file from the app's own files and checks it against its pinned SHA-256 before it is used.
 - `poseModel.js`: Loads the pose model and sets the points upright.
 - `poseOptions.js`: What the pose model is asked for, per test.
@@ -362,7 +362,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `position.js`: Reading the phone's position for the location sidecar, only when the person ticked the optional location item of the consent form.
 - `sha256.js`: SHA-256 (FIPS 180-4) that can be fed in pieces.
 - `signatureFormat.js`: A signature in the two forms it comes in: DER from Android, raw for the check.
-- `signer.js`: Signing a declaration through the native bridge (docs/BRIDGE_SIGNING.md).
+- `signer.js`: Signing a declaration through the native bridge (docs/development/BRIDGE_SIGNING.md).
 - `takeFindings.js`: What a break in a recording looks like: camera events that belong together, and gaps between frames.
 
 ## src/storage: what is kept on the phone

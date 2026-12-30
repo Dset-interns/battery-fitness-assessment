@@ -4,7 +4,7 @@
 // every sync and the
 // About line all come from it (tests/project/version.test.js fails if any of them drifts).
 //
-//   node tools/version/make_build_info.mjs          (or: npm run build-info)
+//   node tools/generate/make_build_info.mjs          (or: npm run build-info)
 //
 // The build date is written in version.json by hand when a build is cut, not read from the clock, so the same commit
 // always
@@ -22,7 +22,7 @@ if (!v.team || typeof v.team !== "string") throw new Error('version.json: "team"
 
 /** @param {{ version: string, buildDate: string, team: string }} v */
 export function buildInfoSource(v) {
-  return `// GENERATED from version.json by tools/version/make_build_info.mjs. Do not edit by hand: run  npm run build-info.
+  return `// GENERATED from version.json by tools/generate/make_build_info.mjs. Do not edit by hand: run  npm run build-info.
 export const BUILD_INFO = Object.freeze({
   version: ${JSON.stringify(v.version)},
   buildDate: ${JSON.stringify(v.buildDate)},

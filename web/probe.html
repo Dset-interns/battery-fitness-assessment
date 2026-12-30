@@ -16,7 +16,7 @@
 <p>Measures what this phone and this WebView can do for the battery-test app. It saves nothing to disk, uploads nothing and never
 looks at the picture: the camera is used only to read its settings and to <b>count frames</b>, and the pose model is timed on a blank
 image. Allow the camera when asked. The result is shown below, and printed to the log as <code>PROBE_B64</code> lines for
-<code>tools/probe/run_probe.sh</code>.</p>
+<code>tools/android/run_probe.sh</code>.</p>
 <button id="go">Run probe</button> <span id="status"></span>
 <pre id="out"></pre>
 <video id="v" muted playsinline></video>
@@ -157,7 +157,7 @@ async function run() {
   status("pose model (blank image)…"); out.pose = await guard(poseTiming);
   status("done");
   const json = JSON.stringify(out, null, 1); outEl.textContent = json;
-  // The log lines are what tools/probe/run_probe.sh collects from `adb logcat`.
+  // The log lines are what tools/android/run_probe.sh collects from `adb logcat`.
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(out)))), parts = Math.ceil(b64.length / 2000);
   for (let i = 0; i < parts; i++) console.log("PROBE_B64 " + (i + 1) + "/" + parts + " " + b64.slice(i * 2000, (i + 1) * 2000));
   console.log("PROBE_DONE");

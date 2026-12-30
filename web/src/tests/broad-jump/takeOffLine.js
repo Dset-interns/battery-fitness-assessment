@@ -8,7 +8,7 @@ import { sprBands, sprShift } from "../../vision/frameMotion.js";
  * A lead toe at take-off over the line by more than this (cm) is a foul. The handbook gives no tolerance; this
  * is the allowance for the pose model's own error at the toe (about the size of the landmark's jitter), so that
  * a toe on the line is not rejected on a reading error. Between 0 and this the result is amber
- * (BJ_TOE_NEAR_LINE). Invented, tune from validation (docs/TUNABLES.md).
+ * (BJ_TOE_NEAR_LINE). Invented, tune from validation (docs/development/TUNABLES.md).
  */
 export const BJ_TOE_OVER_LINE_REJECT_CM = 3.0;
 
@@ -23,7 +23,7 @@ export const BJ_LINE_MAX_OFFSET_CM = 60;
  * The camera-side toe is a foul only when at least this share of the frames before take-off (the pre-window)
  * has it more than BJ_TOE_OVER_LINE_REJECT_CM over the line; frames where the toe was not read count as not
  * over. A median over the limit with a smaller share is amber BJ_TOE_OVER_UNSURE, not a foul (rule 2a, reject
- * audit B5). Own design, invented, tune from calibration (docs/TUNABLES.md).
+ * audit B5). Own design, invented, tune from calibration (docs/development/TUNABLES.md).
  */
 export const BJ_TOE_OVER_SHARE = 0.75;
 
@@ -36,7 +36,7 @@ export const BJ_MIN_FOOT_SEEN_SHARE = 0.5;
 /**
  * Two feet whose depths (pose z, smaller = nearer the camera) differ by less than this cannot be told apart by
  * depth: the better-seen foot is then taken as the camera-side one. Pose z is in the units of the image width,
- * hip-relative and noisy. Invented, tune from validation (docs/TUNABLES.md).
+ * hip-relative and noisy. Invented, tune from validation (docs/development/TUNABLES.md).
  */
 export const BJ_NEAR_FOOT_MIN_Z_GAP = 0.03;
 

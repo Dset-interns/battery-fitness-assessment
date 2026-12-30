@@ -131,8 +131,8 @@ function newCapture(root) {
   cap.sprintPrev = null;
   cap.sprintLastHud = 0;
   cap.enduranceLive = null;
-  // docs/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much as the
-  // pose model)
+  // docs/development/TUNABLES.md: how often the jump tests read the camera frame to find its shift (it costs as much
+  // as the pose model)
   cap.ALIGN_EVERY_N_FRAMES = 3;
   cap.lastAlign = null;
   cap.alignCount = 0;

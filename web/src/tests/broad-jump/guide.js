@@ -1,7 +1,7 @@
 // The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still -> jump -> landing
 // -> hold still -> done. Pure: the page feeds one sample per analysed frame and shows the phase, the message and
 // the timer. Nothing here scores a jump (the scoring is in src/measure and the page); this only tells the athlete
-// what to do next and when. Thresholds are provisional and listed in docs/TUNABLES.md.
+// what to do next and when. Thresholds are provisional and listed in docs/development/TUNABLES.md.
 import { BODY_STILL_MS } from "../../vision/bodyScale.js";
 import { SIDE_ON_MAX_SHOULDER_RATIO } from "../shared/sideOn.js";
 

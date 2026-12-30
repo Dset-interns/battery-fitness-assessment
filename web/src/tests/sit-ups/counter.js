@@ -11,7 +11,7 @@
 // K-9.13 2a: the fingers stay clasped behind the neck;
 // K-9.15 2b: both elbows come forward without pushing off the floor with the elbow;
 // K-9.14 2c: the elbows and the shoulder blades return flat to the floor before the next sit-up;
-// K-9.16 a foul voids that sit-up only; the others still count. Owner answer of 30 Nov (docs/matrix U-ANS.16,
+// K-9.16 a foul voids that sit-up only; the others still count. Owner answer of 30 Nov (docs/requirements U-ANS.16,
 // U-ANS.17): a knee angle over 90 degrees is shown amber with the measured angle and NEVER cancels a rep.
 //
 // "Can't verify, so AMBER with a reason" (STEP2 brief, common rule 2): when a rule check cannot be done (the

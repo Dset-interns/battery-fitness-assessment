@@ -4,7 +4,7 @@
 // 170 cm and a fixed seed; it reads no video, no photo and no result. It is a property of the statistic, not a
 // measurement of the app, and it
 // says nothing about accuracy against a tape (that needs the pilot data). Used for the spread proposal in
-// docs/reviews/height/01-developer.md.
+// docs/history/reviews/height/01-developer.md.
 //
 // The statistic is the one of computeAttemptResultCore (web/index.html, Height): the steadiest window of 55 % of the
 // frames

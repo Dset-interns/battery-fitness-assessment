@@ -5,7 +5,7 @@
 // score." So the same four bands are drawn for every athlete, whatever the age, and always as indicative (not a
 // diagnosis). For an athlete under 18 an age-and-sex-specific reference would be the clinical norm; it is NOT
 // applied, and the result says so (`ageReferenceNotApplied`). Whether the organisers want a specific reference for
-// under-18s is open: docs/ORGANISER_QUESTIONS.md question (c), docs/Known_Issues.md KI-022.
+// under-18s is open: docs/requirements/ORGANISER_QUESTIONS.md question (c), docs/Known_Issues.md KI-022.
 
 /**
  * The edges between the bands, in kg/m². Source: the owner's order of 9 Dec 2026 (under 18.5, 18.5 to 25, 25 to

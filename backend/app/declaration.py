@@ -1,10 +1,15 @@
 """Server-side check of the signed declaration that comes with each recording.
 
-The phone signs the exact canonical bytes of a small JSON document (who declared what about which video, with the video's SHA-256 inside)
-with an ECDSA P-256 key held in its Android Keystore. The server holds the matching public key for each device and verifies those same bytes,
-then reads them. It never rebuilds the canonical form, so the two languages cannot disagree about it. Verification fails closed: anything that is
-not a valid signature by the registered key over bytes that parse into a well-formed declaration is rejected with a reason.
+The phone signs the exact canonical bytes of a small JSON document (who declared what about which video, with the
+video's SHA-256 inside)
+with an ECDSA P-256 key held in its Android Keystore. The server holds the matching public key for each device and
+verifies those same bytes,
+then reads them. It never rebuilds the canonical form, so the two languages cannot disagree about it. Verification fails
+closed: anything that is
+not a valid signature by the registered key over bytes that parse into a well-formed declaration is rejected with a
+reason.
 """
+
 from __future__ import annotations
 
 import base64
@@ -72,7 +77,11 @@ def parse_declaration(canonical: bytes) -> Verified:
         return _reject("bad_gps")
     if "no_fix" in gps and not (isinstance(gps["no_fix"], str) and gps["no_fix"].strip()):
         return _reject("bad_gps")
-    if not isinstance(declared, dict) or declared.get("athlete_or_guardian") is not True or not str(declared.get("assessor", "")).strip():
+    if (
+        not isinstance(declared, dict)
+        or declared.get("athlete_or_guardian") is not True
+        or not str(declared.get("assessor", "")).strip()
+    ):
         return _reject("not_declared")
     for k in ("athlete", "test", "recorded_at", "build"):
         if not isinstance(doc.get(k), str) or not doc[k]:
@@ -112,12 +121,20 @@ def sha256_hex(data: bytes) -> str:
 
 
 def check_attempt_declaration(
-    declaration: dict[str, Any] | None, *, local_id: str, test_key: str, attempt_no: int, video_bytes: Optional[int], registered_keys: list[str],
+    declaration: dict[str, Any] | None,
+    *,
+    local_id: str,
+    test_key: str,
+    attempt_no: int,
+    video_bytes: Optional[int],
+    registered_keys: list[str],
 ) -> tuple[Optional[bool], str, Optional[dict[str, Any]]]:
     """The verdict on the declaration that came with one attempt: (ok, reason, parsed document).
 
-    ok is None when there is nothing to check (an attempt with no video and no declaration); False with a stable reason when the declaration is
-    missing, unsigned, signed by a key the device did not register, does not verify, or describes a different athlete, test, attempt or video size.
+    ok is None when there is nothing to check (an attempt with no video and no declaration); False with a stable reason
+    when the declaration is
+    missing, unsigned, signed by a key the device did not register, does not verify, or describes a different athlete,
+    test, attempt or video size.
     """
     if not declaration:
         return (None, "", None) if video_bytes is None else (False, "NO_DECLARATION", None)

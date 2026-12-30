@@ -20,7 +20,7 @@ export const RETAKE_RULING =
  * The reasons an assessor can give for setting an attempt aside. The handbook gives no list: "not a fair
  * opportunity" and "valid reasons such as faults or interruptions" (Test 6) are the only wording, so these six
  * are the app's own grouping of those words, to be confirmed by the owner
- * (docs/reviews/attempts/01-developer.md, "Owner decisions needed"). RETAKE_OTHER is the assessor's own
+ * (docs/history/reviews/attempts/01-developer.md, "Owner decisions needed"). RETAKE_OTHER is the assessor's own
  * judgement.
  */
 export const RETAKE_REASON_CODES = Object.freeze([

@@ -7,7 +7,7 @@
 
 /**
  * The phone must lie this close to the middle of a new quarter (degrees) before the turn changes, so a phone
- * near 45 degrees does not flip back and forth. Own design; provisional (docs/TUNABLES.md).
+ * near 45 degrees does not flip back and forth. Own design; provisional (docs/development/TUNABLES.md).
  */
 export const TURN_SWITCH_DEG = 30;
 

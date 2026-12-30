@@ -1,6 +1,6 @@
 # Where each requirement came from
 
-The requirements matrix (`docs/REQUIREMENTS_MATRIX.md`) has one row per requirement clause. This file records, for the two sources that are
+The requirements matrix (`docs/requirements/REQUIREMENTS_MATRIX.md`) has one row per requirement clause. This file records, for the two sources that are
 **not on the build machine**, exactly what the matrix rests on. Every row taken from here is marked **second-hand** in the matrix until
 the document itself is read and the row is checked against its text.
 

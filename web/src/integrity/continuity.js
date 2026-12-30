@@ -32,8 +32,8 @@ import { BREAK_FINAL, BREAK_PAIRS, eventFindings, fin, frameGaps, sec } from "./
  * and the nearest frame, before the take counts as broken. Own design, not measured on a phone: the slowest
  * frame rate any test accepts for a green result is 5 fps (MIN_FPS_FOR_GREEN.height in
  * src/scoring/confidence.js), a frame every 200 ms; one second is five of those, and is also the length of one
- * recorder piece (recorder.start(1000) in the page). To be listed in docs/TUNABLES.md as "tune from pilot" when
- * wired: look at `stats.maxFrameGapMs` of unbroken takes on the slowest phone.
+ * recorder piece (recorder.start(1000) in the page). To be listed in docs/development/TUNABLES.md as "tune from
+ * pilot" when wired: look at `stats.maxFrameGapMs` of unbroken takes on the slowest phone.
  */
 export const MAX_FRAME_GAP_MS = 1000;
 

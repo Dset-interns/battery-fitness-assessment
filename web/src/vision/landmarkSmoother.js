@@ -6,13 +6,14 @@
 // still, so jitter is removed, and a cut-off that rises with its speed, so a real movement is followed with little
 // delay. Only tests where the body is held still are smoothed (see SMOOTHING). The timed and jumping tests are
 // left raw: a smoothed landmark lags a little, and a late take-off, landing or finish line crossing is a wrong
-// result, not a nicer picture. Which tests are listed is a first guess to tune from footage (docs/TUNABLES.md).
+// result, not a nicer picture. Which tests are listed is a first guess to tune from footage
+// (docs/development/TUNABLES.md).
 //
 // HEIGHT ONLY (owner decision, 11 Dec 2026). Sit and Reach is NOT smoothed: it is judged by a foul (two bounces of
 // at least BOUNCE_MIN_AMPLITUDE_CM, 3.0 cm), and a low-pass filter can hide a real bounce (a 2.5 Hz bounce of 4.5
 // cm read as about 2.9 cm in the senior review of 10 Dec, under the 3.0 cm limit). Revisit with footage (KI-024).
 // The downstream thresholds (HEIGHT_GREEN_SPREAD_CM, BOUNCE_MIN_AMPLITUDE_CM) were set on RAW landmarks
-// (docs/TUNABLES.md, Landmark smoothing).
+// (docs/development/TUNABLES.md, Landmark smoothing).
 
 /** @typedef {{x: number, y: number, z?: number, visibility?: number}} Landmark */
 /** @typedef {{minCutoffHz: number, beta: number}} SmoothingParams */

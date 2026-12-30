@@ -1,4 +1,5 @@
 """The server's check of the signed declaration: interoperability with the phone's own code, and tamper tests."""
+
 from __future__ import annotations
 
 import base64
@@ -29,9 +30,15 @@ def _b(name: str) -> bytes:
 
 def _doc(**over: Any) -> dict[str, Any]:
     d: dict[str, Any] = {
-        "v": 1, "athlete": "17", "test": "sprint_30m", "attempt": 2, "recorded_at": "2026-12-05T09:30:15.250Z", "build": "b",
+        "v": 1,
+        "athlete": "17",
+        "test": "sprint_30m",
+        "attempt": 2,
+        "recorded_at": "2026-12-05T09:30:15.250Z",
+        "build": "b",
         "declared": {"athlete_or_guardian": True, "assessor": "A", "minor": False, "text": "t"},
-        "video": {"sha256": "a" * 64, "bytes": 10, "mime": "video/mp4", "duration_s": 12.0}, "gps": {"sha256": "b" * 64},
+        "video": {"sha256": "a" * 64, "bytes": 10, "mime": "video/mp4", "duration_s": 12.0},
+        "gps": {"sha256": "b" * 64},
     }
     d.update(over)
     return d
@@ -45,7 +52,9 @@ def _sign(doc: dict[str, Any]) -> tuple[bytes, bytes, bytes]:
 
 
 class TestInteroperability:
-    """A declaration written and signed by the phone's JavaScript, with the signature in DER as the Android Keystore gives it."""
+    """A declaration written and signed by the phone's JavaScript, with the signature in DER as the Android Keystore
+    gives it.
+    """
 
     def test_the_phones_declaration_verifies_on_the_server(self) -> None:
         r = verify_declaration(_b("canonical_b64"), _b("signature_der_b64"), _b("public_key_raw_b64"))

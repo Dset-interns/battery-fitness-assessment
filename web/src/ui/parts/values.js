@@ -58,7 +58,7 @@ export function timeText(ms) {
 // BMI from the recorded height (cm) and weight (kg). Ruling C44: the universal scale is shown with the score, for
 // every age, as indicative. The bands and the marker come from src/report/bmiScale.js. For an athlete under 18 an
 // age-and-sex-specific reference is not applied, and the card says so (organiser question c,
-// docs/ORGANISER_QUESTIONS.md, still open).
+// docs/requirements/ORGANISER_QUESTIONS.md, still open).
 export function bmiOf(a) {
   const h = a.r.height;
   const w = a.r.weight;

@@ -4,9 +4,9 @@ The app itself is in [`../web/`](../web/MAP.md). This directory holds the iPhone
 
 ## Structure
 
-- **[`webapp/`](./webapp/BUILD.md) — iPhone app (web view)**
+- **[`webapp/`](webapp/BUILD.md) — iPhone app (web view)**
    - The page of `web/` shown in a `WKWebView` from files inside the app, with the pose-AI files bundled, so it works with no
-     network. Written for Xcode (generated with XcodeGen); not yet built or run: see [`webapp/BUILD.md`](./webapp/BUILD.md).
+     network. Written for Xcode (generated with XcodeGen); not yet built or run: see [`webapp/BUILD.md`](webapp/BUILD.md).
 
 ## Working with no internet
 

@@ -23,8 +23,8 @@ describe("clasped fingers and held feet are not visible side-on: recorded as a k
   });
 });
 
-describe("docs/validation/SITUP_TRACE_PLAN.md (owner records the traces, values are set by 11 Dec)", () => {
-  const plan = () => read("docs/validation/SITUP_TRACE_PLAN.md");
+describe("docs/field/SITUP_TRACE_PLAN.md (owner records the traces, values are set by 11 Dec)", () => {
+  const plan = () => read("docs/field/SITUP_TRACE_PLAN.md");
   it("says how to record: the debug build, 10 to 20 sets, adults, consent, no video or photo is ever opened or sent", () => {
     expect(plan()).toMatch(/debug (build|APK)/i);
     expect(plan()).toMatch(/10 to 20/);
@@ -59,7 +59,7 @@ describe("docs/validation/SITUP_TRACE_PLAN.md (owner records the traces, values 
 });
 
 describe("senior review round 1: the plan can be followed exactly", () => {
-  const plan = () => read("docs/validation/SITUP_TRACE_PLAN.md");
+  const plan = () => read("docs/field/SITUP_TRACE_PLAN.md");
   it("keeps the files in a gitignored folder (traces, truth sheet and outputs), and .gitignore lists it", () => {
     expect(plan()).toContain("validation_work/traces");
     expect(plan()).toContain("validation_work/out");

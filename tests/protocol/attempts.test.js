@@ -9,7 +9,7 @@ import { CATALOGUE } from "@src/scoring/reasons.js";
 const khoj = rulesFor("KHOJ_2026", { age: 15, gender: "M" });
 const n = (/** @type {string} */ k) => permittedAttempts(khoj, k);
 
-describe("attempts per test under KHOJ_2026 (the table in docs/reviews/attempts/01-developer.md)", () => {
+describe("attempts per test under KHOJ_2026 (the table in docs/history/reviews/attempts/01-developer.md)", () => {
   it('KHOJ Test 3: "The athlete is allowed three attempts" (Sit and Reach)', () => {
     expect(n("sit_and_reach")).toEqual({ count: 3, exact: true });
   });
@@ -53,10 +53,10 @@ describe("attempts per test under KHOJ_2026 (the table in docs/reviews/attempts/
     expect(khoj.unverified.join(" ")).toMatch(/height, weight/);
     expect(khoj.unverified.join(" ")).toMatch(/latest/);
   });
-  it("Medicine Ball stays at three attempts (owner decision 8 Dec); the organiser question stays open in docs/ORGANISER_QUESTIONS.md", async () => {
+  it("Medicine Ball stays at three attempts (owner decision 8 Dec); the organiser question stays open in docs/requirements/ORGANISER_QUESTIONS.md", async () => {
     expect(n("medicine_ball_throw").count).toBe(3);
     const q = (await import("node:fs")).readFileSync(
-      new URL("../../docs/ORGANISER_QUESTIONS.md", import.meta.url),
+      new URL("../../docs/requirements/ORGANISER_QUESTIONS.md", import.meta.url),
       "utf8",
     );
     expect(q).toMatch(/How many medicine-ball attempts/);
