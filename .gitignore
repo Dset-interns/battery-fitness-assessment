@@ -21,9 +21,6 @@
 !web/dset_logo.png
 !web/sai-logo.png
 !web/apple-touch-icon.png
-!ios/iphone-pwa/dset_logo.png
-!ios/iphone-pwa/sai-logo.png
-!ios/iphone-pwa/apple-touch-icon.png
 **/footage/
 **/athlete_data/
 
@@ -70,7 +67,7 @@ HANDOFF.md
 # --- iOS / SwiftPM / Local Dev Certs ---
 .build/
 .swiftpm/
-ios/iphone-pwa/.certs/
+tools/iphone/.certs/
 *.crt
 *.key
 

@@ -95,14 +95,3 @@ export function bodyGroundCmPerPx({ heightCm, headY, footY, fPx, pitchUpDeg, H }
   const camH = Z * tf; // the distance to the athlete along the ground, the camera's height over the ground (cm)
   return (Z * Math.cos(down) + camH * Math.sin(down)) / fPx;
 }
-
-/**
- * How far the camera is turned from square to the lane (degrees): the take-off tape runs straight away from the
- * camera when it is square, and then points at the horizon's middle; turned by a yaw it points at f tan(yaw) /
- * cos(pitch) from the middle. The tape crosses the feet's row at xPx with a slant of dx per dy.
- * @param {{xPx: number, footY: number, slope: number, pitchUpDeg: number, fPx: number, W: number, H: number}} o
- */
-export function yawFromTape({ xPx, footY, slope, pitchUpDeg, fPx, W, H }) {
-  const xAtHorizon = xPx + (horizonRow(pitchUpDeg, fPx, H) - footY) * slope;
-  return Math.atan(((xAtHorizon - W / 2) * Math.cos(pitchUpDeg * R)) / fPx) / R;
-}

@@ -20,5 +20,5 @@ What the dev server does differently from the real app:
 ## On a phone
 
 - USB: `adb reverse tcp:8080 tcp:8080`, then open `http://localhost:8080` in the phone's Chrome. The camera is allowed on `localhost`.
-- Wi-Fi: a phone camera needs HTTPS (or `localhost`), so use `web/serve_iphone.py` for that.
+- Wi-Fi: a phone camera needs HTTPS (or `localhost`), so use `tools/iphone/serve_iphone.py` for that.
 - The installed APK has its own copy of the files. It changes only when you rebuild and reinstall.

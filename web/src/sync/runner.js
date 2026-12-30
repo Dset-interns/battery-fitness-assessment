@@ -112,16 +112,3 @@ export async function runSync(d) {
   const left = summary(run.queue());
   return run.finish(left.waiting || left.failed || left.pending ? "partial" : "done");
 }
-
-/**
- * The seconds a waiting item has left, for the status line.
- * @param {Item[]} queue
- * @param {number} now
- * @returns {number|null}
- */
-export function nextTryInMs(queue, now) {
-  const waits = queue
-    .filter(i => i.state === "waiting" && typeof i.notBefore === "number")
-    .map(i => /** @type {number} */ (i.notBefore) - now);
-  return waits.length ? Math.max(0, Math.min(...waits)) : null;
-}

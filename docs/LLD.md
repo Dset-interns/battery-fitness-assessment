@@ -18,8 +18,8 @@ and uploader, G report generation, H API and database, I error cases, J threat m
 | Measurement modules, limits, video quality, calibration | yes | yes |
 | Recording store (`src/storage/attemptStore.js`: journal, pieces, read-back, recovery) | yes | yes |
 | Signed declaration (`declaration.js`, `signer.js`, `gps.js`, `position.js`) | yes | yes: signed on the phone and kept with the attempt |
-| State store (`ios/iphone-pwa/src/storage/stateStore.js`, not part of the app: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
-| Sealing (`ios/iphone-pwa/src/integrity/seal.js`, not part of the app: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
+| State store (`planned/stateStore.js`, not part of the app: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
+| Sealing (`planned/seal.js`, not part of the app: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
 | Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests (`tests/sync/runner_backend.test.js`) | yes: `runSync` (`src/sync/runner.js`) is started by the page when the phone comes back online, every 30 s, after a result is saved and by "Sync now"; **never run on a phone** |
 | Server: sync, per-device tokens, declaration verification, resumable upload, de-identified export, withdrawal | yes | partly (sync and the legacy media upload; see F and H) |
 
@@ -135,7 +135,7 @@ permitted attempts only if the rejection is a rule foul, and a capture failure i
 
 One incremental machine, `stepSitUpCount(state, frame)`, runs frame by frame while the athlete performs and again over the recorded
 frames for the final score (`scoreSitUpFrames`), so the live count and the final count cannot disagree. Frames come from the posture gate
-`evalSitUps` (`situps.js`); frames that fail the gate are skipped. Angles are smoothed with a 3-frame median.
+`evalSitUps` (`src/tests/sit-ups/measure.js`); frames that fail the gate are skipped. Angles are smoothed with a 3-frame median.
 
 ```mermaid
 stateDiagram-v2
@@ -152,7 +152,7 @@ Rise tracking starts when the torso passes 32 degrees; an elbow driven back down
 push-off. A frame before "go" is never counted, and a rep begun before "go" is ignored.
 
 **The clock** is the frame time, not a timer. `goMs` is set by the page when it plays "go" (`src/tests/sit-ups/guide.js`: only when
-the athlete lies flat, knees bent, hands behind the neck; the final count is read again from the recording, `src/tests/sit-ups/read.js` and `situpsJudge.js`); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
+the athlete lies flat, knees bent, hands behind the neck; the final count is read again from the recording, `src/tests/sit-ups/read.js` and `judge.js`); the window is `rules(athlete).sitUpWindowSec` (45 s under KHOJ). The
 first frame later than `goMs + window` ends the set (`time_up`) even if no pose is visible; the page then plays "stop" and finishes the
 recording 0.7 s later. **`judgeRep`** decides a finished rep (flat, curl, flat) from its frames:
 
@@ -188,7 +188,7 @@ stateDiagram-v2
 ```
 
 A turn's time is the middle of the time spent within 0.03 of the course length of the extreme (`VERTEX_BAND`); the finish is the crossing of
-the start line, interpolated between the two frames around it. The clock stops at that last crossing; `refineFinish` (`sprintFinish.js`)
+the start line, interpolated between the two frames around it. The clock stops at that last crossing; `refineFinish` (`src/tests/shared/runFinish.js`)
 replaces it by the moment the torso midpoint crosses, when the pose was read near the line (see C). The **legs** are the four spans between
 the start, the three turn times and the finish, so they add up to the total exactly. A dip below `p = 0` at the middle turn does not stop
 the clock. The time must be 7 to 30 s. The result is always amber, because a hand touching the line cannot be seen from video. The known
@@ -223,21 +223,21 @@ Two families. **Pose tests** (Height, Sit & Reach, Vertical jump, Broad jump, Si
 detected, because a helper holds the knees or the feet; segmentation masks are on. **Video-motion tests** (30 m run, Shuttle, 800 m run,
 Medicine ball) use no pose model for timing: frames are drawn to a 256 px wide grey canvas (512 px for the ball) and compared with the
 previous frame (`frameMotion.js`: `sprGray`, `sprMotion`, `sprShift`). The two timed runs call the pose model only near the finish
-(`sprintFinish.js`), the hybrid required by ruling C48: the clock stops when the **torso** crosses the line. Weight is typed from the
+(`src/tests/shared/runFinish.js`), the hybrid required by ruling C48: the clock stops when the **torso** crosses the line. Weight is typed from the
 scale with a photo of the display.
 
 | # | Test | Input | Where the logic is | Output and units | Confidence rules |
 |---|---|---|---|---|---|
 | 1 | Height | pose landmarks and segmentation mask; the A4 sheet on the wall (the only scale, 23 Dec 2026) | `src/tests/height/measure.js` (one frame), `src/tests/height/result.js` (the recording), wired by `evalHeight` and `computeAttemptResultCore` in `index.html`; the hold in `limits.js` (`HOLD_REQUIRED.height`) | cm; a wall-mark reading outside 85 to 215 cm is refused as implausible | green needs all four: a measured reference method (tape, person, wall mark, 150 cm note or A4 marker, not the assumed camera distance), a spread of the middle 60 percent of the readings of the steadiest window of at most 3.5 cm, a median head roll of at most 10 degrees, and the standing posture verified in at least 80 percent of the frames; otherwise amber. A spread over 5 cm rejects the attempt (red, no number). That the reference is fresh and for this picture is decided before the analysis by `calibrationState` (`calibration.js`) |
 | 2 | Weight | typed value, photo of the display | `index.html`: `saveManual` (typed, no analysis) | kg | no analysis, so no band from analysis |
-| 3 | Sit & Reach | three kinds of still pictures (standing, sitting, reaching) from a phone in front of the feet; the athlete's measured height; the phone's tilt | `src/tests/sit-reach/guide.js` (live guide), `reachRead.js` (`readReach`, after the recording), `src/tests/sit-reach/handAndHeels.js` (`floorFrom`, `heelsIn`, `tipIn`, `reachCm`), `scoreReachPicture`. The older reading of single video frames (`evalSitReach`, `sitReachBestHold`) is no longer used by the camera screen | cm read from the heel line (23 cm) | heels over 60 cm apart: foul; unread pictures or a moved phone: technical, no attempt used; amber without a measured height, a tilt, or the assessor's word on straight knees, when the feet moved over 3 cm or one hand is over 3 cm ahead |
-| 4 | Vertical jump | pose landmarks | `index.html`: `evalJump`; named thresholds in `verticalJump.js` (`STANDING_REACH_HOLD_MS` 1000, `STANDING_REACH_MAX_DRIFT_CM` 3, side-on check) | cm (3.5 to 130): jump reach minus standing reach | green needs a scale reference (`calib`), a fingertip-versus-ankle cross-check inside the guard (`crossOk`: the fingertip rise may exceed the ankle lift by at most 25 cm and fall short of it by at most 12 cm), and side-on posture in at least 70 percent of frames (`sideOnShare`; a recording with no shoulder reading at all is not held against the athlete); otherwise amber. Also amber on a low frame rate or a CPU-only phone (`confidence.js`) |
-| 5 | Broad jump | pose landmarks | `index.html`: `evalBroadJump` | cm: take-off line to rear-most heel | green needs a scale reference (`calib`) and `travelAgrees`: the toe-to-heel distance must be between 0.65 and 1.05 times the travel of the body centre; otherwise amber |
-| 6 | Medicine ball | motion frames at 512 px; throw line and marker tapped | `index.html`: `ballAnalyze` (background model, blobs, path, first ground contact) | cm (1.2 to 25 m) | amber if the landing is beyond 1.6 times the marker distance, tracking is sparse, or the phone moved |
-| 7 | 30 m run | motion frames; start and finish lines tapped | `motionTiming.js`: `sprintAnalyze`; `sprintFinish.js`: `refineFinish` | s (2.5 to 20 s) | green needs the pose finish, 40 ms per frame or better, at most 6 tracking gaps, a start signal at least 1.5 times the noise and a steady phone; otherwise amber |
-| 8 | Shuttle | motion frames; start and far lines tapped | `motionTiming.js`: `shuttleAnalyze` (B4) | s (7 to 30 s) and four legs | always amber |
-| 9 | Sit-ups | pose landmarks, 2 people allowed (the partner) | `situps.js`, `situpCounter.js` (B3) | reps in the window | green; amber when the knees are over 90 deg; rejected with no valid rep |
-| 10 | 800 m run | motion frames; one line tapped; lap length 200 or 400 m | `motionTiming.js`: `enduranceAnalyze` | s (80 to 1020 s) | amber if laps are uneven (longest over 1.8 times the shortest, or a lap under 20 s), frames are slow, or the phone moved |
+| 3 | Sit & Reach | three kinds of still pictures (standing, sitting, reaching) from a phone in front of the feet; the athlete's measured height; the phone's tilt | `src/tests/sit-reach/guide.js` (live guide), `read.js` (`readReach`, after the recording), `src/tests/sit-reach/handAndHeels.js` (`floorFrom`, `heelsIn`, `tipIn`, `reachCm`), `scoreReachPicture`. The older reading of single video frames (`evalSitReach`, `sitReachBestHold`) is no longer used by the camera screen | cm read from the heel line (23 cm) | heels over 60 cm apart: foul; unread pictures or a moved phone: technical, no attempt used; amber without a measured height, a tilt, or the assessor's word on straight knees, when the feet moved over 3 cm or one hand is over 3 cm ahead |
+| 4 | Vertical jump | pose landmarks | `src/tests/vertical-jump/frame.js`: `jumpFrame`; named thresholds in `standingReach.js` (`STANDING_REACH_HOLD_MS` 1000, `STANDING_REACH_MAX_DRIFT_CM` 3, side-on check) | cm (3.5 to 130): jump reach minus standing reach | green needs a scale reference (`calib`), a fingertip-versus-ankle cross-check inside the guard (`crossOk`: the fingertip rise may exceed the ankle lift by at most 25 cm and fall short of it by at most 12 cm), and side-on posture in at least 70 percent of frames (`sideOnShare`; a recording with no shoulder reading at all is not held against the athlete); otherwise amber. Also amber on a low frame rate or a CPU-only phone (`confidence.js`) |
+| 5 | Broad jump | pose landmarks | `src/tests/broad-jump/evaluate.js`: `evalBroadJump` | cm: take-off line to rear-most heel | green needs a scale reference (`calib`) and `travelAgrees`: the toe-to-heel distance must be between 0.65 and 1.05 times the travel of the body centre; otherwise amber |
+| 6 | Medicine ball | motion frames at 512 px; throw line and marker tapped | `src/tests/ball-throw/analyseLive.js`: `ballAnalyze` (background model, blobs, path, first ground contact) | cm (1.2 to 25 m) | amber if the landing is beyond 1.6 times the marker distance, tracking is sparse, or the phone moved |
+| 7 | 30 m run | motion frames; start and finish lines tapped | `src/tests/sprint-30m/measure.js`: `sprintAnalyze`; `src/tests/shared/runFinish.js`: `refineFinish` | s (2.5 to 20 s) | green needs the pose finish, 40 ms per frame or better, at most 6 tracking gaps, a start signal at least 1.5 times the noise and a steady phone; otherwise amber |
+| 8 | Shuttle | motion frames; start and far lines tapped | `src/tests/shuttle/measure.js`: `shuttleAnalyze` (B4) | s (7 to 30 s) and four legs | always amber |
+| 9 | Sit-ups | pose landmarks, 2 people allowed (the partner) | `src/tests/sit-ups/measure.js`, `src/tests/sit-ups/counter.js` (B3) | reps in the window | green; amber when the knees are over 90 deg; rejected with no valid rep |
+| 10 | 800 m run | motion frames; one line tapped; lap length 200 or 400 m | `src/tests/run-800m/measure.js`: `enduranceAnalyze` | s (80 to 1020 s) | amber if laps are uneven (longest over 1.8 times the shortest, or a lap under 20 s), frames are slow, or the phone moved |
 
 **What the video-motion analysers read.** `sprPrelude` (shared) takes the noise floor from the first 8 to 24 frames (the median plus a
 multiple of the median absolute deviation) and refuses a recording with fewer than 20 frames, with global motion above 8 (`shake`), or

@@ -5,7 +5,6 @@ import {
   toPicture,
   clampToPicture,
   defaultHandles,
-  pickHandle,
   parseLengthCm,
   scaleFrom,
   loupeView,
@@ -34,18 +33,6 @@ describe("fit and conversions", () => {
     expect(a.x).toBe(360);
     expect(b.x).toBe(360);
     expect(a.y).toBeLessThan(b.y);
-  });
-});
-
-describe("pickHandle", () => {
-  const h = /** @type {[{x:number,y:number},{x:number,y:number}]} */ ([
-    { x: 100, y: 100 },
-    { x: 100, y: 400 },
-  ]);
-  it("picks the nearer handle when the finger is close enough, and none otherwise", () => {
-    expect(pickHandle(h, { x: 110, y: 120 })).toBe(0);
-    expect(pickHandle(h, { x: 90, y: 380 })).toBe(1);
-    expect(pickHandle(h, { x: 300, y: 250 })).toBe(-1);
   });
 });
 

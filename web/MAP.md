@@ -301,7 +301,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 
 ## src/vision/sheet: finding the A4 sheet
 
-- `a4Detect.js`: Finds a plain A4 sheet (29.7 x 21.0 cm, sides in the ratio 1.414) in a picture, so the scale picker can place its two dots by itself.
+- `a4Detect.js`: What the sheet finders share: the shape of an A4 sheet, and when several pictures of it agree.
 - `a4Edges.js`: The A4 search: straight edges, and four of them that make a sheet.
 - `a4Faint.js`: A white sheet on a pale wall: its edge is only a few grey levels, less than one camera picture's noise lets the finder see (src/vision/sheet/a4Find.js).
 - `a4FaintSearch.js`: The search for a sheet almost the colour of the wall, as the camera page uses it: it hands the pictures to a worker (src/vision/sheet/a4FaintWorker.js), which keeps the last ones ...

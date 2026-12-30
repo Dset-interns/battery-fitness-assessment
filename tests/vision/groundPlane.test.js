@@ -1,14 +1,7 @@
 // The ground plane: checked against a synthetic pinhole camera over a flat ground (no pictures). Synthetic numbers
 // only.
 import { describe, it, expect } from "vitest";
-import {
-  focalPxFor,
-  typicalFocalPx,
-  horizonRow,
-  bodyGroundCmPerPx,
-  yawFromTape,
-  GP_FOCAL_TRUST,
-} from "@src/vision/groundPlane.js";
+import { focalPxFor, typicalFocalPx, horizonRow, bodyGroundCmPerPx, GP_FOCAL_TRUST } from "@src/vision/groundPlane.js";
 
 const W = 720,
   H = 1280,
@@ -100,24 +93,4 @@ describe("the scale along the ground at the feet, from the athlete's height", ()
     expect(bodyGroundCmPerPx({ heightCm: 150, headY: 100, footY: 500, fPx: F, pitchUpDeg: 0, H })).toBeNull();
     expect(bodyGroundCmPerPx({ heightCm: 150, headY: 900, footY: 800, fPx: F, pitchUpDeg: 0, H })).toBeNull();
   });
-});
-
-describe("the camera's turn from square, read from the take-off tape", () => {
-  for (const [yaw, pitchUp] of [
-    [0, 0],
-    [4, 0],
-    [-6, -10],
-    [2, 5],
-  ]) {
-    it(`turned ${yaw} degrees, pitched ${pitchUp}: read back`, () => {
-      const P = cam(100, pitchUp, yaw),
-        a = P(30, 0, 300),
-        b = P(30, 0, 450); // a tape straight away from the camera's square direction, 30 cm across
-      const slope = (b.x - a.x) / (b.y - a.y);
-      expect(Math.abs(yawFromTape({ xPx: a.x, footY: a.y, slope, pitchUpDeg: pitchUp, fPx: F, W, H }))).toBeCloseTo(
-        Math.abs(yaw),
-        4,
-      ); // the size of the turn (its side is only a sign convention)
-    });
-  }
 });

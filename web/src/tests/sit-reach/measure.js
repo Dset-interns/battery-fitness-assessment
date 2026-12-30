@@ -8,7 +8,6 @@
 // s hold, the 30 cm heel gap) are in src/protocol/sitReach.js; the ones below are our own ("invented, tune from
 // validation", docs/TUNABLES.md, section "Sit and Reach") unless a comment names a handbook sentence.
 import { median } from "../../shared/numeric.js";
-import { SITREACH_HOLD_SPREAD_CM } from "./checks.js";
 
 /**
  * One analysed frame, as evalSitReach in the page makes it. A reading that is `null` (or missing) could not be
@@ -49,12 +48,6 @@ export const SITREACH_REACH_MIN_CM = -18.0;
 
 /** Fewer reaching frames than this is "no reach". */
 export const SITREACH_MIN_REACH_FRAMES = 5;
-
-/**
- * The live loop (auto-stop) finds the hold with a spread this much looser than the scorer, because live values
- * are not smoothed.
- */
-export const SITREACH_LIVE_HOLD_SPREAD_CM = SITREACH_HOLD_SPREAD_CM + 1.0;
 
 /** Knees: the held window must stay at or above this angle (straight). */
 export const SITREACH_KNEE_STRAIGHT_DEG = 165;

@@ -42,7 +42,7 @@ The page asks for the position with `navigator.geolocation.getCurrentPosition` *
 If the permission is refused the page records "no fix: permission_denied" in the signed declaration and the test carries on.
 
 ## Wrapped storage key (block C step 5: contract, to be built after signing)
-The page encrypts what it stores (src/integrity/seal.js: AES-256-GCM, a fresh nonce per file, the record key as authenticated data). It never holds the master key; the Android Keystore does.
+The page encrypts what it stores (planned/seal.js: AES-256-GCM, a fresh nonce per file, the record key as authenticated data). It never holds the master key; the Android Keystore does.
 - `ensureStateWrapKey(): {ok, alias: "bfa_state_wrap_v1", created}`: an AES-256 key in the Keystore, purposes `ENCRYPT|DECRYPT`, block mode GCM, no padding, randomized encryption required, not exportable, StrongBox when present.
 - `wrapDataKey(plainKeyBase64): {ok, wrapped: "<b64 of nonce||ciphertext||tag>"}`: the page makes a random 256-bit data key with `crypto.getRandomValues`, hands it to the bridge once, and stores only the wrapped form (in localStorage; it is useless without the Keystore key).
 - `unwrapDataKey(wrappedBase64): {ok, key: "<b64>"}`: at app start; the page imports it as a non-extractable WebCrypto key, then drops the bytes. A failure (`KEY_INVALIDATED`, `BAD_WRAPPED`) means the stored data cannot be read on this phone: the page says so and does not pretend otherwise; synced data is safe on the server.

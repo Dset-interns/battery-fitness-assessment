@@ -19,9 +19,6 @@ export const SCALE_MAX_CM = 300;
  */
 export const SCALE_MIN_PX_SHARE = 0.05;
 
-/** A handle is picked up when the finger lands within this many screen px of it (a 56 px circle). */
-export const HANDLE_GRAB_PX = 44;
-
 /** The magnifier shows this many picture px across, and sits this many screen px above the handle. */
 export const LOUPE_SPAN_PX = 40;
 
@@ -61,16 +58,6 @@ export function defaultHandles(W, H) {
     { x: W / 2, y: H * 0.35 },
     { x: W / 2, y: H * 0.65 },
   ];
-}
-
-/**
- * Which handle a finger at a box point picks up, or -1 when neither is near enough.
- * @param {[Pt, Pt]} handles in box px @param {Pt} at @param {number} [grab]
- */
-export function pickHandle(handles, at, grab = HANDLE_GRAB_PX) {
-  const d = handles.map(h => Math.hypot(h.x - at.x, h.y - at.y));
-  const i = d[0] <= d[1] ? 0 : 1;
-  return d[i] <= grab ? i : -1;
 }
 
 /**

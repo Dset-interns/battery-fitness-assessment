@@ -34,7 +34,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@src": path.resolve(import.meta.dirname, "web/src"),
-      "@old": path.resolve(import.meta.dirname, "ios/iphone-pwa/src"), // the old app, until it is deleted
     },
   },
   test: {

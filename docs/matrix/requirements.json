@@ -9944,7 +9944,7 @@
   "tests": [],
   "status": "Partly",
   "tier": "scored",
-  "evidence": "SECOND-HAND (document not available): AES-256-GCM sealing of stored files is built and tested (src/integrity/seal.js: fresh nonce per file, the record key as authenticated data, every alteration fails closed). The Keystore-wrapped key and the use of it in the video store are not built."
+  "evidence": "SECOND-HAND (document not available): AES-256-GCM sealing of stored files is built and tested (planned/seal.js, not part of the app yet: fresh nonce per file, the record key as authenticated data, every alteration fails closed). The Keystore-wrapped key and the use of it in the video store are not built."
  },
  {
   "id": "U-VID.24",

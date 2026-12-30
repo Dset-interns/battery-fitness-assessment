@@ -18,7 +18,7 @@ intellectual property vested in SAI.
 ## Repository layout
 
 ```
-web/    the app: index.html, sw.js, manifest.json, logos, models/ (the pose models), vendor/ (the pose runtime), src/ (modules), serve_iphone.py
+web/    the app: index.html, sw.js, manifest.json, logos, models/ (the pose models), vendor/ (the pose runtime), src/ (modules)
 app/webapp/        Android WebView shell (the shipping Android build)
 backend/           sync service, openapi.json, schema.sql, tests, Dockerfile, compose file
 docs/              these documents
@@ -27,7 +27,7 @@ docs/              these documents
 ## Run the app
 
 ```bash
-python3 web/serve_iphone.py          # https://localhost:8443 and the Mac's address for a phone on the same Wi-Fi
+python3 tools/iphone/serve_iphone.py          # https://localhost:8443 and the Mac's address for a phone on the same Wi-Fi
 ```
 
 Service workers (offline) need HTTPS with a certificate the browser trusts: `localhost` qualifies, the self-signed phone address

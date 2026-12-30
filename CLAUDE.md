@@ -5,6 +5,7 @@
 - The app is `web/`: `src/tests/<fitness test>/` holds everything about one test, `src/scoring/texts/` the sentences of the results,
   `src/capture/` the camera screen, `src/ui/screens/` the pages, `src/app/actions/` what each button does.
 - A new file starts with one line that says what it is for; then run `npm run map`.
+- `planned/` holds two finished parts that the app does not use yet (one record per athlete, file encryption).
 - `tests/project/structure.test.js` keeps the order: rules never import screens or the camera, no fitness test imports another, files up to 300
   lines, functions up to 60, lines up to 120. Its lists of older, longer files and functions may only get shorter.
 

@@ -137,11 +137,6 @@ export function kPill(html, tone = "n") {
   return `<span class="k-pill k-${tone}">${html}</span>`;
 }
 
-/** A part that is folded away until it is tapped. @param {string} title  safe HTML @param {string} body  safe HTML */
-export function kFold(title, body) {
-  return `<details class="k-fold"><summary>${title}<span class="k-chev">${ICON.chevDown}</span></summary><div class="k-fold-in">${body}</div></details>`;
-}
-
 /** A thin bar: how much is done. Say the numbers in words beside it. @param {number} done @param {number} total */
 export function kProgress(done, total) {
   return `<div class="k-progress" aria-hidden="true"><i style="width:${(total ? (done / total) * 100 : 0).toFixed(1)}%"></i></div>`;

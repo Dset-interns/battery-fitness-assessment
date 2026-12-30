@@ -109,7 +109,6 @@ const LONG_FUNCTIONS = {
   "ui/screens/register.js#registerScreen": 64,
   "ui/screens/saved.js#savedScreen": 91,
   "ui/screens/testAttempts.js#cellScreen": 74,
-  "vision/sheet/a4Detect.js#detectA4": 77,
   "vision/sheet/a4Edges.js#edgePieces": 86,
   "vision/sheet/a4Edges.js#edgeSegments": 74,
   "vision/sheet/a4Faint.js#createFaintFinder": 61,

@@ -164,7 +164,7 @@ because a hand touching the line cannot be seen from video. The bands are engine
 one record each in IndexedDB. Each recording is a journal, one-second pieces while recording, then the whole video, written and **read back before
 the result is counted**; a crash loses at most the last second, and `recover` puts every unfinished recording right at the next start. Results
 are stored as structured data (job structured-results, merged 3 Dec; `resultSchema` 2): value, unit, band, reason codes and parameters, translated to English or Hindi
-only when shown (see `docs/reviews/structured-results`, KI-007 fixed, KI-009 for the migration). **Planned:** the state store (`src/storage/stateStore.js`: one IndexedDB record per
+only when shown (see `docs/reviews/structured-results`, KI-007 fixed, KI-009 for the migration). **Planned:** the state store (`planned/stateStore.js`: one IndexedDB record per
 athlete, atomic writes, tombstones for withdrawn athletes, so that at least 500 athletes fit and a crash can neither lose nor resurrect one) is
 built and tested but not yet used by the page. A single `localStorage` string holds about 5 million characters, which does not reach 500 athletes
 with their attempts.
