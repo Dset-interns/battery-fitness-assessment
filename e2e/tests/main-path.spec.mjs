@@ -6,6 +6,7 @@ import {
   loginAssessor,
   registerAthlete,
   signConsent,
+  saveOrder,
   startCoachSession,
   enterTyped,
   seedResult,
@@ -52,6 +53,7 @@ async function mainPath(page, lang, order) {
   await expect(page.locator(`.k-lines [data-act="pick"][data-a="${ath.id}"]`)).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(`.k-lines [data-act="consentath"][data-a="${ath.id}"]`)).toHaveCount(0); // no "Sign consent" button
 
+  await saveOrder(page, order);
   await startCoachSession(page, order);
   await enterTyped(page, "weight", "58");
   expect(await attempted(page)).toBe(1);
@@ -137,7 +139,7 @@ for (const lang of /** @type {Lang[]} */ (["en", "hi"])) {
     });
     await context.setOffline(true);
     await page.reload(); // the page itself now comes from the service worker's cache
-    await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
+    await expect(page.locator(".hm-act")).toBeVisible();
     expect(modules.length, "the app's modules were asked for").toBeGreaterThan(50);
     expect(styles.length, "the styles were asked for").toBeGreaterThan(20);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);

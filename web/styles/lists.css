@@ -3,7 +3,7 @@
 /* The list look of the session page (owner, 25 Dec 2026: "use that everywhere") for the other pages: a grey
 page, white cards, rows with a small square. Added last. */
 .pg.sn .main {
-  padding-bottom: 100px;
+  padding-bottom: 122px;
 }
 .pg.sn .bar .sn-b {
   background: var(--k-card);
@@ -19,7 +19,7 @@ page, white cards, rows with a small square. Added last. */
 }
 .pg.sn .main > .field input,
 .pg.sn .main > .row .field input {
-  background: var(--k-card) !important;
+  background: var(--k-chip) !important;
 }
 .pg.sn .sigpad {
   background: var(--k-card);
@@ -127,7 +127,7 @@ page, white cards, rows with a small square. Added last. */
 }
 .hs-sheet.shut .hs-left {
   opacity: 1;
-  transition: opacity 0.15s 0.15s;
+  transition: opacity var(--ms-press) var(--ms-press);
 }
 .hs-sheet.shut > :not(.k-grab, .hs-left) {
   visibility: hidden;
@@ -178,7 +178,7 @@ page, white cards, rows with a small square. Added last. */
   background: #fff;
   color: #5265a0;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
 }
 .hs-extra .warn,
 .hs-extra [style*="--amber"],
@@ -211,5 +211,5 @@ page, white cards, rows with a small square. Added last. */
   color: #5265a0;
   display: grid;
   place-items: center;
-  font-weight: 700;
+  font-weight: 600;
 }

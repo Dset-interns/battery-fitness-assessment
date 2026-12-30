@@ -85,12 +85,15 @@ export function edgesNow(doc) {
 export function edgesSoon(doc, page) {
   const last = (/** @type {string} */ q) => [...doc.querySelectorAll(q)].pop();
   const base = rgba(page);
-  const full = last(".ks-wrap, #jgBusy");
-  const dim = last(".scrim, .ks-scrim");
+  const full = last(".ks-wrap, #jgBusy, #app .hm-bg");
+  const dim = last(".scrim, .ks-scrim, .hm-veil");
   const low = last(".sheet, .k-ask") || last("#app .k-bar");
   const top = [...(dim ? [paintOf(dim, "top")] : []), ...(full ? [paintOf(full, "top")] : []), base];
   return {
     top: blend(top),
-    bottom: blend(low ? [paintOf(low, "bottom"), base] : full ? [paintOf(full, "bottom"), base] : [base]),
+    bottom: blend([
+      ...(low ? [paintOf(low, "bottom")] : [dim, full].flatMap(e => (e ? [paintOf(e, "bottom")] : []))),
+      base,
+    ]),
   };
 }

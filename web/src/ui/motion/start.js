@@ -8,11 +8,11 @@ import { EASE, still } from "./tokens.js";
  * ms. One part after the other; how long the whole is seen; the same when the phone is set to less movement.
  * Own design.
  */
-const STEP_MS = 90;
-const SHOWN_MS = 1500;
+const STEP_MS = 60;
+const SHOWN_MS = 900;
 const SHOWN_STILL_MS = 700;
-const IN_MS = 640;
-const OUT_MS = 640;
+const IN_MS = 450;
+const OUT_MS = 450;
 
 /** @param {Document} doc @param {() => void} bars  gives the phone's bars the colours of the page */
 export function playStart(doc, bars) {

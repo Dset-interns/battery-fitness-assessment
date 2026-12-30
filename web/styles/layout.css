@@ -40,10 +40,8 @@
   gap: 20px;
 }
 .eyebrow {
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 600;
   color: var(--k-grey);
 }
 .h2 {
@@ -99,9 +97,6 @@
   line-height: 1.2;
   text-align: center;
   font-size: var(--t-s);
-  transition:
-    background 0.15s,
-    color 0.15s;
 }
 .seg button small {
   display: block;
@@ -187,7 +182,6 @@
   gap: 5px;
 }
 .legend b {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--k-ink);
 }
@@ -231,7 +225,7 @@
 }
 .sai span {
   display: block;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   line-height: 1.2;
   color: var(--k-grey);
 }
@@ -259,9 +253,8 @@
   white-space: nowrap;
 }
 .val .v {
-  font-family: var(--font-num);
   font-size: var(--t-xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -276,13 +269,13 @@
   color: var(--k-grey);
 }
 .val.est .ap {
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-xl);
   color: var(--amber);
 }
 .val .w {
   font-size: var(--t-m);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
 }
 .val.rej .w {
@@ -310,7 +303,6 @@
   inset: 0;
   z-index: 30;
   background: rgba(6, 12, 24, 0.48);
-  animation: fade 0.2s;
 }
 .sheet {
   position: fixed;
@@ -324,7 +316,6 @@
   background: var(--k-card);
   border-radius: var(--r-4) var(--r-4) 0 0;
   box-shadow: var(--sh-3);
-  animation: up 0.28s var(--ease);
 }
 .sheet .shd {
   display: flex;
@@ -364,7 +355,6 @@
   margin-left: auto;
   font-size: var(--t-l);
   color: var(--k-grey);
-  transition: transform 0.15s;
 }
 .attd[open] .chev {
   transform: rotate(90deg);
@@ -389,8 +379,7 @@
   color: var(--k-grey);
 }
 .att .v {
-  font-family: var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--t-m);
   font-variant-numeric: tabular-nums;
 }
@@ -406,8 +395,8 @@
   border-top: 0;
 }
 .tl .rp {
-  font-family: var(--font-num);
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   color: var(--red);
 }
 .rtb {
@@ -425,9 +414,9 @@
   border-bottom: 0;
 }
 .rtb thead th {
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-s);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--k-grey);
   height: 42px;
   min-width: 42px;
@@ -464,8 +453,8 @@
   place-items: center;
 }
 .rtb td.n {
-  font-family: var(--font-num);
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   padding: 0 14px;
 }
 .stats {
@@ -485,7 +474,6 @@
   padding: 14px 16px;
   border-radius: var(--r-2);
   font-weight: 400;
-  animation: pop 0.2s var(--ease);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -499,7 +487,7 @@
   color: #fff;
   display: grid;
   place-items: center;
-  animation: pop 0.2s var(--ease);
+  animation: pop var(--ms-fade) var(--ease);
 }
 .wait {
   width: 22px;
@@ -520,9 +508,8 @@
   border: 0;
   background: none;
   text-align: center;
-  font-family: var(--font-num);
   font-size: var(--t-n);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--k-ink);
@@ -534,9 +521,9 @@
   border-color: var(--k-accent);
 }
 .kv span {
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-n);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--k-grey);
 }
 .kv label {

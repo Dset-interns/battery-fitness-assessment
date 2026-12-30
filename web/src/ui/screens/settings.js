@@ -9,7 +9,7 @@ import { barH } from "../parts/html.js";
 import { settingsHtml } from "./settingsPage.js";
 
 export function settingsScreen() {
-  return `<div class="scr pg sn">${barH(t("Settings", "सेटिंग"))}${settingsHtml({
+  return `<div class="scr pg sn lit">${barH(t("Settings", "सेटिंग"))}${settingsHtml({
     // src/ui/screens/settingsPage.js
     lang: state.lang,
     themeLabel: { auto: t("Auto", "ऑटो"), light: t("Light", "लाइट"), dark: t("Dark", "डार्क") }[state.theme],

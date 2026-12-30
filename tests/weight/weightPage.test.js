@@ -6,14 +6,15 @@ import { readingsOf } from "@src/tests/shared/testPage.js";
 const base = { lang: "en", who: "A <b>", val: "46", photoUrl: null, latest: null, earlier: [] };
 
 describe("the Weight page", () => {
-  it("is one field in kg with the drawing, three hints, Save and Cancel, and no camera button", () => {
+  it("is one field in kg with the drawing, the panel that slides, three steps, Save, and no camera button", () => {
     const h = weightPageHtml(base);
     expect(h).toMatch(/data-f2="val" value="46"[^>]*aria-label="Weight in kg"/);
     expect(h).toContain('<span class="hpm-u">kg</span>');
     expect(h).toContain('role="img"');
-    expect(h.match(/   <li>/g) || []).toHaveLength(3);
+    expect(h.match(/<li class="hp2-step">/g) || []).toHaveLength(3);
+    expect(h).toContain('id="hp2Grab"');
     expect(h).toContain('data-act="savemanual"');
-    expect(h.match(/data-act="back"/g) || []).toHaveLength(2);
+    expect(h.match(/data-act="back"/g) || []).toHaveLength(1);
     expect(h).not.toContain("btnOpenCamera");
     expect(h).toContain("A &lt;b&gt;");
     for (const bad of ['class="eyebrow"', 'class="note', "Rung"]) expect(h).not.toContain(bad);

@@ -245,7 +245,7 @@ export function bindCell() {
 function guideHtml(text) {
   const g = guideBullets(text);
   const li = x => `<li>${esc(x)}</li>`;
-  return `<ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.lead.map(li).join("")}</ul>${g.more.length ? `<details class="small" style="margin-top:4px"><summary style="font-weight:700;color:var(--k-soft-ink)">${t("More detail", "और विवरण")}</summary><ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.more.map(li).join("")}</ul></details>` : ""}`;
+  return `<ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.lead.map(li).join("")}</ul>${g.more.length ? `<details class="small" style="margin-top:4px"><summary style="font-weight:600;color:var(--k-soft-ink)">${t("More detail", "और विवरण")}</summary><ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${g.more.map(li).join("")}</ul></details>` : ""}`;
 }
 
 // The guide of a test: at most five numbered steps (src/tests/testGuides.js), then "More detail" with the whole
@@ -257,5 +257,5 @@ function testGuideHtml(te) {
   if (!steps.length) return guideHtml(text);
   const li = x => `<li>${esc(x)}</li>`;
   const more = guideSentences(text);
-  return `<ol class="guide-steps" style="margin:4px 0 0 20px;padding:0">${steps.map(li).join("")}</ol>${more.length ? `<details class="small" style="margin-top:6px"><summary style="font-weight:700;color:var(--k-soft-ink)">${t("More detail", "और विवरण")}</summary><ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${more.map(li).join("")}</ul></details>` : ""}`;
+  return `<ol class="guide-steps" style="margin:4px 0 0 20px;padding:0">${steps.map(li).join("")}</ol>${more.length ? `<details class="small" style="margin-top:6px"><summary style="font-weight:600;color:var(--k-soft-ink)">${t("More detail", "और विवरण")}</summary><ul class="guide-list" style="margin:4px 0 0 18px;padding:0">${more.map(li).join("")}</ul></details>` : ""}`;
 }

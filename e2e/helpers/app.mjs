@@ -48,6 +48,18 @@ export async function openApp(page) {
   await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
 }
 
+/**
+ * From the home page to the choice of athletes for a group. While an assessment is open, One group is in the menu of
+ * Start new.
+ * @param {Page} page
+ */
+export async function startGroup(page) {
+  await expect(page.locator(".hm-act")).toBeVisible();
+  const startNew = page.locator('.hm-act > [data-act="modal"][data-v="new"]');
+  if (await startNew.isVisible()) await startNew.click();
+  await page.locator('[data-act="newgroup"]').click();
+}
+
 /** Switches the language with the toggle on the home screen. @param {Page} page @param {Lang} lang */
 export async function setLanguage(page, lang) {
   const current = (await readState(page))?.lang ?? "en";
@@ -67,7 +79,7 @@ export async function loginAssessor(page, name) {
   await page.locator("#btnLogin").click();
   await expect.poll(async () => (await readState(page))?.assessor).toBe(name);
   await page.locator('.hm-nav [data-s="home"]').click();
-  await expect(page.locator('[data-act="newgroup"]')).toBeVisible();
+  await expect(page.locator(".hm-act")).toBeVisible();
 }
 
 /**
@@ -77,7 +89,7 @@ export async function loginAssessor(page, name) {
  * @param {"home"|"setup"} from  where the Register screen is opened from
  */
 export async function registerAthlete(page, a, from) {
-  if (from === "home") await page.locator('[data-act="newgroup"]').click(); // Group opens the choice of athletes, where one is added
+  if (from === "home") await startGroup(page); // Group opens the choice of athletes, where one is added
   await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await expect(page.locator("#btnSaveAth")).toBeDisabled();
@@ -127,15 +139,31 @@ export async function signConsent(page, o = {}) {
 }
 
 /**
+ * Puts the order into the saved state and opens the page again. For one athlete the app has no switch for it, but an
+ * order chosen earlier for a group stays saved.
+ * @param {Page} page @param {Order} order
+ */
+export async function saveOrder(page, order) {
+  await page.evaluate(([k, o]) => {
+    const s = JSON.parse(localStorage.getItem(k) || "null");
+    localStorage.setItem(k, JSON.stringify({ ...s, sequencing: o }));
+  }, /** @type {[string, string]} */ ([STATE_KEY, order]));
+  await page.reload();
+}
+
+/**
  * Chooses the coach mode and the order, and starts the session (the roster is every athlete with a signed consent).
  * @param {Page} page @param {Order} order
  */
 export async function startCoachSession(page, order) {
   await expect(page.locator('[data-act="mode"][data-v="coach"]')).toHaveAttribute("aria-pressed", "true");
-  await page.locator(`[data-act="order"][data-v="${order}"]`).click();
-  await expect(page.locator(`[data-act="order"][data-v="${order}"]`)).toHaveAttribute("aria-pressed", "true");
   await page.locator('.sn-new [data-act="startsession"]').click();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
+  const list = page.locator(`[data-act="list"][data-v="${order === "ATHLETE_WISE" ? "athletes" : "stations"}"]`);
+  if ((await readState(page)).session.athleteIds.length > 1) {
+    await list.click(); // the order is chosen on the page of the assessment
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+  } else await expect(list).toHaveCount(0); // one athlete: there is only one order, and nothing to choose
   const s = await readState(page);
   expect(s.session.mode).toBe("COACH");
   expect(s.sequencing).toBe(order);

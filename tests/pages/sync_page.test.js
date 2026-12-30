@@ -138,7 +138,8 @@ describe("the sync the page runs", () => {
 
 describe("a withdrawal that is still waiting (sync fix T1)", () => {
   it("the sync card shows a banner, in both languages, while the server has not confirmed a withdrawal, and none otherwise", () => {
-    const card = fn("syncCardH");
+    const card = fn("withdrawBanner");
+    for (const place of ["syncCardH", "syncRowH"]) expect(fn(place), place).toContain("${withdrawBanner()}");
     expect(card).toMatch(/withdrawalsWaiting\(state\.sync\.queue\)/);
     expect(card).toMatch(/wdWait \? `<div class="note am" role="status" id="syncWithdrawBanner">/);
     expect(card).toMatch(/asked for their data to be erased[\s\S]*एथलीट ने अपना डेटा हटाने को कहा है/);

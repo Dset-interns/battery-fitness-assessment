@@ -45,6 +45,5 @@ svg {
   flex: none;
 }
 .num {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }

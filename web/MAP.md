@@ -423,8 +423,8 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `athletes.js`: The athletes page: collects what athletesPage.js shows.
 - `athletesPage.js`: The athletes page, also opened by "One person" and "Group" on the home page.
 - `consent.js`: The consent page: items, signature, saving.
-- `home.js`: The home page: collects what homePage.js shows.
-- `homePage.js`: The home page (layout chosen by the owner, 25 Dec 2026): a main card that starts a new assessment for one person or a group, the open assessment with its progress, the athletes ...
+- `home.js`: The home page: collects what homePage.js shows, and gives it its living background.
+- `homePage.js`: The home page (owner's design, 30 Dec 2026): one ring that says how far the next athlete is, their short name, and two things to do; behind it the living light ...
 - `login.js`: The first page: who is testing, and where.
 - `manualEntry.js`: The page for typing a result by hand (height, weight).
 - `pictureViewer.js`: A kept picture opened full screen.
@@ -436,7 +436,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `saved.js`: The page after a recording: result, reasons, what is next.
 - `session.js`: The session page: collects what sessionPage.js shows.
 - `sessionAsk.js`: Asked when a new assessment is started for someone who already has results today: go on with today's, or really start again.
-- `sessionPage.js`: The session page: who is next and which test, how much is done, and one list, by test or by athlete.
+- `sessionPage.js`: The session page: how much is done (the ring of the home page, small), one list, by test or by athlete, in which the next one stands out, and one Start for it.
 - `settings.js`: The settings page: collects what settingsPage.js shows.
 - `settingsPage.js`: The settings page: who is assessing, language, theme, what is good to know once (the ten tests, offline use and video), and about the app.
 - `testAttempts.js`: The page of one test of one athlete: its attempts and the retake.
@@ -452,15 +452,20 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `pickList.js`: The app's own list for a drop-down, in place of the phone's.
 - `resultSheet.js`: The sheet after a recording, the same for every test: the number large, one plain line that says whether it can be used, why not, the attempts, the details folded away, and one ...
 - `resultView.js`: A stored result as the pages show it: short reason, method, details.
+- `shortName.js`: A name for a small place: the whole name when it is short, else the first name, never longer than the place.
 - `values.js`: Results, times and dates as text, and the colour of a result.
 
 ## src/ui/motion: everything that moves
 
+- `homeLight.js`: The living background of the home page: draws the light (lightShader.js), listens to the finger and moves it (lightForces.js).
 - `index.js`: Everything that moves in the app.
 - `leave.js`: Things that go: moved out of the page at once, so nothing can be tapped or found in them any more, and only their picture leaves softly.
+- `lightForces.js`: What the finger does to the light on the home page, as numbers only: it pulls the ribbon, and sends a wave out.
+- `lightShader.js`: The picture behind the home page, as a program for the phone's graphics chip: a ribbon of light, and in front of it a fine screen of dots.
 - `pages.js`: From one page to the next.
 - `patch.js`: Draws a page again without throwing it away: only what differs is changed, in place.
-- `press.js`: Every button answers the finger: it gives way when touched and springs back when let go, also after a very quick tap, when a plain :active style is gone before it is seen.
+- `press.js`: Every button answers the finger: it gives way a little when touched and comes back, without a bounce, when let go, also after a very quick tap, when a plain :active style is gone ...
+- `progress.js`: What was just done is seen: coming back to a page, its ring goes on from the old number to the new one; in the list of an assessment the border of the new result draws itself ...
 - `start.js`: The title screen when the app opens.
 - `tokens.js`: The few times and curves every movement of the app uses.
 
@@ -480,10 +485,11 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `athletes.css`: The athletes page.
 - `base.css`: The page itself: fonts, body, basic elements.
 - `capture.css`: The recording screen.
-- `home.css`: The home page.
+- `home.css`: The home page, and the floating menu of the main pages.
 - `kit.css`: The shared look of all pages: buttons, bars, sheets.
 - `layout.css`: Layout of the pages and the shared components.
 - `lists.css`: The grey lists used on many pages.
+- `lit.css`: One look for every page (owner, 30 Dec 2026): a white page, a thin title, white cards with one soft shadow.
 - `motion.css`: Movements between pages and in lists.
 - `pages.css`: The simpler pages: register, consent, reports, about, manual entry.
 - `pick-list.css`: The app's own drop-down list.

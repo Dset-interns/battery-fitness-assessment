@@ -18,6 +18,9 @@ const kind = (/** @type {any} */ n) =>
 
 const going = new WeakSet();
 
+/** On its way out, or a line that is just being drawn (progress.js): not a part of the page. @param {any} n */
+const passing = n => going.has(n) || !!n.classList?.contains("mo-border");
+
 /** @param {Element} a  as it is @param {Element} b  as it should be */
 function attributes(a, b) {
   const fold = a.nodeName === "DETAILS";
@@ -34,7 +37,7 @@ function attributes(a, b) {
 
 /** @param {Element} a @param {ParentNode & Node} b @param {boolean} quiet */
 function children(a, b, quiet) {
-  const old = [...a.childNodes].filter(n => !going.has(n));
+  const old = [...a.childNodes].filter(n => !passing(n));
   const used = new Set();
   let at = /** @type {ChildNode|null} */ (old[0] || null);
   for (const n of [...b.childNodes]) {
@@ -46,7 +49,7 @@ function children(a, b, quiet) {
       used.add(m);
       if (m !== at) a.insertBefore(m, at);
       else at = m.nextSibling;
-      while (at && (used.has(at) || going.has(at))) at = at.nextSibling;
+      while (at && (used.has(at) || passing(at))) at = at.nextSibling;
       if (m.nodeType !== 1) {
         if (m.nodeValue !== n.nodeValue) m.nodeValue = n.nodeValue;
       } else if (!m.isEqualNode(n) || /** @type {Element} */ (m).querySelector("input,details")) {

@@ -59,9 +59,8 @@ describe("the Height screens and the result sheet use the kit, not their own cop
     expect(sheet).toMatch(/attachSheet\(\{ sheet: sh/);
     expect(sheet + html).not.toMatch(/class="note am"|class="eyebrow"/);
   });
-  it("text sizes: one list of six at the top of the page, and no new screen sets a size of its own", () => {
+  it("text sizes: one list of five at the top of the page, and no new screen sets a size of its own", () => {
     expect([...src("styles/tokens.css").matchAll(/--t-(\w+): (\d+)px/g)].map(m => `${m[1]} ${m[2]}`)).toEqual([
-      "xs 12",
       "s 14",
       "m 16",
       "l 20",

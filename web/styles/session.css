@@ -31,19 +31,6 @@
   color: var(--k-ink);
   box-shadow: none;
 }
-.sn-res {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.sn-res > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.sn-res > div span + span {
-  border-left: 1px solid var(--k-line);
-  padding-left: 14px;
-}
 .sn-v {
   display: inline-flex;
   align-items: center;
@@ -61,19 +48,6 @@
 .sn-in .k-tx {
   font-size: var(--t-s);
   font-weight: 400;
-}
-.sn-res b {
-  display: block;
-  font-size: var(--t-l);
-  line-height: 1.3;
-}
-.sn-res small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.sn-res .sn-b {
-  justify-content: center;
 }
 .sn .seg {
   background: var(--k-line);
@@ -99,4 +73,91 @@
 }
 .sn-in {
   padding: 0 0 8px 42px;
+}
+/* how much is done: the ring of the home page, small, and beside it what comes next */
+.sn-sum {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.sn-ring {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.sn-ring svg {
+  position: absolute;
+  inset: 0;
+}
+.sn-ring circle {
+  stroke: var(--k-line);
+  stroke-width: 2;
+}
+.sn-ring circle + circle {
+  stroke: var(--k-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sn-ring b {
+  font-size: var(--t-xl);
+  font-weight: 300;
+}
+.sn-ring small {
+  font-size: var(--t-s);
+  font-weight: 400;
+  color: var(--k-grey);
+}
+.sn-sum h2 {
+  font-size: var(--t-l);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sn-sum > div > small {
+  font-size: var(--t-s);
+  color: var(--k-grey);
+}
+/* the next one */
+.sn-nx > .k-ico,
+.sn-nx > summary > .k-ico {
+  background: var(--k-accent);
+  color: #fff;
+}
+/* a result: its value, and a word under it when it is only an estimate */
+.sn-got {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  color: var(--k-ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sn-got small {
+  font-size: var(--t-s);
+  font-weight: 400;
+  color: var(--k-grey);
+}
+/* a soft coloured border on the number's square: measured, estimate, rejected; in a group: everybody done */
+.sn-ok,
+.sn-est,
+.sn-no,
+.sn-full {
+  --band: var(--green);
+}
+.sn-est {
+  --band: var(--amber-mark);
+}
+.sn-no {
+  --band: var(--red);
+}
+.sn-full {
+  --band: var(--k-accent);
+}
+:is(.sn-ok, .sn-est, .sn-no) > .k-ico,
+.sn-full > summary > .k-ico {
+  outline: 1.5px solid color-mix(in srgb, var(--band) 62%, var(--k-chip));
+  outline-offset: -1.5px; /* on the edge, without making the square larger */
 }

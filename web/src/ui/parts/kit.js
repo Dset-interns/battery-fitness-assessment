@@ -48,6 +48,12 @@ export const ICON = Object.freeze({
   line: svg('<path d="M12 3v18M7 21h10"/>', 18, 1.7),
   flag: svg('<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>', 18, 1.7),
   ruler: svg('<rect x="8" y="2" width="8" height="20" rx="1.5"/><path d="M8 6h3M8 10h4M8 14h3M8 18h4"/>', 18, 1.7),
+  play: svg('<path d="M7.5 4.8v14.4L19 12z"/>', 18, 1.7),
+  sliders: svg(
+    '<path d="M3 8h10M17 8h4M3 16h4M11 16h10"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+    18,
+    1.7,
+  ),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 18, 1.7),
   pen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19z"/><path d="M14.5 6.5l3 3"/></svg>',
   person: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>', 18, 1.7),

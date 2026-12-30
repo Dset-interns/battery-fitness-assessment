@@ -6,13 +6,16 @@ import { t } from "../shared/i18n.js";
 import { logEvent } from "../shared/log.js";
 import { leave } from "../ui/motion/leave.js";
 import { createPageMotion } from "../ui/motion/pages.js";
+import { createProgress } from "../ui/motion/progress.js";
 import { patch } from "../ui/motion/patch.js";
 import { sv } from "../ui/parts/html.js";
 import { ICON } from "../ui/parts/kit.js";
+import { bindTestPage } from "../tests/shared/testPage.js";
 import { bindAbout } from "../ui/screens/about.js";
 import { bindConsent } from "../ui/screens/consent.js";
 import { sheetHTML } from "../ui/screens/reportDetails.js";
 import { bindSaved } from "../ui/screens/saved.js";
+import { bindLight } from "../ui/screens/home.js";
 import { sessionAskHtml } from "../ui/screens/sessionAsk.js";
 import { bindCell, retakeSheetHtml } from "../ui/screens/testAttempts.js";
 import { removeModal } from "./removeAthlete.js";
@@ -44,6 +47,7 @@ function applyTheme() {
   if (meta) meta.content = dark ? "#0E1218" : "#F2F3F5";
 }
 
+const progress = createProgress(document);
 const motion = createPageMotion(document, window); // how everything moves: src/ui/motion/
 
 // Pages whose buttons all go through data-act: drawn again in place, so a tick or a switch can move instead of
@@ -62,6 +66,12 @@ const PATCHED = [
 ];
 
 let _drawn = "";
+
+function modalHtml() {
+  if (!VW.modal || VW.modal === "new") return ""; // "new" is drawn by the home page itself
+  if (VW.modal === "again") return sessionAskHtml({ lang: state.lang });
+  return shareModal(VW.modal === "shareall" ? "all" : "athlete");
+}
 
 export function render() {
   if (consentBlocks(state.route, state.athletes, state.selectedAthleteId)) {
@@ -101,28 +111,28 @@ export function render() {
   const html =
     fn() +
     (VW.sheet && state.route === "report" ? sheetHTML() : "") +
-    (VW.modal === "again"
-      ? sessionAskHtml({ lang: state.lang })
-      : VW.modal
-        ? shareModal(VW.modal === "shareall" ? "all" : "athlete")
-        : "") +
+    modalHtml() +
     (VW.rm != null ? removeModal() : "") +
     (VW.retake && state.route === "cell" ? retakeSheetHtml() : "") +
     (VW.toast ? `<div class="toast" role="status">${VW.toast}</div>` : "") +
     saveBanner() +
     recountBanner();
-  if (_drawn === state.route && PATCHED.includes(state.route)) patch(root, html);
+  const arrived = _drawn !== state.route;
+  if (!arrived && PATCHED.includes(state.route)) patch(root, html);
   else root.innerHTML = html;
   _drawn = state.route;
   document.getElementById("rotate").innerHTML =
     sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 44, 1.6) +
     `<span>${t("Hold the phone upright", "फ़ोन को सीधा पकड़ें")}</span>`;
+  bindLight();
   if (state.route === "cell") bindCell();
+  if (state.route === "manual") bindTestPage(document); // Weight: its panel slides like that of the other tests
   if (state.route === "saved") bindSaved();
   if (!document.getElementById("splash")) tellBars(); // the edges of the page just drawn
   if (state.route === "consent") bindConsent();
   if (state.route === "about") bindAbout();
   drawn();
+  progress(root, arrived);
 }
 
 // Takes only the message away: drawing the whole page again wiped a signature being drawn.

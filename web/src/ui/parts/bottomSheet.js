@@ -4,6 +4,8 @@
 // sheet is not fully open (push up to open). Owner request 23 Dec 2026. The snapping rule is pure (snapTarget,
 // tested); attachSheet only wires touch, mouse and keyboard to it. Nothing here measures or saves.
 
+import { T } from "../motion/tokens.js";
+
 /**
  * A flick: at least this fast (px per ms) when the finger is lifted snaps the way it was moving. Own design,
  * from common practice (~0.4-0.6).
@@ -17,7 +19,7 @@ export const DRAG_SLOP_PX = 6;
  * How long the sheet takes to snap, and how long after the last touch it still counts as moving (ms), so a
  * touch that never ends cannot block anything. Own design.
  */
-export const SNAP_MS = 300;
+export const SNAP_MS = T.page;
 export const TOUCH_HOLD_MS = 400;
 
 /** Room under the end of a list (px). Layout only. */

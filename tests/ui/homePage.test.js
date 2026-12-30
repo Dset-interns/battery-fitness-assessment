@@ -1,24 +1,14 @@
-// The home page (src/ui/screens/homePage.js) starts an assessment and shows counts only; settings, the athletes and
-// the session have their own pages.
+// The home page (src/ui/screens/homePage.js): one ring for the athlete whose turn it is, two things to do, nothing
+// else; settings, the athletes and the session have their own pages.
 import { describe, it, expect } from "vitest";
-import { homeHtml } from "@src/ui/screens/homePage.js";
+import { homeHtml, navHtml } from "@src/ui/screens/homePage.js";
+import { shortName } from "@src/ui/parts/shortName.js";
 import { settingsHtml } from "@src/ui/screens/settingsPage.js";
 import { athletesHtml } from "@src/ui/screens/athletesPage.js";
 
 /** @typedef {import("@src/ui/screens/homePage.js").HomeData} HomeData */
-const base = /** @type {HomeData} */ ({
-  lang: "en",
-  dark: false,
-  hour: 9,
-  assessor: "",
-  session: null,
-  athletes: 12,
-  reports: 7,
-  noConsent: 0,
-  retests: 0,
-  offlineReady: true,
-});
-const open = { done: 3, total: 20, measured: 2, estimates: 1, rejected: 0 };
+const base = /** @type {HomeData} */ ({ lang: "en", dark: false, session: null, choosing: false, offlineReady: true });
+const open = { done: 3, total: 10, name: "Asha Verma", more: 12 };
 const settings = /** @type {import("@src/ui/screens/settingsPage.js").SettingsData} */ ({
   lang: "en",
   themeLabel: "Auto",
@@ -29,11 +19,12 @@ const settings = /** @type {import("@src/ui/screens/settingsPage.js").SettingsDa
 });
 
 describe("home page", () => {
-  it("one person or a group can be started in every state, and the menu leads to the three other pages", () => {
-    for (const session of [null, open, { ...open, done: 20 }]) {
+  it("in every state: language, day or night, two things to do, and the menu leads to the three other pages", () => {
+    for (const session of [null, open, { ...open, done: 10 }]) {
       const h = homeHtml({ ...base, session });
-      for (const a of ['data-act="newone"', 'data-act="newgroup"', 'data-act="lang"', 'data-act="dark"'])
-        expect(h.split(a), a).toHaveLength(2);
+      for (const a of ['data-act="lang"', 'data-act="dark"']) expect(h.split(a), a).toHaveLength(2);
+      const two = h.slice(h.indexOf('class="hm-act"'), h.indexOf("</main>"));
+      expect(two.match(/<button/g)).toHaveLength(2);
       const nav = h.slice(h.indexOf("<nav"));
       expect(nav.match(/<button/g)).toHaveLength(3);
       for (const a of ['data-s="athletes"', 'data-act="viewreport"', 'data-s="settings"', 'aria-current="page"'])
@@ -41,33 +32,68 @@ describe("home page", () => {
       expect(h, "no single test is opened from here").not.toContain('data-act="open"');
     }
   });
-  it("the open assessment: how far it is and its results; nothing of it when none is open", () => {
-    expect(homeHtml(base)).not.toMatch(/startflow|Results so far/);
-    const h = homeHtml({ ...base, session: open });
-    expect(h).toContain("Continue assessment");
-    expect(h).toContain("3 / 20");
-    expect(h).toContain("width:15%");
-    expect(h).toContain("Results so far");
-    expect(h).toContain("<b>2</b><small>Measured</small>");
-    expect(homeHtml({ ...base, session: { ...open, done: 20 } })).toContain("Open the last assessment");
-    expect(homeHtml({ ...base, session: { ...open, done: 0, total: 0 } })).toContain("width:0%");
+  it("one person or a group can be started in every state: at once, or from the menu of Start new", () => {
+    const starts = ['data-act="newone"', 'data-act="newgroup"'];
+    for (const a of starts) expect(homeHtml(base).split(a), a).toHaveLength(2);
+    for (const session of [open, { ...open, done: 10 }]) {
+      const shut = homeHtml({ ...base, session });
+      expect(shut).toContain('data-act="modal" data-v="new"');
+      const h = homeHtml({ ...base, session, choosing: true });
+      for (const a of starts) {
+        expect(shut).not.toContain(a);
+        expect(h.split(a), a).toHaveLength(2);
+      }
+      expect(h, "a tap beside the menu shuts it").toContain('class="hm-veil" data-act="back"');
+    }
   });
-  it("what is waiting is listed with its number, or nothing is shown (owner, 27 Dec 2026: no explaining lines)", () => {
-    expect(homeHtml(base)).not.toContain("hm-todo");
-    const h = homeHtml({ ...base, noConsent: 2, retests: 3 });
-    expect(h).toContain("Consent to sign: 2");
-    expect(h).toContain("Tests to repeat: 3");
+  it("the open assessment: how far the next athlete is; a full one leads to the report; nothing when none is open", () => {
+    expect(homeHtml(base)).not.toMatch(/startflow|<small>|data-v="again"/);
+    const h = homeHtml({ ...base, session: open });
+    expect(h).toContain("<b>3<small>/10</small></b>");
+    expect(h).toContain('aria-label="3 of 10 tests done"');
+    expect(h).toContain('stroke-dasharray="30 100"');
+    expect(h).toMatch(/data-act="startflow">.*<span>Continue</);
+    const full = homeHtml({ ...base, session: { ...open, done: 10 } });
+    expect(full).toMatch(/data-act="viewreport">.*<span>See report</);
+    expect(full).not.toContain("startflow");
+    expect(homeHtml({ ...base, session: { ...open, done: 0 } }), "no dot at 0").toMatch(
+      /class="hm-arc"[^>]*opacity="0"/,
+    );
+  });
+  it("whose turn it is, short; a group that is done by its number; a name cannot bring markup in", () => {
+    const who = (/** @type {object} */ o) =>
+      /hm-who">([^\n]*)<\/p>/.exec(homeHtml({ ...base, session: { ...open, ...o } }))?.[1];
+    expect(who({})).toBe("Asha");
+    expect(who({ name: "", done: 10 })).toBe("12 athletes");
+    expect(who({ name: "<b>Al" })).toBe("&lt;b&gt;Al");
   });
   it("says openly when the app is not yet ready for offline use", () => {
-    expect(homeHtml(base)).not.toContain("offline");
+    expect(homeHtml(base)).not.toContain("internet");
     expect(homeHtml({ ...base, offlineReady: false })).toContain("Connect to the internet once");
   });
   it("is in Hindi when the app is", () => {
-    const h = homeHtml({ ...base, lang: "hi", session: open, noConsent: 1, retests: 1 });
-    expect(h).toContain("मूल्यांकन जारी रखें");
-    expect(h).not.toMatch(/Continue|Athletes|Reports|Settings|Consent|repeat|Measured|Good /);
+    for (const session of [null, open, { ...open, done: 10, name: "" }]) {
+      const h = homeHtml({ ...base, lang: "hi", session, choosing: true, offlineReady: false });
+      expect(h).toContain("एक समूह");
+      expect(h).not.toMatch(/Continue|Start|report<|One |Athletes|athletes<|Reports|Settings|internet|tests done/);
+    }
+    expect(homeHtml({ ...base, lang: "hi", session: open })).toContain("जारी रखें");
+  });
+  it("a name of at most 8 signs: whole when it fits, else the first name, else cut", () => {
+    const names = [
+      ["Asha", "Asha"],
+      ["Om Rao ", "Om Rao"],
+      ["Asha Verma", "Asha"],
+      ["K. Sample", "Sample"],
+      ["S. K. Narayanan", "Narayan…"],
+      ["Venkatesh Iyer", "Venkate…"],
+      ["Al Bo Cy Du", "Al"],
+      ["नारायण कृष्णमूर्ति", "नारायण"],
+    ];
+    for (const [full, short] of names) expect(shortName(full, 8), full).toBe(short);
   });
 });
+
 describe("settings and athletes", () => {
   it("settings has the assessor, the theme, about, the ten tests and the video note; a name cannot bring markup in", () => {
     const h = settingsHtml(settings);
@@ -79,7 +105,7 @@ describe("settings and athletes", () => {
   const asha = { id: 1, name: "Asha <b>", line: "P1", consent: true, picked: true },
     ravi = { id: 2, name: "Ravi", line: "P2", consent: false, picked: true };
   const page = (/** @type {any} */ o = {}) =>
-    athletesHtml({ lang: "en", trash: "", one: true, byTest: true, athletes: [asha, ravi], ...o });
+    athletesHtml({ lang: "en", trash: "", one: true, athletes: [asha, ravi], ...o });
   it("one person: a tap on the person starts, edit and remove are icons beside it; without consent the tap asks for it (owner, 27 Dec 2026)", () => {
     const h = page();
     expect(h).toContain('data-act="editath" data-a="1"');
@@ -104,5 +130,14 @@ describe("settings and athletes", () => {
     const h = page({ one: false, athletes: [] });
     expect(h).toContain("No athletes on this phone yet.");
     expect(h).not.toContain("startsession");
+  });
+});
+
+describe("who built it", () => {
+  it("stands under the menu of the four main pages, in both languages", () => {
+    for (const at of /** @type {const} */ (["home", "athletes", "reports", "settings"])) {
+      expect(navHtml("en", at)).toMatch(/<\/nav><p class="hm-by">Built by DSeT Consulting</);
+      expect(navHtml("hi", at)).toContain("DSeT Consulting द्वारा निर्मित");
+    }
   });
 });

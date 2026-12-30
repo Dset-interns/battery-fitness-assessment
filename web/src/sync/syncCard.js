@@ -18,11 +18,24 @@ export function setSyncMsg(txt, bad) {
   }
 }
 
-export function syncCardH() {
-  // a withdrawal is never parked (sync fix T1): while the server has not confirmed it, the assessor is told
+// a withdrawal is never parked (sync fix T1): while the server has not confirmed it, the assessor is told
+function withdrawBanner() {
   const wdWait = withdrawalsWaiting(state.sync.queue);
+  return wdWait
+    ? `<div class="note am" role="status" id="syncWithdrawBanner"><span>${t(`${wdWait} athlete(s) asked for their data to be erased. The server has not confirmed it yet; this phone keeps trying and will not stop until it does. Do not clear this phone's data until then.`, `${wdWait} एथलीट ने अपना डेटा हटाने को कहा है। सर्वर ने अभी पुष्टि नहीं की; यह फ़ोन कोशिश करता रहेगा और पुष्टि होने तक नहीं रुकेगा। तब तक इस फ़ोन का डेटा न मिटाएँ।`)}</span></div>`
+    : "";
+}
+
+/** On the reports page: the way to the server part of the assessor page, and what must not be missed. */
+export function syncRowH() {
+  const q = queueSummary(state.sync.queue);
+  const waiting = q.pending + q.waiting + q.failed;
+  return `${withdrawBanner()}<button class="k-row" data-act="go" data-s="login"><span class="k-ico">${ICON.share}</span><span class="k-tx">${t("Send to the server", "सर्वर पर भेजें")}</span><span class="sn-v">${waiting ? `${waiting} ${t("waiting", "बाकी")}` : ""}</span>${ICON.chevRight}</button>`;
+}
+
+export function syncCardH() {
   return `<div class="k-card stack" style="gap:10px"><span class="eyebrow">${t("Server sync", "सर्वर सिंक")}</span>
- ${wdWait ? `<div class="note am" role="status" id="syncWithdrawBanner"><span>${t(`${wdWait} athlete(s) asked for their data to be erased. The server has not confirmed it yet; this phone keeps trying and will not stop until it does. Do not clear this phone's data until then.`, `${wdWait} एथलीट ने अपना डेटा हटाने को कहा है। सर्वर ने अभी पुष्टि नहीं की; यह फ़ोन कोशिश करता रहेगा और पुष्टि होने तक नहीं रुकेगा। तब तक इस फ़ोन का डेटा न मिटाएँ।`)}</span></div>` : ""}
+ ${withdrawBanner()}
  <div class="field"><label for="sy-url">${t("Server address", "सर्वर का पता")}</label><input id="sy-url" data-f5="url" value="${esc(state.sync.url)}" placeholder="https://" inputmode="url" autocapitalize="off" autocomplete="off"></div>
  <div class="field"><label for="sy-key">${t("Device key", "डिवाइस की")}</label><input id="sy-key" data-f5="key" type="password" value="${esc(state.sync.key)}" autocapitalize="off" autocomplete="off"></div>
  <label class="chk"><input type="checkbox" data-f5b="media" ${state.sync.media ? "checked" : ""}><span>${t("Also upload the video of the attempt that counted in each test, and the scale photo. Only if the server is run by SAI or NeGD; the consent says videos stay on this phone.", "हर टेस्ट के गिने गए प्रयास का वीडियो और मशीन की फोटो भी अपलोड करें। केवल तब जब सर्वर SAI या NeGD चलाता हो; सहमति में लिखा है कि वीडियो इसी फ़ोन पर रहते हैं।")}</span></label>

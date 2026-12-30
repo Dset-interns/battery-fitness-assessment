@@ -13,7 +13,15 @@
 // for the state key while window.__failSave is true.
 // Synthetic names only; no camera, no video. Nothing in ios/ is changed.
 import { test, expect } from "../helpers/fixtures.mjs";
-import { openApp, loginAssessor, readState, registerAthlete, signConsent, STATE_KEY } from "../helpers/app.mjs";
+import {
+  openApp,
+  loginAssessor,
+  readState,
+  registerAthlete,
+  signConsent,
+  STATE_KEY,
+  startGroup,
+} from "../helpers/app.mjs";
 
 test.setTimeout(90_000);
 
@@ -50,7 +58,7 @@ const mediaKeys = page =>
 
 /** @param {import("@playwright/test").Page} page */
 async function fillRegistration(page) {
-  await page.locator('[data-act="newgroup"]').click();
+  await startGroup(page);
   await page.locator('[data-act="addath"]').click();
   await expect(page.locator("#f-name")).toBeVisible();
   await page.locator("#f-name").fill("Test Adult");
@@ -160,7 +168,8 @@ const FIRST = { name: "First Adult", age: 22, gender: /** @type {const} */ ("Fem
 const SECOND = { name: "Second Adult", age: 24, gender: /** @type {const} */ ("Male"), school: "Synthetic School" };
 const startButton = (/** @type {import("@playwright/test").Page} */ page) =>
   page.locator('.sn-new [data-act="startsession"]');
-const selected = (/** @type {import("@playwright/test").Page} */ page) => page.locator(".sn-new h2");
+const selected = (/** @type {import("@playwright/test").Page} */ page) =>
+  page.locator('.sn-new [data-act="startsession"] span');
 
 /**
  * Registers and consents the first athlete from home (back on the setup screen), then registers the second from
@@ -172,7 +181,7 @@ async function secondAthleteAtConsent(/** @type {import("@playwright/test").Page
   await loginAssessor(page, "Test Assessor");
   await registerAthlete(page, FIRST, "home");
   await signConsent(page);
-  await expect(selected(page)).toHaveText("1 selected");
+  await expect(selected(page)).toHaveText("1");
   await expect(
     page.locator(".toast"),
     "the 'Consent recorded' message has gone (its timer redraws the screen)",
@@ -187,7 +196,7 @@ test("an athlete registered from the setup screen who backs out of the consent i
   await secondAthleteAtConsent(page);
   await page.locator('[data-act="back"]').click();
   await expect(page.locator(".at-r", { hasText: "Second Adult" })).toContainText(/Sign consent/);
-  await expect(selected(page), "only the consented athlete is counted").toHaveText("1 selected");
+  await expect(selected(page), "only the consented athlete is counted").toHaveText("1");
   await expect(startButton(page)).toBeEnabled();
   await startButton(page).click();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
@@ -212,7 +221,7 @@ test("an athlete whose consent could not be saved is not counted and not started
   await failSave(page, false);
   await page.locator('[data-act="back"]').click();
   await expect(page.locator(".at-r", { hasText: "Second Adult" })).toContainText(/Sign consent/);
-  await expect(selected(page)).toHaveText("1 selected");
+  await expect(selected(page)).toHaveText("1");
   await startButton(page).click();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
   const s = await readState(page);
@@ -227,7 +236,7 @@ test("an athlete registered from the setup screen and then consented is counted 
 }) => {
   await secondAthleteAtConsent(page);
   await signConsent(page);
-  await expect(selected(page)).toHaveText("2 selected");
+  await expect(selected(page)).toHaveText("2");
   await startButton(page).click();
   await expect(page.locator('[role="progressbar"]')).toBeVisible();
   const s = await readState(page);

@@ -48,9 +48,15 @@ describe("Height test page", () => {
     );
     const row = (/** @type {number} */ n) =>
       h.slice(h.indexOf(`data-n="${n}"`), h.indexOf("</button>", h.indexOf(`data-n="${n}"`)));
-    expect(row(4)).toMatch(/148\.0 cm.*k-pill k-g">Measured/);
-    expect(row(3)).toMatch(/Set aside · c.*k-pill k-a">Estimate/);
-    expect(row(2)).toMatch(/No result.*k-pill k-r">Not saved/);
+    for (const [n, c] of [
+      [4, "sn-ok"],
+      [3, "sn-est"],
+      [2, "sn-no"],
+    ])
+      expect(h).toContain(`class="k-row ${c}" data-act="attempt" data-n="${n}"`);
+    expect(row(4)).toMatch(/148\.0 cm.*sn-v">Measured/);
+    expect(row(3)).toMatch(/Set aside · c.*sn-v">Estimate/);
+    expect(row(2)).toMatch(/No result.*sn-v">Not saved/);
     expect(h.indexOf("Older (1)")).toBeGreaterThan(h.indexOf('data-n="2"'));
     expect(h.indexOf("Older (1)")).toBeLessThan(h.indexOf('data-n="1"'));
   });

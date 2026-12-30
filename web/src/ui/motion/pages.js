@@ -12,8 +12,11 @@ const TABS = ["home", "athletes", "reports", "settings"];
 const tab = (/** @type {string} */ r, /** @type {string} */ other) =>
   TABS.includes(r) || (r === "setup" && other !== "home");
 
+/** ms that each way takes, as in styles/motion.css: Back is quicker, one has seen that page already. */
+const LASTS = Object.freeze({ f: T.page, b: T.move, t: T.fade, c: T.page });
+
 /** What scrolls inside a page, beside the page itself. */
-const SCROLLERS = ".hm .main,.hp2-body,.hpm-body,.sheet .sbody,.ks-body";
+const SCROLLERS = ".hm .main,.lit .main,.hp2-body,.hpm-body,.sheet .sbody,.ks-body";
 
 /**
  * @param {string|null} from the page shown before; null when the app has just opened
@@ -144,7 +147,7 @@ export function createPageMotion(doc, win) {
         };
         timer = setTimeout(() => {
           if (finish) finish();
-        }, T.page);
+        }, LASTS[way]);
       };
     },
   };

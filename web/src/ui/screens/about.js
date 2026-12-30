@@ -6,7 +6,7 @@ import { errText, getLog, logEvent, logOnce } from "../../shared/log.js";
 import { VDB } from "../../storage/videoStore.js";
 import { setSitTraceSetting, sitTraceSettingOn } from "../../tests/sit-ups/traceGate.js";
 import { MODEL_MANIFEST } from "../../vision/modelManifest.js";
-import { barH, esc } from "../parts/html.js";
+import { LOGO, barH, esc } from "../parts/html.js";
 import { aboutModel } from "./aboutPage.js";
 
 export function aboutScreen() {
@@ -30,6 +30,7 @@ export function aboutScreen() {
   ${m.problems.length ? m.problems.map(p => kv(p.code, `${p.level} · ${hhmm(p.at)}`)).join("") : `<p class="small">${t("None since this app was opened.", "ऐप खुलने के बाद से कोई नहीं।")}</p>`}</div>
  <div class="k-card stack" id="dbgTraceCard" hidden style="gap:8px;padding:14px 16px"><span class="eyebrow">${t("Debug build only", "केवल डिबग बिल्ड")}</span>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="chkSitTrace" ${sitTraceSettingOn(localStorage) ? "checked" : ""}> <span>${t("Save a sit-up angle trace (numbers only, no video) after each sit-up attempt, for the team's replay tool. Off by default.", "हर सिट-अप प्रयास के बाद कोण का ट्रेस (केवल संख्याएँ, वीडियो नहीं) सहेजें, टीम के रीप्ले टूल के लिए। डिफ़ॉल्ट रूप से बंद।")}</span></label></div>
+ <div class="about-by">${LOGO.dset()}</div>
 </main></div>`;
 }
 

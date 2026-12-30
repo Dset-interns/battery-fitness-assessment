@@ -10,6 +10,27 @@ const heroSvg =
 <rect class="f" x="-800" y="196" width="2000" height="40"/><rect class="ph" x="150" y="186" width="90" height="12" rx="4"/>
 <circle class="hd" cx="195" cy="39" r="12"/><path class="ln" d="M195 51 L195 113 M195 113 L190 149 L189 185 M195 113 L200 149 L201 185 M195 68 L186 84 L183 114 M195 68 L204 84 L207 114"/></svg>`;
 
+/** What to do, as on the page of every test. @param {string} lang */
+const weightSteps = lang =>
+  /** @type {Array<[string, string]>} */ ([
+    [
+      L(lang, "Put the scale on a hard floor", "मशीन सख़्त फ़र्श पर रखें"),
+      L(lang, "The floor is flat and hard, no carpet.", "फ़र्श समतल और सख़्त हो, कालीन न हो।"),
+    ],
+    [
+      L(lang, "Stand still in the middle", "बीच में स्थिर खड़े हों"),
+      L(lang, "Barefoot, light clothes, looking ahead.", "नंगे पैर, हल्के कपड़े, सामने देखते हुए।"),
+    ],
+    [
+      L(lang, "Type it to the nearest kg", "नज़दीकी किग्रा तक लिखें"),
+      L(
+        lang,
+        "Read the display and type it above. Check it before you save. Saved to the nearest kg.",
+        "डिस्प्ले पढ़ें और ऊपर लिखें। नज़दीकी किग्रा तक सहेजा जाता है। सहेजने से पहले मिला लें।",
+      ),
+    ],
+  ]).map(([title, detail]) => ({ title, detail, tips: false }));
+
 /**
  * The photo row: a tap opens the phone's camera; a tick and the picture once it is taken.
  * @param {string} lang @param {string|null|undefined} photoUrl  the photo just taken (a blob address of this page)
@@ -42,12 +63,8 @@ export function weightPageHtml(d) {
     placeholder: "0",
     val: d.val,
     hero: heroSvg(lang),
-    hints: [
-      L(lang, "Scale on a flat, hard floor.", "मशीन समतल, सख़्त फ़र्श पर हो।"),
-      L(lang, "Barefoot, light clothes, standing still in the middle.", "नंगे पैर, हल्के कपड़े, बीच में स्थिर खड़े हों।"),
-      L(lang, "Saved to the nearest kg.", "नज़दीकी किग्रा तक सहेजा जाता है।"),
-    ],
-    extra: photoRow(lang, d.photoUrl) + readingsHtml(d),
+    steps: weightSteps(lang),
+    extra: `<div class="k-card k-lines">${photoRow(lang, d.photoUrl)}</div>${readingsHtml(d)}`,
   });
 }
 

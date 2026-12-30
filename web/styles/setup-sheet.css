@@ -108,7 +108,7 @@ camera box fills the screen while setting up. */
 .hs-dbox h2 {
   margin: 0;
   font-size: var(--t-l);
-  font-weight: 700;
+  font-weight: 600;
 }
 .hs-dbox p {
   margin: 0;
@@ -130,7 +130,7 @@ camera box fills the screen while setting up. */
 .hs-dr small {
   font-weight: 400;
   color: #5f646d;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
 }
 .hs-dv {
   display: flex;
@@ -195,7 +195,7 @@ camera box fills the screen while setting up. */
 }
 .hs-tilt {
   display: block;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   font-weight: 400;
   color: #5f646d;
   font-variant-numeric: tabular-nums;
@@ -242,7 +242,7 @@ camera box fills the screen while setting up. */
   flex: 1;
   margin: 0;
   font-size: var(--t-l);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .hs-head .k-plain {
@@ -343,7 +343,7 @@ camera box fills the screen while setting up. */
   font-weight: 600;
 }
 .gcam.ht .sp .sptop span {
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   color: #5f646d;
   opacity: 1;
 }
@@ -395,7 +395,7 @@ camera box fills the screen while setting up. */
   border-radius: var(--r-2);
   background: var(--k-chip);
   color: var(--k-ink);
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
 }
 .gcam.ht .sp .spseg button[aria-checked="true"] {
   background: var(--k-ink);
@@ -455,7 +455,7 @@ camera box fills the screen while setting up. */
 .gcam.ht .jg .jgstep {
   color: #5f646d;
   opacity: 1;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
 }
 .gcam.ht .jg .jghint {
   color: #a84b22;
@@ -463,7 +463,7 @@ camera box fills the screen while setting up. */
 }
 .gcam.ht .jg .jgtimer {
   font-size: var(--t-n);
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
@@ -497,7 +497,7 @@ camera box fills the screen while setting up. */
   transform: translateX(-50%);
   background: #fff;
   color: #111318;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
 }
 /* only the white knob can be dragged: the band is as wide as the screen and a stray touch used to move the line */
 .gcam.ht .camworld .glh {

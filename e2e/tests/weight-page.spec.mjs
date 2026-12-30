@@ -44,7 +44,7 @@ test("the weight is typed, rounded, saved with its photo, and shown the next tim
   await page.locator('[data-act="open"][data-t="weight"]').first().click();
   await expect(page.locator("#attemptsList")).toContainText("46 kg");
 });
-test("Cancel leaves without saving, and with the keyboard open the field and Save are both on the screen (Hindi)", async ({
+test("Back leaves without saving, and with the keyboard open the field and Save are both on the screen (Hindi)", async ({
   page,
 }) => {
   await open(page, "hi");
@@ -56,7 +56,7 @@ test("Cancel leaves without saving, and with the keyboard open the field and Sav
   const f = await page.locator('[data-f2="val"]').boundingBox(),
     bar = await page.locator(".hp2-bar").boundingBox();
   expect(f && bar && f.y + f.height <= bar.y).toBe(true);
-  await page.locator('.hp2-bar [data-act="back"]').click();
+  await page.locator('.hp2-topl [data-act="back"]').click();
   await expect(page.locator(".hpm-d")).toHaveCount(0);
   expect((await readState(page)).results["1:weight"]).toBeUndefined();
 });

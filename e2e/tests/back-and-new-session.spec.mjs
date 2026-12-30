@@ -1,7 +1,7 @@
 // Field test 23 Dec 2026: Back from the session opened an old page again, and "New assessment" opened with the old
 // results in it. Real browser history, synthetic data.
 import { test, expect } from "../helpers/fixtures.mjs";
-import { readState } from "../helpers/app.mjs";
+import { readState, startGroup } from "../helpers/app.mjs";
 import { seedState, loadState, heightResult } from "../helpers/seed.mjs";
 
 const today = () => {
@@ -44,7 +44,7 @@ test("New assessment: asks when there are results from today, can go on with the
   st.route = "home";
   await loadState(page, st);
   const open = async () => {
-    await page.locator('[data-act="newgroup"]').click();
+    await startGroup(page);
     await page.locator('.sn-new [data-act="startsession"]').click();
     await expect(page.locator(".k-ask")).toBeVisible();
   };

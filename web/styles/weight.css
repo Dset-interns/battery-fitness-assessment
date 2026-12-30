@@ -3,8 +3,6 @@
 .wt-photo {
   display: block;
   cursor: pointer;
-  border-top: 1px solid var(--k-line);
-  border-bottom: 1px solid var(--k-line);
 }
 .wt-img {
   width: 100%;

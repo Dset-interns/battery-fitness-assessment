@@ -61,14 +61,14 @@
 .ks-checks .jgv,
 .ks-checks .jgh,
 .ks-checks .jgc {
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
 }
 .gcam.ht .jg .jgbar i {
   background: #fff;
 }
 .jgrp h2 {
   font-size: var(--t-l);
-  font-weight: 700;
+  font-weight: 600;
 }
 .jgrp .jgs {
   font-size: var(--t-s);

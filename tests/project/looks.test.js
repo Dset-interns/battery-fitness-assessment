@@ -14,16 +14,42 @@ const all = [appText(), ...[...files("src/ui"), ...files("src/tests")].map(f => 
 const set = (/** @type {RegExp} */ re) => [...new Set([...all.matchAll(re)].map(m => m[1].toLowerCase()))].sort();
 
 describe("one look", () => {
-  it("at most 24 colours, white and black beside them", () => {
-    expect(set(/(?<![&\w])#([0-9a-f]{6})\b/gi).length).toBeLessThanOrEqual(24);
+  it("at most 24 colours, white and black beside them, and four tints of the app's blue in the light on the home page", () => {
+    const tints = ["263257", "45568e", "6679ba", "8b9edb"]; // owner's design, 30 Dec 2026
+    const colours = set(/(?<![&\w])#([0-9a-f]{6})\b/gi);
+    expect(colours.filter(c => !tints.includes(c)).length).toBeLessThanOrEqual(24);
+    const used = packedStyles().matchAll(/([\w-]+):#(263257|45568e|6679ba|8b9edb)/g);
+    expect([...used].filter(m => !m[1].startsWith("--li-")).map(m => m[0])).toEqual([]);
   });
-  it("six text sizes on the screen, four in the printed report, by name or in points only", () => {
-    expect(set(/--(t-\w+):/g)).toEqual(["t-l", "t-m", "t-n", "t-s", "t-xl", "t-xs"]);
+  it("five text sizes on the screen, four in the printed report, by name or in points only", () => {
+    expect(set(/--(t-\w+):/g)).toEqual(["t-l", "t-m", "t-n", "t-s", "t-xl"]);
     expect(set(/font-size:([\d.]+pt)/g)).toEqual(["12pt", "15pt", "7pt", "8.5pt"]);
-    expect(set(/font-size:([\d.]+(?:px|rem))/g), "a size that is not one of the six").toEqual([]);
+    expect(set(/font-size:([\d.]+(?:px|rem))/g), "a size that is not one of the five").toEqual([]);
   });
-  it("three thicknesses", () => {
-    expect(set(/font-weight:(\d+)/g)).toEqual(["400", "600", "700"]);
+  it("only the ring on the home page has sizes of its own: they grow with the ring (owner's design, 30 Dec 2026)", () => {
+    const grown = [...packedStyles().matchAll(/([^\n{}]+)\{[^}]*font-size:calc\(var\(--one\) \* (\d+)\)/g)];
+    expect(grown.map(m => `${m[1]} ${m[2]}`)).toEqual([
+      ".hm-ring b 112",
+      ".hm-ring small 24",
+      ".hm-who 24",
+      ".hm-act>button 18",
+    ]);
+    expect(set(/font-size:(?!var\(|calc\(var\(--one\) ?\*|[\d.]+pt|inherit)([^;}"`]+)/g), "any other way").toEqual([
+      ".85em",
+      "0",
+      "100%",
+    ]);
+  });
+  it("three thicknesses: thin for titles, normal, half bold; bold only in the printed report (owner, 30 Dec 2026)", () => {
+    expect(set(/font-weight:(\d+)/g)).toEqual(["300", "400", "600", "700"]);
+    const rules = [...packedStyles().matchAll(/([^\n{}]+)\{[^}]*font-weight:(300|700)/g)];
+    const of = (/** @type {string} */ w) => rules.filter(m => m[2] === w).map(m => m[1]);
+    expect(of("300")).toEqual([".hm-ring b", ".hm-who", ".k-h1", ".pg.sn .bar h1", ".lit .bar h1", ".sn-ring b"]);
+    expect(of("700").filter(x => !x.includes(".page"))).toEqual([]);
+  });
+  it("one font on the screen; the narrow one for numbers only in the printed report", () => {
+    const narrow = [...packedStyles().matchAll(/([^\n{}]+)\{[^}]*font-family:var\(--font-num\)/g)].map(m => m[1]);
+    expect(narrow.filter(x => !x.includes(".page"))).toEqual([]);
   });
   it("four corners, beside a full pill and a circle", () => {
     expect(set(/border-radius:([\d.]+(?:px|rem|mm))/g)).toEqual(["999px"]);

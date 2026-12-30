@@ -51,8 +51,8 @@ describe("the page", () => {
       'data-act="attempt" data-n="2"',
       'data-act="attempt" data-n="1"',
     ]);
-    expect(h).toMatch(/k-g">Measured/);
-    expect(h).toMatch(/k-r">Not saved/);
+    expect(h).toMatch(/sn-v">Measured/);
+    expect(h).toMatch(/sn-v">Not saved/);
   });
   it("all used: Start is off and the page says how to go on; set aside: it says so", () => {
     const full = page({ used: 3, canRecord: false });

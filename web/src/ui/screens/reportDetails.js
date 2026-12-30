@@ -24,7 +24,7 @@ function plot(te, r) {
  ${at
    .map(x => {
      const b = x.v === r.best;
-     return `<circle cx="${Xp(x.v)}" cy="42" r="${b ? 9 : 6}" fill="${b ? "var(--k-accent)" : "var(--k-card)"}" stroke="${b ? "var(--k-accent)" : "var(--k-grey)"}" stroke-width="2.5"/><text x="${Xp(x.v)}" y="22" text-anchor="middle" font-size="14" font-family="var(--font-num)" font-weight="${b ? 700 : 500}" fill="var(--k-ink)">${fmtV(te, x.v).v}</text>`;
+     return `<circle cx="${Xp(x.v)}" cy="42" r="${b ? 9 : 6}" fill="${b ? "var(--k-accent)" : "var(--k-card)"}" stroke="${b ? "var(--k-accent)" : "var(--k-grey)"}" stroke-width="2.5"/><text x="${Xp(x.v)}" y="22" text-anchor="middle" font-size="14" font-family="var(--font)" font-weight="${b ? 600 : 400}" fill="var(--k-ink)">${fmtV(te, x.v).v}</text>`;
    })
    .join("")}</svg>`;
 }
@@ -52,7 +52,7 @@ export function sheetHTML() {
       : "";
   const canRetest = r.retest || (r.status === "notrec" && te.m !== "planned");
   return `<div class="scrim" data-act="back"></div><div class="k-sheet sheet" role="dialog" aria-modal="true" aria-label="${tname(a, te)}"><div class="k-grab-line"></div>
- <div class="shd"><div class="grow" style="padding-top:8px"><span class="eyebrow">${t("Test", "टेस्ट")} ${te.n} · ${te.m === "ai" ? "AI" : te.m === "manual" ? t("Manual", "मैन्युअल") : t("Planned", "प्रस्तावित")}${sub ? " · " + sub : ""}</span><h2 style="font-size:var(--t-l);line-height:1.25;font-weight:700">${tname(a, te)}</h2></div><button class="k-round" data-act="back" aria-label="${t("Close", "बंद करें")}">${ICON.close}</button></div>
+ <div class="shd"><div class="grow" style="padding-top:8px"><span class="eyebrow">${t("Test", "टेस्ट")} ${te.n} · ${te.m === "ai" ? "AI" : te.m === "manual" ? t("Manual", "मैन्युअल") : t("Planned", "प्रस्तावित")}${sub ? " · " + sub : ""}</span><h2 style="font-size:var(--t-l);line-height:1.25;font-weight:600">${tname(a, te)}</h2></div><button class="k-round" data-act="back" aria-label="${t("Close", "बंद करें")}">${ICON.close}</button></div>
  <div class="sbody">
   <div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:flex-end">${valH(a, te, "big")}${chipH(b === "N" ? "P" : b, b === "A" ? t("Amber · estimate", "पीला · अनुमान") : null)}</div><div class="sub">${esc(r.reason)}</div></div>
   ${r.whys && r.whys.length ? `<div class="note am"><span>${shape("A", 18)}</span><span>${r.whys.map(esc).join("<br>")}</span></div>` : ""}

@@ -1,18 +1,18 @@
-// Every button answers the finger: it gives way when touched and springs back when let go, also after a very quick
-// tap, when a plain :active style is gone before it is seen. The picture inside some buttons moves in its own way:
-// the arrow of Back steps to the left, the camera switch turns over, the gear turns. One listener for the whole
-// page.
+// Every button answers the finger: it gives way a little when touched and comes back, without a bounce, when let go,
+// also after a very quick tap, when a plain :active style is gone before it is seen. A row of a list only gets a tint
+// (styles/motion.css). The picture inside some buttons moves in its own way: the arrow of Back steps to the left, the
+// camera switch turns over, the gear turns. One listener for the whole page.
 import { EASE, T, still } from "./tokens.js";
 
-const PRESSED = "button:not(.k-grab):not(:disabled),summary,a[href],[role=button]";
+const PRESSED = "button:not(.k-grab,.k-row,.at-w,.at-p,.rec-r,:disabled),a[href],[role=button]:not(.k-row)";
 
 /**
  * Small round buttons give way more than wide ones, so both can be seen. The width (px) that divides them, and
  * the sizes: own design.
  */
 const SMALL_PX = 72;
-const SMALL_SCALE = 0.84;
-const WIDE_SCALE = 0.96;
+const SMALL_SCALE = 0.92;
+const WIDE_SCALE = 0.98;
 
 /** What the picture inside does when the button is used: the first that fits. */
 const PICTURES = /** @type {Array<[string, Keyframe[]]>} */ ([
@@ -44,10 +44,7 @@ export function bindPress(doc) {
     if (!b || !a) return;
     const back = () => {
       a.cancel();
-      b.animate([{ scale: a.id }, { scale: "1.03", offset: 0.55 }, { scale: "1" }], {
-        duration: T.move,
-        easing: "ease-out",
-      });
+      b.animate([{ scale: a.id }, { scale: "1" }], { duration: T.press, easing: EASE.out });
     };
     if (a.playState === "finished") back();
     else a.finished.then(back, () => {}); // a quick tap: first all the way in
@@ -106,7 +103,7 @@ export function switchPicture(video) {
         { opacity: 0, scale: "1.05" },
         { opacity: 1, scale: "1" },
       ],
-      { duration: T.open, easing: EASE.out },
+      { duration: T.page, easing: EASE.out },
     );
   };
   video.addEventListener("playing", show, { once: true });

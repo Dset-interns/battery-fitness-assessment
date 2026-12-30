@@ -49,7 +49,7 @@
 }
 #splash h1 {
   font-size: var(--t-n);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.06;
   margin: 0;
@@ -99,7 +99,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--t-s);
   white-space: nowrap;
 }
@@ -160,10 +160,8 @@
 }
 .rec-det span {
   display: block;
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 600;
   color: var(--k-grey);
 }
 .rec-det b {
@@ -173,7 +171,7 @@
 .rec-det .nm b {
   font-size: var(--t-xl);
   letter-spacing: -0.015em;
-  font-weight: 700;
+  font-weight: 600;
 }
 .rec-don {
   display: flex;
@@ -199,7 +197,7 @@
   gap: 7px;
 }
 .rec-don li b {
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--k-ink);
   margin-left: 2px;
 }
@@ -218,14 +216,11 @@
   flex-wrap: wrap;
 }
 .bmi-h .l {
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 600;
   color: var(--k-grey);
 }
 .bmi-h b {
-  font-family: var(--font-num);
   font-size: var(--t-xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -236,7 +231,7 @@
 }
 .bmi-h .bd {
   margin-left: auto;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--t-s);
 }
 .bmi svg {
@@ -245,7 +240,7 @@
   display: block;
 }
 .bmi p {
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   color: var(--k-grey);
   line-height: 1.4;
 }
@@ -261,10 +256,8 @@
   display: none;
 }
 .rec-g {
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 600;
   color: var(--k-grey);
   padding: 14px 0 6px;
   border-bottom: 1.5px solid var(--k-ink);
@@ -279,7 +272,7 @@
   border-bottom: 1px solid var(--k-line);
   text-align: left;
   position: relative;
-  transition: background 0.12s;
+  transition: background var(--ms-press);
 }
 button.rec-r:active {
   background: var(--k-chip);
@@ -288,14 +281,14 @@ button.rec-r:active {
   background: repeating-linear-gradient(
     135deg,
     transparent 0 9px,
-    color-mix(in srgb, var(--amber-bg) 70%, transparent) 9px 18px
+    color-mix(in srgb, var(--amber-mark) 8%, transparent) 9px 18px
   );
 }
 .rec-r .n {
   grid-area: n;
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--k-grey);
-  font-weight: 700;
+  font-weight: 600;
 }
 .rec-r .t {
   grid-area: t;
@@ -328,7 +321,7 @@ button.rec-r:active {
 }
 .rec-r .a em {
   font-style: normal;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   color: var(--k-grey);
 }
 .rec-r .m {
@@ -348,9 +341,7 @@ button.rec-r:active {
   padding: 12px;
 }
 .rec-box h3 {
-  font-size: var(--t-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
   margin-bottom: 8px;
   color: var(--k-ink);
 }
@@ -362,12 +353,12 @@ button.rec-r:active {
   font-size: var(--t-s);
 }
 .rec-box li b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .rec-box li .rp {
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--red);
-  font-weight: 700;
+  font-weight: 600;
   margin-right: 6px;
 }
 .rec .nb {
@@ -670,7 +661,7 @@ html {
   font-size: var(--t-s);
   letter-spacing: 0;
   text-transform: none;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--k-grey);
 }
 .h2 {
@@ -904,7 +895,7 @@ html {
 }
 .jg .jgtitle {
   font-size: var(--t-l);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 .jg .jgsub {
@@ -950,7 +941,7 @@ html {
 }
 .jg .jgtimer {
   font-size: var(--t-n);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   line-height: 1;
   min-height: 3rem;
@@ -1139,7 +1130,7 @@ html {
   background: var(--k-card);
   color: var(--k-accent);
   font-size: var(--t-s);
-  font-weight: 700;
+  font-weight: 600;
   width: 100%;
   margin-bottom: 8px;
   display: flex;
@@ -1255,7 +1246,7 @@ html {
   border-top: 0;
 }
 .jgm {
-  font-weight: 700;
+  font-weight: 600;
   width: 20px;
   text-align: center;
 }
@@ -1312,7 +1303,7 @@ html {
   border: 3px solid transparent;
   border-radius: var(--r-3);
   pointer-events: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--ms-press);
 }
 .cam-wrap.ok .capzone {
   border-color: #3be08a;
@@ -1329,7 +1320,7 @@ html {
   white-space: nowrap;
   background: #3be08a;
   color: #111318;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--t-s);
   padding: 4px 12px;
   border-radius: 999px;
@@ -1363,7 +1354,7 @@ html {
   color: #fff;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   font-weight: 600;
   backdrop-filter: blur(6px);
 }
@@ -1371,10 +1362,9 @@ html {
   background: #a84b22;
 }
 #hudTimer {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   font-size: var(--t-l);
-  font-weight: 700;
+  font-weight: 600;
   border-radius: var(--r-2);
   padding: 4px 12px;
 }

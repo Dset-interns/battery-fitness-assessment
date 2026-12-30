@@ -11,7 +11,7 @@
  */
 /** @typedef {{title: string, detail: string, tips: boolean}} Step  the tips row has one tip per line in detail */
 import { attachSheet } from "../../ui/parts/bottomSheet.js";
-import { ICON, esc as escHtml, kBack, kBtn, kGrab, kPill } from "../../ui/parts/kit.js";
+import { ICON, esc as escHtml, kBack, kBtn, kGrab } from "../../ui/parts/kit.js";
 import { outdoorNoteHtml } from "./outdoors.js";
 
 /** @param {Lang|string} lang @param {string} en @param {string} hi */
@@ -29,7 +29,7 @@ const CHEV = `<span class="hp2-chev">${ICON.chevDown}</span>`;
 export const ATTEMPTS_SHOWN = 3;
 
 /**
- * The attempts, newest first: the value, green or orange, and when. A tap opens the result page of that
+ * The attempts, newest first: the value, measured or an estimate, and when. A tap opens the result page of that
  * attempt, where the reasons and Retake are.
  * @param {string} lang @param {AttemptRow[]} rows @returns {string}
  */
@@ -43,15 +43,14 @@ export function attemptListHtml(lang, rows) {
     not_counted: L(lang, "Not counted", "गिनी नहीं गई"),
     earlier: L(lang, "Earlier assessment", "पहले का मूल्यांकन"),
   };
+  const kind = (/** @type {AttemptRow} */ r) =>
+    !r.value
+      ? ["sn-no", L(lang, "Not saved", "सहेजी नहीं गई")]
+      : r.band === "G"
+        ? ["sn-ok", L(lang, "Measured", "मापा गया")]
+        : ["sn-est", L(lang, "Estimate", "अनुमान")];
   const row = (/** @type {AttemptRow} */ r) =>
-    `<button type="button" class="k-row" data-act="attempt" data-n="${r.entry}"><span class="k-ico">${r.kind === "earlier" ? "–" : r.no}</span><span class="k-tx"><b>${r.value ? escHtml(r.value) : L(lang, "No result", "कोई नतीजा नहीं")}</b><small>${[word[r.kind], escHtml(r.when)].filter(Boolean).join(" · ")}</small></span>${
-      r.value
-        ? kPill(
-            r.band === "G" ? L(lang, "Measured", "मापा गया") : L(lang, "Estimate", "अनुमान"),
-            r.band === "G" ? "g" : "a",
-          )
-        : kPill(L(lang, "Not saved", "सहेजी नहीं गई"), "r")
-    }${ICON.chevRight}</button>`;
+    `<button type="button" class="k-row ${kind(r)[0]}" data-act="attempt" data-n="${r.entry}"><span class="k-ico">${r.kind === "earlier" ? "–" : r.no}</span><span class="k-tx"><b>${r.value ? escHtml(r.value) : L(lang, "No result", "कोई नतीजा नहीं")}</b><small>${[word[r.kind], escHtml(r.when)].filter(Boolean).join(" · ")}</small></span><span class="sn-v">${kind(r)[1]}</span>${ICON.chevRight}</button>`;
   const all = [...rows].sort((a, b) => b.entry - a.entry);
   const old = all.slice(ATTEMPTS_SHOWN);
   return `<div class="k-card k-lines" id="attemptsList">${all.slice(0, ATTEMPTS_SHOWN).map(row).join("")}${old.length ? `<details id="attemptsOther"><summary class="k-row"><span class="k-tx"><b>${L(lang, "Older", "पुराने")} (${old.length})</b></span>${ICON.chevDown}</summary>${old.map(row).join("")}</details>` : ""}</div>`;
@@ -123,6 +122,22 @@ export function readingsOf(entries, before, words) {
   };
 }
 
+/** The steps, each opens with its arrow. @param {Step[]} list @returns {string} */
+const stepsHtml = list =>
+  `<ol class="hp2-steps">${list
+    .map(
+      st =>
+        `<li class="hp2-step${st.tips ? " tips" : ""}"><details><summary><span class="hp2-dot" aria-hidden="true"></span><span class="hp2-t">${escHtml(st.title)}</span>${CHEV}</summary>${
+          st.tips
+            ? `<ul class="hp2-tips">${st.detail
+                .split("\n")
+                .map(x => `<li>${escHtml(x)}</li>`)
+                .join("")}</ul>`
+            : `<p class="hp2-d">${escHtml(st.detail)}</p>`
+        }</details></li>`,
+    )
+    .join("")}</ol>`;
+
 /**
  * The test page: the drawing, a panel that slides down to show the whole drawing, the steps (each opens with
  * its arrow), the latest reading (it opens the earlier ones), and Start fixed at the bottom.
@@ -135,19 +150,6 @@ export function readingsOf(entries, before, words) {
  */
 export function testPageHtml(d) {
   const { lang } = d;
-  const steps = d.steps
-    .map(
-      st =>
-        `<li class="hp2-step${st.tips ? " tips" : ""}"><details><summary><span class="hp2-dot" aria-hidden="true"></span><span class="hp2-t">${escHtml(st.title)}</span>${CHEV}</summary>${
-          st.tips
-            ? `<ul class="hp2-tips">${st.detail
-                .split("\n")
-                .map(x => `<li>${escHtml(x)}</li>`)
-                .join("")}</ul>`
-            : `<p class="hp2-d">${escHtml(st.detail)}</p>`
-        }</details></li>`,
-    )
-    .join("");
   const latest = readingsHtml(d);
   return `<div class="scr hp2">
  <div class="hp2-hero" id="hp2Hero">${d.hero}</div>
@@ -156,7 +158,7 @@ export function testPageHtml(d) {
   ${kGrab(L(lang, "Show the drawing", "चित्र दिखाएँ"), { id: "hp2Grab" })}
   <div class="hp2-body">
    <h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
-   ${outdoorNoteHtml(d.key || "", lang)}<ol class="hp2-steps">${steps}</ol>
+   ${outdoorNoteHtml(d.key || "", lang)}${stepsHtml(d.steps)}
    ${d.extra || ""}${latest}
    ${d.latest && d.latest.lines ? kBtn(d.key === "sit_ups" ? L(lang, "See each sit-up", "हर सिट-अप देखें") : L(lang, "Check the lines", "रेखाएँ जाँचें"), "plain", { "data-lines": d.latest.lines }) : ""}
   </div>
@@ -193,7 +195,7 @@ export function bindTestPage(doc) {
     handle: grab,
     closed: () => PANEL_DROP,
     onMove: (off, closed, anim) => {
-      hero.style.transition = anim ? "height .3s cubic-bezier(.2,.8,.2,1)" : "none";
+      hero.style.transition = anim ? "height var(--ms-page) cubic-bezier(.2,.8,.2,1)" : "none";
       hero.style.height = `${PANEL_TOP + off}px`; // the drawing fills the space above the panel, whole
       grab.setAttribute(
         "aria-label",
@@ -205,37 +207,38 @@ export function bindTestPage(doc) {
 
 /**
  * The page to type a result measured by hand. Buttons use the page's own hooks (data-f2=val for the field,
- * savemanual, back).
+ * savemanual, back). With a drawing it is a test of its own (Weight) and looks like the test page: the panel that
+ * slides and the steps; without one it is only the field and a few hints.
  * @param {{lang: Lang|string, title: string, who: string, field: string, aria: string, unit: string,
- *   placeholder: string, val: string, hints: string[], hero?: string, extra?: string}} d hero: a drawing above
- *   the field (safe HTML), as on the test page; extra: more under the hints (safe HTML)
+ *   placeholder: string, val: string, hints?: string[], steps?: Step[], hero?: string, extra?: string}} d hero: the
+ *   drawing (safe HTML); extra: more under the hints or the steps (safe HTML)
  * @returns {string}
  */
 export function typedPageHtml(d) {
   const { lang } = d;
-  return `<div class="scr hp2 hpm${d.hero ? " hpm-d" : ""}">${
-    d.hero
-      ? `
- <div class="hp2-hero">${d.hero}</div>`
-      : ""
-  }
- <div class="hp2-topl">${kBack(L(lang, "Back", "वापस"), { "data-act": "back" })}</div>
- <section class="${d.hero ? "k-sheet " : ""}hpm-body">
-  <h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>
-  <label class="hpm-field"><span class="hpm-k">${escHtml(d.field)}</span><span class="hpm-in"><input data-f2="val" value="${escHtml(d.val)}" inputmode="decimal" aria-label="${escHtml(d.aria)}" placeholder="${escHtml(d.placeholder)}"><span class="hpm-u">${escHtml(d.unit)}</span></span></label>
-  <ul class="hpm-hints">
-${d.hints
-  .map(
-    x => `   <li>${escHtml(x)}</li>
-`,
-  )
-  .join("")}  </ul>${
-    d.extra
-      ? `
-  ${d.extra}`
-      : ""
-  }
+  const title = `<h1 class="k-h1">${escHtml(d.title)}</h1><p class="k-sub hp2-who">${escHtml(d.who)}</p>`;
+  const field = `<label class="hpm-field"><span class="hpm-k">${escHtml(d.field)}</span><span class="hpm-in"><input data-f2="val" value="${escHtml(d.val)}" inputmode="decimal" aria-label="${escHtml(d.aria)}" placeholder="${escHtml(d.placeholder)}"><span class="hpm-u">${escHtml(d.unit)}</span></span></label>`;
+  const back = `<div class="hp2-topl">${kBack(L(lang, "Back", "वापस"), { "data-act": "back" })}</div>`;
+  const save = kBtn(L(lang, "Save", "सहेजें"), "main", { "data-act": "savemanual" });
+  if (d.hero)
+    return `<div class="scr hp2 hpm hpm-d">
+ <div class="hp2-hero" id="hp2Hero">${d.hero}</div>
+ ${back}
+ <section class="k-sheet hp2-panel" id="hp2Panel">
+  ${kGrab(L(lang, "Show the drawing", "चित्र दिखाएँ"), { id: "hp2Grab" })}
+  <div class="hp2-body">
+   ${title}${field}${stepsHtml(d.steps || [])}${d.extra || ""}
+  </div>
  </section>
- <div class="k-bar hp2-bar">${kBtn(L(lang, "Save", "सहेजें"), "main", { "data-act": "savemanual" })}${kBtn(`<b>${L(lang, "Cancel", "रद्द करें")}</b>`, "link", { "data-act": "back" })}</div>
+ <div class="k-bar hp2-bar">${save}</div>
+</div>`;
+  return `<div class="scr hp2 hpm">
+ ${back}
+ <section class="hpm-body">
+  ${title}
+  ${field}
+  <ul class="hpm-hints">${(d.hints || []).map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>${d.extra || ""}
+ </section>
+ <div class="k-bar hp2-bar">${save}${kBtn(`<b>${L(lang, "Cancel", "रद्द करें")}</b>`, "link", { "data-act": "back" })}</div>
 </div>`;
 }

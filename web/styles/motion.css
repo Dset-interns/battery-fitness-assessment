@@ -97,34 +97,39 @@
   z-index: 1;
   margin: 0 !important;
 }
-.mo-live .hm-nav,
-.mo-shot .hm-nav {
+.mo-live :is(.hm-nav, .hm-by),
+.mo-shot :is(.hm-nav, .hm-by) {
   translate: 0 var(--y, 0);
 } /* inside a page that moves, "fixed" counts from the page */
+.mo-live .hm-nav,
+.mo-shot .hm-nav {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none; /* glass is too much work for a phone while the page under it moves */
+}
 .mo-shot * {
   animation: none !important;
 }
 .mo-shot.mo-f {
   z-index: 0;
-  animation: mo-under 420ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: mo-under var(--ms-page) cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 .mo-live[data-go="f"] {
   box-shadow: var(--sh-3);
-  animation: mo-push 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: mo-push var(--ms-page) cubic-bezier(0.32, 0.72, 0, 1);
 }
 .mo-shot.mo-b {
   z-index: 2;
   box-shadow: var(--sh-3);
-  animation: mo-pull 420ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: mo-pull var(--ms-move) cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 .mo-live[data-go="b"] {
-  animation: mo-back 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: mo-back var(--ms-move) cubic-bezier(0.32, 0.72, 0, 1);
 }
 .mo-shot.mo-t {
   z-index: 2;
-  animation: mo-fade 180ms ease-out forwards;
+  animation: mo-fade var(--ms-fade) ease-out forwards;
 }
-.mo-shot.mo-t .hm-nav {
+.mo-shot.mo-t :is(.hm-nav, .hm-by) {
   display: none;
 }
 .mo-shot.mo-t .scr {
@@ -132,32 +137,35 @@
 }
 .mo-shot.mo-c {
   z-index: 90;
-  animation: mo-fade 360ms ease-out forwards;
+  animation: mo-fade var(--ms-page) ease-out forwards;
 }
-#app[data-go="t"] .scr > *:not(.hm-nav) {
-  --go-y: 14px;
-  animation: mo-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--go-late, 0ms) backwards;
+#app[data-go="t"] .scr > *:not(.hm-nav, .hm-by) {
+  --go-y: 4px;
+  animation: mo-in var(--ms-fade) ease-out var(--go-late, 0ms) backwards;
+}
+#app[data-go="t"] .scr > .hm-bg {
+  --go-y: 0;
 }
 #app[data-go="c"] .ks-hero > * {
   --go-y: 14px;
-  animation: mo-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--go-late, 0ms) backwards;
+  animation: mo-in var(--ms-page) cubic-bezier(0.2, 0.8, 0.2, 1) var(--go-late, 0ms) backwards;
 }
 #app[data-go="c"] .ks-sheet,
 #app[data-go="c"] .hs-sheet {
   --go-y: 40%;
-  animation: mo-in 420ms cubic-bezier(0.32, 0.72, 0, 1) var(--go-late, 0ms) backwards;
+  animation: mo-in var(--ms-page) cubic-bezier(0.32, 0.72, 0, 1) var(--go-late, 0ms) backwards;
 }
 /* sheets and messages */
 .sheet,
 .k-over .k-sheet {
-  animation: up 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: up var(--ms-page) cubic-bezier(0.32, 0.72, 0, 1);
 }
 .scrim,
 .k-over .ks-scrim {
-  animation: fade 280ms ease-out;
+  animation: fade var(--ms-move) ease-out;
 }
 .toast {
-  animation: pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pop var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 #app[data-over-still] :is(.scrim, .sheet, .ks-scrim, .k-ask),
 #app[data-toast-still] .toast {
@@ -165,27 +173,42 @@
 }
 .mo-out {
   pointer-events: none;
-  animation: mo-fade 280ms ease-out forwards;
+  animation: mo-fade var(--ms-move) ease-out forwards;
 }
 .sheet.mo-out,
 .k-over.mo-out .k-sheet {
-  animation: mo-sink 280ms ease-in forwards;
+  animation: mo-sink var(--ms-move) ease-in forwards;
 }
 .pk-list {
-  animation: mo-open 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: mo-open var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* press */
 button:not(.k-grab),
 summary,
 .btn {
   transition:
-    background-color 280ms ease-out,
-    color 280ms ease-out,
-    border-color 280ms ease-out,
-    opacity 280ms ease-out;
+    background-color var(--ms-move) ease-out,
+    color var(--ms-move) ease-out,
+    border-color var(--ms-move) ease-out,
+    opacity var(--ms-move) ease-out;
 }
-:is(.k-row, .at-w, .at-p, .rec-r, .hm-go):active:not(details, div) {
-  opacity: 0.7;
+/* a row does not shrink: a soft tint under the finger, a little wider than the row */
+:is(.k-row, .at-w, .at-p, .rec-r, summary) {
+  --under: color-mix(in srgb, var(--k-ink) 6%, transparent);
+}
+:is(.k-row, .at-w, .at-p, .rec-r, summary):active:not(details, div) {
+  background-color: var(--under);
+  box-shadow: 0 0 0 6px var(--under);
+  border-radius: var(--r-1);
+}
+/* the border of a new result, while it draws itself (src/ui/motion/progress.js) */
+.k-ico:has(> .mo-border) {
+  position: relative;
+}
+.mo-border {
+  position: absolute;
+  inset: 0;
+  stroke: color-mix(in srgb, var(--band) 62%, var(--k-chip));
 }
 /* a switch: the white mark glides to the chosen one */
 .seg {
@@ -230,9 +253,9 @@ summary,
   scale: 0.9;
   translate: calc(var(--i) * (100% + 4px)) 0;
   transition:
-    translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 280ms,
-    scale 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    translate var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity var(--ms-move),
+    scale var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .seg:has(> [aria-pressed="true"])::before {
   opacity: 1;
@@ -255,8 +278,8 @@ summary,
   opacity: 0;
   scale: 0.3;
   transition:
-    opacity 180ms,
-    scale 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity var(--ms-press),
+    scale var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 [aria-checked="true"] > .at-t svg,
 .k-tick.on svg {
@@ -266,9 +289,9 @@ summary,
 .at-t,
 .k-tick {
   transition:
-    background-color 280ms ease-out,
-    border-color 280ms ease-out,
-    color 280ms ease-out;
+    background-color var(--ms-move) ease-out,
+    border-color var(--ms-move) ease-out,
+    color var(--ms-move) ease-out;
 }
 input[type="checkbox"] {
   appearance: none;
@@ -281,9 +304,9 @@ input[type="checkbox"] {
   place-items: center;
   background: transparent;
   transition:
-    background-color 280ms ease-out,
-    border-color 280ms ease-out,
-    scale 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background-color var(--ms-move) ease-out,
+    border-color var(--ms-move) ease-out,
+    scale var(--ms-press) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 input[type="checkbox"]::after {
   content: "";
@@ -294,7 +317,7 @@ input[type="checkbox"]::after {
   border-width: 0 0 2.5px 2.5px;
   rotate: -45deg;
   scale: 0;
-  transition: scale 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: scale var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 input[type="checkbox"]:checked {
   background: var(--k-accent);
@@ -307,15 +330,42 @@ input[type="checkbox"]:active {
   scale: 0.9;
 }
 /* bars and folds */
-.k-progress i,
-.hm-go i i {
-  transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.k-progress i {
+  transition: width var(--ms-page) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* "Start new": the plus turns into a cross, the menu opens from it */
+.hm-a svg,
+.hm-plus {
+  transition: rotate var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hm-open .hm-a svg,
+.hm-open .hm-plus {
+  rotate: 45deg;
+}
+.hm-menu {
+  transform-origin: 70% 0;
+  animation: k-menu var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hm-veil {
+  animation: k-veil var(--ms-press) ease-out both;
+}
+@keyframes k-menu {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 -8px;
+  }
+}
+@keyframes k-veil {
+  from {
+    opacity: 0;
+  }
 }
 summary > svg:last-child,
 .k-chev,
 .hp2-chev,
 .chev {
-  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  transition: transform var(--ms-move) cubic-bezier(0.2, 0.8, 0.2, 1) !important;
 }
 @supports (interpolate-size: allow-keywords) {
   :root {
@@ -326,9 +376,9 @@ summary > svg:last-child,
     opacity: 0;
     overflow: clip;
     transition:
-      height 360ms cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 280ms ease-out,
-      content-visibility 360ms allow-discrete;
+      height var(--ms-page) cubic-bezier(0.32, 0.72, 0, 1),
+      opacity var(--ms-move) ease-out,
+      content-visibility var(--ms-page) allow-discrete;
   }
   details[open]::details-content {
     height: auto;
@@ -337,7 +387,7 @@ summary > svg:last-child,
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 360ms;
+  animation-duration: var(--ms-page);
 }
 @media (prefers-reduced-motion: reduce) {
   *,

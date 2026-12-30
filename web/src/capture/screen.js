@@ -66,9 +66,9 @@ export function drawCaptureScreen(cap) {
           <div class="cam-hud-bottom" id="hudLive">${t("Initializing MediaPipe Pose + Segmentation...", "MediaPipe पोज़ शुरू हो रहा है...")}</div>
         </div>
 
-        ${cap.test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:700"></div>` : ""}
-        <div class="small" id="vidQuality" role="status" style="font-weight:700"></div>
-        <div class="small" id="storageNote" role="status" style="font-weight:700"></div>
+        ${cap.test.key === "sit_ups" ? `<div class="small" id="liveRepCount" role="status" aria-live="polite" style="font-weight:600"></div>` : ""}
+        <div class="small" id="vidQuality" role="status" style="font-weight:600"></div>
+        <div class="small" id="storageNote" role="status" style="font-weight:600"></div>
         <div class="k-card stack" id="declCard" style="gap:8px">
           <span class="eyebrow">${t("Authenticity declaration", "प्रामाणिकता घोषणा")}</span>
           <label class="chk"><input type="checkbox" id="declAth"><span>${cap.athlete.age < 18 ? t(`I, the parent or guardian of ${esc(cap.athlete.name)}, confirm that the recordings of this test are live, unedited attempts by ${esc(cap.athlete.name)} that follow the test procedure.`, `मैं, ${esc(cap.athlete.name)} का माता-पिता या अभिभावक, पुष्टि करता/करती हूँ कि इस टेस्ट की रिकॉर्डिंग ${esc(cap.athlete.name)} के सीधे, बिना संपादित प्रयास हैं और टेस्ट प्रक्रिया का पालन करते हैं।`) : t(`I, ${esc(cap.athlete.name)}, confirm that the recordings of this test are live, unedited attempts by me that follow the test procedure.`, `मैं, ${esc(cap.athlete.name)}, पुष्टि करता/करती हूँ कि इस टेस्ट की रिकॉर्डिंग मेरे सीधे, बिना संपादित प्रयास हैं और टेस्ट प्रक्रिया का पालन करते हैं।`)}</span></label>

@@ -28,7 +28,7 @@ export function settingsHtml(d) {
   );
   const partly = L("Not ready offline yet. Connect to the internet once.", "अभी ऑफ़लाइन तैयार नहीं। एक बार इंटरनेट से जोड़ें।");
   return `<main class="main">
- <section class="k-card k-lines">${row(ICON.person, L("Assessor and server", "मूल्यांकनकर्ता और सर्वर"), d.assessor ? esc(d.assessor) : L("Add name", "नाम जोड़ें"), 'data-act="go" data-s="login"')}${row(ICON.sun, L("Theme", "थीम"), esc(d.themeLabel), 'data-act="theme"')}${row(ICON.gear, L("About the app", "ऐप के बारे में"), esc(d.version), 'data-act="go" data-s="about"')}</section>
- <section class="k-card k-lines">${fold(ICON.list, L("The ten tests", "दस टेस्ट"), d.tests.map(x => `<div class="k-row"><span class="k-tx">${x.no}. ${esc(x.name)}</span><span class="sn-v">${how[x.how]}</span></div>`).join(""))}${fold(ICON.camera, L("Offline and video", "ऑफ़लाइन और वीडियो"), `<p class="k-sub">${d.offlineReady ? L("Works offline.", "ऑफ़लाइन काम करता है।") : partly} ${privacy}</p>`)}</section>
+ <div class="lit-sheet"><section class="k-card k-lines">${row(ICON.person, L("Assessor and server", "मूल्यांकनकर्ता और सर्वर"), d.assessor ? esc(d.assessor) : L("Add name", "नाम जोड़ें"), 'data-act="go" data-s="login"')}${row(ICON.sun, L("Theme", "थीम"), esc(d.themeLabel), 'data-act="theme"')}${row(ICON.gear, L("About the app", "ऐप के बारे में"), esc(d.version), 'data-act="go" data-s="about"')}</section>
+ <section class="k-card k-lines">${fold(ICON.list, L("The ten tests", "दस टेस्ट"), d.tests.map(x => `<div class="k-row"><span class="k-tx">${x.no}. ${esc(x.name)}</span><span class="sn-v">${how[x.how]}</span></div>`).join(""))}${fold(ICON.camera, L("Offline and video", "ऑफ़लाइन और वीडियो"), `<p class="k-sub">${d.offlineReady ? L("Works offline.", "ऑफ़लाइन काम करता है।") : partly} ${privacy}</p>`)}</section></div>
 </main>${navHtml(d.lang, "settings")}`;
 }

@@ -9,7 +9,7 @@
  * Browsers only run service workers on HTTPS (or localhost) with a certificate they trust.
  * Raise CACHE when the list of files below changes.
  */
-const CACHE = "bfa-shell-v135";
+const CACHE = "bfa-shell-v137";
 const SHELL = [
   "./",
   "index.html",
@@ -32,11 +32,14 @@ const SHELL = [
   "styles/session.css",
   "styles/athletes.css",
   "styles/lists.css",
+  "styles/lit.css",
   "styles/pick-list.css",
   "styles/motion.css",
   "styles/picture-viewer.css",
   "manifest.json",
   "sai-logo.png",
+  "sai-logo-white.svg",
+  "home-light.png",
   "dset_logo.png",
   "apple-touch-icon.png",
   "a4_marker.html",
@@ -340,11 +343,15 @@ const MODULES = [
   "src/tests/vertical-jump/trace.js",
   "src/tests/weight/entry.js",
   "src/tests/weight/page.js",
+  "src/ui/motion/homeLight.js",
   "src/ui/motion/index.js",
   "src/ui/motion/leave.js",
+  "src/ui/motion/lightForces.js",
+  "src/ui/motion/lightShader.js",
   "src/ui/motion/pages.js",
   "src/ui/motion/patch.js",
   "src/ui/motion/press.js",
+  "src/ui/motion/progress.js",
   "src/ui/motion/start.js",
   "src/ui/motion/tokens.js",
   "src/ui/parts/bottomSheet.js",
@@ -356,6 +363,7 @@ const MODULES = [
   "src/ui/parts/pickList.js",
   "src/ui/parts/resultSheet.js",
   "src/ui/parts/resultView.js",
+  "src/ui/parts/shortName.js",
   "src/ui/parts/values.js",
   "src/ui/screens/about.js",
   "src/ui/screens/aboutPage.js",

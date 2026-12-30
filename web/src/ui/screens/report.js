@@ -71,7 +71,7 @@ function donutH(sm) {
       return e;
     })
     .join("");
-  return `<svg viewBox="0 0 42 42" class="dn" role="img" aria-label="${sm.rec} ${t("of 10 recorded", "/10 दर्ज")}"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--k-chip)" stroke-width="5"/>${arcs}<text x="21" y="22.6" text-anchor="middle" font-family="var(--font-num)" font-weight="700" font-size="10" fill="var(--k-ink)">${sm.rec}<tspan font-size="5.2" fill="var(--k-grey)">/10</tspan></text><text x="21" y="28.4" text-anchor="middle" font-size="3.4" fill="var(--k-grey)">${t("recorded", "दर्ज")}</text></svg>`;
+  return `<svg viewBox="0 0 42 42" class="dn" role="img" aria-label="${sm.rec} ${t("of 10 recorded", "/10 दर्ज")}"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--k-chip)" stroke-width="5"/>${arcs}<text x="21" y="22.6" text-anchor="middle" font-family="var(--font)" font-weight="600" font-size="10" fill="var(--k-ink)">${sm.rec}<tspan font-size="5.2" fill="var(--k-grey)">/10</tspan></text><text x="21" y="28.4" text-anchor="middle" font-size="3.4" fill="var(--k-grey)">${t("recorded", "दर्ज")}</text></svg>`;
 }
 
 // Attempts mini chart: every attempt on a line, best marked, spread stated. Raw data only.
@@ -112,7 +112,7 @@ function attH(te, r) {
     .map(x => {
       const b = x.v === r.best;
       const cx = X(x.v).toFixed(1);
-      return `<circle cx="${cx}" cy="${y}" r="${b ? 4.6 : 3.4}" fill="${b ? "var(--k-accent)" : "var(--k-card)"}" stroke="${b ? "var(--k-accent)" : "var(--k-grey)"}" stroke-width="1.8"/><text x="${cx}" y="8" text-anchor="middle" font-size="8" font-family="var(--font-num)" font-weight="${b ? 700 : 500}" fill="var(--k-ink)">${fmtV(te, x.v).v}</text>`;
+      return `<circle cx="${cx}" cy="${y}" r="${b ? 4.6 : 3.4}" fill="${b ? "var(--k-accent)" : "var(--k-card)"}" stroke="${b ? "var(--k-accent)" : "var(--k-grey)"}" stroke-width="1.8"/><text x="${cx}" y="8" text-anchor="middle" font-size="8" font-family="var(--font)" font-weight="${b ? 600 : 400}" fill="var(--k-ink)">${fmtV(te, x.v).v}</text>`;
     })
     .join("");
   const rej = nrej

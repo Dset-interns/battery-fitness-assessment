@@ -195,6 +195,8 @@ val copyWebApp =
                 "a4_marker.html",
                 "manifest.json",
                 "sai-logo.png",
+                "sai-logo-white.svg",
+                "home-light.png",
                 "dset_logo.png",
                 "src/**",
                 "styles/**",

@@ -29,5 +29,5 @@ export function outdoorNoteHtml(key, lang) {
           "Do this test outside",
           "Stay away from shiny floors, mirrors, glass and water. A reflection can make the result wrong.",
         ];
-  return `<div class="hp2-warn" role="note" id="outdoorNote">${ICON.sun}<p><b>${head}</b>${text}</p></div>`;
+  return `<div class="hp2-warn" role="note" id="outdoorNote"><span class="k-ico">${ICON.sun}</span><p><b>${head}</b>${text}</p></div>`;
 }
