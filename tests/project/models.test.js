@@ -1,3 +1,4 @@
+// The shipped model files are the pinned ones, and a changed one is not loaded (src/vision/modelManifest.js).
 import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";

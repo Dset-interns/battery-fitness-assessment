@@ -44,7 +44,7 @@ const SHELL = [
   "apple-touch-icon.png",
   "a4_marker.html",
 ];
-// The measurement modules the page imports (web/src). tests/project/build_files.test.js fails if one is missing here.
+// The measurement modules the page imports (web/src). tests/project/buildFiles.test.js fails if one is missing here.
 const MODULES = [
   "src/app/actions.js",
   "src/app/actions/athleteActions.js",

@@ -384,7 +384,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `mediaItems.js`: Which files of one athlete go to the server, as queue items, and how a confirmed upload is written back.
 - `queue.js`: The upload queue: what has to reach the server, in what state it is, and when to try again.
 - `refusals.js`: An athlete the server refused (its answer lists the athlete in `rejected`: consent incomplete, signer missing, ...) is not sent again by every 30 s run: the same refusal would ...
-- `removal.js`: What the page does with the sync queue and the sent-marks when an athlete is removed, as pure rules so they are tested by behaviour (tests/sync/removal.test.js).
+- `removal.js`: What the page does with the sync queue and the sent-marks when an athlete is removed, as pure rules so they are tested by behaviour (tests/data/sync/removal.test.js).
 - `run.js`: One sync run: the queue it works on, and how it ends.
 - `runner.js`: One sync run: what the phone sends to the server, in what order, and what it does with every answer.
 - `schedule.js`: When the next sync run starts.

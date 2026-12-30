@@ -20,7 +20,7 @@ and uploader, G report generation, H API and database, I error cases, J threat m
 | Signed declaration (`declaration.js`, `signer.js`, `gps.js`, `position.js`) | yes | yes: signed on the phone and kept with the attempt |
 | State store (`planned/stateStore.js`, not part of the app: one IndexedDB record per athlete) | yes | **planned**: the page still keeps the state in one `localStorage` string |
 | Sealing (`planned/seal.js`, not part of the app: AES-256-GCM) | yes | **planned**: the Keystore-wrapped key and the wiring are not built |
-| Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests (`tests/sync/runner_backend.test.js`) | yes: `runSync` (`src/sync/runner.js`) is started by the page when the phone comes back online, every 30 s, after a result is saved and by "Sync now"; **never run on a phone** |
+| Sync queue, backoff, upload plan, resumable uploader (`src/sync/*`) | yes, including against the real backend in tests (`tests/data/sync/runnerBackend.test.js`) | yes: `runSync` (`src/sync/runner.js`) is started by the page when the phone comes back online, every 30 s, after a result is saved and by "Sync now"; **never run on a phone** |
 | Server: sync, per-device tokens, declaration verification, resumable upload, de-identified export, withdrawal | yes | partly (sync and the legacy media upload; see F and H) |
 
 ---
@@ -49,7 +49,7 @@ type-checked and unit-tested with synthetic data only; `npm run verify` runs the
 | `src/ui` | `src/ui/screens` (the pages), `src/ui/parts` (buttons, sheets, lists), `src/ui/motion` |
 | `src/shared` | small helpers only: numbers, geometry, text, the log |
 
-`web/sw.js` lists the modules for the offline cache, and `tests/project/build_files.test.js` fails when a module the page imports is
+`web/sw.js` lists the modules for the offline cache, and `tests/project/buildFiles.test.js` fails when a module the page imports is
 missing from that list.
 
 **The protocol profile switch.** Rules that differ between the SAI handbook (KHOJ, October 2026) and the Concept Note v3.0 live only in
@@ -444,7 +444,7 @@ The report is made on the phone from the stored results; no server is involved.
   `window.AndroidBridge.print()` in the Android app, `window.print()` in a browser; `@page A4` sets the paper). A save writes `PDF_REPORT_SAVED` with the pages, bytes,
   milliseconds and scales. The PDF is a picture: its text cannot be selected (KI-020). The consent page still uses the print path (`consentPage`, with the stored signature image).
 - **Pilot CSV** (`src/report/pilotCsv.js`): result rows and an empty reference template, built from the stored attempts.
-- **Time budget.** The target is a card within 10 seconds (Concept Note 6.1). On the development laptop (Chrome, synthetic data, `e2e/tests/report-pdf.spec.mjs`) the PDF for
+- **Time budget.** The target is a card within 10 seconds (Concept Note 6.1). On the development laptop (Chrome, synthetic data, `e2e/tests/pages/report-pdf.spec.mjs`) the PDF for
   one athlete takes well under a second and the test fails above 10 000 ms. **Not measured on a phone**: the field team reads the time on each phone from the `PDF_REPORT_SAVED` entry
   (`ms`), KI-021; no phone figure is quoted.
 

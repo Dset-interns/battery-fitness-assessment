@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A throw-away server for the cross-language tests (tests/sync/uploader_backend.test.js): in-memory database, fixed
+"""A throw-away server for the cross-language tests (tests/data/sync/uploaderBackend.test.js): in-memory database, fixed
 keys, a temporary media folder.
 
     python backend/scripts/serve_test.py PORT MEDIA_DIR

@@ -1,5 +1,6 @@
 // The release-hygiene checks (tools/release/hygiene.mjs) on small examples: what they must catch and what they must
 // leave alone.
+import { runTool } from "../helpers/cli.js";
 import { describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
 // The fake secrets below are assembled at run time so that this file does not itself look like a leak to the scan it
@@ -162,8 +163,7 @@ describe("test hooks must not ship", () => {
   it("reads a real zip the way it reads an APK: the command line fails when the zip holds a hook and passes when it does not", async () => {
     const fs = await import("node:fs"),
       os = await import("node:os"),
-      path = await import("node:path"),
-      cp = await import("node:child_process");
+      path = await import("node:path");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apk-")),
       www = path.join(dir, "assets/www");
     fs.mkdirSync(path.join(www, "src"), { recursive: true });
@@ -185,10 +185,7 @@ describe("test hooks must not ship", () => {
     fs.writeFileSync(path.join(www, "src/a.js"), "window.__e2ePose = () => 1;");
     const dirty = make("dirty.apk");
     const cli = path.resolve(import.meta.dirname, "../../tools/release/hygiene.mjs");
-    /** @param {string} apk */
-    const run = apk => cp.spawnSync("node", [cli, "--apk", apk], { encoding: "utf8" });
-    const a = run(clean),
-      b = run(dirty);
+    const [a, b] = await Promise.all([clean, dirty].map(apk => runTool(cli, ["--apk", apk])));
     expect(b.status).toBe(1);
     expect(b.stdout).toMatch(/__e2ePose/);
     expect(a.stdout).toMatch(/has no test hook/);
@@ -260,10 +257,9 @@ describe("apkReader: the APK is read without an unzip program", () => {
     expect(() => odd.readText("assets/www/index.html")).toThrow(/compression method 12 is not supported/);
   });
   it("the command line reports an unreadable APK as a failure, not as a pass", async () => {
-    const cp = await import("node:child_process"),
-      path = await import("node:path");
+    const path = await import("node:path");
     const cli = path.resolve(import.meta.dirname, "../../tools/release/hygiene.mjs");
-    const r = cp.spawnSync("node", [cli, "--apk", await onDisk(Buffer.from("not an archive"))], { encoding: "utf8" });
+    const r = await runTool(cli, ["--apk", await onDisk(Buffer.from("not an archive"))]);
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/FAIL\s+release APK can be read/);
     expect(r.stdout).not.toMatch(/has no test hook/);

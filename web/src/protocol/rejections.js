@@ -12,7 +12,7 @@
 //
 // A rejecting code (kind "reject" in core/reasons.js) that is not in this table is a code nobody has classified:
 // it USES an attempt (fail closed: an unclassified rejection must not give an athlete unlimited tries), and
-// tests/protocol/rejections.test.js fails until the code is added here. The same happens for a rejection with no
+// tests/rules/protocol/rejections.test.js fails until the code is added here. The same happens for a rejection with no
 // reason code, and for an old record whose reason could not be read (LEGACY_TEXT).
 
 /** @typedef {"technical"|"athlete_foul"} RejectionClass */

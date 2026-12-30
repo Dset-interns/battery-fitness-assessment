@@ -2,12 +2,15 @@ import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { PORT } from "./port.mjs";
 
-// The system Google Chrome is used (no browser download). One worker, no retries: the tests must be deterministic.
+// The system Google Chrome is used (no browser download). Three tests at a time: each has its own browser window and
+// storage; more would starve the ones that record in real time. No retries: a test must pass each time.
+const ALONE = "**/sprint-30m.spec.mjs";
+
 export default defineConfig({
   testDir: "./tests",
-  workers: 1,
+  workers: 3,
   retries: 0,
-  fullyParallel: false,
+  fullyParallel: true,
   reporter: "list",
   timeout: 60_000,
   expect: { timeout: 10_000 },
@@ -18,6 +21,11 @@ export default defineConfig({
     timeout: 15_000,
     cwd: fileURLToPath(new URL("..", import.meta.url)),
   },
+  // The 30 m run is compared with the true time of its clip: it needs the computer to itself (npm run e2e runs it last).
+  projects: [
+    { name: "together", testIgnore: ALONE },
+    { name: "alone", testMatch: ALONE, workers: 1 },
+  ],
   use: {
     channel: "chrome",
     baseURL: `http://127.0.0.1:${PORT}`,

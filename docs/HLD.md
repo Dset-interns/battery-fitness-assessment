@@ -114,7 +114,7 @@ All ten tests, the recording, the measurement, the report card and the PDF work 
 - **Android app:** the page, the pose runtime and both pose models are inside the APK; the shell answers the page's requests from its assets.
 - **Browser:** a service worker (`web/sw.js`) caches the page shell (network first, so a new version appears when online), the
   modules and the pose files (cache first). It needs HTTPS or localhost with a certificate the browser trusts, which is one reason the Android
-  app is the shipping build. `tests/project/build_files.test.js` fails when a module the page imports is missing from the cache list.
+  app is the shipping build. `tests/project/buildFiles.test.js` fails when a module the page imports is missing from the cache list.
 - **Checksums:** each pose model is checked against its pinned SHA-256 and size (`src/vision/modelManifest.js`, generated from
   `models/SHA256SUMS`; `src/vision/modelVerify.js: fetchVerified`) before it is used. A missing or altered file stops the pose tests with a message
   in both languages; there is no fallback to a remote copy. The page's Content Security Policy allows its own files and `https:` connections

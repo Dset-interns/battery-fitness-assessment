@@ -25,6 +25,7 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import { lastResults } from "./unitResults.mjs";
 import { spawnSync } from "node:child_process";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -236,8 +237,8 @@ export const passedTitles = json =>
 /** @param {string} text */
 export const pytestNamesOf = text => [...text.matchAll(/^def (test_\w+)/gm)].map(m => m[1]);
 
-/** @returns {MatrixContext} */
-function loadContext() {
+/** @returns {VitestJson} */
+function runUnitTests() {
   // Vitest is started with the node that runs this file, not through `npx`: on Windows npx is npx.cmd, which cannot
   // be started without a shell.
   const run = spawnSync(
@@ -247,14 +248,16 @@ function loadContext() {
   );
   if (run.error || typeof run.stdout !== "string")
     throw new Error("could not start Vitest: " + String(run.error && run.error.message));
-  const text = run.stdout.slice(run.stdout.indexOf("{"));
-  /** @type {VitestJson} */
-  let json;
   try {
-    json = /** @type {VitestJson} */ (JSON.parse(text));
+    return JSON.parse(run.stdout.slice(run.stdout.indexOf("{")));
   } catch {
     throw new Error("could not read the Vitest results: " + run.stderr.slice(0, 300));
   }
+}
+
+/** @returns {MatrixContext} */
+function loadContext() {
+  const json = /** @type {VitestJson} */ (lastResults(ROOT) ?? runUnitTests());
   const pyDir = path.join(ROOT, "backend/tests");
   const pytestNames = fs.existsSync(pyDir)
     ? fs

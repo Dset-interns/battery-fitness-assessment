@@ -39,7 +39,10 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.js"],
     environment: "node",
-    testTimeout: 20000,
+    testTimeout: 60000, // only ends a test that hangs: measuring the coverage makes the long ones four times slower
+    // The files of one worker share its process: a clean process for each of 200 files took longer than the tests. So a
+    // test that changes a global object puts it back. Check: npx vitest run --sequence.shuffle.files
+    isolate: false,
     maxWorkers: "40%", // all cores at once starves the tests that measure time, and is not faster
     coverage: {
       provider: "v8",

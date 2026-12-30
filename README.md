@@ -14,7 +14,7 @@ Built for the National Hackathon on AI-Powered Battery Fitness Assessment (NeGD,
 | [`ios/`](ios/README.md) | The iPhone app around `web/`. Written, not built yet: it needs a Mac with Xcode. |
 | [`backend/`](backend/README.md) | The server that receives results. |
 | `planned/` | Finished parts the app does not use yet: one saved record per athlete, file encryption. |
-| `tests/` | Unit tests, in folders named like those in `web/src/`. |
+| [`tests/`](tests/README.md) | Unit tests. `tests/README.md` says what is where and how to run them. |
 | `e2e/` | Browser tests of the whole app. |
 | [`tools/`](tools/README.md) | Helper programs: file map, requirements check, release check, phone tools. |
 | [`docs/`](docs/README.md) | Submission papers, requirements, field work, history. |

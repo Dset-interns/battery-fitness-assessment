@@ -78,7 +78,7 @@ Statuses are the matrix's reading unless the row cites a file; none was checked 
 | FSR-2.1, 2.1-NAME | Signed release APK, named `DSeT_BatteryTest_vX.Y.apk`; a debug build is not accepted | Owner, Maushmi | Build 16 Dec, rebuilt 17 Dec (DOCUMENT_SCHEDULE.md); keystore Mon 14 Dec (proposed) | MISSING | See item 17. The Gradle build refuses an unsigned release and names an unapproved key `NOT-FOR-SUBMISSION`. |
 | FSR-2.4 | Two test accounts if login is required | Owner | Fri 11 Dec (question) | MISSING | See item 19. |
 | FSR-2.5 | iOS build | Owner | Fri 11 Dec | PARTLY | See the iOS row of Part A. |
-| FSR-2.ABOUT | About screen with the version, the build date and the team name | Hemanth | Wed 16 Dec (check version and date at the freeze) | MATCH | `web/src/ui/screens/aboutPage.js`, `tests/pages/about.test.js`; `version.json` is edited by hand when a build is cut. |
+| FSR-2.ABOUT | About screen with the version, the build date and the team name | Hemanth | Wed 16 Dec (check version and date at the freeze) | MATCH | `web/src/ui/screens/aboutPage.js`, `tests/screens/pages/about.test.js`; `version.json` is edited by hand when a build is cut. |
 | FSR-3.1 | Repository with its git history | Hemanth | 18 Dec (proposed) | PARTLY | See item 21. |
 | FSR-3.4 | A model card for each model | Hemanth | Final 12 Dec (DOCUMENT_SCHEDULE.md) | PARTLY | See item 3. |
 | FSR-3.6 | No debug logging or dead code in the release | Hemanth | Wed 16 Dec (code freeze; proposed) | PARTLY | `tools/release/hygiene.mjs` checks secrets, remote URLs, permissions, pinned tools, model checksums and test hooks. No dead-code check. |
@@ -88,7 +88,7 @@ Statuses are the matrix's reading unless the row cites a file; none was checked 
 | FSR-6.2, 6.DEVICES, 6.CONDITIONS | Results per device on both tiers; chipset, RAM, fps, Android version; outdoor sun, overcast, indoor lit, indoor dim | Owner, computer-vision teammate | Data 12 to 15 Dec (owner) | MISSING | `tools/android/run_probe.sh` records the device facts; no conditions or per-device results exist. |
 | FSR-6.N50, 6.STATS, 6.GT, 6.DATASET, 6.FAILS | At least 50 Indian subjects; per test mean error, SD, min, max, n; ground truth (stadiometer or tape, tape for jumps, calibrated stopwatch, expert count); dataset disclosure; at least 3 failure cases | Owner, computer-vision teammate | Data 12 to 15 Dec (owner); report final 17 Dec (DOCUMENT_SCHEDULE.md) | MISSING | `src/report/pilotCsv.js` and `tools/validation/agreement.mjs` compute the statistics from the two CSV files. No subject is recorded yet; the number reached will be stated as reached (C53, C16). |
 | FSR-7.1, 7.CONTENT, 7.OFFLINE, 7.2 | Demo: one continuous 8 to 12 minute narrated recording on a real Android phone, 1080p, MP4 under 500 MB; launch, registration, at least 4 tests, report card and PDF; airplane mode with 2 tests offline, then reconnection and sync | Owner | Recorded 17 Dec (DOCUMENT_SCHEDULE.md) | MISSING | None. The reconnection and sync part needs the sync trigger and queue wired in the page (the modules exist in `src/sync/` and are not imported by `index.html`): Hemanth, Mon 14 Dec. |
-| FSR-8.1 | The evaluator runs 3 tests in airplane mode: no crash, no data loss | Hemanth, Maushmi | Mon 14 Dec on a phone | PARTLY | An end-to-end test runs the main path with the browser offline (`e2e/tests/main-path.spec.mjs:87`); never run on a phone in airplane mode. |
+| FSR-8.1 | The evaluator runs 3 tests in airplane mode: no crash, no data loss | Hemanth, Maushmi | Mon 14 Dec on a phone | PARTLY | An end-to-end test runs the main path with the browser offline (`e2e/tests/pages/main-path.spec.mjs:87`); never run on a phone in airplane mode. |
 | FSR-8.3 | Final session of 20 minutes: 8 minutes presentation, 7 minutes live demo on a real device, 5 minutes questions | Owner | As the organisers schedule | N/A | Information; the live demo needs a charged phone with the release build. |
 | FSR-9.2, 9.DECL, 9.INV | Anonymised consent forms; declaration signed by all; data inventory | Team, Hemanth | Declaration 15 Dec, forms and inventory 12 Dec (DOCUMENT_SCHEDULE.md) | MISSING | See items 11 to 13. |
 
@@ -116,18 +116,18 @@ The **mandatory** rulings (the owner's list of 2 Dec: C01, C02, C03, C04, C06, C
 | C16 | Reported figures must come from Indian footage | Owner, computer-vision teammate | 12 to 15 Dec | MISSING | No figure is reported. |
 | C18 | No live login | Hemanth | - | PARTLY | No account; an assessor name only. |
 | C19 | The endurance run timed and distance-tracked with no device on the athlete | Hemanth | Fri 11 Dec (shuttle800 feasibility) | PARTLY | From video; lap length on trust. |
-| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/vertical-jump/vertical_jump.test.js`. |
+| C21 | Vertical jump = reach height minus standing reach | Hemanth | Fri 11 Dec | MATCH | Test `tests/fitness/vertical-jump/pageScorer.test.js`. |
 | C22, C23 | Shuttle: one attempt; the assessor may retake, a video per attempt | Hemanth, Owner (D2) | Fri 11 Dec | PARTLY | Job `attempts`. |
 | C24 | The Concept Note prevails over the handbook | Owner | Question sent Fri 11 Dec | PARTLY | The app follows KHOJ; one-line switch (D1). |
-| **C26**, C28, **C52** | Coach batch mode with both sequencing options; both mode options; all tests mandatory | Hemanth | Individual-mode end-to-end test by Fri 11 Dec | MATCH (C26, C28); PARTLY (C52) | `e2e/tests/coach-order.spec.mjs`; no end-to-end test of individual mode. |
+| **C26**, C28, **C52** | Coach batch mode with both sequencing options; both mode options; all tests mandatory | Hemanth | Individual-mode end-to-end test by Fri 11 Dec | MATCH (C26, C28); PARTLY (C52) | `e2e/tests/pages/coach-order.spec.mjs`; no end-to-end test of individual mode. |
 | C27 | Auto-stop over length; compress oversize; evaluate under the minimum | Hemanth | Wed 16 Dec | PARTLY | Auto-stop and short-clip evaluation built; oversize is not compressed after recording (a bitrate budget). Ask whether that is enough. |
-| **C29** | Video processed on the phone; only information pushed to the server | Hemanth | - | MATCH | Test `e2e/tests/network-guard.spec.mjs`. |
-| C30 | Age 12 follows the 12+ rules; age at registration | Hemanth | - | MATCH | `tests/protocol/profiles.test.js`. |
+| **C29** | Video processed on the phone; only information pushed to the server | Hemanth | - | MATCH | Test `e2e/tests/data/network-guard.spec.mjs`. |
+| C30 | Age 12 follows the 12+ rules; age at registration | Hemanth | - | MATCH | `tests/rules/protocol/profiles.test.js`. |
 | C31 | Sit and Reach zero point as in the handbook | Hemanth, Owner (D3) | Fri 11 Dec | PARTLY | Job `sitreach`. |
 | C32 | Accuracy confirmed against offline data; sit-up accuracy by posture and angle detection | Owner, computer-vision teammate | 12 to 15 Dec | PARTLY | Tools exist; no data. |
 | **C35** | All signatures mandatory (eSign allowed) | Team | Declaration final 15 Dec (DOCUMENT_SCHEDULE.md) | PARTLY | In-app consent and declaration signing; the team's declaration is outside the app. |
-| C37 | Size is not a rejection criterion | Hemanth | - | MATCH | `tests/protocol/limits.test.js:62`. |
-| C38 | Endurance run: hard stop at 17 minutes | Hemanth | - | MATCH | `tests/protocol/limits.test.js:20-22`. |
+| C37 | Size is not a rejection criterion | Hemanth | - | MATCH | `tests/rules/protocol/limits.test.js:62`. |
+| C38 | Endurance run: hard stop at 17 minutes | Hemanth | - | MATCH | `tests/rules/protocol/limits.test.js:20-22`. |
 | **C39** | No manual fallback except height and weight | Hemanth | Test added by Fri 11 Dec | PARTLY | `canManual` in the page; no test. |
 | C40 | Completeness check: all folders as mentioned | Hemanth | 18 to 19 Dec (DOCUMENT_SCHEDULE.md) | N/A | See item 12.0. |
 | **C41** | OpenAPI mandatory | Bhabani | Wed 16 Dec | MATCH | `backend/openapi.json`; `verify` checks it. |
@@ -136,7 +136,7 @@ The **mandatory** rulings (the owner's list of 2 Dec: C01, C02, C03, C04, C06, C
 | C44 | Universal BMI scale in the report, indicative | Hemanth (job `bmidemo`) | Fri 11 Dec | PARTLY | Adult bands only from 18 today. |
 | C45 | Test order as in the latest document | Hemanth | - | PARTLY | Order matches the handbook; no test. |
 | C46 | Queries to the organiser's address | Owner | Fri 11 Dec | N/A | `docs/requirements/ORGANISER_QUESTIONS.md` is a draft; not known to be sent. |
-| C48 | Sprint start at first movement, end at the torso on the line | Hemanth | Real-clip check by Tue 15 Dec | MATCH | `tests/runs/sprintFinish.test.js`; `tools/validation/sprint_check.mjs` for real clips. |
+| C48 | Sprint start at first movement, end at the torso on the line | Hemanth | Real-clip check by Tue 15 Dec | MATCH | `tests/fitness/runs/sprintFinish.test.js`; `tools/validation/sprint_check.mjs` for real clips. |
 | C49 | Height with any measuring instrument | Hemanth | Fri 11 Dec | PARTLY | Job `height`. |
 | C50 | Units and precision as in the handbook | Hemanth | Fri 11 Dec | PARTLY | Not tested for height, sit and reach, the jumps. |
 | C51 | Minimum durations in an attached document (2H) | Owner | Fri 11 Dec (obtain or ask) | PARTLY | Concept Note values used. |

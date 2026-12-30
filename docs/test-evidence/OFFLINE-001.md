@@ -28,5 +28,5 @@ A second, build-time check (`./gradlew :webapp:assembleDebug`): with one byte of
 - The pose runtime files (`vendor/mediapipe`) are verified at build time and by the tests, not at each load.
 
 ## Backing automated tests
-`tests/project/models.test.js` (checksums, manifest, fail-closed loading, both languages), `tests/project/offline_static.test.js` (no remote URL anywhere, the Content Security
-Policy, the service worker and Gradle lists), `tests/project/build_files.test.js`.
+`tests/project/models.test.js` (checksums, manifest, fail-closed loading, both languages), `tests/project/offlineStatic.test.js` (no remote URL anywhere, the Content Security
+Policy, the service worker and Gradle lists), `tests/project/buildFiles.test.js`.

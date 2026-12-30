@@ -1,3 +1,4 @@
+// One source for the version number (version.json).
 import { appText } from "../helpers/source.js";
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";

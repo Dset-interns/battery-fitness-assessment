@@ -19,6 +19,9 @@
 // text to the page, and
 // Node imports them for the sanity script. Keep them self-contained.
 
+import { steadyFrameRate } from "./camera.mjs";
+import { typicalFocalPx } from "../../web/src/vision/groundPlane.js";
+
 /**
  * The fake vision bundle: the two names the page uses, and nothing else.
  * `forVisionTasks` is called with the wasm folder (never fetched here), `createFromOptions` with the model bytes and
@@ -29,7 +32,8 @@ export const FilesetResolver = { forVisionTasks: async () => ({ fake: true }) };
 export class PoseLandmarker {
   constructor(options) { this.options = options; this.closed = false; }
   static async createFromOptions(fileset, options) { return new PoseLandmarker(options); }
-  detectForVideo(video, ts) { return window.__e2ePose(video, ts); }
+  detectForVideo(video, ts) { return window.__e2ePose(video, ts, !!this.options.outputSegmentationMasks); }
+  detect(picture) { return window.__e2ePose(picture, null, !!this.options.outputSegmentationMasks); }
   setOptions(o) { Object.assign(this.options, o); return Promise.resolve(); }
   close() { this.closed = true; }
 }
@@ -90,7 +94,7 @@ function e2eFinish(px, vis, visDefault, W, H, jitterPx, frameNo) {
  * @typedef {object} SitUpRep
  * @property {number} start   script seconds when this rep starts to rise
  * @property {number} dur     seconds from the start of the rise to flat again
- * @property {number} curl    peak torso angle of this rep, degrees above the floor (a clean rep: 66)
+ * @property {number} curl    peak torso angle of this rep, degrees above the floor (85: the elbow is at the knee)
  * @property {boolean} handsOff  the hands leave the neck for this rep (a foul under rule 2a)
  */
 /**
@@ -241,7 +245,8 @@ function e2eSitUpLandmarks(p, s, W, H, frameNo) {
  * @property {"jump"} kind
  * @property {"start"} anchor     script time 0 is the press of Start
  * @property {number} statureCm   the athlete's height (also what the app has as the Height result)
- * @property {number} pxPerCm     picture scale
+ * @property {number} pxPerCm     picture scale at the middle of the body: with the lens it gives the distance
+ * @property {number} fPx         the lens (px): a level camera, the horizon in the middle row
  * @property {boolean} sideOn     true: shoulders one behind the other; false: seen squarely from the front
  * @property {number} armAt       script seconds when the arm starts up
  * @property {number} armDur      seconds the arm takes to reach the vertical
@@ -261,14 +266,23 @@ function e2eSitUpLandmarks(p, s, W, H, frameNo) {
 
 /**
  * Fills in the derived times of a jump scenario.
- * @param {Omit<JumpScenario, "takeAt"|"landAt"|"v0"|"gCmS2"|"kind"|"anchor">} o
+ * @param {Omit<JumpScenario, "takeAt"|"landAt"|"v0"|"gCmS2"|"kind"|"anchor"|"fPx"> & {fPx?: number}} o
  * @returns {JumpScenario}
  */
 export function jumpScenario(o) {
   const gCmS2 = 981,
     v0 = Math.sqrt(2 * gCmS2 * o.riseCm),
     takeAt = o.dipAt + o.dipDur + o.upDur;
-  return { kind: "jump", anchor: "start", ...o, gCmS2, v0, takeAt, landAt: takeAt + (2 * v0) / gCmS2 };
+  return {
+    kind: "jump",
+    anchor: "start",
+    fPx: typicalFocalPx(1280, 720),
+    ...o,
+    gCmS2,
+    v0,
+    takeAt,
+    landAt: takeAt + (2 * v0) / gCmS2,
+  };
 }
 
 /**
@@ -304,7 +318,9 @@ function e2eJumpLandmarks(p, s, W, H, frameNo) {
   const S = p.statureCm,
     k = p.pxPerCm,
     x0 = 0.5 * W,
-    floorY = 0.94 * H;
+    floorY = 0.94 * H,
+    far = p.fPx / k,
+    camY = (floorY - H / 2) / k;
   const ankleY = 6.6,
     hipY = 0.53 * S,
     shY = ankleY + 0.78 * S,
@@ -313,8 +329,18 @@ function e2eJumpLandmarks(p, s, W, H, frameNo) {
     hipHalf = p.sideOn ? 2.5 : 9,
     ankHalf = p.sideOn ? 2 : 11;
   const femur = 41.9;
-  /** cm (x right, y up) to pixels @param {number} x @param {number} y @returns {Pt} */
-  const P = (x, y) => ({ x: x0 + x * k, y: floorY - y * k });
+  /**
+   * A place in the room (cm: x right, y up, near: how much nearer to the phone than the middle of the body) in pixels.
+   * @param {number} x @param {number} y @param {number} [near] @returns {Pt}
+   */
+  const P = (x, y, near = 0) => ({
+    x: x0 + (x * p.fPx) / (far - near),
+    y: H / 2 + ((camY - y) * p.fPx) / (far - near),
+  });
+  // Side-on the left side is the near one; the raised right hand is on the far side. Shares of the height as people stand
+  // (src/tests/shared/standingSize.js).
+  const foot = p.sideOn ? 0.049 * S : 0,
+    hand = p.sideOn ? -0.08 * S : 0;
   /**
    * two-link leg: the knee lies forward of the line from the hip to the ankle.
    * @param {number} hx
@@ -367,27 +393,31 @@ function e2eJumpLandmarks(p, s, W, H, frameNo) {
     11: P(shL.x, shL.y),
     12: P(shR.x, shR.y),
     13: P(elL.x, elL.y),
-    14: P(elR.x, elR.y),
+    14: P(elR.x, elR.y, hand),
     15: P(wrL.x, wrL.y),
-    16: P(wrR.x, wrR.y),
+    16: P(wrR.x, wrR.y, hand),
     17: P(wrL.x - 1, wrL.y - 5),
-    18: P(wrR.x - 1, wrR.y + 5 * cy),
+    18: P(wrR.x - 1, wrR.y + 5 * cy, hand),
     19: P(ixL.x, ixL.y),
-    20: P(ixR.x, ixR.y),
+    20: P(ixR.x, ixR.y, hand),
     21: P(wrL.x + 1, wrL.y - 4),
-    22: P(wrR.x + 1, wrR.y + 4 * cy),
+    22: P(wrR.x + 1, wrR.y + 4 * cy, hand),
     23: P(-hipHalf, hy),
     24: P(hipHalf, hy),
     25: P(kL.x, kL.y),
     26: P(kR.x, kR.y),
-    27: P(-ankHalf, ay),
-    28: P(ankHalf, ay),
-    29: P(-ankHalf - 5, ay - 3.6),
-    30: P(ankHalf - 5, ay - 3.6),
-    31: P(-ankHalf + 10, ay - 5.4),
-    32: P(ankHalf + 10, ay - 5.4),
+    27: P(-ankHalf, ay, foot),
+    28: P(ankHalf, ay, -foot),
+    29: P(-ankHalf - 5, ay - 3.6, foot),
+    30: P(ankHalf - 5, ay - 3.6, -foot),
+    31: P(-ankHalf + 10, ay - 5.1, foot),
+    32: P(ankHalf + 10, ay - 5.1, -foot),
   };
-  return e2eFinish(px, {}, 0.95, W, H, p.jitterPx, frameNo);
+  const lm = e2eFinish(px, {}, 0.95, W, H, p.jitterPx, frameNo);
+  // the outline: from the top of the head to where the edge of the near foot stands on the floor
+  const top = P(0, S + hd - headY).y,
+    sole = P(0, lift, p.sideOn ? 0.076 * S : 0).y;
+  return Object.assign(lm, { outline: { x0: P(-24, 0).x / W, x1: P(24, 0).x / W, y0: top / H, y1: sole / H } });
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------
@@ -395,25 +425,150 @@ function e2eJumpLandmarks(p, s, W, H, frameNo) {
 // ------------------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Installed as window.__e2ePose. The scenario and the anchors are on window.__e2e (the test sets them).
- * @param {HTMLVideoElement} video @param {number} ts the timestamp the page passed to detectForVideo (page clock, ms)
+ * Notes on every canvas which moment of the recording it shows and which part of the picture. The app reads a recording
+ * again from decoded frames (VideoFrame), turned upright and cut out around the athlete, and gives the model only that
+ * canvas; so the scripted figure has to know both.
  */
-function e2ePoseEntry(video, ts) {
+function e2eWatchCanvases() {
+  const w = /** @type {any} */ (window),
+    proto = CanvasRenderingContext2D.prototype,
+    draw = proto.drawImage;
+  /** canvas -> its moment (ms of the clip, null: live) and part @type {WeakMap<object, any>} */
+  const shows = new WeakMap();
+  w.e2eShows = (/** @type {any} */ src) => {
+    if (typeof VideoFrame !== "undefined" && src instanceof VideoFrame)
+      return { clipMs: src.timestamp / 1000, W: src.displayWidth, H: src.displayHeight, x: 0, y: 0, k: 1 };
+    if (src instanceof HTMLVideoElement) {
+      const clip = String(src.src || "").startsWith("blob:");
+      return { clipMs: clip ? src.currentTime * 1000 : null, W: src.videoWidth, H: src.videoHeight, x: 0, y: 0, k: 1 };
+    }
+    return shows.get(src) || null;
+  };
+  proto.drawImage = function (/** @type {any[]} */ ...a) {
+    const from = w.e2eShows(a[0]);
+    if (from) {
+      const m = this.getTransform(),
+        whole = a.length <= 5; // a part given by nine numbers is a picture for the assessor, not for the model
+      // drawn at one size (nothing to undo but a shift), else stretched over the whole canvas
+      const natural = a.length === 3,
+        k = natural ? m.a : 1;
+      const at = natural ? { x: -(m.a * a[1] + m.e) / k, y: -(m.d * a[2] + m.f) / k } : { x: 0, y: 0 };
+      if (whole)
+        shows.set(this.canvas, { ...from, x: from.x + at.x / from.k, y: from.y + at.y / from.k, k: from.k * k });
+    }
+    return /** @type {any} */ (draw).apply(this, a);
+  };
+}
+
+/**
+ * Installed as window.__e2ePose. The scenario and the anchors are on window.__e2e (the test sets them).
+ * @param {HTMLVideoElement|HTMLCanvasElement} picture @param {number|null} ts the timestamp the page passed to
+ *   detectForVideo (page clock, ms), null for a single picture @param {boolean} outline wanted too
+ */
+function e2ePoseEntry(picture, ts, outline) {
   const w = /** @type {any} */ (window),
     e2e = w.__e2e,
-    sc = e2e.scenario;
+    sc = e2e.scenario,
+    v = w.e2eShows(picture);
   e2e.calls++;
+  if (!v || !v.W) return { landmarks: [], segmentationMasks: [] };
   const anchor = e2e.marks[sc.anchor];
-  // The vertical jump reads its saved clip again after the recording (src/camera/clipReader.js): there `ts` is the
-  // time in the clip, counted from the start of the recorder.
-  const at = String(video.src || "").startsWith("blob:") ? e2e.marks.rec + ts : ts;
+  // read again after the recording: the time in the clip, counted from the start of the recorder
+  const at = v.clipMs === null ? ts : e2e.marks.rec + v.clipMs;
   const s = anchor === undefined ? -1 : (at - anchor) / 1000;
-  const W = video.videoWidth,
-    H = video.videoHeight;
-  const lm =
-    sc.kind === "situps" ? w.e2eSitUpLandmarks(sc, s, W, H, e2e.calls) : w.e2eJumpLandmarks(sc, s, W, H, e2e.calls);
+  const W = v.W,
+    H = v.H;
+  const lm = (sc.kind === "situps" ? w.e2eSitUpLandmarks : w.e2eJumpLandmarks)(sc, s, W, H, e2e.calls);
   e2e.lastS = s;
-  return { landmarks: [lm], segmentationMasks: [] };
+  // from the whole picture to the part this canvas shows
+  const isVideo = picture instanceof HTMLVideoElement,
+    partW = isVideo || v.k === 1 ? W : picture.width / v.k,
+    partH = isVideo || v.k === 1 ? H : picture.height / v.k;
+  const X = (/** @type {number} */ x) => (x * W - v.x) / partW,
+    Y = (/** @type {number} */ y) => (y * H - v.y) / partH;
+  const landmarks = [lm.map((/** @type {any} */ p) => ({ ...p, x: X(p.x), y: Y(p.y) }))];
+  if (!outline) return { landmarks, segmentationMasks: [] };
+  const mw = 256,
+    mh = Math.round((256 * partH) / partW);
+  const getAsFloat32Array = () => {
+    const x = /** @type {any} */ (new OffscreenCanvas(mw, mh).getContext("2d", { willReadFrequently: true }));
+    x.setTransform(mw / partW, 0, 0, mh / partH, (-v.x * mw) / partW, (-v.y * mh) / partH);
+    w.e2ePaintBody(x, lm, W, H, "#fff");
+    const { data } = x.getImageData(0, 0, mw, mh);
+    return Float32Array.from({ length: mw * mh }, (_, i) => data[4 * i + 3] / 255);
+  };
+  return { landmarks, segmentationMasks: [{ width: mw, height: mh, getAsFloat32Array, close() {} }] };
+}
+
+/**
+ * Paints the figure: for the camera picture, and in one colour for its outline.
+ * @param {CanvasRenderingContext2D} x @param {any} lm the 33 points; with `outline`, a plain box from head to sole
+ * @param {number} W @param {number} H @param {string} [flat] one colour for everything
+ */
+function e2ePaintBody(x, lm, W, H, flat) {
+  if (lm.outline) {
+    const o = lm.outline;
+    x.fillStyle = flat || "#20b040";
+    x.fillRect(o.x0 * W, o.y0 * H, (o.x1 - o.x0) * W, (o.y1 - o.y0) * H);
+    return;
+  }
+  const line = (
+    /** @type {number} */ a,
+    /** @type {number} */ b,
+    /** @type {number} */ wide,
+    /** @type {string} */ c,
+  ) => {
+    Object.assign(x, { strokeStyle: flat || c, lineWidth: wide, lineCap: "round" });
+    x.beginPath();
+    x.moveTo(lm[a].x * W, lm[a].y * H);
+    x.lineTo(lm[b].x * W, lm[b].y * H);
+    x.stroke();
+  };
+  line(23, 25, 44, "#1420be");
+  line(25, 27, 32, "#1420be");
+  line(29, 31, 14, "#eb3c32");
+  line(11, 23, 54, "#20b040");
+  line(11, 13, 22, "#d0a080");
+  line(13, 15, 18, "#d0a080");
+  x.fillStyle = flat || "#d0a080";
+  x.beginPath();
+  x.arc(lm[7].x * W, lm[7].y * H, 30, 0, 7);
+  x.fill();
+}
+
+/**
+ * In place of the camera: a room of patches, for sit-ups with the scripted figure moving in it, on a phone that stands upright (a
+ * test PC has no tilt sensor). The app compares the pictures of a set with each other, so a still picture will not do.
+ */
+function e2eDrawnCamera() {
+  const w = /** @type {any} */ (window),
+    W = 1280,
+    H = 720;
+  setInterval(
+    () => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: 90, gamma: 0 })),
+    100,
+  );
+  navigator.mediaDevices.getUserMedia = async () => {
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const x = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d"));
+    const draw = () => {
+      const { scenario: sc, marks } = w.__e2e;
+      x.fillStyle = "#8a8f96";
+      x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) {
+        x.fillStyle = ["#4a4f57", "#6b7078", "#9aa0a8"][i % 3];
+        x.fillRect(((i * 197) % 1270) - 10, ((i * 331) % 710) - 10, 10 + ((i * 7) % 26), 8 + ((i * 11) % 22));
+      }
+      if (sc.kind !== "situps") return; // the jump follows the room behind the athlete: a painted box would hide it
+      const s = marks.go === undefined ? -1 : (performance.now() - marks.go) / 1000;
+      w.e2ePaintBody(x, w.e2eSitUpLandmarks(sc, s, W, H, 0), W, H);
+    };
+    draw();
+    setInterval(draw, 33);
+    return cv.captureStream(30);
+  };
 }
 
 /**
@@ -446,7 +601,10 @@ const PAGE_FUNCTIONS = [
   e2eSitUpLandmarks,
   e2eJumpState,
   e2eJumpLandmarks,
+  e2eWatchCanvases,
   e2ePoseEntry,
+  e2ePaintBody,
+  e2eDrawnCamera,
   e2eReadLiveReps,
 ];
 
@@ -461,19 +619,23 @@ const PAGE_FUNCTIONS = [
  * before page.route sees it).
  * @param {Page} page
  * @param {SitUpScenario|JumpScenario} scenario
- * @param {{repsLabel?: string}} [o]  repsLabel: the page's word for REPS in the language under test
+ * @param {{repsLabel?: string, drawnCamera?: boolean}} [o]  repsLabel: the page's word for REPS in the language under
+ *   test; drawnCamera: the camera shows the figure too (else Chrome's own test picture)
  */
 export async function installFakePose(page, scenario, o = {}) {
+  if (o.drawnCamera) await steadyFrameRate(page);
   await page.route("**/vendor/mediapipe/vision_bundle.mjs", route =>
     route.fulfill({ status: 200, contentType: "text/javascript", body: FAKE_VISION_BUNDLE }),
   );
   const source = PAGE_FUNCTIONS.map(f => `window.${f.name} = ${f.toString()};`).join("\n");
   await page.addInitScript(
-    ({ src, sc, label }) => {
+    ({ src, sc, label, drawn }) => {
       new Function(src)();
       const w = /** @type {any} */ (window);
       w.__e2e = { scenario: sc, marks: {}, calls: 0, lastS: null, cues: [], reps: [] };
+      w.e2eWatchCanvases();
       w.__e2ePose = w.e2ePoseEntry;
+      if (drawn) w.e2eDrawnCamera();
       const recStart = MediaRecorder.prototype.start;
       MediaRecorder.prototype.start = function (/** @type {number|undefined} */ slice) {
         w.__e2e.marks.rec = performance.now();
@@ -488,10 +650,10 @@ export async function installFakePose(page, scenario, o = {}) {
         }
         resume() {}
         createGain() {
-          return { gain: { value: 0 }, connect() {} };
+          return { gain: { value: 0 }, connect: (/** @type {any} */ to) => to }; // as the real one: it gives back what it is connected to
         }
         createOscillator() {
-          return { frequency: { value: 0 }, connect() {}, start() {}, stop() {} };
+          return { frequency: { value: 0 }, connect: (/** @type {any} */ to) => to, start() {}, stop() {} };
         }
       };
       w.SpeechSynthesisUtterance = class {
@@ -516,7 +678,7 @@ export async function installFakePose(page, scenario, o = {}) {
         if (n !== null && (r.length === 0 || r[r.length - 1].n !== n)) r.push({ n, s: w.__e2e.lastS });
       }, 100);
     },
-    { src: source, sc: scenario, label: o.repsLabel ?? "REPS" },
+    { src: source, sc: scenario, label: o.repsLabel ?? "REPS", drawn: !!o.drawnCamera },
   );
 }
 
@@ -564,7 +726,7 @@ export function sitUpScenario(o) {
   /** @type {SitUpRep[]} */
   const reps = [];
   for (let i = 0; i < o.reps; i++)
-    reps.push({ start: lead + i * period, dur, curl: 66, handsOff: (o.fouls ?? []).includes(i + 1) });
+    reps.push({ start: lead + i * period, dur, curl: 85, handsOff: (o.fouls ?? []).includes(i + 1) });
   return { kind: "situps", anchor: "go", flatDeg: 8, kneeDeg: o.kneeDeg ?? 75, reps, jitterPx: o.jitterPx ?? 0 };
 }
 

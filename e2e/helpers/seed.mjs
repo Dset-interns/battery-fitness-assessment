@@ -1,6 +1,6 @@
 // The saved state a test starts from: one adult-or-minor athlete with a signed consent, a coach session, the camera
 // station of one test open.
-// Written exactly as the app stores it (see camera-sprint.spec.mjs, which uses the same shape).
+// Written exactly as the app stores it (see sprint-30m.spec.mjs, which uses the same shape).
 import { STATE_KEY } from "./app.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */

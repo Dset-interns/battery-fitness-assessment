@@ -3,7 +3,7 @@
 // "Sync now"; this file decides the rest. It is built from the pieces that already had their own rules and tests:
 // the queue (queue.js), the backoff (backoff.js) and the resumable uploader (uploader.js). Everything that touches
 // the world (the network, the stored files, the page's state) is handed in, so every rule here is tested with a
-// fake server and, in tests/sync/runner_backend.test.js, against the real one.
+// fake server and, in tests/data/sync/runnerBackend.test.js, against the real one.
 //
 // Order, and why:
 // 1. Withdrawals. An athlete who withdrew consent must not wait behind a video.

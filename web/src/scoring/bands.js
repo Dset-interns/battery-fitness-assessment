@@ -3,7 +3,7 @@
 // Each limit is used three times: by the band (green or amber), by the reason that says why a result is amber, and
 // by the migration of results stored by an earlier version (core/migrate.js). They must be the same number, so
 // they are named here and nowhere else. Changing a value changes the band, the reason and the migration together;
-// tests/result_reasons_page.test.js pins each limit on its edge.
+// tests/screens/pages/resultReasons.test.js pins each limit on its edge.
 //
 // Every number is our own design (the rulings, the handbook and the Concept Note give none): a first guess that
 // keeps a result from being claimed more precise than the measurement could make it. Source for each:

@@ -1,7 +1,7 @@
 # Vertical jump: the live check turns red when the athlete stands side-on
 
 Status: **proposed, needs the owner**. It changes `evalJump`, which is frozen against `measurement-freeze-2026-12-13`
-(`tests/project/scoring_frozen.test.js`), so it is not on the `fps-base-sinan` branch. Re-tag (13b) if accepted.
+(`tests/project/scoringFrozen.test.js`), so it is not on the `fps-base-sinan` branch. Re-tag (13b) if accepted.
 
 ## What was seen (test phone, 13 Dec)
 Standing side-on to the wall, as handbook Test 4 asks (V4.3, "stand side-wise against the marked wall"), the live screen turned red

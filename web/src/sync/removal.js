@@ -1,5 +1,5 @@
 // What the page does with the sync queue and the sent-marks when an athlete is removed, as pure rules so they are
-// tested by behaviour (tests/sync/removal.test.js). Why: a removal queues the withdrawal of the athlete's copy on
+// tested by behaviour (tests/data/sync/removal.test.js). Why: a removal queues the withdrawal of the athlete's copy on
 // the server (consent withdrawal must reach the server, fail closed), and a sync run that was already in flight
 // must neither lose that withdrawal nor give a removed athlete back a server id or a "sent" mark (senior review
 // MAJOR-1).

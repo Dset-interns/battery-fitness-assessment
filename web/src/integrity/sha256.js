@@ -1,7 +1,7 @@
 // SHA-256 (FIPS 180-4) that can be fed in pieces. The Web Crypto digest needs the whole input in memory at once,
 // which a 200 MB endurance video on a 3 GB phone cannot afford; this hashes a video chunk by chunk. Checked
 // against the standard test vectors and against Node's own SHA-256 on random inputs
-// (tests/integrity/sha256.test.js). Pure: no DOM, no clock.
+// (tests/data/integrity/sha256.test.js). Pure: no DOM, no clock.
 
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
