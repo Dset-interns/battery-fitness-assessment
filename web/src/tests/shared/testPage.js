@@ -197,6 +197,9 @@ export function bindTestPage(doc) {
     onMove: (off, closed, anim) => {
       hero.style.transition = anim ? "height var(--ms-page) cubic-bezier(.2,.8,.2,1)" : "none";
       hero.style.height = `${PANEL_TOP + off}px`; // the drawing fills the space above the panel, whole
+      // for a drawing that moves with the panel (the vertical jump's)
+      hero.style.setProperty("--open", String(closed ? off / closed : 0));
+      hero.style.setProperty("--slide", anim ? "var(--ms-page)" : "0ms");
       grab.setAttribute(
         "aria-label",
         off > closed / 2 ? (hi ? "चरण दिखाएँ" : "Show the steps") : hi ? "चित्र दिखाएँ" : "Show the drawing",

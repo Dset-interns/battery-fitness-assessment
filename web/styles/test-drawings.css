@@ -26,3 +26,96 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* The moving drawings. The view goes up to the athlete as the panel is pulled down: --open is 0 with the panel up
+   and 1 with it down; each drawing says how far (--view-x, --view-y) and how much bigger (--view-more). */
+.hr-view {
+  transform: translate(calc(var(--open, 0) * var(--view-x)), calc(var(--open, 0) * var(--view-y)))
+    scale(calc(1 + var(--open, 0) * var(--view-more)));
+  transition: transform var(--slide, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hp2-svg .hr-view text {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transform: scale(calc(1 - 0.35 * var(--open, 0)));
+}
+/* The room, in the app's own colours: w the wall, f the floor; from far to near. */
+.hr-w1 {
+  stop-color: var(--k-page);
+}
+.hr-w2 {
+  stop-color: var(--k-card);
+}
+.hr-f1 {
+  stop-color: var(--k-line);
+}
+.hr-f2 {
+  stop-color: var(--k-card);
+}
+:root[data-theme="dark"] .hr-w1 {
+  stop-color: var(--k-line);
+}
+:root[data-theme="dark"] .hr-w2 {
+  stop-color: var(--k-sel);
+}
+:root[data-theme="dark"] .hr-f1 {
+  stop-color: var(--k-card);
+}
+:root[data-theme="dark"] .hr-f2 {
+  stop-color: var(--k-sel);
+}
+
+/* Height. */
+.ht-view {
+  --view-x: -345px;
+  --view-y: -259px;
+  --view-more: 1.3;
+}
+.ht-view .a4 {
+  fill: #fff;
+  stroke: var(--k-grey);
+  stroke-width: 0.6;
+}
+.hr-view .hr-mark {
+  fill: none;
+  stroke: var(--k-accent);
+  stroke-width: calc(1.8px - 0.6px * var(--open, 0));
+}
+.hr-view .hr-back {
+  fill: var(--k-card);
+  stroke: var(--k-line);
+  stroke-width: calc(1.8px - 0.6px * var(--open, 0));
+}
+.hp2-svg .hr-timer text {
+  transform: none;
+}
+.hr-far {
+  opacity: calc(1 - 2 * var(--open, 0));
+}
+
+/* Sit and reach. */
+.sr-view {
+  --view-x: -190px;
+  --view-y: -305px;
+  --view-more: 1.3;
+}
+.sr-view .sr-band,
+.bj-view .bj-band,
+.bt-view .bt-band {
+  fill: none;
+  stroke: var(--k-accent);
+  stroke-opacity: 0.25;
+  stroke-width: 6;
+}
+
+/* Broad jump and ball throw: the whole way stays in the picture, so the view goes up without coming much nearer. */
+.bj-view {
+  --view-x: -68px;
+  --view-y: -80px;
+  --view-more: 0.35;
+}
+.bt-view {
+  --view-x: -77px;
+  --view-y: -80px;
+  --view-more: 0.35;
+}

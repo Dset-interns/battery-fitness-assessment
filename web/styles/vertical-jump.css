@@ -1,13 +1,18 @@
 /* The drawing of the vertical jump page. */
 
+.vj-view {
+  --view-x: -85px;
+  --view-y: -240px;
+  --view-more: 1;
+}
 .hp2-svg .vj-one {
-  stroke: var(--k-ink);
-  stroke-width: 3;
+  stroke: var(--k-accent);
+  stroke-width: calc(1.8px - 0.5px * var(--open, 0));
   fill: none;
 }
 .hp2-svg .vj-mark {
   stroke: var(--k-accent);
-  stroke-width: 3;
+  stroke-width: calc(1.8px - 0.5px * var(--open, 0));
   fill: none;
 }
 .gcam.ht .jg .jgdots i {

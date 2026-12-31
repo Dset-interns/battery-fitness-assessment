@@ -85,7 +85,11 @@ describe("the sliding panel (a bottom sheet, src/ui/parts/bottomSheet.js)", () =
     const ls = /** @type {Record<string, Function>} */ ({});
     return {
       ls,
-      style: /** @type {Record<string, string>} */ ({}),
+      style: /** @type {Record<string, any>} */ ({
+        setProperty(/** @type {string} */ k, /** @type {string} */ v) {
+          this[k] = v;
+        },
+      }),
       attrs: /** @type {Record<string, string>} */ ({}),
       scrollTop: 0,
       addEventListener: (/** @type {string} */ n, /** @type {Function} */ f) => {
@@ -112,11 +116,13 @@ describe("the sliding panel (a bottom sheet, src/ui/parts/bottomSheet.js)", () =
     els.hp2Panel.ls.touchend();
     expect(els.hp2Panel.style.transform).toBe(`translateY(${PANEL_DROP}px)`);
     expect(els.hp2Hero.style.height).toBe(`${PANEL_TOP + PANEL_DROP}px`);
+    expect(els.hp2Hero.style["--open"]).toBe("1"); // the vertical jump's drawing zooms in with it
     expect(els.hp2Grab.attrs["aria-label"]).toBe("Show the steps");
     els.hp2Panel.ls.touchstart(t(700));
     els.hp2Panel.ls.touchend();
     els.hp2Grab.ls.click(); // a finger tap: touch, lift, click
     expect(els.hp2Panel.style.transform).toBe("translateY(0px)");
+    expect(els.hp2Hero.style["--open"]).toBe("0");
     expect(sh && sh.isOpen()).toBe(true);
   });
 });

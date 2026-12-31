@@ -62,7 +62,7 @@ describe("one look", () => {
   it("every animation is written in the motion folder; only the title screen's own safety one stays in the page", () => {
     const sheets = fs
       .readdirSync(path.join(root, "styles"))
-      .filter(f => f !== "motion.css")
+      .filter(f => f !== "motion.css" && !f.endsWith("-film.css")) // the films are generated: tools/generate/film.py
       .map(f => path.join(root, "styles", f));
     const out = [...sheets, ...files("src/ui"), ...files("src/tests")].flatMap(f =>
       [...fs.readFileSync(f, "utf8").matchAll(/@keyframes ([\w-]+) ?\{/g)].map(m => m[1]),

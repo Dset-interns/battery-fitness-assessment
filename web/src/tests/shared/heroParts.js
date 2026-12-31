@@ -67,3 +67,47 @@ export const laneLine = (x, top, bottom, slant = 0) => `<path class="hl" d="M${x
  */
 export const runner = (x, y, s = 0.42, left = false) =>
   `<g transform="translate(${x} ${y}) scale(${left ? -s : s} ${s})"><path class="ln tk" d="M14 -138L2 -84M2 -84L30 -56L18 -18M2 -84L-14 -46L-44 -34M12 -126L-14 -108L-26 -82M12 -126L36 -108L56 -122"/><circle class="hd tk" cx="20" cy="-158" r="14"/></g>`;
+
+/**
+ * The room of the moving drawings: one white wall and the floor, wide and high enough for every screen and for the
+ * zoom. It lies in a group of the class hr-view, which goes up to the athlete when the panel is pulled down.
+ * @param {number} y where the wall meets the floor
+ */
+export const room = y => `<defs>
+<linearGradient id="hrWall" x1="0" y1="0" x2="0" y2="1"><stop class="hr-w1" offset="0"/><stop class="hr-w2" offset=".75"/></linearGradient>
+<linearGradient id="hrFloor" x1="0" y1="0" x2="0" y2="1"><stop class="hr-f1" offset="0"/><stop class="hr-f2" offset="1"/></linearGradient>
+<radialGradient id="hrShade"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".45" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="-900" y="-400" width="2200" height="${y + 401}" fill="url(#hrWall)"/><rect x="-900" y="${y}" width="2200" height="86" fill="url(#hrFloor)"/>`;
+
+/** A soft shadow on the floor. @param {number} x @param {number} y @param {number} rx @param {string} [cls] */
+export const shade = (x, y, rx, cls = "") =>
+  `<g transform="translate(${x} ${y})"><ellipse class="${cls}" rx="${rx}" ry="${+(rx * 0.17).toFixed(2)}" fill="url(#hrShade)"/></g>`;
+
+/**
+ * The phone on its tripod with its shadows: a soft one below it and a small one under each foot.
+ * @param {string} href the picture (tools/generate/make_phone_stand.py) @param {number} x @param {number} y where the
+ * middle of the tripod meets the floor @param {number} size @param {number} [side] -1 turns the picture round
+ */
+export const phoneStand = (href, x, y, size, side = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${size})">${shade(0, 0, 34)}${shade(-20, 1.5, 8)}${shade(20, 1.5, 8)}<image href="${href}" transform="scale(${side} 1)" x="-55" y="-129.3" width="110" height="140"/></g>`;
+
+/**
+ * The app's timer beside the athlete, who stays still while it counts down; its times are in the film's styles.
+ * @param {string} film @param {number} x @param {number} y @param {number} seconds
+ */
+export const timer = (film, x, y, seconds) => {
+  const count = Array.from({ length: seconds }, (_, i) => seconds - i);
+  const words = count.map(n => `<text class="${film}-n${n}" text-anchor="middle" y="5">${n}</text>`).join("");
+  return `<g class="hr-timer ${film}-timer" transform="translate(${x} ${y})"><circle class="hr-back" r="17"/><circle class="hr-mark ${film}-ring" r="17" pathLength="1" transform="rotate(-90)"/>${words}</g>`;
+};
+
+/**
+ * A line that is drawn while the film plays; its time is in the film's styles.
+ * @param {string} film the short name of the test in those styles
+ * @param {string} name
+ * @param {string} cls
+ * @param {string} d
+ */
+export const drawnPart = (film, name, cls, d) =>
+  `<path class="${cls} ${film}-draw ${film}-show-${name}" pathLength="1" d="${d}"/>`;

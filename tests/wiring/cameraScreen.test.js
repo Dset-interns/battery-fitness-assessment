@@ -13,7 +13,7 @@ describe("the camera screen every test shares", () => {
     expect(sw).toMatch(
       /const shell =\s+req\.mode === "navigate"[^;]*\/\(src\\\/\.\+\\\.js\|styles\\\/\.\+\\\.css\)\$\/\.test\(url\.pathname\)/,
     );
-    expect(sw).toMatch(/const CACHE = "bfa-shell-v137"/);
+    expect(sw).toMatch(/const CACHE = "bfa-shell-v138"/);
   });
   it("keeps the report within the screen: rows wrap, nothing scrolls sideways", () => {
     expect(page).toMatch(/\.jgt\{flex:1;min-width:0;overflow-wrap:anywhere\}/);

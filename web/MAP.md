@@ -36,7 +36,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `save.js`: Saves the state, and counts an attempt only when it is saved.
 - `screens.js`: Which function draws which page.
 - `state.js`: The one saved state of the app, loaded and migrated at start.
-- `systemBars.js`: Tells Android the colours behind its status and navigation bars.
+- `systemBars.js`: Tells the Android and iPhone apps the colours behind the status and navigation bars.
 - `tuning.js`: Field tuning for testing (owner request 23 Dec 2026): a few limits the assessor can change on the phone from the debug settings of the camera set-up, saved on the phone only.
 - `view.js`: What the pages remember while the app is open (not saved), and the list of athletes.
 
@@ -58,6 +58,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 
 ## src/tests/height: test 1
 
+- `drawing.js`: Height: the moving drawing at the top of its page: the white wall with the A4 sheet, the phone on its tripod in front of it, and the athlete: the sheet is found, the athlete steps ...
 - `evaluate.js`: Height: one live camera frame, with the wall foot and the search for a faint sheet.
 - `groundAndSheet.js`: Height, on the live camera picture: the ground line (where it is, which one is shown), the sheet's outline, and the once-a-second log of numbers.
 - `groundLine.js`: Height: the ground line on the picture that can be dragged.
@@ -86,13 +87,14 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 ## src/tests/sit-reach: test 3
 
 - `checks.js`: Sit and reach: the rules, one by one: hold, bouncing, toes, heels, fingertips.
+- `drawing.js`: Sit and reach: the moving drawing at the top of its page: the phone on its stand in front of the feet, and the athlete, who stands facing it, sits down with straight open legs ...
 - `evaluate.js`: Sit and reach: one live camera frame.
 - `fingertip.js`: Where the middle fingertip is in the Sit and Reach, from the hand's two points and the body outline.
 - `guide.js`: Sit and reach, live: what the athlete is asked to do, and which pictures are kept for the reading after the recording (reachRead.js).
 - `handAndHeels.js`: Sit and reach with no tools: the reach is read from sharp pictures of one recording: standing, sitting with the hands on the thighs, reaching.
 - `live.js`: Sit and reach: the guided steps while the camera is open, and the reading after the recording.
 - `measure.js`: Sit and Reach (KHOJ Test 3): the geometry of each rule check and the scorer of one attempt.
-- `page.js`: Sit and reach: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `page.js`: Sit and reach: the step titles of its page (src/tests/shared/attemptsPage.js); the drawing is in drawing.js.
 - `pictureResult.js`: Sit and reach: from the three pictures read after the recording to the result.
 - `read.js`: Sit and reach, after the recording: the kept pictures (standing, sitting, reaching) are read and give the reach (src/tests/sit-reach/handAndHeels.js).
 - `result.js`: Sit and reach: the live frames scored by measure.js, as a stored result.
@@ -109,6 +111,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `analysisLimits.js`: Vertical jump: every limit of the reading after the recording.
 - `analysisReach.js`: Vertical jump, after the recording: the jump, the standing reach before it, and how much the picture shook.
 - `checklist.js`: After a vertical jump attempt: every rule that matters, with the number it was judged on, pass or fail, so a rejection is never a mystery.
+- `drawing.js`: Vertical jump: the moving drawing at the top of its page: a white room, the phone on its tripod and the athlete.
 - `frame.js`: Standing vertical jump, one frame: what the pose gives (feet, hips, shoulders, the raised fingertip, side-on) and the line shown on the screen.
 - `guide.js`: The guided steps of the vertical jump: scale -> side-on -> arm up -> hold still (timer) -> jump -> landed -> done.
 - `jumpsInFrames.js`: Vertical jump, live: finds the real jumps in the frames.
@@ -129,6 +132,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 ## src/tests/broad-jump: test 5
 
 - `align.js`: Broad jump, after the recording: the phone may have moved between the pictures, so everything is brought into the px of one of them, the last one before the take-off, and the ...
+- `drawing.js`: Broad jump: the moving drawing at the top of its page: the phone sideways on its stand, looking straight across the lane, and the athlete, who stands still for two seconds, swings ...
 - `evaluate.js`: Broad jump: one live camera frame.
 - `guide.js`: The guided steps of the standing broad jump, like the vertical jump's: side-on -> stand still -> jump -> landing -> hold still -> done.
 - `live.js`: Broad jump: the guided steps while the camera is open, and the reading after the recording.
@@ -138,7 +142,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `look.js`: Broad jump, after the recording: the pose model looks along the film and says where the feet are in each picture.
 - `measure.js`: Standing Broad Jump, KHOJ Test 5: "The athlete stands behind a line marked on the ground with feet slightly apart." and "The measurement is taken from take- off line to the ...
 - `moments.js`: Broad jump, after the recording: when the athlete stands, jumps and lands, and which pictures to look at.
-- `page.js`: Broad jump: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `page.js`: Broad jump: the step titles of its page (src/tests/shared/attemptsPage.js); the drawing is in drawing.js.
 - `pictures.js`: The two lines of the broad jump on the floor: line 1 at the front of the toes, line 2 at the back of the heels, drawn as they would lie there, with the distance between them.
 - `read.js`: The broad jump, after the recording: a few sharp pictures are read (src/tests/shared/sidePicture.js): standing straight for the size, the feet just before the take-off for line 1 ...
 - `result.js`: Broad jump: from the pictures read after the recording (bjumpRead.js) to the result.
@@ -149,6 +153,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 ## src/tests/ball-throw: test 6
 
 - `analyseLive.js`: The older reading of a throw, from the live frames (the fallback).
+- `drawing.js`: Ball throw: the moving drawing at the top of its page: the phone sideways on its stand at the side of the lane, and the athlete with the back to the lane, who stands still for two ...
 - `flight3d.js`: The backward ball throw, read from the recording with no tape, no marker and nothing to tap (user, 28 Dec 2026).
 - `flightFit.js`: The path of a thrown ball with gravity and air, fitted to where it was seen.
 - `guide.js`: The guided steps of the backward ball throw: side-on -> stand still with the back to the throw -> throw -> the ball flies -> done.
@@ -157,7 +162,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `liveResult.js`: Ball throw: the result of the older reading (analyseLive.js), from the live frames.
 - `measure.js`: The flight of the medicine ball, read from the ball itself.
 - `movingSpots.js`: Finds small things that move in a picture: the ball in flight.
-- `page.js`: Ball throw: the drawing and the step titles of its page (src/tests/shared/attemptsPage.js).
+- `page.js`: Ball throw: the step titles of its page (src/tests/shared/attemptsPage.js); the drawing is in drawing.js.
 - `pictures.js`: The picture kept with a ball throw: the moment of the landing with line 1 at the heels, line 2 where the ball touched the ground, its path through the air, and the place where it ...
 - `place.js`: Ball throw: a place in the world and where it is in the picture.
 - `read.js`: The backward ball throw, after the recording: the athlete's size and heels from the still stand (stand.js), the ball in every picture from the swing to the ground (watch.js), its ...
@@ -484,8 +489,11 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 
 - `athletes.css`: The athletes page.
 - `base.css`: The page itself: fonts, body, basic elements.
+- `broad-film.css`: The moving athlete of the broad jump page.
 - `capture.css`: The recording screen.
+- `height-film.css`: The moving athlete of the height page.
 - `home.css`: The home page, and the floating menu of the main pages.
+- `jump-film.css`: The moving athlete of the vertical jump page.
 - `kit.css`: The shared look of all pages: buttons, bars, sheets.
 - `layout.css`: Layout of the pages and the shared components.
 - `lists.css`: The grey lists used on many pages.
@@ -495,6 +503,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `pick-list.css`: The app's own drop-down list.
 - `picture-viewer.css`: A kept picture, full screen.
 - `print.css`: The A4 pages for PDF and print.
+- `reach-film.css`: The moving athlete of the sit and reach page.
 - `rows-setup.css`: The set-up of tests with lines to mark.
 - `session.css`: The session page.
 - `setup-sheet.css`: The camera set-up sheet of every test.
@@ -502,6 +511,7 @@ Made by `npm run map` from the first line of each file. Do not edit by hand.
 - `splash.css`: The title screen and the report record.
 - `test-drawings.css`: The drawings of the other test pages.
 - `test-page.css`: The page of a test: drawing at the top, sliding panel.
+- `throw-film.css`: The moving athlete of the ball throw page.
 - `tokens.css`: Colours, sizes and fonts, light and dark.
 - `vertical-jump.css`: The drawing of the vertical jump page.
 - `weight.css`: The weight page.
