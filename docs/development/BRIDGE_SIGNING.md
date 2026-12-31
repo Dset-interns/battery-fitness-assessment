@@ -4,6 +4,8 @@
 
 Written 2 Dec 2026 so that the native side (Maushmi, block C step 2) and the web side (`src/integrity/signer.js`) are built against the same contract. The web side is finished and tested against a software stand-in for the Keystore. **Nothing here needs the team's release keystore or any password:** the signing key is made by the phone itself inside the Android Keystore the first time it is asked for, and never leaves it.
 
+The iPhone app offers the three signing methods with the same answers on `window.NativeBridge` (`ios/webapp/Sources/DeclarationSigner.swift`, key in the Secure Enclave). Not yet tested on a device.
+
 ## Methods on `AndroidBridge` (`@JavascriptInterface`, all return a JSON string, never throw to JavaScript)
 
 ### `ensureSigningKey(): String`

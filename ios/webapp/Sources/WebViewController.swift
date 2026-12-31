@@ -5,13 +5,15 @@ import WebKit
 ///
 /// The page is served from http://localhost (see LocalServer), a secure origin, so the camera and IndexedDB work.
 /// Everything else, such as the sync server, goes to the network as usual. Three things a browser does for a web page are
-/// done here: the camera permission, printing the report, and saving a file. They reach the page as window.NativeBridge,
-/// the same two calls the Android app offers as window.AndroidBridge.
+/// done here: the camera permission, printing the report, and saving a file; the attempts are signed here too
+/// (DeclarationSigner). They reach the page as window.NativeBridge, the calls the Android app offers as window.AndroidBridge.
 final class WebViewController: UIViewController {
 
     private let server: LocalServer
     private var web: WKWebView!
     private var startAttempts = 0
+    private let signer = DeclarationSigner()
+    private var topIsDark = false
 
     private let navy = UIColor(red: 0x0B / 255.0, green: 0x1A / 255.0, blue: 0x33 / 255.0, alpha: 1)
 
@@ -25,7 +27,7 @@ final class WebViewController: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { topIsDark ? .lightContent : .darkContent }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -110,7 +112,14 @@ final class WebViewController: UIViewController {
       saveFile: function (name, mime, base64) {
         window.webkit.messageHandlers.bfa.postMessage({ op: "save", name: String(name), mime: String(mime || ""), data: String(base64) });
         return true;
-      }
+      },
+      setEdges: function (top, topDark, bottom, bottomDark) {
+        window.webkit.messageHandlers.bfa.postMessage({ op: "edges", topDark: !!topDark });
+      },
+      // These three need their answer at once; a prompt is the one call of a web view that waits for the app.
+      ensureSigningKey: function () { return window.prompt("bfa:ensureSigningKey", "") || ""; },
+      signingKeyStatus: function () { return window.prompt("bfa:signingKeyStatus", "") || ""; },
+      signDeclaration: function (base64) { return window.prompt("bfa:signDeclaration", String(base64)) || ""; }
     };
     """
 
@@ -157,6 +166,9 @@ extension WebViewController: WKScriptMessageHandler {
             printReport()
         case "save":
             if let name = body["name"] as? String, let data = body["data"] as? String { share(name: name, base64: data) }
+        case "edges":
+            topIsDark = body["topDark"] as? Bool ?? false
+            setNeedsStatusBarAppearanceUpdate()
         default:
             break
         }
@@ -188,6 +200,22 @@ extension WebViewController: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(origin.host == LocalServer.host && type == .camera ? .grant : .deny)
+    }
+
+    // The tilt of the phone, for the page's own origin only.
+    @available(iOS 15.0, *)
+    func webView(_ webView: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.host == LocalServer.host ? .grant : .deny)
+    }
+
+    // The page's questions to the signer (see bridgeScript). Any other prompt is not shown: the app uses none.
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        guard frame.isMainFrame, frame.securityOrigin.host == LocalServer.host, prompt.hasPrefix("bfa:") else {
+            return completionHandler(nil)
+        }
+        completionHandler(signer.answer(String(prompt.dropFirst(4)), defaultText ?? ""))
     }
 
     // The web content process can be ended by the system when memory is short (a long recording); start the page again.

@@ -5,7 +5,7 @@ name: BatteryFitness
 options:
   bundleIdPrefix: com.batteryfitness
   deploymentTarget:
-    iOS: "15.0"          # camera permission for a web view (WKUIDelegate) needs iOS 15
+    iOS: "15.4"          # reading a recorded clip frame by frame in a web view needs iOS 15.4
   createIntermediateGroups: true
 
 settings:
@@ -19,6 +19,7 @@ targets:
   BatteryFitness:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: Sources
       - path: Resources
@@ -45,6 +46,8 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Battery Fitness uses the camera to record each test attempt and to photograph the scale display. Video stays on this phone unless the assessor chooses to sync it.
+        NSLocationWhenInUseUsageDescription: Battery Fitness adds the place of an attempt to its record, only for an athlete who agreed to it in the consent form.
+        NSMotionUsageDescription: Battery Fitness reads the tilt of the phone to check that it stands straight.
         NSPhotoLibraryUsageDescription: Battery Fitness lets you choose a photo of the scale display or the wall reference.
     preBuildScripts:
       - name: Copy web app

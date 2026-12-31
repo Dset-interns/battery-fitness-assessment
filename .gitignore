@@ -47,6 +47,7 @@ captures/
 .cxx/
 *.apk
 *.aab
+*.ipa
 *.keystore
 *.jks
 app/keystore.properties

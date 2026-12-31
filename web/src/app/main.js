@@ -87,7 +87,7 @@ document.addEventListener(
   true,
 ); // stays open when a choice inside it draws the page again
 
-if (window.AndroidBridge)
+if (NB)
   setInterval(() => {
     if (!document.hidden && !document.getElementById("splash") && performance.now() - _edgesAt > T.page)
       sendEdges(edgesNow(document));

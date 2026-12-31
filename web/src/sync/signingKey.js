@@ -14,7 +14,7 @@ export const b64 = blob =>
 // The phone's signing key goes to the server before the results: the server checks each attempt's declaration with
 // the key it holds at that moment (backend/app/devices.py).
 export async function registerSigningKey(url, headers) {
-  const bridge = window.AndroidBridge;
+  const bridge = window.AndroidBridge || window.NativeBridge;
   // a browser: the attempts are unsigned and no video is queued
   if (!bridge || typeof bridge.ensureSigningKey !== "function") return { ok: true };
   let k;

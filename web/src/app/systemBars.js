@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Tells Android the colours behind its status and navigation bars.
+// Tells the Android and iPhone apps the colours behind the status and navigation bars.
 import { edgesSoon, isDark } from "../ui/parts/edgeColours.js";
 import { state } from "./state.js";
 
@@ -12,14 +12,14 @@ export let _edges = "";
 export let _edgesAt = 0;
 
 export function sendEdges({ top, bottom }) {
-  const b = window.AndroidBridge;
+  const b = window.AndroidBridge || window.NativeBridge;
   if (!b || !b.setEdges || _edges === top + bottom) return;
   _edges = top + bottom;
   b.setEdges(top, isDark(top), bottom, isDark(bottom));
 }
 
 export function tellBars() {
-  if (!window.AndroidBridge) return;
+  if (!window.AndroidBridge && !window.NativeBridge) return;
   _edgesAt = performance.now();
   if (state.route !== "capture" || document.getElementById("jgBusy"))
     sendEdges(

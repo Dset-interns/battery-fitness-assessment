@@ -34,7 +34,7 @@ def get_lan_ip() -> str:
             ["ipconfig", "getifaddr", "en0"],
             capture_output=True, text=True, check=False,
         ).stdout.strip()
-        if out:
+        if out.count(".") == 3 and len(out) <= 15:  # Windows has an ipconfig too, which answers with its help text
             return out
     except Exception:
         pass

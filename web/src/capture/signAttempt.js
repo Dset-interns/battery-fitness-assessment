@@ -65,7 +65,7 @@ export async function signAttempt(cap, attempt, videoMeta) {
     const sha = await sha256Blob(/** @type {Blob} */ (await VDB.get(cap.recKey).then(r => r && r.blob)));
     const side = await locationSidecar(cap);
     const r = await signDeclaration({
-      bridge: window.AndroidBridge,
+      bridge: window.AndroidBridge || window.NativeBridge,
       subtle: crypto.subtle,
       input: declarationInput(cap, attempt, videoMeta, sha, side),
     });
