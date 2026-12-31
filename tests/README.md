@@ -25,6 +25,7 @@ sending, no network).
 ## Running them
 
 ```bash
+npm run check                           # after a change: only the tests of the files you changed
 npx vitest run tests/fitness/height     # one folder, a few seconds
 npm test                                # all unit tests
 npm run e2e                             # all browser tests

@@ -32,6 +32,7 @@
     "smoke:adb": "bash tools/android/smoke.sh",
     "hygiene": "node tools/release/hygiene.mjs",
     "backend:ready": "node tools/backend/py.mjs --ready",
+    "check": "node tools/dev/check.mjs",
     "verify": "node tools/dev/verify.mjs",
     "backend:types": "node tools/backend/py.mjs -m mypy app scripts --strict --ignore-missing-imports",
     "backend:contract": "node tools/backend/py.mjs scripts/export_contract.py --check"

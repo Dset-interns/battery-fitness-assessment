@@ -11,6 +11,14 @@
 - `tests/project/structure.test.js` keeps the order: rules never import screens or the camera, no fitness test imports another, files up to 300
   lines, functions up to 60, lines up to 120. Its lists of older, longer files and functions may only get shorter.
 
+## How much to test
+Never run more than the change needs, and never all tests after a small change.
+- Look only (colour, text, spacing, a button): run nothing; the user looks at it.
+- Measuring, scoring, saving or other logic: `npm run check` (only the tests of the changed files).
+- Camera or recording screens: also that one browser test from `e2e/tests/recording/`.
+- Before a commit: `npm run verify` once (about 1 minute).
+- Before a push or an app version for others: `npm run e2e` once (about 9 minutes), in the background. Many changes share one run.
+
 ## Subagent model policy
 - **Haiku** (pass `model: "haiku"`): mechanical jobs only. Type-error clean-ups with no logic change, regenerating
   files from a source (OpenAPI, schema dumps, matrix reports), formatting and lint fixes, renames, and doc formatting.

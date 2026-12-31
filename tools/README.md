@@ -6,7 +6,7 @@ Helper programs. Most are started with an `npm run` command from `package.json`.
 |---|---|
 | `android/` | Checks a connected Android phone: quick test of the installed app, device probe. |
 | `backend/` | Finds or sets up the server's Python and runs it. |
-| `dev/` | Shows the app in a browser on this computer. |
+| `dev/` | Shows the app in a browser on this computer; the quick check (`npm run check`) and the full check (`npm run verify`). |
 | `evidence/` | Runs the app and checks one promise at a time (offline, privacy, CSV and so on). |
 | `fixtures/` | Makes the drawn camera pictures for the browser tests. No person is in them. |
 | `generate/` | Writes files that are made from others: file map, version, model list, signing example. |
