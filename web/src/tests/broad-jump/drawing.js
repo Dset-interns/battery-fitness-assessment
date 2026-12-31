@@ -9,7 +9,7 @@ import { L } from "../shared/testPage.js";
 const STAND = phoneStand("phone-stand-flat.webp", 187, 218, 0.6);
 
 /** The sheet with the drawings of the athlete; styles/broad-film.css moves it behind a window of one drawing. */
-const FILM = `<svg x="-42.85" y="-122.45" width="86.52" height="124.26" viewBox="0 0 86.52 124.26"><image class="bj-film" href="broad-film.webp" width="1038.24" height="1491.12" preserveAspectRatio="none"/></svg>`;
+const FILM = `<svg x="-65.76" y="-125.38" width="112.15" height="126.5" viewBox="0 0 112.15 126.5"><image class="bj-film" href="broad-film.webp" width="1121.5" height="1012.0" preserveAspectRatio="none"/></svg>`;
 
 /**
  * Line 1 at the toes, line 2 at the back of the heels, and between them the band: the score. The toes at the start are

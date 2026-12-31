@@ -4,6 +4,7 @@ Used by the make_..._film.py scripts. Needs numpy, scipy, scikit-image and pillo
 """
 import base64
 import io
+import json
 import os
 import re
 from concurrent.futures import ProcessPoolExecutor
@@ -141,18 +142,47 @@ def middle(all_, floor):
     return moved
 
 
-def calculated(path, tall):
-    """A film drawn from a calculated movement (render.py of the animator's jointed figure).
+def drawn(folder):
+    """The drawings made from one sheet of poses, and what is known of the poses.
 
-    Returns the drawings, how long each is shown in ms (the last one: 0), and where the middle of each belongs on the
-    page, in units from the first drawing's place: x to the right, y down.
+    Returns the drawings and rise(pose, name): the middle of the body of a pose, seen from the point that stays on the
+    floor (its anchor `name`), in points of the drawings: x to the right, y up.
     """
-    f = np.load(path)
-    all_ = list(f["drawings"])
-    unit = (low(all_[0]) - top(all_[0])) / tall
-    at = f["at"] * float(f["q"]) / unit
-    ms = np.append(np.diff(f["t"]) * 1000, 0)
-    return all_, ms, {k: np.array([x, -y]) for k, (x, y) in enumerate(at)}
+    steps = json.load(open(os.path.join(folder, "steps.json")))
+    scale = np.load(os.path.join(folder, "tones.npy"), allow_pickle=True).item()["scale"]
+
+    def rise(pose, name):
+        a = np.array(Image.open(os.path.join(folder, f"work/pose_{pose:02d}.png")))[..., 3] > 128
+        ys, xs = np.nonzero(a)
+        x, y = steps["anchor"][name]
+        return np.array([xs.mean() - x, y - ys.mean()]) * scale[name]
+
+    all_ = np.load(os.path.join(folder, "swung.npy"))
+    for a in all_:  # what is left of the green background on the edges and hands: nothing of the athlete is green
+        c = a[..., :3].astype(np.int16)
+        a[..., 1] = np.minimum(c[..., 1], (c[..., 0] + c[..., 2]) // 2 + 2)
+    return list(all_), rise
+
+
+def heart(a):
+    """The middle of the body in a drawing, points of the canvas."""
+    ys, xs = np.nonzero(a[..., 3] > 128)
+    return np.array([xs.mean(), ys.mean()])
+
+
+def along(order, place, seconds, way, tick):
+    """[(drawing, ms)] through `order`: way(0..1) is the share of the path of `place` that is behind the athlete."""
+    path = np.array([place[k] for k in order])
+    done = np.append(0, np.cumsum(np.hypot(*np.diff(path, axis=0).T)))
+    n = max(1, round(seconds / tick))
+    out = []
+    for i in range(n):
+        k = order[int(np.abs(done - done[-1] * way((i + 1) / n)).argmin())]
+        if out and out[-1][0] == k:
+            out[-1] = (k, out[-1][1] + seconds / n * 1000)
+        else:
+            out.append((k, seconds / n * 1000))
+    return out, done[-1]
 
 
 def soles(a):

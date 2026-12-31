@@ -10,10 +10,10 @@ import { L } from "../shared/testPage.js";
 const STAND = phoneStand("phone-stand-throw.webp", 196, 219, 0.55);
 
 /** The sheet with the drawings of the athlete; styles/throw-film.css moves it behind a window of one drawing. */
-const FILM = `<svg x="-37.11" y="-100.44" width="72.2" height="101.11" viewBox="0 0 72.2 101.11"><image class="bt-film" href="throw-film.webp" width="866.4" height="909.99" preserveAspectRatio="none"/></svg>`;
+const FILM = `<svg x="-30.52" y="-116.62" width="63.26" height="117.79" viewBox="0 0 63.26 117.79"><image class="bt-film" href="throw-film.webp" width="759.12" height="588.95" preserveAspectRatio="none"/></svg>`;
 
 /** The ball after it has left the hands. */
-const BALL = `<g class="bt-ball"><image href="throw-ball.webp" x="-7.76" y="-7.76" width="15.52" height="15.52"/></g>`;
+const BALL = `<g class="bt-ball"><image href="throw-ball.webp" x="-7.63" y="-7.63" width="15.26" height="15.26"/></g>`;
 
 /**
  * Line 1 at the back of the heels, line 2 where the ball lands, and between them the band: the score. The heels are the

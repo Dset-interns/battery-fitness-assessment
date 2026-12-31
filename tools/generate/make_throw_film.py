@@ -1,8 +1,8 @@
 """The moving athlete of the ball throw page: the animator's drawings on one sheet, the ball, and the styles that play it.
 
-python tools/generate/make_throw_film.py <the folder of the jointed figure>
-The folder holds film_throw.npz and throw.npy, the drawings of a calculated throw (render.py) and how the ball leaves the
-hands. The ball is in the drawings until then; from there on it is a picture of its own that flies over the page.
+python tools/generate/make_throw_film.py <the folder of the sheet of poses>
+The drawings (swing.py of the sprite animator) all show one athlete at one size. The ball is in the drawings until it
+leaves the hands; from there on it is a picture of its own that flies over the page, and gravity alone decides its way.
 Writes web/throw-film.webp, web/throw-ball.webp and web/styles/throw-film.css, and prints the places
 src/tests/ball-throw/drawing.js needs.
 """
@@ -10,13 +10,22 @@ import os
 import sys
 
 import numpy as np
-from film import ROOT, Film, calculated, low, soles, top, write_css
+from film import ROOT, Film, along, drawn, heart, low, soles, top, write_css
 from PIL import Image
+from scipy import ndimage as nd
 
 TALL = 96  # the standing athlete on the page, in units of its drawing
 DENSITY = 3.6
-G = 9.81 * 1807 / 1.65  # gravity in points of the figure (jump.py)
-HOP = G * 0.3**2 / 8 * 96 / 1807  # a hop of 0.3 s, in units
+G = 9.81 * TALL / 1.65  # gravity: the athlete is about 1.65 m tall
+HOP = G * 0.3**2 / 8  # a hop of the ball of 0.3 s, in units
+FAR = 227.8  # from the heels to where the ball lands, in units
+RISE = 45  # how far the ball still rises after it has left the hands, in units
+# The drawings: 0 standing, 22 the ball at its lowest, 63 the ball leaves the hands, 64 empty hands, 84 standing again.
+DEEP, HELD, AWAY, LAST = 22, 63, 64, 84
+# In-betweens that are not clean.
+SMEARED = {1, 2, 3, 21, 23, 36, 37, 38, 39, 45, 46, 47, 48, 57, 58, 59, 60, 61}
+FAST, SLOW = 1 / 60, 1 / 30  # how long one step of the film lasts, s
+smooth = lambda x: x**3 * (10 - 15 * x + 6 * x * x)
 SECONDS = 2  # standing still before the throw, as in the app
 
 
@@ -31,33 +40,53 @@ def ball_picture(size=96):
     Image.fromarray(out).resize((size, size), Image.LANCZOS).save(os.path.join(ROOT, "web/throw-ball.webp"), quality=90)
 
 
+def order(a, b):
+    return [k for k in range(a, b + 1) if k not in SMEARED]
+
+
+def ball_in(a):
+    """The middle and the radius of the ball in the hands, points of the canvas."""
+    c = a.astype(int)
+    orange = (c[..., 3] > 200) & (c[..., 0] > 200) & (c[..., 0] - c[..., 2] > 140) & (c[..., 1] < 160)
+    names, _ = nd.label(orange)
+    ys, xs = np.nonzero(names == np.bincount(names[names > 0]).argmax())
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    return np.array([(x0 + x1) / 2, (y0 + y1) / 2]), max(x1 - x0, y1 - y0) / 2
+
+
 def main(folder):
-    all_, ms, at = calculated(os.path.join(folder, "film_throw.npz"), TALL)
-    throw = np.load(os.path.join(folder, "throw.npy"), allow_pickle=True).item()
-    last = len(all_) - 1
+    all_, _ = drawn(folder)
+    assert len(all_) == LAST + 1, "the animator's plan has changed: look at the numbers above"
     unit = (low(all_[0]) - top(all_[0])) / TALL
-    q = float(np.load(os.path.join(folder, "film_throw.npz"))["q"]) / unit  # units of the page for one point of the figure
-    heels = at[0][0] + soles(all_[0])[0] / unit  # the page counts from the heels
-    off = {k: v - [heels, 0] for k, v in at.items()}
-    film_ = [(k, m) for k, m in enumerate(ms)]
-    film_[0] = (0, 500 + SECONDS * 1000 + 250)
-    film_[last] = (last, 3000)
+    x0 = -soles(all_[0])[0] / unit  # the page counts from the heels
+    balls = {k: ball_in(all_[k])[0] / unit for k in order(0, HELD)}
+    hearts = {k: heart(all_[k]) / unit for k in range(AWAY, LAST + 1)}
+    r = ball_in(all_[HELD])[1] / unit
+    out = balls[HELD] + [x0 - all_[0].shape[1] / 2 / unit, -low(all_[0]) / unit]  # where the ball leaves the hands
+    vy = np.sqrt(2 * G * RISE)
+    fly = (vy + np.sqrt(vy * vy + 2 * G * (-out[1] - r))) / G
+    vx = -(FAR + out[0]) / fly
+    speed = np.hypot(vx, vy)
+    film_ = [(0, 500 + SECONDS * 1000 + 250)]
+    film_ += along(order(0, DEEP), balls, 0.9, smooth, SLOW)[0] + [(DEEP, 60)]
+    swing = order(DEEP, HELD)
+    push = 2 * along(swing, balls, 1, smooth, FAST)[1] / speed  # even, and ends with the speed of the flight
+    film_ += along(swing, balls, push, lambda x: x * x, FAST)[0]
+    go = sum(ms for _, ms in film_)
+    film_ += along(order(AWAY, 73), hearts, 0.4, lambda x: x, FAST)[0]
+    film_ += along(order(73, LAST), hearts, 0.7, smooth, SLOW)[0] + [(LAST, 3000)]
     film = Film(all_, film_, 0, TALL, DENSITY, 12)
     film.save("throw-film.webp")
     ball_picture()
-    t = np.load(os.path.join(folder, "film_throw.npz"))["t"]
-    away = int(np.argmin(np.abs(t - throw["T"][2])))  # the first drawing with empty hands
-    long, pc, go = f"{film.total / 1000:.2f}s", film.pc, film.first(away)
-    r = throw["r"] * q
-    spot_at = lambda s: (
-        (throw["start"][0] + throw["v"][0] * s) * q - heels,
-        -(throw["start"][1] + throw["v"][1] * s - G / 2 * s * s) * q,
-    )
-    print("ball", round(r, 2), "leaves at", np.round(spot_at(0), 1), "|", round(go), "ms, flies", round(throw["fly"], 2), "s")
+    last, off = LAST, (x0, 0)
+    long, pc = f"{film.total / 1000:.2f}s", film.pc
+    spot_at = lambda s: (out[0] + vx * s, out[1] - vy * s + G / 2 * s * s)
+    print(f"push {push:.2f} s, the ball leaves at {speed * 1.65 / TALL:.2f} m/s and flies {fly:.2f} s")
+    print("ball", round(r, 2), "leaves at", np.round(out, 1), "|", round(go), "ms")
 
     # The way of the ball: under gravity alone to the floor, then a small hop and a short roll.
     steps = 30
-    way = [(go + 1000 * s, *spot_at(s)) for s in np.linspace(0, throw["fly"], steps + 1)]
+    way = [(go + 1000 * s, *spot_at(s)) for s in np.linspace(0, fly, steps + 1)]
     far = -way[-1][1]
     print("line 2, where the ball lands:", round(far, 1))
     land = way[-1][0]
@@ -82,7 +111,7 @@ def main(folder):
         "/* The moving athlete of the ball throw page. GENERATED by tools/generate/make_throw_film.py. */\n\n"
         "/* With no motion wanted: after the throw, the ball on the floor, with its lines. */\n"
         f".bt-film {{\n  transform: {film.place[last]};\n  animation: bt-film {long} step-end infinite;\n}}\n"
-        f".bt-move {{\n  transform: translate({off[last][0]:.2f}px, {off[last][1]:.2f}px);\n"
+        f".bt-move {{\n  transform: translate({off[0]:.2f}px, {off[1]:.2f}px);\n"
         f"  animation: bt-move {long} step-end infinite;\n}}\n"
         ".bt-draw {\n  stroke-dasharray: 1;\n}\n"
         f".bt-body {{\n  animation: bt-body {long} linear infinite;\n}}\n"
@@ -98,7 +127,7 @@ def main(folder):
         f"  {pc(250)},\n  {pc(film.total - 300)} {{\n    opacity: 1;\n  }}\n}}\n"
         f"@keyframes bt-ball {{\n{ball}}}\n@keyframes bt-dark {{\n{dark}}}\n"
     )
-    write_css("throw-film.css", css + film.steps("bt-film") + film.moves("bt-move", off))
+    write_css("throw-film.css", css + film.steps("bt-film") + film.moves("bt-move", [off] * len(film.film)))
 
 
 if __name__ == "__main__":

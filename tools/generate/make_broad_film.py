@@ -1,57 +1,107 @@
 """The moving athlete of the broad jump page: the animator's drawings on one sheet, and the styles that play it.
 
-python tools/generate/make_broad_film.py <the folder of the jointed figure>
-The folder holds film_jump.npz, the drawings of a calculated jump (render.py): the body flies as gravity lets it.
+python tools/generate/make_broad_film.py <the folder of the sheet of poses>
+The drawings (swing.py of the sprite animator) all show one athlete at one size. This script gives each its time and its
+place: on the floor the feet stay put and the push ends with the speed of the flight, in the air gravity alone decides.
 Writes web/broad-film.webp and web/styles/broad-film.css, and prints the places src/tests/broad-jump/drawing.js needs.
 """
-import os
 import sys
 
-from film import Film, calculated, low, soles, top, write_css
+import numpy as np
+from film import Film, along, drawn, heart, low, soles, top, write_css
 
 TALL = 118  # the standing athlete on the page, in units of its drawing
 DENSITY = 3.2
 SECONDS = 2  # standing still before the jump, as in the app
+FAR = 154.4  # from the toes to the back of the heels, in units
+FLIGHT = 0.52  # s in the air
+G = 9.81 * TALL / 1.65  # gravity: the athlete is about 1.65 m tall
+PIN = 560  # where the drawings hold the foot, points of the canvas (steps.json of the animator)
+# The drawings: 0 standing, 14 bent, 24 the arms far back, 40 the toes leave the floor, 52 the knees up,
+# 66 the heels are down, 76 the deepest point of the landing, 92 standing again.
+BENT, BACK, OFF, KNEES, DOWN, DEEP, LAST = 14, 24, 40, 52, 66, 76, 92
+SMEARED = {11, 12, 47, 54, 55, 56, 79, 80, 81}  # in-betweens that are not clean
+FAST, SLOW = 1 / 60, 1 / 30  # how long one step of the film lasts, s
+smooth = lambda x: x**3 * (10 - 15 * x + 6 * x * x)
+
+
+def order(a, b):
+    return [k for k in range(a, b + 1) if k not in SMEARED]
+
+
+def flight(all_, hearts, unit, v, p0):
+    """[(drawing, ms)] and their places in the air: the middle of the body flies from p0 with the speed v."""
+    n, mid, floor = round(FLIGHT / FAST), all_[0].shape[1] / 2, low(all_[0])
+    film, at, least = [], [], 99
+    for i in range(1, n):
+        t = FLIGHT * i / n
+        want = np.interp(i / n, [0, 0.22, 0.5, 0.72, 1], [OFF, 44, KNEES, 60, DOWN - 1])
+        k = min(order(OFF, DOWN - 1), key=lambda q: abs(q - want))
+        x, y = p0 + v * t - [0, G * t * t / 2]
+        at.append((x - hearts[k][0] + mid / unit, floor / unit - y - hearts[k][1]))
+        least = min(least, (floor - low(all_[k])) / unit - at[-1][1])
+        film.append((k, 1000 * FLIGHT / n))
+    print(f"the shoes stay at least {least:.1f} units above the floor in the air")
+    return film, at
+
+
+def plan(all_, unit, rise):
+    """The film [(drawing, ms)], the place of every step, when the feet leave the floor and are back, and the way."""
+    mid = all_[0].shape[1] / 2
+    hearts = {k: heart(a) / unit for k, a in enumerate(all_)}
+    start = -soles(all_[0])[1] / unit  # the toes of the first drawing are the zero of the page
+    end = FAR - soles(all_[LAST])[0] / unit
+    p0 = rise(6, "26a") / unit + [start + (PIN - mid) / unit, 0]
+    p1 = rise(9, "9g") / unit + [end + (PIN - mid) / unit, 0]
+    v = (p1 - p0) / FLIGHT + [0, G * FLIGHT / 2]
+    speed = np.hypot(*v)
+    push = order(BACK, OFF - 1)
+    long = 2 * along(push, hearts, 1, smooth, FAST)[1] / speed  # an even push that ends with the speed of the flight
+    before = [(0, 500 + SECONDS * 1000 + 250)]
+    before += along(order(0, BENT), hearts, 0.7, smooth, SLOW)[0]
+    before += along(order(BENT, BACK), hearts, 0.45, smooth, SLOW)[0]
+    before += along(push, hearts, long, lambda x: x * x, FAST)[0]
+    air, at = flight(all_, hearts, unit, v, p0)
+    after = [(DOWN, 1000 * FAST)] + along(order(DOWN, DEEP), hearts, 0.3, lambda x: 1 - (1 - x) ** 2, FAST)[0]
+    after += [(DEEP, 150)] + along(order(DEEP, LAST), hearts, 1.0, smooth, SLOW)[0] + [(LAST, 2600)]
+    up = sum(ms for _, ms in before)
+    print(f"push {long:.2f} s, off at {speed * 1.65 / TALL:.2f} m/s, rises {v[1] ** 2 / 2 / G:.1f} units")
+    at = [(start, 0)] * len(before) + at + [(end, 0)] * len(after)
+    way = p0 + (p1 - p0) * [[0.25], [0.5], [0.75]]
+    return before + air + after, at, up, up + sum(ms for _, ms in air), way
 
 
 def main(folder):
-    all_, ms, at = calculated(os.path.join(folder, "film_jump.npz"), TALL)
-    last = len(all_) - 1
+    all_, rise = drawn(folder)
+    assert len(all_) == LAST + 1, "the animator's plan has changed: look at the numbers above"
     unit = (low(all_[0]) - top(all_[0])) / TALL
-    toes = at[0][0] + soles(all_[0])[1] / unit  # the page counts from the toes at the start
-    off = {k: v - [toes, 0] for k, v in at.items()}
-    far = round(off[last][0] + soles(all_[last])[0] / unit, 1)
-    print("line 2, at the heels:", far)
-    air = [k for k in off if off[k][1] < 0]
-    film_ = [(k, m) for k, m in enumerate(ms)]
-    film_[0] = (0, 500 + SECONDS * 1000 + 250)
-    film_[last] = (last, 2600)
-    film = Film(all_, film_, 0, TALL, DENSITY, 12)
+    film_, at, up, down, way = plan(all_, unit, rise)
+    film = Film(all_, film_, 0, TALL, DENSITY, 10)
     film.save("broad-film.webp")
     long, pc = f"{film.total / 1000:.2f}s", film.pc
-    up, down = film.first(air[0]), film.first(air[-1] + 1)
-    print("in the air", round(up), "to", round(down), "ms")
+    foot = soles(all_[0])
+    shift = FAR + (foot[1] - foot[0]) / unit  # the shadow goes from the middle of the shoes to the middle of the shoes
+    last, off = LAST, at[-1]
     css = (
         "/* The moving athlete of the broad jump page. GENERATED by tools/generate/make_broad_film.py. */\n\n"
         "/* With no motion wanted: standing where the jump ended, with its lines. */\n"
         f".bj-film {{\n  transform: {film.place[last]};\n  animation: bj-film {long} step-end infinite;\n}}\n"
-        f".bj-move {{\n  transform: translate({off[last][0]:.2f}px, {off[last][1]:.2f}px);\n"
+        f".bj-move {{\n  transform: translate({off[0]:.2f}px, {off[1]:.2f}px);\n"
         f"  animation: bj-move {long} step-end infinite;\n}}\n"
         ".bj-draw {\n  stroke-dasharray: 1;\n}\n"
         f".bj-body {{\n  animation: bj-body {long} linear infinite;\n}}\n"
-        f".bj-shade {{\n  transform: translate({far + 20}px, 0);\n  animation: bj-shade {long} linear infinite;\n}}\n"
+        f".bj-shade {{\n  transform: translate({shift:.2f}px, 0);\n  animation: bj-shade {long} linear infinite;\n}}\n"
     )
     for n in ("one", "two", "gap"):
         css += f".bj-show-{n} {{\n  animation: bj-{n} {long} ease-out infinite;\n}}\n"
-    end = film.first(last)
+    end = film.total - 2600
     css += film.show("bj-one", 500, 400) + film.show("bj-two", down + 500, 300) + film.show("bj-gap", end, 450)
     css += film.timer("bj", 500, SECONDS)
     under = ""  # in the air the shadow stays under the middle of the body, smaller and paler the higher it is
-    for part in (0.25, 0.5, 0.75):
-        k = air[round(part * len(air))]
+    for part, (x, _) in zip((0.25, 0.5, 0.75), way):
         high = 4 * part * (1 - part)
         under += (
-            f"  {pc(film.first(k))} {{\n    transform: translate({off[k][0] + 13:.2f}px, 0) scale({1 - high / 4:.2f});\n"
+            f"  {pc(up + part * (down - up))} {{\n    transform: translate({x + 13:.2f}px, 0) scale({1 - high / 4:.2f});\n"
             f"    opacity: {1 - high / 2:.2f};\n  }}\n"
         )
     css += (
@@ -59,9 +109,9 @@ def main(folder):
         f"  {pc(250)},\n  {pc(film.total - 300)} {{\n    opacity: 1;\n  }}\n}}\n"
         f"@keyframes bj-shade {{\n  0%,\n  {pc(up)} {{\n    transform: translate(0, 0);\n    opacity: 1;\n  }}\n"
         + under
-        + f"  {pc(down)},\n  100% {{\n    transform: translate({far + 20}px, 0);\n    opacity: 1;\n  }}\n}}\n"
+        + f"  {pc(down)},\n  100% {{\n    transform: translate({shift:.2f}px, 0);\n    opacity: 1;\n  }}\n}}\n"
     )
-    write_css("broad-film.css", css + film.steps("bj-film") + film.moves("bj-move", off))
+    write_css("broad-film.css", css + film.steps("bj-film") + film.moves("bj-move", at))
 
 
 if __name__ == "__main__":
